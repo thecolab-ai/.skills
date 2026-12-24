@@ -62,7 +62,8 @@ if __name__ == "__main__":
                 page()[:-10], page().replace("Exceptional dates", "Other"),
                 page().replace("2–3 Jan", "1–4 Jan"), page().replace("1 Jan", "30 Feb"),
                 page().replace("2–3 Jan", "4–2 Jan"), page().replace("<tbody>", "<tbody hidden>"),
-                page().replace("</html>", '<a rel="next">Next</a></html>')]:
+                page().replace("</html>", '<a rel="next">Next</a></html>'),
+                page().replace("</html>", "<a class='next' href='/visit/opening-hours/2'>2</a></html>")]:
         check(html=bad, expected=6)
     check(expected=4, failure=cli.nzfetch.Blocked("403"))
     check(expected=5, failure=cli.nzfetch.FetchError("timeout"))

@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from contract_test import assert_empty_text
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 
@@ -62,11 +63,22 @@ def check_fixtures():
         assert b["metered_win_aud"] is None and b["publication"] == "not released"
         download.return_value = (raw[:-12], "text/csv", "")
         run(*args, expected=6)
-        for bad in (b"", raw.splitlines()[0], raw.replace(b"SA2 Region", b"LGA Region"),
+        for bad in (b"", raw.splitlines()[0] + b"\nbad", raw.replace(b"SA2 Region", b"LGA Region"),
                     raw.replace(b"Not Released", b"TBC"),
                     raw.replace(b"2026", b"2027"), raw + raw.splitlines()[-1], raw + b"bad"):
             sample("sa2", bad)
             run(*args, expected=6)
+        for scope, *option in (("sa2", "--sa2", "Brisbane"), ("lga", "--lga", "Winton"), ("state",)):
+            sample(scope, (FIXTURES / f"{scope}.csv").read_bytes().splitlines()[0] + b"\n")
+            empty = run("2026-11", *option)
+            assert empty["results"] == [] and empty["meta"]["source_rows"] == 0
+            assert_empty_text(cli.main, ["2026-11", *option], "No statistics listed")
+        raw = sample("sa2")
+        name = "resources/" + cli.SOURCES["sa2"][1] + "/example.csv?ETag=1"
+        for final, code in (("https://www.data.qld.gov.au/ckan-opendata-attachments-prod/" + name, 0),
+                            ("https://www.data.qld.gov.au/", 6), ("https://example.org/store/" + name, 6)):
+            download.return_value = (raw, "text/csv", final)
+            run(*args, expected=code)
         sample("sa2")
         fetch.return_value["result"]["resources"][0]["url"] = "https://example.org/export"
         run(*args, expected=6)

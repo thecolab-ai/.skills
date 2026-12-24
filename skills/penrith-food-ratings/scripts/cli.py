@@ -70,14 +70,16 @@ def record(item, args, today):
 
 def parse(data, args, url, today):
     start, total, limit, items = (data[key] for key in ("start", "total", "limit", "items"))
+    if data.get("error") or data.get("errors"):
+        raise ValueError("The council search reports an error")
     if (not all(type(v) is int and v >= 0 for v in (start, total, limit)) or limit != SIZE
-            or not isinstance(items, list) or len(items) != min(limit, total - start)):
+            or not isinstance(items, list) or len(items) != min(limit, max(0, total - start))):
         raise ValueError("Invalid or incomplete results page")
     meta = provenance(url, OWNER, licence=CREDIT)
     meta.update(total=total, council_candidates=total, offset=args.offset, as_of_sydney=today.isoformat(), warning=NOTE)
     if total and args.offset >= total:
         return error_envelope(2, "Offset beyond council candidates", meta)
-    if start != args.offset:
+    if start != args.offset and (total or start):  # An empty search always answers from 0.
         raise ValueError("Unexpected results offset")
     rows, skipped, seen = [], [], set()
     for pos, item in enumerate(items, start + 1):
@@ -105,7 +107,8 @@ def parse(data, args, url, today):
     if not verified:
         return error_envelope(6, "No verified ratings on page", meta)
     if not rows:
-        return error_envelope(2, "No verified text match on this page", meta)
+        message = "No verified text match on this page"
+        return error_envelope(6, message + ", and some rows could not be read", meta) if skipped else error_envelope(2, message, meta)
     return result_envelope(rows, meta)
 
 
@@ -128,7 +131,7 @@ def query(argv):
         if args.stars:
             params["rating"] = args.stars
         url += "&" + urlencode(params)
-        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500000)
+        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500000, same_page=True)
         return parse(data, args, url, datetime.now(ZoneInfo("Australia/Sydney")).date())
     except InputError as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

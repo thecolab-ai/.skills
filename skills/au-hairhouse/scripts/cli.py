@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.hairhouse.com.au"
@@ -42,7 +43,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=12)
+    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=12, same_page=True)
 
 
 def text(value):
@@ -87,6 +88,7 @@ def branch_info(page, url):
 
 
 def prices(page):
+    empty_page.no_next_page(page)
     _, *blocks = re.split(r'<div class="_serviceBlock_[\w]+">', page)
     rows, seen = [], set()
     for block in blocks:

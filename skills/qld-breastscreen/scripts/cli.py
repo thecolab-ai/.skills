@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.breastscreen.qld.gov.au"
@@ -53,6 +54,14 @@ def card(block):
     return dict(site=text(name), address_lines=lines, visit_text=between or None, url=path.replace(" ", "%20"))
 
 
+def confirm_point(html, origin):
+    """The finder's own links carry the search point, on empty pages too."""
+    links = re.findall(r"""\bhref\s*=\s*["'](""" + re.escape(URL) + r"""\?[^"']*)["']""", html)
+    points = [parse_qs(urlsplit(unescape(link)).query).get("origin") for link in links]
+    if [origin] not in points or any(point not in (None, [origin]) for point in points):
+        raise ValueError("Cannot verify search point")
+
+
 def parse(page, origin, number):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete location page")
@@ -61,6 +70,8 @@ def parse(page, origin, number):
     if re.search(r"""<div class="qhealth__search-result-count">\s*<h2>No results for 'Queensland'</h2>""", html):
         if re.search(r'id="search-(?:page-start|page-end|total-matching)"|qhealth__service-list_(?:item|title|address|dates)"', html):
             raise ValueError("Conflicting finder results")
+        empty_page.check(page, notice="No results for 'Queensland'")
+        confirm_point(html, origin)
         if number != 1:
             raise Invalid("No matching page. Site availability unknown.")
         return [], 0, 0
@@ -72,15 +83,17 @@ def parse(page, origin, number):
     if not total:
         if start or end or re.search(r"qhealth__service-list_(?:item|title|address|dates)", html):
             raise ValueError("Conflicting finder results")
+        empty_page.check(page)
+        confirm_point(html, origin)
         if number == 1:
             return [], 0, 0
     if not total or (number - 1) * SIZE >= total:
         raise Invalid("No matching page. Site availability unknown.")
     if start != (number - 1) * SIZE + 1 or end != min(number * SIZE, total):
         raise ValueError("Wrong result page")
-    links = re.findall(r'href="(' + re.escape(URL) + r'\?origin[^"]+)"', html)
-    if not links or any(parse_qs(urlsplit(unescape(link)).query).get("origin") != [origin] for link in links):
-        raise ValueError("Cannot verify search point")
+    confirm_point(html, origin)
+    if bool(empty_page.next_page(page)) and end == total:
+        raise ValueError("Next page link past the published total")
     cards = re.findall(r'<li class="qhealth__service-list_item">(.*?)</li>', html, re.S)
     if not len(cards) == end - start + 1 == html.count('class="qhealth__service-list_title"') == html.count(
             'class="qhealth__service-list_item"'):
@@ -112,7 +125,7 @@ def run(argv):
         if args.page > 1:
             query["start_rank"] = (args.page - 1) * SIZE + 1
         url = URL + "?" + urlencode(query)
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=1_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=1_500_000, same_page=True)
         rows, total, end = parse(page, args.origin, args.page)
         info = meta()
         info.update(latest_data=None, total=total, returned=len(rows), page=args.page,

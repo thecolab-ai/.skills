@@ -23,7 +23,7 @@ def fixture():
 
 def main():
     fixture()
-    print("[PASS] Kapiti two-day course")
+    print("[PASS] fixture Kapiti two-day course")
     result = cli.run(["--region", "Canterbury", "--course", "first-aid-revalidation"])
     if "error" in result:
         error = result["error"]
@@ -31,7 +31,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and result["meta"]["region"] == "Canterbury"
-    print("[PASS] Canterbury revalidation sessions", result["meta"]["total"])
+    print("[PASS] live Canterbury revalidation sessions", result["meta"]["total"])
     return 0
 
 

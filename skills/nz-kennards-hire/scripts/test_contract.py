@@ -49,7 +49,7 @@ def hostile_checks():
             assert meta["partial"] and meta["branch_links"] == 2 and meta["skipped_count"] == 1
             assert meta["skipped_links"] == [cli.STORES + slug]
             code, doc = run("search", "unknown")
-            assert code == 2 and doc["meta"]["partial"]
+            assert code == 6 and doc["meta"]["partial"] and "rule out" in doc["error"]["message"]
         fetch.return_value = LINKS.replace("traffic-auckland", "bad/").replace("taupo", "bad/")
         assert run("search", "Taupō")[0] == 6
         for key in ("</urlset>", "/branch/", "<loc>"):

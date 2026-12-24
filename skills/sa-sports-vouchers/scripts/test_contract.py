@@ -29,7 +29,8 @@ def main():
     with patch.object(cli, "lookup", return_value=empty):
         assert_empty_text(cli.main, [], "Participation and availability are unknown")
     for page in (None, {}, dict(PAGE, value=[]), dict(PAGE, value=records[:-1]),
-                 {**PAGE, "@odata.nextLink": "page2"}, {**PAGE, "@odata.count": 4},
+                 {**PAGE, "@odata.nextLink": "page2"},
+                 dict(PAGE, error={"message": "Service unavailable"}), {**PAGE, "@odata.count": 4},
                  {**PAGE, "@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded": True}):
         invoke("--name", "Club", page=page, code=6)
     for bad in (None, {}, dict(records[0], orsv_locations=12), dict(records[0], orsv_providername=""),

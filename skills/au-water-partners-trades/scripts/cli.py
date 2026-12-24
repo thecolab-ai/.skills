@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "traderoom.waterpartners.org.au"
@@ -52,6 +53,7 @@ def parse(page, previous, today):
     tables = re.findall(r'<table id="historicalTrades".*?</table>', page, re.S)
     if len(tables) != 1 or "</html>" not in page or re.search(r"serverSide\s*:\s*true", page):
         raise ValueError("Missing or incomplete trade history")
+    empty_page.no_next_page(page)
     # Only the isolated table is XHTML-like. Protect literal ampersands in district labels.
     table = ET.fromstring(tables[0].replace("&", "&amp;").replace("<br>", "<br/>"))
     if ([e.tag for e in table] != ["thead", "tbody", "tfoot"] or len(table[0]) != 1
@@ -85,12 +87,19 @@ def parse(page, previous, today):
         sum_allocation += other
     if not rows and (len(table[1]) or total or allocation):
         raise ValueError("No verifiable trades in season")
+    if not rows:
+        empty_page.check(page, region=tables[0])
+        empty_page.no_failure(page)
     difference = total != sum_volume or allocation != sum_allocation
-    return rows, dict(season_start=start.isoformat(), season_end=end.isoformat(),
-                      season_total_ml=str(total), season_allocation_ml=str(allocation),
-                      total=len(table[1]), skipped=skipped, skipped_count=len(skipped),
-                      partial=bool(skipped or difference), paging_complete=True,
-                      totals_match_rows=not difference)
+    # Published volumes are rounded to one decimal, so a small footer difference is not a missing row.
+    rounding = Decimal("0.05") * len(rows)
+    unread = bool(skipped) or max(abs(total - sum_volume), abs(allocation - sum_allocation)) > rounding
+    info = dict(season_start=start.isoformat(), season_end=end.isoformat(),
+                season_total_ml=str(total), season_allocation_ml=str(allocation),
+                total=len(table[1]), skipped=skipped, skipped_count=len(skipped),
+                partial=bool(skipped or difference), paging_complete=True,
+                totals_match_rows=not difference)
+    return rows, unread, info
 
 
 def in_zone(row, zone):
@@ -110,11 +119,13 @@ def run(argv):
             raise InputError("Expected zone code such as 1A")
         previous = int(args.season == "previous")
         url = URL + str(previous)
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000)
-        rows, info = parse(page, previous, datetime.now(ZoneInfo("Australia/Melbourne")).date())
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000, same_page=True)
+        rows, unread, info = parse(page, previous, datetime.now(ZoneInfo("Australia/Melbourne")).date())
         selected = [r for r in rows if not args.zone or in_zone(r, args.zone)]
         if rows and not selected:
-            raise InputError("No matching zone in verified trades" + (" (partial history)" if info["partial"] else ""))
+            if unread:
+                raise ValueError("no readable trade matches the zone, but the history is only partly readable")
+            raise InputError("No matching zone in verified trades")
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=max((r["date"] for r in rows), default=None))
         meta.update(**info, matched=len(selected), zone=args.zone,
                     notice="Permanent history only. Product and reliability unspecified. Season totals cover all zones.")

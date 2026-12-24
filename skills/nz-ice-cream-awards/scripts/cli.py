@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "nzicecreamandgelato.co.nz"
@@ -65,6 +66,7 @@ def parse(page):
     if ("</html>" not in page or "\ufffd" in page or "79 gold medals awarded" not in clean(page)
             or re.search(r'rel="next"|>Load more<', page, re.I)):
         raise ValueError("Incomplete or changed results page")
+    empty_page.no_next_page(page)
     parts = re.split(r"<h[24]\b[^>]*>(.*?)</h[24]>", page, flags=re.S)
     headings = [clean(h) for h in parts[1::2]]
     if headings != ["2026 NZ Ice Cream & Gelato Awards", "TROPHY WINNERS 2026", "SUPREME CHAMPIONS",
@@ -113,7 +115,7 @@ def parse(page):
 
 
 def fetch():
-    return parse(nzfetch.fetch_text(SOURCE, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000))
+    return parse(nzfetch.fetch_text(SOURCE, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000, same_page=True))
 
 
 def lookup(argv):

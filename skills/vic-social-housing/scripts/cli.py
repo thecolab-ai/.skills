@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Homes Victoria, State of Victoria"
@@ -59,8 +60,9 @@ def number(value):
 
 
 def applications(page):
-    if page.count("</html>") != 1 or "\ufffd" in page or re.search(r'rel=["\x27]next', page):
+    if page.count("</html>") != 1 or "\ufffd" in page:
         raise ValueError("incomplete register page")
+    empty_page.no_next_page(page)
     results = []
     stamp = None
     for kind in ("new", "transfer"):
@@ -186,7 +188,7 @@ def lookup(argv):
         if args.area is not None and not plain(args.area):
             raise InvalidInput("supply a waiting list area name")
         today = datetime.now(ZoneInfo("Australia/Melbourne")).date()
-        page = nzfetch.fetch_text(URL, **NETWORK)
+        page = nzfetch.fetch_text(URL, **NETWORK, same_page=True)
         stamp, rows = applications(page)
         period = stamp.strftime("%Y-%m")
         months = (today.year - stamp.year) * 12 + today.month - stamp.month
@@ -196,7 +198,7 @@ def lookup(argv):
                     warning="Snapshot of approved applications. Neither wait times nor new lodgements in the quarter.")
         if args.area:
             url = workbook_url(page)
-            body, _, final = nzfetch.fetch_bytes(url, **NETWORK)
+            body, _, final = nzfetch.fetch_bytes(url, **NETWORK, same_page=True)
             if final != url:
                 raise ValueError("unexpected workbook redirect")
             meta = provenance(url, OWNER, licence=LICENCE, latest_data=period)

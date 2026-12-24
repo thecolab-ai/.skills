@@ -46,7 +46,7 @@ Preserve the complete scientific label. One card can cover several taxa.
   (Queensland calendar dates, AEST). JSON `meta.latest_data` is the newest
   page date. Retrieval time is UTC. Report any stale or partial warning
   and skipped profiles. `total` counts all cards, `returned` counts matches.
-- Exit 2 means invalid input or no match, 4 blocked, 5 unavailable and 6
+- Exit 2 means invalid input or no match in fully read directories, 4 blocked, 5 unavailable and 6
   incomplete or changed data. See [source notes](references/source-notes.md).
 
 © The State of Queensland 2026. Directory text filtered and reformatted

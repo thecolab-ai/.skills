@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 ROOT = "https://sanfordandsons.co.nz"
@@ -67,8 +68,9 @@ def product(card):
 
 
 def parse(page):
+    empty_page.no_next_page(page)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
-    if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I)
+    if (page.count("</html>") != 1 or "\ufffd" in page
             or re.search(r"\b(?:next page|load more|show more)\b", text(page), re.I)):
         raise ValueError("Incomplete page")
     grid, = re.findall(r'<div class="grid grid-cols-1 gap-x-6 gap-y-6 [^"]*">(.*?)<div>Back to the top</div>',
@@ -96,7 +98,7 @@ def lookup(argv):
         query = plain((args.query or "").strip())
         if args.query is not None and not query:
             raise InputError("Supply a non-empty product name")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"sanfordandsons.co.nz"}, timeout=16, max_bytes=2_500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"sanfordandsons.co.nz"}, timeout=16, max_bytes=2_500_000, same_page=True)
         rows = parse(page)
         selected = [r for r in rows if query in plain(r["name"])]
         if not selected:

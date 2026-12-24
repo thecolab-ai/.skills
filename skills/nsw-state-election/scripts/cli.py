@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "pastvtr.elections.nsw.gov.au"
@@ -52,7 +53,11 @@ def table(text, opening):
     found = re.findall(opening + r"(.*?)</table>", text, re.S)
     if len(found) != 1:
         raise ValueError("Missing or repeated election table")
-    return re.findall(r"<tr\b[^>]*>(.*?)</tr>", found[0], re.S)
+    rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", found[0], re.S)
+    if len(rows) != found[0].count("<tr"):
+        raise ValueError("Unreadable election table row")
+    empty_page.no_next_page(text)
+    return rows
 
 
 def directory(text):

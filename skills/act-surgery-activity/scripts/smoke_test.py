@@ -5,10 +5,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from contract_test import assert_empty_text  # noqa: E402
 
 
 def offline(rows, *args, count=None):
     total = {"count": str(len(rows) if count is None else count), "max_updated_at": "2026-12-07T01:11:52.714Z"}
+    if not rows and not count:
+        del total["max_updated_at"]
     with patch.object(cli, "fetch", side_effect=[[total], rows]), patch.object(cli.time, "sleep"):
         return cli.lookup(args)
 
@@ -24,7 +27,13 @@ def check_fixtures():
     assert offline(rows, "--month", "2000-01")["error"]["code"] == 2
     assert offline(rows, "--location", "unknown")["error"]["code"] == 2
     assert offline(rows[:-1], count=18)["error"]["code"] == 6
-    for bad in ([], rows[:-1], rows + rows[:1], rows[1:] + [dict(rows[0], monthly_outcome="")],
+    for args in ((), ("--month", "2026-08"), ("--location", "act")):
+        none = offline([], *args)
+        assert none["results"] == [] and "error" not in none and "are unknown" in none["meta"]["note"]
+    assert offline([], count=18)["error"]["code"] == 6
+    with patch.object(cli, "lookup", return_value=offline([])):
+        assert_empty_text(cli.main, [], "are unknown")
+    for bad in (rows[:-1], rows + rows[:1], rows[1:] + [dict(rows[0], monthly_outcome="")],
                 [dict(r, financial_year="2025-26") for r in rows],
                 [dict(r, time_period="Aug 2099", financial_year="2099-00") for r in rows],
                 [{k: v for k, v in r.items() if k != "location"} for r in rows]):

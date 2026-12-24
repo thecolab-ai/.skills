@@ -11,6 +11,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -88,10 +89,11 @@ def read_table(section, body, url):
 
 
 def parse(page, audience):
+    empty_page.no_next_page(page)
     intro, *groups = page.split(ITEM)
     if (f"Tuition fees for {audience} students" not in clean(intro)
             or 'id="Feesdisclaimer"' not in page or "</html>" not in page
-            or re.search(r'rel=["\x27]next|[?&]page=\d', page, re.I)):
+            or re.search(r"[?&]page=\d", page, re.I)):
         raise ValueError("Wrong student group, incomplete page or unexpected pagination")
     paras = [clean(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", intro, re.S)]
     terms = [p for p in paras if ("New Zealand dollars" in p and "GST" in p)
@@ -124,13 +126,14 @@ def parse(page, audience):
         skipped.extend(errors)
     if not entries:
         raise ValueError("No verifiable Massey estimates")
+    unread = bool(skipped or warnings)
     years = sorted({row["fee_year"] for row in entries})
     for year in years:
         if int(year) < nztime.now().year:
             warnings.append(f"Historical {year} estimates. Current fees for these rows unknown.")
     return entries, dict(student_group=audience, fee_terms=terms, fee_years=years,
                          parsed=len(entries), skipped=skipped, skipped_count=len(skipped),
-                         warnings=warnings, partial=bool(skipped or warnings), paging_complete=True)
+                         warnings=warnings, unread=unread, partial=bool(skipped or warnings), paging_complete=True)
 
 
 def render(meta, results):
@@ -166,11 +169,17 @@ def main(argv=None):
         query = plain(args.qualification or "")
         if args.qualification is not None and not query:
             raise InputError("Supply a qualification name")
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
         rows, info = parse(page, args.students)
         results = [r for r in rows if query in plain(r["qualification"])]
+        unread = info.pop("unread")
+        if not results:
+            if unread:
+                raise ValueError("No match in the readable rows, but some could not be read. "
+                                 + "; ".join(info["skipped"] + info["warnings"]))
+            raise InputError("No matching qualification on this page. Its fees are unknown.")
         years = sorted({row["fee_year"] for row in results})
-        meta = provenance(url, OWNER, licence=LICENCE, latest_data=years[-1] if years else None)
+        meta = provenance(url, OWNER, licence=LICENCE, latest_data=years[-1])
         meta.update(info, returned=len(results))
     except (ValueError, nzfetch.FetchError) as exc:
         if isinstance(exc, InputError):

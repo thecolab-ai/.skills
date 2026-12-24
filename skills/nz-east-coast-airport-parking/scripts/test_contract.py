@@ -46,7 +46,8 @@ def check_fixture():
     assert data["results"][-1]["fee"] == "$8/day" and "$80.00" in meta["conditions"][1]
     for old in ("$4.50", "FREE", "/day", "GST", "</tr>", "21 to 40", "first 20", "prior arrangement"):
         assert invoke("gisborne", GIS.replace(old, "", 1))[0] == 6, old
-    for bad in ("", GIS[:-12], GIS + '<a rel="next">Next</a>'):
+    for bad in ("", GIS[:-12], GIS + '<a rel="next">Next</a>',
+                GIS.replace("</html>", '<a class="next" href="/more">2</a></html>')):
         assert invoke("gisborne", bad)[0] == 6
     assert invoke("missing", GIS)[0] == 2
     assert invoke("napier", cli.nzfetch.Blocked("challenge"))[0] == 4

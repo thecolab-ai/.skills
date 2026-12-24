@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 ROOT = "https://www.exploregroup.co.nz/"
@@ -116,8 +117,9 @@ def bay(times):
 
 def parse(page, route):
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
-    if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I):
+    if "</html>" not in page or "\ufffd" in page:
         raise ValueError
+    empty_page.no_next_page(page)
     island = ROUTES[route][1]
     cards = re.findall(r'data-product-name="([^"]+)">(.*?)<div class="c-product-info__fineprint">', page, re.S)
     if (len(cards) != 2 or page.count("data-product-name=") != 2
@@ -190,7 +192,7 @@ def lookup(argv):
     try:
         route = parser.parse_args(argv).route
         url += ROUTES[route][0]
-        page = nzfetch.fetch_text(url, timeout=16, max_bytes=1_500_000, allowed_hosts={"www.exploregroup.co.nz"})
+        page = nzfetch.fetch_text(url, timeout=16, max_bytes=1_500_000, allowed_hosts={"www.exploregroup.co.nz"}, same_page=True)
         rows, details = parse(page, route)
         meta = provenance(url, "Explore Group", licence="© Explore Group. Reference use only.")
         return result_envelope(rows, dict(meta, **details))

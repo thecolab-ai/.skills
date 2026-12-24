@@ -36,7 +36,10 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000)
+    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def inventory(today):
@@ -47,12 +50,12 @@ def inventory(today):
             or (licence.scheme, licence.netloc, licence.path) != ("https", "creativecommons.org", "/licenses/by/4.0/legalcode")):
         raise ValueError("Check catalogue, licence or fields")
     stamp = datetime.fromisoformat(info["data_processed"].replace("Z", "+00:00"))
-    if stamp.utcoffset() is None or stamp.date() > today or not info["records_count"]:
+    if stamp.utcoffset() is None or stamp.date() > today or type(info["records_count"]) is not int or info["records_count"] < 0:
         raise ValueError("Unverified inventory date or count")
     warning = NOTE
     if today - stamp.date() > timedelta(days=62):
         warning += " Possibly stale. Processing date over 62 days old."
-    return stamp, warning
+    return stamp, warning, info["records_count"]
 
 
 def pages(where):
@@ -129,8 +132,10 @@ def lookup(argv):
             raise Invalid("Supply a numeric tree ID")
         else:
             where = f'com_id="{args.id}"'
-        stamp, warning = inventory(datetime.now(timezone.utc).date())
+        stamp, warning, listed = inventory(datetime.now(timezone.utc).date())
         records = pages(where)
+        if len(records) > listed:
+            raise ValueError("More matches than the inventory lists")
         rows, skipped, seen = [], [], set()
         for i, record in enumerate(records, 1):
             try:

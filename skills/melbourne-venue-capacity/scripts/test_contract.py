@@ -40,6 +40,11 @@ def checks():
     for args in (["--area", "unknown"], ["--search", ""], ["--seating", "other"], ["--bbox", "1,3,2,1"]):
         assert run(*args)["error"]["code"] == 2
     assert run("--seating", "indoor", table="patrons")["error"]["code"] == 2
+    unread = [dict(indoor, number_of_seats=-1), outdoor]
+    assert run("--search", "zzqxv", rows=unread)["error"]["code"] == 6
+    assert run("--bbox", "150,-38,151,-37", rows=[outdoor, dict(indoor, latitude=None)])["error"]["code"] == 6
+    with patch.object(cli.nzfetch, "fetch_json", return_value=dict(total_count=0, results=[], error="unavailable")):
+        assert cli.lookup(["seats", "2025"])["error"]["code"] == 6
     empty = run(rows=[])
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     assert run(count=3)["error"]["code"] == 6

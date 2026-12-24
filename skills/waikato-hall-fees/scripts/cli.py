@@ -11,6 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import provenance, result_envelope, error_envelope
 
@@ -42,8 +43,6 @@ class TableVisibility(HTMLParser):
         self.stack = []
 
     def handle_starttag(self, tag, attrs):
-        if any(name == "rel" and "next" in (value or "").casefold().split() for name, value in attrs):
-            raise ValueError("Unexpected additional hall pages")
         if tag in {"area", "base", "br", "col", "embed", "hr", "img", "input",
                    "link", "meta", "param", "source", "track", "wbr"}:
             return
@@ -139,6 +138,7 @@ def additional(table, skipped):
 def parse(page, hall):
     if "</html>" not in page:
         raise ValueError("Incomplete hall page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'"dateModified":"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if not modified.tzinfo or modified > datetime.now(timezone.utc):
@@ -214,7 +214,7 @@ def lookup(argv):
     group = "halls-of-residence" if args.hall in MIXED else "halls-of-residence-self-catered"
     url = f"{BASE}{group}/{args.hall}/"
     try:
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=1000000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=1000000, same_page=True)
         stamp, rows, charges, skipped = parse(page, args.hall)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 6 if isinstance(exc, nzfetch.UnexpectedReply) else 5

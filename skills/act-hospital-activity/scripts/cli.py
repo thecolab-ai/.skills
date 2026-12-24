@@ -41,7 +41,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
 
 
 def read_table(dataset, now):
@@ -50,9 +50,13 @@ def read_table(dataset, now):
     time.sleep(1)
     url = base + "?$select=*,:updated_at&$limit=5001"
     rows = fetch(url)
-    if not isinstance(rows, list) or not 0 < len(rows) <= 5000 or total["count"] != str(len(rows)):
-        raise ValueError(f"{dataset} empty, truncated or oversized")
-    stamp = total["max_updated_at"]
+    if not isinstance(rows, list) or len(rows) > 5000 or total["count"] != str(len(rows)):
+        raise ValueError(f"{dataset} truncated or oversized")
+    stamp = total.get("max_updated_at")
+    if not rows:
+        if stamp is not None:
+            raise ValueError(f"{dataset} inconsistent update")
+        return [], None, dict(source_url=url, total=0, portal_update=None, latest_data=None, stale=False)
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if updated.tzinfo is None or updated > now or not any(
             isinstance(r, dict) and r.get(":updated_at") == stamp for r in rows):
@@ -114,12 +118,14 @@ def lookup(argv):
         if args.month is not None and not re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", args.month):
             raise Invalid("Use YYYY-MM")
         now = datetime.now(ZoneInfo(TZ))
-        reports, sources, skipped = {}, {}, []
+        reports, sources, skipped, undated = {}, {}, [], False
         for dataset in EXPECTED:
             if sources:
                 time.sleep(1)
             rows, updated, source = read_table(dataset, now)
             sources[dataset] = source
+            if not rows:
+                continue
             periods, positions = set(), {}
             for index, row in enumerate(rows, 1):
                 try:
@@ -129,6 +135,7 @@ def lookup(argv):
                     key = row["location"], row["measure_name"], row["group_description"]
                     positions.setdefault((period, key), []).append(index)
                 except (KeyError, AttributeError, ValueError, TypeError, OverflowError) as exc:
+                    undated = True
                     skipped.append(warning(dataset, index, row, str(exc)))
             for (period, key), indices in positions.items():
                 if len(indices) > 1:
@@ -146,15 +153,17 @@ def lookup(argv):
             latest = max(periods)
             source.update(latest_data=latest.strftime("%Y-%m"),
                           stale=(now.year-latest.year)*12 + now.month-latest.month > 3)
-        latest = max(reports)
+        latest = max(reports, default=None)
         period = datetime.strptime(args.month, "%Y-%m").date() if args.month else latest
-        if period not in reports:
+        if latest and period not in reports:
+            if undated:
+                raise ValueError("requested month not found, and some rows have no readable month")
             raise Invalid(f"No published data for {args.month}. Latest {latest:%Y-%m}")
         results, missing = [], []
         for location in ([LOCATIONS[args.location]] if args.location else LOCATIONS.values()):
             for measures in EXPECTED.values():
                 for measure, group in sorted(measures):
-                    item = reports[period].get((location, measure, group))
+                    item = reports.get(period, {}).get((location, measure, group))
                     if (measure, group) in MATERNITY and location == LOCATIONS["university"] and not item:
                         continue
                     if item:
@@ -162,15 +171,18 @@ def lookup(argv):
                     else:
                         missing.append(dict(location=location, measure=measure, group=group))
         stale = any(s["stale"] for s in sources.values())
-        meta.update(sources=sources, latest_data=latest.strftime("%Y-%m"), report_month=period.strftime("%Y-%m"),
+        empty = [dataset for dataset, source in sources.items() if not source["total"]]
+        meta.update(sources=sources, latest_data=latest.strftime("%Y-%m") if latest else None,
+                    report_month=period.strftime("%Y-%m") if period else None,
                     timezone=TZ, stale=stale, total=sum(s["total"] for s in sources.values()),
                     retrieved_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     returned=len(results), skipped=skipped, skipped_count=len(skipped), missing=missing,
                     partial=bool(skipped or missing), paging_complete=True,
                     note=("Latest data over three calendar months behind in at least one table. " if stale else "") +
                          "Historical only. ACT is the territory total. Maternity figures are not expected "
-                         "for University of Canberra Hospital. Keep <5 as printed, exact value unknown.")
-        if not results:
+                         "for University of Canberra Hospital. Keep <5 as printed, exact value unknown." +
+                         (f" No rows published in {' or '.join(empty)}. Those figures are unknown." if empty else ""))
+        if latest and not results:
             raise ValueError("No verifiable records for requested month and location")
         return result_envelope(results, meta)
     except Invalid as exc:
@@ -194,10 +206,11 @@ def main(argv=None):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(f"{m['report_month']} {TZ} | latest {m['latest_data']} | {m['note']}")
+        print(f"{m['report_month'] or 'No month listed'} {TZ} | latest {m['latest_data'] or 'unknown'} | {m['note']}")
         print(f"{m['returned']}/{m['total']} rows | {m['licence']} | retrieved {m['retrieved_at']}")
         for source in m["sources"].values():
-            print(f"{source['source_url']} | updated {source['portal_update']} | latest {source['latest_data']}")
+            print(f"{source['source_url']} | updated {source['portal_update'] or 'unknown'} | "
+                  f"latest {source['latest_data'] or 'unknown'}")
         if m["partial"]:
             print(f"Partial. {m['skipped_count']} skipped across tables. Missing", m["missing"])
             for warning in m["skipped"]:

@@ -111,7 +111,7 @@ def parse(text, today):
 def lookup(args):
     if args.month is not None and not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", args.month):
         raise Invalid("Use YYYY-MM")
-    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     published, obs, skipped = parse(text, today)
     latest = next(reversed(obs))

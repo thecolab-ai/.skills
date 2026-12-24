@@ -46,7 +46,8 @@ def check_fixtures():
         run(args=args, code=2)
     for old, new in (("2026", "2025"), ("ex GST", "incl GST"), ("<td>", "<th>"),
                      ("$227,120", "$227,121"), ("TOTAL", ""), ("</html>", ""),
-                     ("<tr>", "<hr>"), ("</html>", '<a rel="next"></a></html>')):
+                     ("<tr>", "<hr>"), ("</html>", '<a rel="next"></a></html>'),
+                     ("</html>", "<link href='/get-involved/2/' rel='next'></html>")):
         run(code=6, page=pages["2026"].replace(old, new, 1))
     run("2025", code=6, page=pages["2025"].replace("$242,640", "$2,426,400"))
     run(code=6, page=pages["2026"].replace("$227,120", "$9,200,000"))

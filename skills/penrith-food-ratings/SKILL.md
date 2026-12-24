@@ -48,7 +48,9 @@ python3 skills/penrith-food-ratings/scripts/cli.py --search Penrith --stars 4 --
   any `partial` or skipped rows. Listings can change between requests.
 - Follow `meta.next_offset` with unchanged filters until null, even
   after exit 2 for no verified text match on a page. Later pages can
-  contain matches. No candidates or offset beyond the end also exits 2.
+  contain matches. An offset beyond the end also exits 2. A page with
+  unreadable rows and no match exits 6. No council candidates at all exits 0
+  with no results and leaves ratings unknown.
 - Council dates are read as calendar dates. `expiration_reached` includes
   the expiration day in Sydney. `record_created` is the source row's creation
   date, which need not be the latest update. Records created more than 90

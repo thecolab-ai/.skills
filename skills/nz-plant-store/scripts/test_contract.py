@@ -45,7 +45,19 @@ def check_cli():
     assert run(["plant", "one"], 0, unnamed.replace("sample/one", "one"))["results"][0]["sku"] == "TEST1"
     run(["plant", "one/two/three"], 2)
     empty = GRID[:GRID.index("<li>")] + GRID[GRID.index("<p data-pager-status>"):]
-    assert run(category, 0, empty.replace("1 – 1 of 2", "0 – 0 of 0"))["results"] == []
+    blank = empty.replace("1 – 1 of 2", "0 – 0 of 0")
+    assert run(category, 0, blank)["results"] == []
+    pager = ("<nav class=collection-pager><a class=collection-pager__link--next "
+             "href='/products/sample/?pagination=2'>Next</a></nav>")
+    paged = GRID.replace("<p data-pager-status>", pager + "<p data-pager-status>")
+    assert run(category, 0, paged)["meta"]["total"] == 2
+    run(category, 6, paged.replace("sample/?pagination=2", "other/?pagination=2"))
+    for page in (GRID, paged, blank):
+        for link in ("<link rel='next' href='?page=2'>", "<a class='next' href='?page=2'>More</a>"):
+            run(category, 6, page.replace("</html>", link + "</html>"))
+    run(category, 6, blank.replace("<p data", "<p>Unable to load products</p><p data"))
+    run(category, 6, blank.replace("<p data", "<p hidden data").replace("<p hidden data-pager-status>", "<p data-pager-status>"
+                                                                         "<!--", 1).replace("</p>", "--></p>", 1))
     run(category, 6, empty)
     run(category, 6, GRID.replace("1 – 1 of 2", "0 – 0 of 0"))
     partial = PLANT.replace("</html>", '<span class=variant-row__name>2L Pot</span></html>')

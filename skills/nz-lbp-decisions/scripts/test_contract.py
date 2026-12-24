@@ -62,6 +62,11 @@ def check_fixtures():
     empty = check(no_match)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     check(no_match.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), 6)
+    check(no_match.replace("<p>", "<div hidden><p>").replace("</p>", "</p></div>"), 6)
+    following = "<a rel='next' href='?q=CB00001&amp;start=10'>More</a>"
+    for damage in (following, "<p>Unable to load results.</p>", "</tr>", "<div><a href="):
+        check(no_match.replace("</html>", damage + "</html>"), 6)
+    check(PAGE.replace("</html>", following + "</html>"), 6)
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):
         assert_empty_text(cli.main, [], "Complaint status unknown")

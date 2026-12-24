@@ -4,7 +4,6 @@ import argparse
 import unicodedata
 from collections import Counter
 import html
-from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -13,6 +12,7 @@ from datetime import date, datetime
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nztime
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -44,20 +44,14 @@ def clean(text):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", text)).split())
 
 
-class CategoryLinks(HTMLParser):
-    def handle_starttag(self, tag, attrs):
-        if tag in ("a", "link", "area"):
-            for name, value in attrs:
-                if name == "rel" and "next" in (value or "").casefold().split():
-                    raise ValueError("paginated camera category")
-
-
 def directory(page):
-    links = CategoryLinks()
-    links.feed(page)
-    links.close()
+    empty_page.no_next_page(page)
     cards = re.findall(r'<li class="product-wrap">(.*?)</li>', page, re.S)
     title = 'class="woocommerce-loop-product__title"'
+    if not re.search("product-wrap|woocommerce-loop-product|page-numbers|woocommerce-pagination", page):
+        section, = re.findall(r"<main\b.*?</main>", page, re.S)
+        empty_page.check(page, region=section, notice="No products were found matching your selection.")
+        return [], []
     if (not cards or page.count(title) != sum(card.count(title) for card in cards)
             or page.count('class="product-wrap"') != len(cards)
             or 'class="page-numbers' in page or "woocommerce-pagination" in page):
@@ -146,7 +140,7 @@ def lookup(argv):
             raise InputError("Supply title or SKU text for find, or a used product slug for item")
         if args.command == "item":
             url = PRODUCT + term + "/"
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=1_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=1_500_000, same_page=True)
         if "</html>" not in page or f'<link rel="canonical" href="{url}"' not in page:
             raise ValueError("wrong or incomplete page")
         if args.command == "find":
@@ -155,6 +149,8 @@ def lookup(argv):
             note = "Undated category page only. Check each SKU separately via item."
             if skipped:
                 note += f" Partial search. Skipped {len(skipped)} unverified cards at positions {skipped}."
+            elif not rows:
+                note += " No used cameras listed. Stock elsewhere unknown."
             elif not matches:
                 raise InputError("No matching used camera listing on category page")
         else:
@@ -163,7 +159,7 @@ def lookup(argv):
                     "Missing labels are unknown. Excludes airport pricing.")
         info = dict(meta(), total=len(rows) + len(skipped), returned=len(matches), paging_complete=True,
                     partial=bool(skipped), skipped_count=len(skipped), skipped_positions=skipped, note=note)
-        if not matches:
+        if skipped and not matches:
             return error_envelope(6, "Cannot rule out a match. " + note, info)
         return result_envelope(matches, info)
     except InputError as exc:

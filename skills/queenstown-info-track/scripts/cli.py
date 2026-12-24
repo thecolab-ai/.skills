@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 import nztime
 
@@ -102,6 +103,7 @@ def parse(page, today, meta):
     page = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if "</html>" not in page or re.search(r"""rel=['"]next|pagination|load more""", page, re.I):
         raise ValueError("Incomplete or paged timetable")
+    empty_page.no_next_page(page)
     schedule, = re.findall(r'<section class="itt-timetable" id="itt-full-timetable">(.*?)</section>', page, re.S)
     if ("Full Transport Timetable" not in schedule or
             "All times are departure–arrival; fares are adult / child in NZD." not in clean(schedule)):
@@ -152,7 +154,7 @@ def lookup(argv):
                 if not any(c.isalpha() for c in value):
                     raise Invalid("Supply a place name for each filter")
                 filters[key] = plain(value)
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         meta = provenance(URL, OWNER)
         rows = parse(page, nztime.now().date(), meta)
         results = [r for r in rows if all(term in plain(r[k]) for k, term in filters.items())]

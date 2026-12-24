@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from nztime import NZ
 
@@ -132,9 +133,10 @@ def lookup(argv):
     try:
         args = parser.parse_args(argv)
         url = URLS[args.command]
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.waitangi.org.nz"}, timeout=16, max_bytes=500_000)
-        if page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=['"]next""", page):
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.waitangi.org.nz"}, timeout=16, max_bytes=500_000, same_page=True)
+        if page.count("</html>") != 1 or "\ufffd" in page:
             raise ValueError("Incomplete page")
+        empty_page.no_next_page(page)
         body, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
         if args.command == "prices":
             if body.count("<table") != 1:

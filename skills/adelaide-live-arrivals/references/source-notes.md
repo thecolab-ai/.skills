@@ -24,7 +24,8 @@ arrival is ignored. Skip the entire affected trip for unsupported updates
 measurements. Flag both calls when ordinary arrivals reverse in stop order.
 Keep identical updates once and skip conflicting entity or trip IDs.
 Reject truncated messages and non-empty
-feeds without any usable trips. A fresh full dataset with no entities
+feeds without any usable trips. When nothing matches, a skipped update that
+names the requested stop or route, or names none, is an error. A fresh full dataset with no entities
 represents zero trip updates. Feed and individual
 trip freshness checks tolerate five seconds of forward clock skew and follow the 90-second limit in
 [GTFS Realtime best practices](https://gtfs.org/documentation/realtime/realtime-best-practices/).

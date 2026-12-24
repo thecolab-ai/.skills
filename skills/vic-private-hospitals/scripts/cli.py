@@ -89,7 +89,7 @@ def contacts(blob, kind, now):
                    for s in xml("xl/sharedStrings.xml").findall(NS + "si")]
         tab = xml("xl/worksheets/sheet1.xml")
         records = tab.findall(f"{NS}sheetData/{NS}row")
-        require(len(records) > 1 and tab.find(NS + "dimension").get("ref") == f"A1:E{len(records)}",
+        require(records and tab.find(NS + "dimension").get("ref") == f"A1:E{len(records)}",
                 "Incomplete workbook range")
         result = []
         for n, row in enumerate(records, 1):
@@ -139,20 +139,22 @@ def lookup(argv):
             raise Invalid("Specify a non-blank name or suburb")
         if args.postcode is not None and not re.fullmatch(r"[0-9]{4}", args.postcode):
             raise Invalid("Use a four digit postcode")
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000, same_page=True)
         link = discover(page, slug)
         time.sleep(10.1)
-        blob = nzfetch.fetch_bytes(link, allowed_hosts=[HOST], timeout=15, max_bytes=500_000)[0]
+        blob = nzfetch.fetch_bytes(link, allowed_hosts=[HOST], timeout=15, max_bytes=500_000, same_page=True)[0]
         now = datetime.now(timezone.utc)
         rows, stamp = contacts(blob, args.directory, now)
         matches = [r for r in rows if (not args.name or plain(args.name) in plain(r["name"]))
                    and (not args.suburb or plain(args.suburb) == plain(r["suburb"]))
                    and (not args.postcode or args.postcode == r["postcode"])]
-        if not matches:
+        if rows and not matches:
             raise Invalid(f"No match in {slug} workbook modified {stamp}. {NOTE}")
         meta = source()
         meta.update(directory=slug, workbook=link, latest_data=stamp, latest_data_field="workbook modified",
                     total=len(rows), returned=len(matches), paging_complete=True, notice=NOTE)
+        if not rows:
+            meta["notice"] += " No facilities listed in this workbook. Registration is unknown."
         if now - datetime.fromisoformat(stamp[:-1] + "+00:00") > timedelta(days=366):
             meta["notice"] += " Workbook over 366 days old. Contacts may have changed."
         return result_envelope(matches, meta)

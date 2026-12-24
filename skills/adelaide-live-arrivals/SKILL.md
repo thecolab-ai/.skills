@@ -52,7 +52,9 @@ python3 scripts/cli.py --route GLNELG --json
 - Feed and trip updates must be at most 90 seconds old with up to five
   seconds of forward clock skew. Arrivals must follow both feed and local time. Report `meta.skipped_count` and the affected entity IDs
   and reasons in `meta.skipped` for partial results. Totals exclude those
-  updates. An unusable feed is an error. Report `arrival_conflict` on
+  updates. An unusable feed is an error. If no arrival matches and a skipped
+  update could be for the requested stop or route, exit 6: the answer is
+  unknown. No match in a fully read feed exits 2. Report `arrival_conflict` on
   predictions whose times contradict adjacent stops. Their timing is unreliable.
 
 Credit Adelaide Metro – Department for Infrastructure and Transport, South Australia.

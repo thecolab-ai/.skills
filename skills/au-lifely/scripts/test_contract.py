@@ -68,6 +68,8 @@ def hostile_checks():
             assert run(args)[0] == 2
         product.assert_not_called()
         search.assert_not_called()
+        search.return_value = {"resources": {"results": {"products": []}}, "errors": ["Service unavailable"]}
+        assert run(SEARCH)[0] == 6
         search.return_value = {"resources": {"results": {"products": []}}}
         code, empty = run(SEARCH)
         assert code == 0 and empty["results"] == []

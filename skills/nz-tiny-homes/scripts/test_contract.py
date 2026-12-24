@@ -39,7 +39,9 @@ def check_fixtures():
     for old, new in (("1-Bed", "2-Bed"), ("$166,500", "$166,50"), ("incl. GST", "plus GST"),
                      ("&times;", ""), ("Example 1", "Example 2"), ("typical site", ""),
                      ("<li>", "<td>"), ("</html>", ""), ("50m2/", "51m2/"),
-                     ("</html>", '<a rel="next"></a></html>'), ("$77k", "unknown")):
+                     ("</html>", '<a rel="next"></a></html>'), ("$77k", "unknown"),
+                     ("</html>", "<link href='/pricing/2' rel=next></html>"),
+                     ("</html>", '<a href="/pricing/2">Next</a></html>')):
         assert old in PAGE
         check(PAGE.replace(old, new, 1), 6)
     check("", 6)

@@ -45,6 +45,9 @@ def check_fixture():
             code, data = invoke()
             assert not code and data["meta"]["partial"] and data["meta"]["skipped_count"] == 1
             assert data["meta"]["returned"] == 1 and invoke("--draw", "99")[0] == 6
+    more = page.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')
+    with patch.object(cli.nzfetch, "fetch_text", return_value=more):
+        assert more != page and invoke()[0] == 6
     for exc, expected in [(cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("down"), 5),
                           (cli.nzfetch.RateLimited("429", retry_after="30"), 4)]:
         with patch.object(cli.nzfetch, "fetch_text", side_effect=[first, exc]):

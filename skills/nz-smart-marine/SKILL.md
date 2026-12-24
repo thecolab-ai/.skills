@@ -46,7 +46,8 @@ python3 scripts/cli.py https://www.smartmarine.co.nz/product/14885/premium-pet-l
 - Include the product URL and UTC retrieval time. The page has no stated
   inventory update time. Availability can change.
 - Invalid input, unmatched stores and packages without a public panel
-  exit 2. Refusals exit 4, network failures 5 and unreadable pages 6.
+  exit 2. Refusals exit 4, network failures 5 and unreadable pages 6. An
+  unmatched store also exits 6 when some store labels could not be read.
 
 © Smart Marine Boating Fishing Outdoors Limited. All rights reserved.
 The [conditions of use](https://www.smartmarine.co.nz/pages/conditions-of-use)

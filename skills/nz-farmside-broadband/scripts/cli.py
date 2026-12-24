@@ -12,7 +12,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 URL = "https://farmside.co.nz/broadband/rural-wireless-plans/"
 TERMS = "https://farmside.co.nz/standard-terms/"
@@ -134,7 +135,8 @@ def parse(page):
     start = "<h2>RBI Wireless Broadband Plans</h2>"
     end = "<h3>Important Things to Know</h3>"
     require(page.count(start) == page.count(end) == 1 and "</html>" in page
-            and not re.search(r"""rel=['"]next|load more|pagination""", page, re.I), "Missing or paged plan grid")
+            and not re.search("load more|pagination", page, re.I), "Missing or paged plan grid")
+    empty_page.no_next_page(page)
     grid, _, after = page.partition(end)
     before, _, body = grid.partition(start)
     require(body, "Missing plan grid")
@@ -178,7 +180,7 @@ def lookup(argv):
     meta = provenance(URL, "Farmside", licence="Farmside. No open licence verified.")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={"farmside.co.nz"}, timeout=15, max_bytes=600000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"farmside.co.nz"}, timeout=15, max_bytes=600000, same_page=True)
         meta.update(provenance(URL, "Farmside"))
         rows, skipped, returns = parse(page)
         selected = [r for r in rows if not args.phone or r["phone"] == (args.phone == "yes")]

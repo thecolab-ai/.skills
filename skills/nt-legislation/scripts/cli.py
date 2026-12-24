@@ -11,6 +11,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://legislation.nt.gov.au"
@@ -46,13 +47,13 @@ def clean(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={"legislation.nt.gov.au"}, timeout=16, max_bytes=1500000)
+    return nzfetch.fetch_text(url, allowed_hosts={"legislation.nt.gov.au"}, timeout=16, max_bytes=1500000, same_page=True)
 
 
 def parse(page, tab):
     active = re.findall(r'<li role="presentation" class="active">\s*<a href="'
                         r'/en/LegislationPortal/Acts/By-Title\?status=(\w+)">([^<]+)</a>', page)
-    if (active != [(tab, LABELS[tab])] or "</html>" not in page or 'rel="next"' in page
+    if (active != [(tab, LABELS[tab])] or "</html>" not in page or empty_page.next_page(page)
             or page.count('class="legislation-category-panel panel panel-default"') != 1):
         raise ValueError("Missing or unexpected Acts tab or paging")
     body = page.split('class="legislation-category-panel panel panel-default"')[1].split("<footer")[0]

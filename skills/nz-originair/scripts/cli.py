@@ -12,7 +12,8 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from nztime import NZ
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "Originair"
 HOST = "originair.co.nz"
@@ -86,8 +87,9 @@ def table_rows(route, table, today):
 
 def parse(page, today):
     if ("<title>Flight Schedule - Originair</title>" not in page or "</html>" not in page
-            or "\ufffd" in page or 'rel="next"' in page):
+            or "\ufffd" in page):
         raise ValueError("Unexpected schedule page")
+    empty_page.no_next_page(page)
     guide, = [clean(p) for p in re.findall(r"<p>(.*?)</p>", page, re.S) if "guide only" in p and "holiday" in p]
     tables = re.findall(r"<h6>([^<]+ - [^<]+)</h6>\s*<table\b[^>]*>(.*?)</table>", page, re.S)
     if len(tables) != page.count("<table") or len(tables) != len(PAIRS) * 2:
@@ -104,7 +106,7 @@ def parse(page, today):
 
 
 def lookup(args):
-    page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
+    page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
     rows, guide = parse(page, datetime.now(NZ).date())
     matches = [r for r in rows if (not args.origin or args.origin == r["origin"])
                and (not args.destination or args.destination == r["destination"])

@@ -22,7 +22,8 @@ filtering. Flag pages older than 14 days against Pacific/Auckland for
 context. Future publication dates fail validation. The fixture trims a
 tour page to one headline citation and adjusts the range to match.
 
-Exit 2 covers invalid filters and missing matches, 4 blocked or limited
+A verified empty archive exits 0 with no results. Exit 2 covers invalid
+filters, pages past the last and headline filters with no match, 4 blocked or limited
 access, 5 fetch failures and 6 changed or inconsistent data.
 Run scripts/test_contract.py offline and scripts/smoke_test.py for a
 live check from the skill folder.

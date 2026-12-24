@@ -48,7 +48,7 @@ def fixtures():
         check(2, args)
     empty = dict(SAMPLE, features=[])
     data = check(0, page=empty, ids=dict(IDS, objectIds=None))
-    assert data["results"] == [] and data["meta"]["paging_complete"] and data["meta"]["notice"]
+    assert data["results"] == [] and data["meta"]["paging_complete"] and "district unknown" in data["meta"]["notice"]
     assert check(0, geo, empty, dict(IDS, objectIds=[]))["features"] == []
     check(6, page=dict(empty, exceededTransferLimit=True), ids=dict(IDS, objectIds=[]))
     check(6, page=empty)

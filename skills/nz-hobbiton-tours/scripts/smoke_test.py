@@ -39,7 +39,8 @@ def check_fixture():
         for broken in ("", SAMPLE[:-15], SAMPLE * 2, SAMPLE.replace("price", "new"),
                        SAMPLE.replace("YOUTH", "NEW"), SAMPLE.replace("c-tooltip__content", "lost"),
                        SAMPLE.replace("$105.00", "$0"), SAMPLE.replace("tourmealcombo", "matamata"),
-                       SAMPLE.replace("<h1>", '<a rel="next"><h1>')):
+                       SAMPLE.replace("<h1>", '<a rel="next"><h1>'),
+                       SAMPLE.replace("<h1>", "<a class='next' href='?page=2'>&gt;</a><h1>")):
             fetch.side_effect = [broken, TERMS]
             assert invoke("lunch")[0] == 6
         fetch.side_effect = [SAMPLE, ""]

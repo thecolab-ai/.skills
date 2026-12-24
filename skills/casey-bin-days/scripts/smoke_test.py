@@ -40,6 +40,8 @@ def fixtures():
         fetch.side_effect = [catalog, dict(total_count=0, results=[])]
         code, empty = run("--suburb", "unknown")
         assert code == 0 and empty["results"] == [] and empty["meta"]["matched_polygons"] == 0
+        fetch.side_effect = [catalog, dict(total_count=0, results=[], error="unavailable")]
+        assert run("--suburb", "unknown")[0] == 6
         first, *rest = page["results"]
         for rows in (rest, [{}, *rest], [dict(first, zonedesc="Monday"), *rest],
                      [dict(first, zonedesc=first["zonedesc"].replace("Glass Week 4", "Glass Week 3")), *rest],

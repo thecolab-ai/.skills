@@ -2,7 +2,7 @@
 """Test annual reporting periods, CSV validation and spatial output offline."""
 import io
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,6 +53,25 @@ if __name__ == "__main__":
     for bad in (b"", raw.replace(b"Stop_ID", b"stop"), raw.replace(b"FY24-25", b"FY23-24"),
                 raw.replace(b"19854", b"15351"), raw.replace(b"33650", b""), raw[:-10]):
         check(6, "metro", data=(bad, data))
+    header = raw.split(b"\n")[0] + b"\n"
+    for args in (("19854",), ("--format=geojson",)):
+        empty = check(0, "metro", *args, data=(header, data))
+        assert not empty.get("results") and not empty.get("features")
+        assert "lists no stations" in empty["meta"]["warning"]
+    check(6, "metro", data=(header, data), short=True)
+    check(6, "metro", data=(raw, dict(data, error={"message": "Service unavailable"})))
+    check(6, "metro", data=(raw, dict(data, result=dict(data["result"], num_resources=9))))
+    for listed, code in ((0, 0), (1, 6), (None, 6)):
+        nothing = dict(success=True, result=dict(data["result"], resources=[], num_resources=listed))
+        for args in ([], ["--json"]):
+            with patch.object(cli.nzfetch, "fetch_json", return_value=nothing), redirect_stdout(io.StringIO()) as out, \
+                    redirect_stderr(io.StringIO()):
+                assert cli.main(["regional", *args]) == 6  # not the regional catalogue
+                nothing["result"]["name"] = nothing["result"]["name"].replace("metropolitan", "regional")
+                out.truncate(0)
+                assert cli.main(["regional", *args]) == code
+            assert code or "No annual releases are listed" in out.getvalue()
+            nothing["result"]["name"] = data["result"]["name"]
     resources = data["result"]["resources"]
     resources.append(resources[0])
     check(6, "metro", data=(raw, data))

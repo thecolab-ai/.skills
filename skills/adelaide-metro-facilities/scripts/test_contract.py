@@ -35,7 +35,7 @@ if __name__ == "__main__":
     assert data["meta"]["service_total"] == 2 and data["meta"]["returned"] == 1
     assert data["results"][0]["address"] == "Crafers SA 5152"
     assert check(0, "recharge")["meta"]["unverified_matches"] == 2
-    assert check(2, "recharge", "--search", "Fulham")["meta"]["partial"]
+    assert check(6, "recharge", "--search", "Fulham")["meta"]["partial"]
     assert check(0, "buy", "--search", "Fulham")["results"][0]["unverified_labels"] == ["RechargeMetroCards]"]
     geo = check(0, "bike-cage", "--bbox", "138.69,-34.84,138.70,-34.83", "--format", "geojson")
     assert geo["features"][0]["geometry"]["coordinates"] == [138.69445693710443, -34.831310224048245]
@@ -48,6 +48,7 @@ if __name__ == "__main__":
     packet["results"] = []
     packet["resultsSummary"].update(totalMatching=0, fullyMatching=0, currEnd=0)
     assert check(0, "buy", page=empty)["results"] == []
+    check(6, "buy", page=dict(empty, error={"message": "Service unavailable"}))
     check(6, "buy", page={})
     for key, value in (("nextStart", 8), ("totalMatching", 8), ("estimatedCounts", True), ("currEnd", 2)):
         page = deepcopy(SAMPLE)

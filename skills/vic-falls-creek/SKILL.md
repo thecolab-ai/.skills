@@ -46,8 +46,9 @@ python3 scripts/cli.py parks
   report labels only. No inference about operation now, access, safety,
   snowmaking, grooming, cross-country tracks or summer bike trails.
 - Report matched and total counts for the selected section of this single
-  page. Include partial warnings and any skipped rows. Hidden tables and\n  repeated names within a group are withheld. Invalid inputs
-  or no match exit 2, missing time zone data 3, refusal 4, network failure
+  page. Include partial warnings and any skipped rows. Hidden tables and
+  repeated names within a group are withheld. Invalid inputs
+  or no match exit 2 (6 when skipped rows or missing levels could match), missing time zone data 3, refusal 4, network failure
   5 and changed or inconclusive results 6.
 
 © Falls Creek Ski Lift Pty Ltd. The resort's [terms](https://www.skifalls.com.au/terms-and-conditions)

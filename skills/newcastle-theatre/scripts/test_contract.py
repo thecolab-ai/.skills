@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 from smoke_test import NOW, PAGE, check_fixture
 
 
@@ -42,8 +42,22 @@ def main():
     for args in (["--month", "2027-13"], ["--title", " "], ["--venue", "nowhere"],
                  ["--title", "missing"], ["--month", "2026-01"]):
         invoke(*args, expected=2)
-    empty = invoke(page=re.sub(r"<article\b.*?</article>", "", PAGE, flags=re.S))
+    # Trimmed from the live answer to a filter with no shows. It has no grid or "All shows" heading.
+    blank = ("<html><title>Civic Theatre Newcastle</title><h2>Showing</h2>"
+             '<div class="event-listing__empty py-10">No shows match your filters.</div></html>')
+    empty = invoke(page=blank)
     assert empty["results"] == [] and empty["meta"]["listed"] == 0
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Future schedule unknown")
+    for page in (re.sub(r"<article\b.*?</article>", "", PAGE, flags=re.S),
+                 blank.replace("<div", "<!--<div").replace("</div>", "</div>-->"),
+                 blank.replace("<div", "<div hidden><div").replace("</div>", "</div></div>"),
+                 blank.replace("No shows match your filters.", "Shows unavailable"),
+                 blank.replace("</html>", "<p>Unable to load shows</p></html>"),
+                 blank.replace("</div>", ""),
+                 blank.replace("</html>", "<a href='?page=10' rel='next'>More</a></html>"),
+                 PAGE.replace("</html>", "<a class='next' href='/whats-on/more'>More</a></html>")):
+        invoke(page=page, expected=6)
     past = invoke(page=PAGE.replace("2027", "2024", 1))
     assert "past shows" in past["meta"]["notice"] and len(past["results"]) == 13
     for old, new in (("19–20", "20–19"), ("January", "Other"), ("<h3>", "<h4>"),

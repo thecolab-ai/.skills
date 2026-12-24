@@ -16,7 +16,7 @@ def main():
     rows = data["results"]
     assert len(rows) == data["meta"]["total"] > 0
     assert all(r["prices"] for r in rows)
-    print(f"[PASS] {len(rows)} tables, first {rows[0]}, icon family {rows[1]['prices'][-1]}")
+    print(f"[PASS] live {len(rows)} tables, first {rows[0]}, icon family {rows[1]['prices'][-1]}")
     return 0
 
 

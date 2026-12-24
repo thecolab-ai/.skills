@@ -71,6 +71,8 @@ def parse_card(card):
 def parse_page(data, page):
     if not isinstance(data, dict) or not isinstance(data.get("results"), list):
         raise ValueError("Missing Smart Investor search results")
+    if data.get("error") or data.get("errors"):
+        raise ValueError("Smart Investor reported a search error")
     if any(type(data.get(k)) is not int for k in ("current_page", "results_per_page", "total")):
         raise ValueError("Missing Smart Investor page counts")
     size, total = data["results_per_page"], data["total"]
@@ -83,7 +85,7 @@ def parse_page(data, page):
     next_page = page + 1 if more else None
     if (len(data["results"]) != min(size, remaining) or data.get("has_more") is not more
             or "next_page" not in data or data["next_page"] != next_page
-            or data.get("previous_page") != (page - 1 or None)):
+            or "previous_page" not in data or data["previous_page"] != (page - 1 or None)):
         raise ValueError("Incomplete or inconsistent KiwiSaver search page")
     # Count IDs before validating tags, so a damaged copy cannot legitimise its twin.
     ids = []
@@ -168,12 +170,12 @@ def lookup(argv):
                 raise InputError("Enter a keyword of 1–100 characters and a positive page number")
             url += "get_results/?" + urlencode(dict(managedFundTypes="kiwisaver", fundTypes="all",
                                                    keyword=args.keyword.strip(), page=args.page))
-            rows, info = parse_page(nzfetch.fetch_json(url, **FETCH), args.page)
+            rows, info = parse_page(nzfetch.fetch_json(url, **FETCH, same_page=True), args.page)
         else:
             if not re.fullmatch(FUND_ID, args.id):
                 raise InputError("Supply the SCH…/OFR…/FND… identifier from search")
             url += args.id + "/"
-            page = nzfetch.fetch_text(url, **FETCH)
+            page = nzfetch.fetch_text(url, **FETCH, same_page=True)
             today = datetime.now(NZ).date()
             row = parse_fund(page, args.id, today)
             rows = [row]

@@ -40,7 +40,9 @@ def main():
     probe(6, page, now="2026-09-27")
     for old, new in (("</html>", ""), ("2026", "2027"), ("Regular return", "One way"),
                      ("<tr>", ""), ("$12.34", "TBC"), ("$12.34", ""),
-                     ("wider than", "under"), ("no refund", "refund"), ("<html>", '<html><a rel="next">')):
+                     ("wider than", "under"), ("no refund", "refund"), ("<html>", '<html><a rel="next">'),
+                     ("<html>", "<html><link href='?page=2' rel=next>"),
+                     ("<html>", '<html><a href="?page=2">Next</a>')):
         assert old in page
         probe(6, page.replace(old, new, 1))
     probe(4, page, failure=cli.nzfetch.Blocked("403"))

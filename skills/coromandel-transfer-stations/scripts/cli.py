@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -63,9 +64,11 @@ def require(ok, message):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1000000)
-    require(page.count("</html>") == 1 and not re.search(r"""rel\s*=\s*['"]?next""", page, re.I),
-            "Truncated or paged listing")
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1000000, same_page=True)
+    require(page.count("</html>") == 1, "Truncated listing")
+    require(not re.search(r"""rel\s*=\s*['"]?next""", page, re.I), "Paged listing")
+    # District-wide alerts above the heading carry their own "See more" links.
+    empty_page.no_next_page(page[page.index("<h1"):])
     body, = re.findall(r"<!--normalTemplateStart-->(.*?)<!--normalTemplateEnd-->", page, re.S)
     body = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", body, flags=re.I | re.S)
     h1, body = body.split("</h1>")

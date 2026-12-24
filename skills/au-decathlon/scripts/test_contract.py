@@ -63,6 +63,8 @@ def check_cli():
     empty["category"]["numberOfProducts"] = 0
     doc = run(category, [body(empty, cli.ROOT + category[1])], 0)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for damage in ("<a class='next' href='?page=2'>2</a>", "<p>Unable to load products</p>", "<table><tr>"):
+        run(category, [body(empty, cli.ROOT + category[1]).replace("</html>", damage + "</html>")], 6)
     page = body(SAMPLE["product"], product[1])
     assert run(product, [page], 0)["meta"]["total"] == 2
     accented = product[1].replace("shirt", "shïrt")

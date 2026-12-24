@@ -37,10 +37,14 @@ def checks():
                  ("5,000", "5,001"), ("2,050", "2,049"), ("-500", "-499"), ("1,700", "1,601"),
                  ("2,001", "2,000"), ("1000", ""), ("</html>", ""), ("Progressive", ""),
                  ("B (Y) elected", "C (Z) elected"), ("count 2", "count 1"),
-                 ("</html>", '<link rel="next"></html>')):
+                 ("</html>", '<link rel="next"></html>'), ("</html>", "<link href='?p=2' rel='next'></html>")):
         assert k in SAMPLE
         invoke(6, SAMPLE.replace(k, v, 1))
     invoke(6, "")
+    # The page must come from the address asked for, for every division.
+    with patch.object(cli.nzfetch, "fetch_text", side_effect=cli.nzfetch.WrongPage("redirected")) as fetch:
+        assert cli.run(["Daly"])["error"]["code"] == 6
+        assert fetch.call_args.args == (cli.ROOT + "/daly",) and fetch.call_args.kwargs["same_page"]
     invoke(4, cli.nzfetch.Blocked("403"))
     invoke(5, cli.nzfetch.FetchError("unavailable"))
     limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="45")

@@ -12,6 +12,7 @@ from urllib.parse import quote, unquote
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Property Brokers"
@@ -82,6 +83,12 @@ def parse(source, region, page):
         banner = (f'<p class="alert alert-warning">Sorry. There are no properties found in {name}. '
                   'Showing results for Rent.</p>')
         if banner in html.unescape(source):
+            # The national list below the banner has its own next pages and form messages, so
+            # check the notice and what precedes the cards. Damage anywhere still counts.
+            if f"Sorry. There are no properties found in {name}. Showing results" not in empty_page.visible(source):
+                raise ValueError("The no-listings notice is not visible.")
+            empty_page.whole(source)
+            empty_page.no_failure(source.split("alert-warning", 1)[1].split("<article", 1)[0])
             return [], 0, True, [], []
     if re.search(r"alert-warning|no properties found|showing results for", source, re.I):
         raise ValueError("Site warning or fallback results. Cannot verify listings for this selection.")
@@ -93,6 +100,8 @@ def parse(source, region, page):
     if (first != (page - 1) * 15 + 1 or last != min(page * 15, total)
             or first > last or not cards or source.count("<article") != len(cards)):
         raise ValueError("Missing cards or inconsistent page range.")
+    if last == total and any(int(n) > page for n in re.findall(r"[?&;]page=(\d+)", source)):
+        raise ValueError("The page links to more results than its range shows.")
     expected = last - first + 1
     warnings = []
     if len(cards) != expected:
@@ -130,7 +139,7 @@ def run(argv):
         if args.page > 1:
             url += f"?page={args.page}"
         source = nzfetch.fetch_text(url, allowed_hosts={"www.propertybrokers.co.nz"},
-                                    timeout=15, max_bytes=2_000_000)
+                                    timeout=15, max_bytes=2_000_000, same_page=True)
         rows, total, last, warnings, skipped = parse(source, args.region, args.page)
         meta = provenance(url, OWNER)
         meta.update(region=args.region, total=total, page=args.page, returned=len(rows),

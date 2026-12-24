@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 URL = ("https://www.business.qld.gov.au/industries/farms-fishing-forestry/"
@@ -53,8 +54,9 @@ def parse(page, section, today):
                            r'sl-2016-0075#sch\.1A?)"', page)
     listing = re.search(r'<nav class="species-listing"[^>]*>(.*?)</nav>', page, re.S)
     if (f">{title}</h1>" not in page or len(dates) != 1 or len(set(schedules)) != 2 or not listing
-            or "</html>" not in page or re.search(r"""rel=["']next["']|>\s*Next\s*</a>""", page, re.I)):
+            or "</html>" not in page):
         raise ValueError(f"{section} directory changed or incomplete")
+    empty_page.no_next_page(page)
     updated = datetime.strptime(dates[0], "%d %b %Y").date()
     if updated > today or f"Last updated: {dates[0]}" not in page:
         raise ValueError(f"Unverified {section} page date")
@@ -95,7 +97,7 @@ def lookup(argv):
         pages, skipped, matches = {}, [], []
         for section in DIRECTORIES:
             url = URL + "/" + section
-            page = nzfetch.fetch_text(url, allowed_hosts=["www.business.qld.gov.au"], timeout=12, max_bytes=1_000_000)
+            page = nzfetch.fetch_text(url, allowed_hosts=["www.business.qld.gov.au"], timeout=12, max_bytes=1_000_000, same_page=True)
             rows, bad, pages[section] = parse(page, section, today)
             skipped.extend(bad)
             matches.extend(r for r in rows if term in plain(r["common_name"])

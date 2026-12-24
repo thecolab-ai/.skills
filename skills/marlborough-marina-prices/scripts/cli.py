@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -89,8 +90,9 @@ def parse(page, site):
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)
     page = " ".join(page.split())
     if (page.count("</html>") != 1 or f"<title>{site.title()} Marina - Marlborough Marinas</title>" not in page
-            or re.search(r"""rel=['"]next['"]|[?&]page=\d""", page, re.I)):
+            or re.search(r"[?&]page=\d", page, re.I)):
         raise ValueError("Wrong marina, truncated or paged data")
+    empty_page.no_next_page(page)
     tables = re.findall(r'<div class="marina-table-header"> (.*?) </div> '
                         r'<div class="table-responsive-md"><table class="table"><thead><tr>(.*?)</tr></thead>'
                         r'<tbody>(.*?)</tbody></table>', page)
@@ -116,7 +118,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url += SITES[args.marina]
-        page = nzfetch.fetch_text(url, allowed_hosts={"marlboroughmarinas.co.nz"}, timeout=12, max_bytes=500000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"marlboroughmarinas.co.nz"}, timeout=12, max_bytes=500000, same_page=True)
         data = parse(page, args.marina)
     except (ValueError, OverflowError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

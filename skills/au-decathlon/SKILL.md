@@ -61,7 +61,8 @@ preview or product. Both are undated. The site gives no price validity
 period. Delivery, member pricing, store prices and checkout are outside
 scope. JSON uses `meta` and `results`. Report `returned` and `checked`
 together. Only a fully verified product option list has `paging_complete=true`.
-Exit 2 means invalid input or no match within the selected scope, 4 blocked,
+Exit 2 means invalid input or no match within the selected scope. A category
+that reports zero products exits 0 with no results. Exit 4 means blocked,
 5 upstream unavailable, 6 missing or inconsistent data.
 
 [Decathlon's terms](https://www.decathlon.com.au/s/terms-of-service)

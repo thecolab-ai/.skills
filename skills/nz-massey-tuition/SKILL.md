@@ -35,7 +35,7 @@ python3 scripts/cli.py international --qualification "Doctor of Philosophy" --js
 Choose the student group explicitly. Omit `--qualification` to list the
 whole page. The filter is a case- and accent-insensitive substring of the qualification
 name. Keep all matches, including different study locations for the same PhD.
-No matches returns an empty list. Omit `--json` for text.
+No match exits 2, or 6 when some rows could not be read. Omit `--json` for text.
 
 Report these as estimates in NZD. Preserve `estimate_nzd` as printed, including
 ranges, exceptional credit loads and study location. Keep the row's `fee_year`,

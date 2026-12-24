@@ -37,7 +37,8 @@ Omit filters for the full default index. Combine a location substring
 (case and macron insensitive), an exact mooring number and an offer of
 `rent` or `sale`. Both filters on offer type include dual-purpose ads.
 Each lookup checks all pages, up to 20, and reports `meta.total` for the
-index and `meta.returned` for matches. Unmatched filters exit 2.
+index and `meta.returned` for matches. Unmatched filters exit 2. A
+verified empty index exits 0 with no results.
 
 Keep the index scope with answers. Its default price range is NZ$0 to
 NZ$100,000, all locations, ages and vessel lengths. The index has no ad

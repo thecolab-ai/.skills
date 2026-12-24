@@ -39,7 +39,7 @@ Only the first page is supported. Return the material name, price, printed unit,
 
 Cite the category URL and UTC retrieval time. The page has no verified effective date (`latest_data` is null). Report `returned`, `total` and `omitted`. If `partial` is true, report the names in `skipped` for first-page listings that could not be verified. The omitted count includes those listings and any later pages. Withhold prices marked hidden or struck through in the markup. No usable prices gives exit 6.
 
-When the category has more than 20 products, `paging_finished` is false and later products are excluded. `next_page` is always null. Exit 2 for invalid input or 404, 4 for blocks or rate limits, 5 for network errors, 6 for inconsistent, unsupported or incomplete pages.
+When the category has more than 20 products, `paging_finished` is false and later products are excluded. `next_page` is always null. A category page showing `0 products` exits 0 with no results. Stock is still unknown. Exit 2 for invalid input or 404, 4 for blocks or rate limits, 5 for network errors, 6 for inconsistent, unsupported or incomplete pages.
 
 The [terms of trade](https://centenarylandscaping.com.au/terms/) reserve intellectual property rights in goods and working documents in clause 13. No open licence or commercial reuse grant identified. Check permission for your use. [robots.txt](https://centenarylandscaping.com.au/robots.txt) lists `Disallow: /page/*/`. This skill skips pagination and rejects page numbers other than 1. Check that your use is allowed.
 See [source notes](references/source-notes.md).

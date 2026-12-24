@@ -37,7 +37,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def request(path):
-    return nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000)
+    return nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000, same_page=True)
 
 
 def records(resource, number, fields):

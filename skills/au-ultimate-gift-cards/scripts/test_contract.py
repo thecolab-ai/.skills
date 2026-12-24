@@ -41,6 +41,8 @@ def checks():
     for args in (["--card", "kid"], ["--retailer", "unknown"], KIDS + ["--method", "online"]):
         run(args, 2, [PAGE])
     for bad in ("", PAGE[:-10], PAGE.replace("2026", "2099"),
+                PAGE.replace("</html>", "<link href='?page=2' rel=next></html>"),
+                PAGE.replace("</html>", '<a href="?page=2"><span>Next</span></a></html>'),
                 PAGE.replace("+00:00", ""), PAGE.replace("<html>", '<html><link rel="next">'),
                 PAGE.replace("Sample", "Example &amp; Co"), PAGE.replace("exchange-card", "online"),
                 PAGE.replace("exchange card", "online"), PAGE.replace("/card/style/", "/card/kids/"),

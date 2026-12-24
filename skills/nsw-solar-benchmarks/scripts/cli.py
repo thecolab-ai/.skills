@@ -12,6 +12,7 @@ import sys
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -48,8 +49,6 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if "next" in (a.get("rel") or "").lower().split():
-            raise ValueError("Unexpected pagination")
         hidden = (tag in {"s", "del", "strike", "script", "template", "style", "noscript"} or
                   "hidden" in a or a.get("aria-hidden") == "true" or
                   "hidden" in (a.get("class") or "").split() or
@@ -111,6 +110,7 @@ class Page(HTMLParser):
 
 
 def parse(text):
+    empty_page.no_next_page(text)
     page = Page()
     page.feed(text)
     page.close()
@@ -172,7 +172,7 @@ def run(argv):
             raise Invalid("Use a financial year like 2025-26")
         now = datetime.now(ZoneInfo("Australia/Sydney"))
         current = now.year - (now.month < 7)
-        text = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=1_000_000)
+        text = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=1_000_000, same_page=True)
         rows, skipped, summary = parse(text)
         years = {r["year"] for r in rows}
         last = max(years)

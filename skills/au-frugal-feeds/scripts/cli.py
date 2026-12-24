@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
 
 ROOT = "https://www.frugalfeeds.com.au/"
-URL = (ROOT + "wp-json/wp/v2/posts?categories=10&per_page=100"
+URL = (ROOT + "wp-json/wp/v2/posts?categories=10&per_page=100&_envelope=1"
        "&_fields=id,date_gmt,modified_gmt,link,title,categories")
 NOTE = ("Publication times in UTC. Amounts in AUD. Announcements can be expired or superseded. "
         "Terms, participation and current validity unknown. Personal non-commercial use only.")
@@ -52,8 +52,14 @@ def iso(value):
     return value.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def recent(posts, start, end):
-    require(isinstance(posts, list) and 0 < len(posts) <= 100)
+def recent(reply, start, end):
+    # _envelope=1 puts WordPress's own count headers in the reply beside the posts.
+    require(isinstance(reply, dict) and reply["status"] == 200 and "error" not in reply)
+    posts, headers = reply["body"], reply["headers"]
+    total, pages = headers["X-WP-Total"], headers["X-WP-TotalPages"]
+    require(type(total) is int and type(pages) is int and total >= 0 and pages == (total + 99) // 100)
+    require(isinstance(posts, list) and len(posts) == min(total, 100))
+    require((pages > 1) == ('rel="next"' in str(headers.get("Link") or "")))
     seen, links = set(), set()
     rows = []
     previous = end
@@ -77,8 +83,8 @@ def recent(posts, start, end):
         headline = " ".join(unescape(value).split())
         require(headline and "\ufffd" not in headline and not re.search("<[^>]+>", headline))
         rows.append(dict(headline=headline, published_at=iso(published), modified_at=iso(modified), url=link))
-    # Require evidence that the descending feed passes the seven-day boundary.
-    require(previous < start)
+    # Require every post, or evidence that the descending feed passes the seven-day boundary.
+    require(pages <= 1 or previous < start)
     return rows
 
 
@@ -96,7 +102,7 @@ def lookup(argv, now=None):
         term = plain(args.query) if args.query is not None else ""
         if args.query is not None and not term:
             raise InputError("Supply headline text or omit the query")
-        posts = nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000)
+        posts = nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000, same_page=True)
         end = (now or datetime.now(timezone.utc)).replace(microsecond=0)
         start = end - timedelta(days=7)
         rows = recent(posts, start, end)

@@ -35,7 +35,12 @@ def main():
     assert audit["ok"], audit
     check_fixture()
     page, body = fixture().split("<tbody>")
-    empty = invoke(page=page + "<tbody>" + body[body.index("</tbody>"):] + "\n  ")
+    blank = page + "<tbody>" + body[body.index("</tbody>"):] + "\n  "
+    for inside in ("</tr>", "Board unavailable", "Changed board", "<p>Unable to load movements.</p>"):
+        invoke(page=blank.replace("<tbody>", "<tbody>" + inside), expected=6)
+    for after in ("<a rel='next' href='?page=1'>More</a>", '<a href="?page=1">Next</a>', "<p>Service unavailable</p>"):
+        invoke(page=blank.replace("</table>", "</table>" + after), expected=6)
+    empty = invoke(page=blank)
     assert empty["results"] == [] and empty["meta"]["board_total"] == 0
     assert "No movements listed" in empty["meta"]["notice"]
     data = invoke("--move", "shift", "--date", "tomorrow")
@@ -65,7 +70,8 @@ def main():
     for old, new in (("Wed 23", "Mon 23"), ("Tue 5", "Tue 19"),
                      ("09:00", "25:00"), ("Vessel type", "Cargo"), (SOURCE, cli.url("eden")),
                      ("</table>", ""), ("</td>", ""), ("</html>", ""), ("Shift", "Moved"),
-                     ("Trial One", ""), ("</html>", '<a rel="next">Next</a></html>')):
+                     ("Trial One", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", "<a class='next' href='?page=1'>&gt;</a></html>")):
         invoke(page=fixture().replace(old, new), expected=6)
     invoke(page="", expected=6)
     invoke(page=cli.nzfetch.Blocked("403"), expected=4)

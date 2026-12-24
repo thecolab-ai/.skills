@@ -151,11 +151,11 @@ def run(argv):
         return error_envelope(2, str(exc), meta)
     try:
         today = datetime.now(ZoneInfo("Australia/Melbourne")).date()
-        page = nzfetch.fetch_text(PAGE, timeout=10, allowed_hosts=[HOST], max_bytes=2_000_000)
+        page = nzfetch.fetch_text(PAGE, timeout=10, allowed_hosts=[HOST], max_bytes=2_000_000, same_page=True)
         published, url = latest(page, today)
         meta.update(source_url=url, published=published.isoformat(), listing=PAGE)
         time.sleep(10)  # Site crawl delay between listing and report.
-        body, _, _ = nzfetch.fetch_bytes(url, timeout=15, allowed_hosts=[HOST], max_bytes=8_000_000)
+        body, _, _ = nzfetch.fetch_bytes(url, timeout=15, allowed_hosts=[HOST], max_bytes=8_000_000, same_page=True)
         records, as_at, end, coverage = parse_report(body, published)
         if as_at > today:
             raise ValueError("Future data cut-off.")

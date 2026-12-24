@@ -74,6 +74,8 @@ def fixtures():
             bad[title][index][col] = value
             assert run(data=bad)["error"]["code"] == 6
         assert run(truncate=True)["error"]["code"] == 6
+        paged = dict(sample, listing=sample["listing"].replace("</html>", "<a class='next' href='/2'>2</a></html>"))
+        assert run(data=paged)["error"]["code"] == 6
         clock.now.return_value = datetime(2027, 3, 1)
         assert "35 days old" in run()["meta"]["note"]
         print("[PASS] fixture changed headings, broken links, duplicate product, stale and truncated register")

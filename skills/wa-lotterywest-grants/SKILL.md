@@ -48,7 +48,8 @@ python3 scripts/cli.py --json
   application rounds or official totals. Preserve each grant separately.
 - Give `returned` versus `total` across all pages. If `partial`, report
   `skipped_count` and `skipped_rows` (one-based table positions).
-  No matches applies only to readable records.
+  No match in a fully read table exits 2, or 6 when rows were skipped.
+  An empty published table exits 0. Current funding is then unknown.
 
 © Lotterywest. All rights reserved. See the [site notice](https://www.lotterywest.wa.gov.au/grants/grant-recipients)
 and [governance and legal information](https://www.lotterywest.wa.gov.au/legal/governance-and-legal-information).

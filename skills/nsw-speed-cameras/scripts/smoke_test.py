@@ -45,6 +45,22 @@ def exercise_fixtures(suburb="Milsons Point"):
     for bad in ({}, dict(geo, next=2), dict(geo, features=[]), dict(geo, features=geo["features"][1:]),
                 dict(geo, features=geo["features"] * 2)):
         run(6, "--json", collection=bad)
+    header, none = raw.splitlines()[0] + "\n", dict(geo, features=[])
+    only = run(0, "--json", csv=header, collection=none)
+    assert only["meta"]["total"] == only["meta"]["unmapped"] == 1
+    start, end = page.index(" Please note"), page.index("<iframe")
+    bare = page[:start] + page[end:]
+    for args in (["--json"], ["--road", "Parry", "--json"], ["--format", "geojson"]):
+        empty = run(0, *args, html=bare, csv=header, collection=none)
+        assert not (empty.get("features") or empty.get("results")) and "any camera operates is unknown" in empty["meta"]["warning"]
+    text = io.StringIO()
+    with redirect_stdout(text), patch.object(cli.nzfetch, "fetch_text", side_effect=[bare, header, json.dumps(none)]):
+        assert cli.main([]) == 0
+    assert "any camera operates is unknown" in text.getvalue()
+    for csv, collection in ((raw, none), (header, geo), (header, dict(geo, features=None)), (header, dict(none, error="offline")),
+                            ("", none)):
+        run(6, "--json", html=bare, csv=csv, collection=collection)
+    run(6, "--json", html=page.replace("</html>", '<a href="?p=2">Next</a></html>'))
     run(6, "--json", html=page.replace("COMMENT", "LOCATION"))
     run(6, "--json", html=page[:-10])
     run(4, "--json", error=cli.nzfetch.Blocked("403"))
@@ -60,4 +76,4 @@ if __name__ == "__main__":
         print("[SKIP] network error", exc)
     else:
         assert data["meta"]["total"] == len(data["results"]) > 0
-        print("[PASS]", len(data["results"]), "listings including", data["meta"]["unmapped"], "unmapped")
+        print("[PASS] live", len(data["results"]), "listings including", data["meta"]["unmapped"], "unmapped")

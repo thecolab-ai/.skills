@@ -50,7 +50,7 @@ def check_fixture():
     for bad in ("", PAGE[:-10], PAGE.replace("kgs", "tonnes"),
                 PAGE.replace("2026", "2099"), PAGE.replace('headers="table34148r1c5"', 'headers="other"'),
                 PAGE.replace("44 Tonnes", "40 Tonnes"),
-                PAGE + '<a rel="next">Next</a>'):
+                PAGE + '<a rel="next">Next</a>', PAGE.replace("</html>", "<a href='?p=2' rel='next'>2</a></html>")):
         assert invoke(bad)[0] == 6
     assert invoke(cli.nzfetch.Blocked("challenge"))[0] == 4
     code, data = invoke(cli.nzfetch.RateLimited("HTTP 429", retry_after="30"))

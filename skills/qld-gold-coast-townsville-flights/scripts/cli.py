@@ -131,7 +131,7 @@ def lookup(argv):
     except ValueError as exc:
         return error_envelope(2, str(exc), meta)
     try:
-        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], max_bytes=1_000_000, timeout=15)
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], max_bytes=1_000_000, timeout=15, same_page=True)
         if final != url:
             raise ValueError("Unexpected flight board redirect")
         now = datetime.now(timezone.utc)

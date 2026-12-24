@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "psw.com.au"
@@ -42,7 +43,7 @@ def plain(text):
 
 
 def fetch(url):
-    html = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=5_000_000)
+    html = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=20, max_bytes=5_000_000, same_page=True)
     if "</html>" not in html or "\ufffd" in html:
         raise ValueError("Incomplete PSW page")
     return html
@@ -60,9 +61,9 @@ def directory(html):
                        r'<div class="az-card-body">\s*<p>([^<]+)</p>\s*</div>\s*</a>', html)
     handles = re.findall(r'data-collection-handle="([^"]+)"', html)
     if (len(cards) < MIN_SCHOOLS or len(cards) != html.count('<article class="az-card"')
-            or handles != [h for h, _ in cards] or len(cards) != html.count('class="az-card-body"')
-            or '<link rel="next"' in html):
+            or handles != [h for h, _ in cards] or len(cards) != html.count('class="az-card-body"')):
         raise ValueError("Incomplete school directory")
+    empty_page.no_next_page(html)
     rows = {h: dict(handle=h, school=clean(name), url=INDEX + "/" + h) for h, name in cards}
     if len(rows) != len(cards):
         raise ValueError("Duplicate school handle")
@@ -98,11 +99,16 @@ def uniforms(html, school, url, number):
     path = school["url"].removeprefix(ROOT)
     expected = [(rel, f"{path}?page={n}") for rel, n in (("prev", number - 1), ("next", number + 1)) if 1 <= n <= pages]
     links = re.findall(r'<link rel="(prev|next)" href="([^"]+)"', html)
-    if sorted(links) != sorted(expected):
+    if sorted(links) != sorted(expected) or empty_page.next_page(html) != dict(expected).get("next"):
         raise ValueError("Unexpected page links")
     cards = re.findall(r'<li\s+id="[^"]+"\s+class="product-grid__item (.*?)</li>', html, re.S)
     if len(cards) != min(PAGE_SIZE, total - PAGE_SIZE * (number - 1)) or len(cards) != html.count('ref="cards[]"'):
         raise ValueError("Incomplete product grid")
+    if not total:
+        # The rest of the page has a stray closing tag, so only the list itself must be well formed.
+        region, = re.findall(r"<results-list\b.*?</results-list>", html, re.S)
+        empty_page.check(html, region=region, notice="No products found.")
+        empty_page.no_failure(html)
     rows = [item(card, school["handle"], number) for card in cards]
     if len({r["url"].split("?")[0] for r in rows}) != len(rows):
         raise ValueError("Duplicate product")

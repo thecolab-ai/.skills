@@ -12,6 +12,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://ntec.nt.gov.au/elections/past-elections/legislative-assembly/2024-territory-election/results"
@@ -69,9 +70,10 @@ def table(page, name):
 def parse(page, division):
     identifier = ROOT + "/" + division.lower().replace(" ", "-")
     if (f'<meta name="dcterms.identifier" content="{identifier}"' not in page
-            or not page.rstrip().endswith("</html>") or "\ufffd" in page or 'rel="next"' in page
+            or not page.rstrip().endswith("</html>") or "\ufffd" in page
             or f"<h1>{division}</h1>" not in page or f"<title>{division} | NTEC</title>" not in page):
         raise ValueError("Wrong or incomplete division page")
+    empty_page.no_next_page(page)
     lead = clean(page.split("</h1>", 1)[1].split("<table", 1)[0])
     elected = re.fullmatch(r"(.+?) elected(?: at count (\d+))?\.? Distribution of preferences", lead, re.I)
     if not elected:
@@ -147,11 +149,9 @@ def run(argv):
         division = next((name for name in DIVISIONS if plain(name) == plain(args.division)), None)
         if division not in DIVISIONS:
             raise Invalid("Choose a 2024 division: " + ", ".join(DIVISIONS))
-        # Two archive aliases returned 403. Use the results index links for these seats.
-        if division in ("Daly", "Katherine"):
-            url = ROOT.replace("past-elections/legislative-assembly", "current-elections")
         url += "/" + division.lower().replace(" ", "-")
-        page = nzfetch.fetch_text(url, allowed_hosts={"ntec.nt.gov.au"}, timeout=22, max_bytes=500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"ntec.nt.gov.au"}, timeout=22, max_bytes=500_000,
+                                  same_page=True)
         result, stamp = parse(page, division)
         meta = provenance(url, OWNER, licence=TERMS, latest_data=stamp)
         meta.update(election_date="2024-08-24", total=1, paging_complete=True,

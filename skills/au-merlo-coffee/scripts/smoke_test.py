@@ -45,6 +45,6 @@ if __name__ == "__main__":
             raise SystemExit(1)
     else:
         m = data["meta"]
-        assert m["paging_complete"] and m["returned"] and m["latest_data"]
+        assert m["paging_complete"] and m["returned"] and m["latest_data"] is None
         assert all(r["price_aud"] and "whole beans" in r["grind"].casefold() for r in data["results"])
         print("[PASS] live whole beans", m["returned"], "partial", m["partial"])

@@ -20,6 +20,7 @@ if __name__ == "__main__":
                  PAGE.replace("3% levy", "levy"), PAGE.replace("plus 3%", "plus"),
                  PAGE.replace("Miscellaneous Fees", "New Fees"),
                  PAGE.replace("</html>", '<a rel="next">More</a></html>'),
+                 PAGE.replace("</html>", '<a href="?p=2">Next</a></html>'),
                  PAGE.replace("July 2026", "July 2027"),
                  PAGE.replace("2026-08-11", "2099-08-11")):
         fixture(page, 6)

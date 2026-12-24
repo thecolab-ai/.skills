@@ -32,7 +32,8 @@ if __name__ == "__main__":
         meta = check(park, html)["meta"]
         assert not meta["partial"] and meta["currency"] == "AUD"
         for bad in ["", html[:-10], html.replace("2026-11-", "2020-11-"), html.replace("2026-11-", "2999-11-"),
-                    html.replace("</html>", '<a rel="next">Next</a></html>'), html.replace("</tr>", "", 1)]:
+                    html.replace("</html>", '<a rel="next">Next</a></html>'), html.replace("</tr>", "", 1),
+                    html.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')]:
             check(park, bad, expected=6)
     for park, price in (("uluru", "$12"), ("kakadu", "$3 per pass"), ("booderee", "$2 per pass")):
         m = check(park, page(park).replace(price, ""))["meta"]

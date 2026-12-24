@@ -74,7 +74,7 @@ def stations(data):
             choices.append(dict(id=key, station=label.strip(), terms=terms.strip() or None))
         except (ValueError, KeyError, TypeError):
             skipped.append(pos)
-    if not choices:
+    if not choices and data:
         raise ValueError("No verifiable public buoy downloads")
     return choices, skipped
 
@@ -128,6 +128,9 @@ def observations(text, key, start, end):
             results.append(reading)
         except (ValueError, KeyError):
             skipped.append(line)
+    if not data and text.endswith("\n"):
+        return [], dict(total_rows=0, returned=0, skipped=[], skipped_count=0, width_mismatch=[],
+                        gaps_after_utc=[], stale=False, latest_data=None)
     if not results:
         raise ValueError("No readable observations in the last six hours. Conditions unknown")
     results.sort(key=lambda r: r["time_utc"], reverse=True)
@@ -149,9 +152,14 @@ def run(argv):
         query = parser.parse_args(argv).station.strip().casefold()
         if not plain(query):
             raise Invalid("Supply a station name or ID")
-        entries, skipped = stations(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=12, max_bytes=300_000))
+        entries, skipped = stations(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=12, max_bytes=300_000, same_page=True))
         found = [e for e in entries if (query == e["id"] if query.isdigit() else plain(query) in plain(e["station"]))]
         meta.update(skipped_directory_positions=skipped)
+        if not entries:
+            meta.update(returned=0, paging_complete=True, warning="No buoys listed. Conditions unknown. " + WARNING)
+            return result_envelope([], meta)
+        if not found and skipped:
+            raise ValueError(f"No verified match. Unreadable directory positions {skipped}")
         if len(found) != 1:
             raise Invalid("Choose one eligible buoy from " +
                           ", ".join(e["id"] + " " + e["station"] for e in entries))
@@ -160,7 +168,7 @@ def run(argv):
         start = end - 21600
         url = DOWNLOAD + urlencode(dict(action="waf_rest_list_buoy_datapoints_csv", id=entry["id"],
                                         start=start, end=end))
-        text = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        text = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         meta = provenance(url, OWNER, licence=entry["terms"])
         meta.update(station=entry["station"], station_id=entry["id"], directory_url=DIRECTORY,
                     skipped_directory_positions=skipped, start_utc=stamp(start), end_utc=stamp(end),
@@ -169,6 +177,8 @@ def run(argv):
             return error_envelope(5, "Empty buoy download. Conditions unknown", meta)
         rows, summary = observations(text, entry["id"], start, end)
         meta.update(summary)
+        if not rows:
+            meta["warning"] = "No observations listed for the last six hours. Conditions unknown. " + WARNING
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)
@@ -190,8 +200,10 @@ def main(argv):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(m["station"], "|", m["source_url"], "| retrieved", m["retrieved_at"])
-        print(OWNER, m.get("licence", "No station licence supplied"), WARNING)
+        print(m.get("station", "No station"), "|", m["source_url"], "| retrieved", m["retrieved_at"])
+        print(OWNER, m.get("licence", "No station licence supplied"), m["warning"])
+        if "total_rows" not in m:
+            return 0
         print("{returned} readings from {total_rows} records in one file | skipped {skipped} | "
               "width changes {width_mismatch} | gaps after {gaps_after_utc} | "
               "skipped directory positions {skipped_directory_positions}".format(**m))

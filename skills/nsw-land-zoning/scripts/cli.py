@@ -35,7 +35,7 @@ class Parser(argparse.ArgumentParser):
 
 def fetch(url, **params):
     data = nzfetch.fetch_json(url + "?" + urlencode(params), allowed_hosts={"mapprod3.environment.nsw.gov.au"},
-                              max_bytes=8_000_000, timeout=15)
+                              max_bytes=8_000_000, timeout=15, same_page=True)
     if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
         raise ValueError("service error or transfer limit reached")
     return data
@@ -129,8 +129,8 @@ def lookup(argv):
         ids = index["objectIds"]
         if index["objectIdFieldName"] != "OBJECTID":
             raise ValueError("missing polygon ID field")
-        if ids is None or ids == []:
-            raise InvalidInput("no mapped intersection, coverage and zone unknown")
+        if ids is None:  # ArcGIS returns null for an empty intersection.
+            ids = []
         if (not isinstance(ids, list) or any(type(i) is not int or i <= 0 for i in ids)
                 or len(set(ids)) != len(ids)):
             raise ValueError("missing or duplicate polygon identifiers")
@@ -140,6 +140,12 @@ def lookup(argv):
         data = fetch(URL + "/query", **params, outSR=4326, returnGeometry=str(geo).lower(),
                      outFields=",".join(FIELDS),
                      f="geojson" if geo else "json")
+        if not ids:
+            if data["features"] != []:
+                raise ValueError("polygons returned without identifiers")
+            meta.update(layer=NAME, total=0, returned=0, paging_complete=True, stale=False,
+                        warning="No mapped intersection listed. Coverage and zone unknown. " + NOTICE)
+            return geojson_envelope([], meta) if geo else result_envelope([], meta)
         results, updated = validate(data, ids, datetime.now(timezone.utc).date(), geo)
         stale = any((r["properties"] if geo else r)["stale"] for r in results)
         meta = provenance(URL, OWNER, licence=LICENCE, latest_data=updated.isoformat())

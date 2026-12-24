@@ -30,7 +30,8 @@ def fixtures():
 
 
 def main():
-    fixtures()
+    with patch.object(cli.time, "sleep"):
+        fixtures()
     data = cli.lookup(["2024-25", "Yarrabah Digital Service Centre", "--json"])
     if data.get("error", {}).get("code") in (4, 5):
         print("[SKIP] live:", data["error"]["message"])

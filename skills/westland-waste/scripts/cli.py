@@ -13,6 +13,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from nztime import NZ
+import empty_page
 import nzfetch
 
 HOST = "www.westlanddc.govt.nz"
@@ -149,9 +150,10 @@ def lookup(mode, query=None):
     if mode == "fees" and query is not None:
         raise Invalid("--site only filters hours")
     url = HOURS if mode == "hours" else FEES
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_500_000)
-    if "</html>" not in page or "\ufffd" in page or 'rel="next"' in page:
-        raise ValueError("Incomplete or paged source")
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_500_000, same_page=True)
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete source")
+    empty_page.no_next_page(page)
     rows, info = hours(page, query) if mode == "hours" else fees(page, datetime.now(NZ).date())
     meta = provenance(url, OWNER, licence=LICENCE)
     meta.update(info, returned=len(rows), timezone=ZONE, paging_complete=True)

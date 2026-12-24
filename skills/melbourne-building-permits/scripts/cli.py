@@ -75,7 +75,10 @@ def query(argv):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def validate(row, args):

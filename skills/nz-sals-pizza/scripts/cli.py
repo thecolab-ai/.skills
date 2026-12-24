@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SOURCE = "https://www.sals.co.nz/menu/"
@@ -48,6 +49,7 @@ def parse(page):
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete menu")
+    empty_page.no_next_page(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     if not stamp.tzinfo or stamp > datetime.now(timezone.utc):
@@ -94,7 +96,7 @@ def parse(page):
 
 def fetch():
     return parse(nzfetch.fetch_text(SOURCE, timeout=15, max_bytes=800_000,
-                                    allowed_hosts={"www.sals.co.nz"}))
+                                    allowed_hosts={"www.sals.co.nz"}, same_page=True))
 
 
 def main(argv=None):

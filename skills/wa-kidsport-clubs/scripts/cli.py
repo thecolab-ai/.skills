@@ -64,7 +64,7 @@ def club(record, counts):
 
 def parse(data, keyword, page):
     # The portal echoes XML entities escaped again for HTML.
-    if (not isinstance(data, dict) or type(data.get("page")) is not int or data["page"] != page
+    if (not isinstance(data, dict) or "error" in data or type(data.get("page")) is not int or data["page"] != page
             or not isinstance(data.get("keyword"), str)
             or html.unescape(html.unescape(data["keyword"])) != keyword):
         raise ValueError("Unexpected search term or page")
@@ -100,7 +100,7 @@ def lookup(argv):
         if not 1 <= args.page <= 100:
             raise Invalid("Expected page 1 to 100")
         url = API + "?" + urlencode(dict(keyword=term, kidsport="true", page=args.page, count=LIMIT))
-        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
+        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
         rows, skipped, total, more = parse(data, term, args.page)
         m = provenance(url, OWNER, licence=RIGHTS)
         m.update(total=total, returned=len(rows), page=args.page, page_size=LIMIT, finder=FINDER,

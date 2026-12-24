@@ -52,7 +52,8 @@ def checks():
         invoke(index=bad, code=6)
     for bad in ("", PROFILE[:-12], PROFILE.replace("TUESDAY", "MONDAY"), PROFILE.replace("WR7", ""),
                 PROFILE.replace("Test Cafe", "Wrong"), PROFILE.replace("test-cafe", "other"),
-                PROFILE.replace("<p>Sunday</p>", ""), PROFILE.replace("CLOSED", "")):
+                PROFILE.replace("<p>Sunday</p>", ""), PROFILE.replace("CLOSED", ""),
+                PROFILE.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
         invoke(*args, profile=bad, code=6)
     invoke(index=cli.nzfetch.Blocked("403"), code=4)
     invoke(*args, profile=cli.nzfetch.FetchError("timeout"), code=5)

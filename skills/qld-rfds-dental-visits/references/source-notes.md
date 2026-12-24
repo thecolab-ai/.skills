@@ -9,4 +9,4 @@
 
 One unpaginated RFDS Queensland Dental Service page. The town lists sit between the introduction and the operational caveat. The first list omits the year. The second explicitly repeats the year on each line. Entries can span months or repeat a town. A supporting organisation note is excluded. No update cadence is specified and latest_data is omitted. No account or forms are accessed.
 
-Missing or conflicting dates, an unexpected qualification, incomplete list or changed page exit 6. An unknown town exits 2, access refusals or throttling 4, network failures 5. The fixture uses fictitious towns and dates in the list layout. See [Copyright and Moral Rights](https://www.flyingdoctor.org.au/legal/) for personal use limits.
+Missing or conflicting dates, an unexpected qualification, incomplete list or changed page exit 6. A visible schedule with empty lists exits 0 with no results. A town missing from a populated schedule exits 2, access refusals or throttling 4, network failures 5. The fixture uses fictitious towns and dates in the list layout. See [Copyright and Moral Rights](https://www.flyingdoctor.org.au/legal/) for personal use limits.

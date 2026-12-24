@@ -91,8 +91,8 @@ def hostel(page):
 
 def parse(data):
     pages, headers = data["body"], data["headers"]
-    if (data["status"] != 200 or not isinstance(pages, list) or not pages
-            or headers["X-WP-TotalPages"] != 1 or headers["X-WP-Total"] != len(pages)):
+    if (data["status"] != 200 or "error" in data or not isinstance(pages, list)
+            or headers["X-WP-TotalPages"] != (1 if pages else 0) or headers["X-WP-Total"] != len(pages)):
         raise ValueError("Directory unavailable, truncated or paginated")
     rows = [hostel(page) for page in pages]
     if len({r["town"] for r in rows}) != len(rows):
@@ -113,10 +113,10 @@ def main(argv=None):
             town = plain(args.town)
             if not re.fullmatch("[a-z]+( [a-z]+)*", town):
                 raise InputError("Supply a town name or omit it for all YHA listings")
-        data = nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"})
+        data = nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"}, same_page=True)
         rows = parse(data)
         results = [r for r in rows if town is None or town == plain(r["town"])]
-        if not results:
+        if rows and not results:
             raise InputError("No matching YHA listing. Available towns: " + ", ".join(r["town"] for r in rows))
     except InputError as exc:
         code, message, retry = 2, str(exc), None
@@ -126,12 +126,13 @@ def main(argv=None):
     except (ValueError, KeyError, TypeError) as exc:
         code, message, retry = 6, f"Unable to verify YHA directory: {exc}", None
     else:
-        meta.update(total=len(rows), returned=len(results), paging_complete=True, notice=NOTICE,
-                    latest_data=max(r["page_modified"] for r in results))
+        meta.update(total=len(rows), returned=len(results), paging_complete=True,
+                    notice=NOTICE if rows else NOTICE + " No hostel pages listed. YHA hostels may be published elsewhere.",
+                    latest_data=max((r["page_modified"] for r in results), default=None))
         if args.json:
             print(json.dumps(result_envelope(results, meta), ensure_ascii=False))
         else:
-            print(f"{len(results)} of {len(rows)} | {NOTICE}")
+            print(f"{len(results)} of {len(rows)} | {meta['notice']}")
             for r in results:
                 print(r["name"], r["address"], sep=" | ")
                 print("Check in {check_in} | Check out {check_out} | Reception {reception}".format(**r))

@@ -100,7 +100,7 @@ def main():
     m = data["meta"]
     assert m["returned_shows"] + m["skipped_shows"] == m["total_shows"]
     assert m["returned_sessions"] + m["skipped_sessions"] == m["total_sessions"]
-    print(f"[PASS] {m['returned_shows']} shows, {m['returned_sessions']} sessions, partial={m['partial']}")
+    print(f"[PASS] live {m['returned_shows']} shows, {m['returned_sessions']} sessions, partial={m['partial']}")
     return 0
 
 

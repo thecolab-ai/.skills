@@ -35,7 +35,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def request(path):
-    return nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000)
+    return nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000, same_page=True)
 
 
 def records(number, fields):
@@ -106,6 +106,9 @@ def lookup(argv):
         if (now - datetime.fromisoformat(updated)).total_seconds() > 7 * 86400:
             meta["warning"] = "Register over seven days old. " + NOTE
         if not result:
+            occupation, = (c["cachedContents"] for c in view["columns"] if c["fieldName"] == "occupation")
+            if int(occupation["non_null"]) and "Builder" not in [t["item"] for t in occupation["top"]]:
+                raise ValueError("register no longer lists the Builder occupation")
             meta["warning"] += " No Builder rows listed for this number. Licence status unknown."
         return result_envelope(result, meta)
     except InvalidInput as exc:

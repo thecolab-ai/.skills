@@ -57,7 +57,8 @@ def fixture_checks():
             meta = cli.run([])["meta"]
             assert meta["skipped_count"] == 1 and meta["missing_years"] == ["2025-26"]
         for bad in ("", page[:-10], page.replace("Year", "Date"),
-                    page.replace("<html>", '<html><a rel="next">Next</a>')):
+                    page.replace("<html>", '<html><a rel="next">Next</a>'),
+                    page.replace("<html>", '<html><a href="?p=2">Next</a>')):
             fetch.return_value = bad
             assert cli.run([])["error"]["code"] == 6
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")

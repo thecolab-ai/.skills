@@ -59,4 +59,4 @@ if __name__ == "__main__":
         m = live["meta"]
         assert m["returned"] == 7 and m["total"] % 7 == 0
         assert all(r["month"] == m["latest_data"] for r in live["results"])
-        print("[PASS] fixture and live", m["latest_data"], m["total"], "monthly rows")
+        print("[PASS] live", m["latest_data"], m["total"], "monthly rows")

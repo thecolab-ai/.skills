@@ -10,6 +10,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "makita.com.au"
@@ -62,6 +63,7 @@ def article_revision(page):
 def parse(page):
     require("</html>" in page and "\ufffd" not in page and "Promotions & <br><span>Redemption Offers</span>" in page
             and not re.search(r"""rel=['"]next|class="pagination""", page), "Incomplete promotions page")
+    empty_page.no_next_page(page)
     cards = re.split(r'<div class="[^"]*\bbgm-promotion-banner"[^>]*>', page)[1:]
     require(cards and len(cards) == page.count("APPLICABLE MODELS") == page.count("FINAL CLAIM DATE")
             == page.count("PROMOTION PERIOD") == page.count('bgm-bonus-models"'),
@@ -100,7 +102,7 @@ def main(argv):
         model = None if args.model is None else args.model.strip().upper()
         if model is not None and not MODEL.fullmatch(model):
             raise InputError("Supply one model number")
-        page = nzfetch.fetch_text(ROOT, allowed_hosts={HOST}, timeout=12, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(ROOT, allowed_hosts={HOST}, timeout=12, max_bytes=2_000_000, same_page=True)
         cards = parse(page)
         rows = [r for r in cards if model is None or model in r["models"]]
         if not rows:

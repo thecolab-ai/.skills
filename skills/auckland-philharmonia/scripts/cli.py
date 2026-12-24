@@ -13,7 +13,8 @@ import time
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 from nztime import NZ
 
 ROOT = "https://aucklandphil.nz"
@@ -55,7 +56,8 @@ def fields(card, tag, name):
 def parse(page, number):
     if page.count("</html>") != 1 or "\ufffd" in page:
         raise ValueError("Incomplete page")
-    page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
+    source = page
+    page = re.sub(r"<!--.*?-->|<(script|style|svg|template)\b.*?</\1>", "", page, flags=re.S | re.I)
     title, = re.findall("<title>(.*?)</title>", page, re.S)
     suffix = f"Page {number} - " if number > 1 else ""
     if text(title) != f"What's On - {suffix}{OWNER}":
@@ -66,6 +68,12 @@ def parse(page, number):
     before, *cards = re.split(r'<div\b[^>]*class="ct-div-block concert-list-item"[^>]*>', listing)
     if text(before.partition(">")[2]) or len(cards) != listing.count("concert-title"):
         raise ValueError("Unexpected calendar contents")
+    if not cards:
+        # The site prints no notice after its last performance, only an empty closed container.
+        blank = re.match(r"[^>]*>\s*</div>", listing)
+        if not blank:
+            raise ValueError("Unreadable concert list")
+        empty_page.check(source, region="<div " + blank[0])
     rows = []
     for card in cards:
         title, = fields(card, "h2", "title")
@@ -91,7 +99,7 @@ def calendar():
         url = URL if number == 1 else f"{URL}page/{number}/"
         if number > 1:
             time.sleep(10)
-        page = nzfetch.fetch_text(url, allowed_hosts={"aucklandphil.nz"}, timeout=15, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"aucklandphil.nz"}, timeout=15, max_bytes=1_000_000, same_page=True)
         batch = parse(page, number)
         if not batch:
             return rows, number - 1

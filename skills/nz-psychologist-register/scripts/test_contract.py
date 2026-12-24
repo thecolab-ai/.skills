@@ -33,7 +33,7 @@ def hostile():
     for args in ([], ["--number", "0"], ["--surname", " "], ["--number", "00-00009"],
                  ["--surname", "Sam"], ["--number", "00-00001", "--surname", "Sample"]):
         assert read(args=args)["error"]["code"] == 2
-    for bad in ("", BODY[:-10], BODY.replace("00-00002", "00-00001"),
+    for bad in ("", BODY[:-10], BODY.replace("</html>", "<a class='next' href='?p=2'>2</a></html>"), BODY.replace("00-00002", "00-00001"),
                 BODY.replace("APC Valid", "APC"), BODY.replace("31/03/2027", "31/03/2026"),
                 BODY.replace("10/03/2022", "10/03/2027"), BODY.replace("return 'N/A'", "return ''"),
                 BODY.replace("Scope1Conditions", "Other"), BODY.replace("Scope1\": ", "Gone\": "),

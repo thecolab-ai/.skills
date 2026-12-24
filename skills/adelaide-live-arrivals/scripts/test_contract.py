@@ -76,8 +76,10 @@ if __name__ == "__main__":
         assert meta["partial"] and meta["feed_trips"] == 2 and meta["skipped_count"] == 1
         assert meta["skipped"][0]["entity_id"] == "T10861894034" and meta["skipped"][0]["reason"]
         assert meta["total"] == 5 and meta["returned"] == 1 and result["results"] == [row]
-        missing = check(0, "--route", "GAWC", feed=mixed)
-        assert not missing["results"] and "unknown" in missing["meta"]["warning"]
+        # The skipped update is the GAWC train, so nothing found there is not an answer.
+        missing = check(6, "--route", "GAWC", feed=mixed)
+        assert "may match" in missing["error"]["message"] and missing["meta"]["skipped_count"] == 1
+        check(2, "--route", "NOTAROUTE", feed=mixed)
     both = SAMPLE.replace('stop_id: "6665"', 'departure { time: 1798027000 } stop_id: "6665"', 1)
     assert check(0, *STOP, feed=both)["results"][0]["arrival_epoch"] == 1798026928
     check(0, *STOP, now=1798026515)

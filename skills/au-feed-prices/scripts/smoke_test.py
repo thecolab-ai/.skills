@@ -21,4 +21,4 @@ if __name__ == "__main__":
         print("[SKIP]", live["error"]["message"])
     else:
         assert len(live["results"]) == 11 and live["meta"]["units"].startswith("AUD"), live
-        print("[PASS] listing and 11 straw series", live["meta"]["latest_data"])
+        print("[PASS] live listing and 11 straw series", live["meta"]["latest_data"])

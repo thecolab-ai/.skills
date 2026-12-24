@@ -21,7 +21,8 @@ recorded dates describe observed ranges only. The last date across all
 groups is latest_data. A span missing January or December is explicitly
 partial. There is no inferred zero for an absent date or category.
 
-Invalid or unavailable years exit 2, access blocks 4, network failures 5
+Files verified to hold no rows exit 0 with no results. Invalid or unavailable
+years exit 2, access blocks 4, network failures 5
 and schema or reconciliation failures 6.
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.

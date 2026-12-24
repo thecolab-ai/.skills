@@ -37,7 +37,7 @@ python3 skills/act-building-inspections/scripts/cli.py --company 'Preferred Prop
 - Quote the inspection type and both Canberra calendar dates as recorded. Flag `prepared_before_inspection` when true. A register row gives no findings, compliance assessment or proof of a property's condition.
 - Alternatively use a company fragment or `--number` with an exact inspector number. The same number may appear more than once. Blank names are unknown. This directory omits contact details and gives no current licence determination.
 - Include the source URL, snapshot (`latest_data`) and UTC retrieval time. JSON `meta` reports register rows, returned rows and paging completeness. Inspection queries include the suburb count before address filtering and the number of source rows without a suburb. A complete lookup covers only the requested published labels.
-- Exit 2 indicates bad input or no match, 4 blocked, 5 network failure and 6 an unverifiable snapshot. See [source notes](references/source-notes.md).
+- Exit 2 indicates bad input or no match in a populated register. A verified empty register exits 0 with no results and status unknown. Exit 4 indicates blocked, 5 network failure and 6 an unverifiable snapshot. See [source notes](references/source-notes.md).
 
 Credit Access Canberra and the ACT Government for these filtered and reformatted registers. Neither dataset specifies a licence in the API metadata. The [ACT copyright notice](https://www.act.gov.au/copyright) generally permits reuse under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) with exceptions including third-party content. Check rights for excluded material.
 

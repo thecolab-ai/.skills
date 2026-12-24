@@ -87,7 +87,14 @@ def check_store():
     many = run(*search, pages=[full, [ITEM]])
     assert many["meta"]["total"] == 26 and many["meta"]["price_updated_at"] is None
     assert run(*search, pages=[full, full])["error"]["code"] == 6
-    assert run(*search, pages=[[]])["error"]["code"] == 2
+    for args in (search, ()):
+        empty = run(*args, pages=[[]])
+        assert empty["results"] == [] and empty["meta"]["total"] == 0 and not empty["meta"]["partial"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=empty):
+        assert_empty_text(cli.main, [], "In-store range unknown")
+    for bad in ({}, {"code": "error", "message": "Service unavailable"}, None):
+        assert run(*search, pages=[bad])["error"]["code"] == 6
     assert run("--search", "  ")["error"]["code"] == 2
     assert run("--item", "../cart")["error"]["code"] == 2
     assert run(fault=cli.nzfetch.FetchError("timeout"))["error"]["code"] == 5

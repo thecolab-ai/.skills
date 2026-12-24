@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOME = "https://www.hanmerconnection.co.nz/"
@@ -46,10 +47,11 @@ def clean(text):
 
 
 def page(url):
-    raw = nzfetch.fetch_text(url, allowed_hosts=[urlsplit(url).hostname], timeout=15, max_bytes=300_000)
+    raw = nzfetch.fetch_text(url, allowed_hosts=[urlsplit(url).hostname], timeout=15, max_bytes=300_000, same_page=True)
     text = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", raw, flags=re.S | re.I)
-    if "</html>" not in text or re.search(r"""rel=['"]next|pagination|load more""", text, re.I):
+    if "</html>" not in text or re.search("pagination|load more", text, re.I):
         raise ValueError("Incomplete or paged document")
+    empty_page.no_next_page(text)
     return text
 
 

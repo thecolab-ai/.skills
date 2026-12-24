@@ -46,6 +46,8 @@ def check():
         assert meta["unknown_rates"] == [dict(service="urgent", label="18+ years", hours="Mon – Fri 7am – 5 pm")]
         assert list(partial["results"][2]["rates"].values()) == [None, "$5"]
     invoke(6, body="")
+    for link in ("<a rel='next' href='?page=2'>2</a>", "<a class='next' href='?page=2'>More</a>"):
+        invoke(6, body=SAMPLE.replace("</html>", link + "</html>"))
     invoke(4, body=cli.nzfetch.Blocked("challenge"))
     limited = invoke(4, body=cli.nzfetch.RateLimited("HTTP 429", retry_after="25"))
     assert limited["error"]["retry_after"] == "25"

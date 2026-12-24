@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.batteryworld.com.au/stores/battery-world-"
@@ -90,6 +91,7 @@ def holidays(section):
 
 def parse(text, url):
     require("</html>" in text and "\ufffd" not in text, "Incomplete branch page")
+    empty_page.no_next_page(text)
     require('<h1 itemprop="name">' in text, "Unknown branch or missing store heading")
     data = json.loads(one(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', text))
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
@@ -132,7 +134,7 @@ def main(argv):
         if not re.fullmatch("[a-z0-9][a-z0-9-]{0,95}", slug):
             raise InputError("Supply the Battery World branch slug or link")
         url += slug
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.batteryworld.com.au"}, timeout=14, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.batteryworld.com.au"}, timeout=14, max_bytes=1_000_000, same_page=True)
         rows, info = parse(page, url)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

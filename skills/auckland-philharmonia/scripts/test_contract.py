@@ -32,6 +32,13 @@ def checks():
               .replace("2 Mar 2027", "7 Jul 2020").replace("Example Hall", "Other Park"))
     empty = page[:page.index('<div id=')] + '</div><span>Subscribe to our newsletter</span></html>'
     assert check([empty], 0)["results"] == []
+    check([empty.replace("<div ", "<!--<div ", 1).replace("</div><span>", "</div>--><span>")], 6)
+    for old, new in (("</div><span>", "<span>"), ("</div><span>", "Concerts unavailable</div><span>"),
+                     ("</div><span>", "<div></div><span>"), ("</div><span>", "<!-- --></section></div><span>"),
+                     ("</html>", "<a rel='next' href='/page/2/'>More</a></html>"),
+                     ("</html>", '<a href="/page/2/"><span>Next</span></a></html>')):
+        assert old in empty
+        check([empty.replace(old, new)], 6)
     pages = [page, second, empty.replace("On - ", "On - Page 3 - ")]
     check([], 2, " ")
     check([], 2, "--month", "2027-13")

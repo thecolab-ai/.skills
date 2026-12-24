@@ -16,6 +16,7 @@ catalogue date_range field unless marked not described or showing the
 date an image was made. Years carry no time zone.
 
 Check the echoed query, offset, number found, returned count and access
-labels. The CLI accepts pages 1 through 1000. Exit 2 covers invalid searches
-and absent pages, 4 blocked or rate limited, 5 unavailable and 6 changed or
+labels. The CLI accepts pages 1 through 1000. A search with zero
+matches succeeds with no results. Exit 2 covers invalid searches
+and pages past the last match, 4 blocked or rate limited, 5 unavailable and 6 changed or
 incomplete results. API robots.txt returned 404 on a working connection.

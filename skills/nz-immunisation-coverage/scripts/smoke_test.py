@@ -39,7 +39,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert len(result["results"]) == 7 and all(r["region"] == "Central" for r in result["results"])
-    print("[PASS] Central milestones", result["meta"]["total"])
+    print("[PASS] live Central milestones", result["meta"]["total"])
     return 0
 
 

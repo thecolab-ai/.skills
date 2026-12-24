@@ -108,7 +108,7 @@ def main(argv):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,180}", slug):
             raise InputError("Supply the product page slug or exact URL without any query")
         url += slug + "/"
-        page = nzfetch.fetch_text(url, allowed_hosts={"sunshoweronline.com.au"}, timeout=14, max_bytes=4_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"sunshoweronline.com.au"}, timeout=14, max_bytes=4_500_000, same_page=True)
         rows, info = parse(page, url)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

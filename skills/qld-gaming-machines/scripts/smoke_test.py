@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Check offline cases and the statewide file."""
 import argparse
+from unittest.mock import patch
 
 import cli
 from fixture_checks import check_fixtures
 
 
 def main():
-    check_fixtures()
+    with patch.object(cli.time, "sleep"):
+        check_fixtures()
     try:
         data = cli.search(argparse.Namespace(month="2026-11", lga=None, sa2=None))
     except cli.nzfetch.FetchError as exc:

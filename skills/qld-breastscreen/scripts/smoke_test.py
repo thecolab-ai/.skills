@@ -21,7 +21,19 @@ def check_fixtures():
         assert cli.run([args[0]])["error"]["code"] == 6
         assert cli.run([args[0], "--page", "3"])["error"]["code"] == 2
         empty = """<html><div class="qhealth__search-result-count">
-            <h2>No results for 'Queensland'</h2></div></html>"""
+            <h2>No results for 'Queensland'</h2></div>
+            <a href="https://www.breastscreen.qld.gov.au/find-a-location?origin&#x3D;-23.38%2C150.51">Map</a></html>"""
+        spans = "".join(f'<span id="search-{key}">0</span>' for key in ("page-start", "page-end", "total-matching"))
+        zero = empty.replace("<h2>No results for 'Queensland'</h2>", spans)
+        for page in (empty, zero):
+            fetch.return_value = page
+            assert cli.run([args[0]])["results"] == [] and "error" not in cli.run([args[0]])
+            for old, new in (("-23.38", "-22.38"), ("?origin", "?place"),
+                             ("</html>", "<a rel='next' href='/find-a-location?start_rank=11'>2</a></html>"),
+                             ("</html>", "<p>Unable to load results</p></html>"),
+                             ("</div>", ""), ("<div", "<div hidden") if page is empty else ("</div>", "</tr></div>")):
+                fetch.return_value = page.replace(old, new)
+                assert cli.run([args[0]])["error"]["code"] == 6, new
         fetch.return_value = empty
         data = cli.run([args[0]])
         assert "error" not in data and data["results"] == [] and "No screening sites listed" in data["meta"]["warning"]
@@ -31,6 +43,7 @@ def check_fixtures():
             assert "No matching page" in error["message"]
         for bad in ("", empty[:-7], empty.replace("Queensland", "Elsewhere"),
                     "<html><!--" + empty + "--></html>", html.replace("</html>", empty[6:]),
+                    html.replace("</html>", "<a rel='next' href='/find-a-location'>3</a></html>"),
                     html[:-10], html.replace("-23.38", "-22.38"), html.replace("Street address:", "Changed"),
                     html.replace("Next due May 2028", ""), html.replace("list_title", "title"),
                     html.replace('page-start">11', 'page-start">1')):

@@ -97,7 +97,7 @@ def lookup(argv):
         args = parser.parse_args(argv)
         if args.month is not None and not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", args.month):
             raise InputError("Supply the calendar month as YYYY-MM")
-        text = nzfetch.fetch_text(url, timeout=10, max_bytes=500_000, allowed_hosts={"www.rba.gov.au"})
+        text = nzfetch.fetch_text(url, timeout=10, max_bytes=500_000, allowed_hosts={"www.rba.gov.au"}, same_page=True)
         rows, notes = parse_table(text, args.sector, args.month, datetime.now(ZoneInfo("Australia/Sydney")).date())
         return result_envelope(rows, {**provenance(url, PUBLISHER, licence=TERMS), **notes})
     except InputError as exc:

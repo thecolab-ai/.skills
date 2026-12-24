@@ -13,6 +13,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -73,9 +74,9 @@ def report(page, today):
 
 
 def parse(page, today):
-    if (not page.strip().endswith("</html>") or "\ufffd" in page
-            or re.search(r"""rel=['"]next['"]""", page, re.I)):
-        raise ValueError("Incomplete or paged trail list")
+    if not page.strip().endswith("</html>") or "\ufffd" in page:
+        raise ValueError("Incomplete trail list")
+    empty_page.no_next_page(page)
     meta = report(page, today)
     entries = re.findall(LABEL, page, re.S)
     cards = re.split(HEADING, page, flags=re.S)
@@ -125,7 +126,7 @@ def read(argv):
         args = parser.parse_args(argv)
         if args.name is not None and not plain(args.name):
             raise InputError("Supply a nonblank trail name")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"bikeglendhu.co.nz"}, timeout=20, max_bytes=1_500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"bikeglendhu.co.nz"}, timeout=20, max_bytes=1_500_000, same_page=True)
         details, rows = parse(page, datetime.now(NZ).date())
         meta.update(details, total=len(rows), paging_complete=True)
         if args.name:

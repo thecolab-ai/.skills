@@ -43,19 +43,28 @@ def checks():
     run(["find", "example"], 6, [changed])
     run(["find", "example"], 6, [INDEX.replace('handle="example-college"', 'handle="another"')])
     for bad in ("", INDEX[:-10], INDEX.replace("example-primary-school", "example-college"),
-                INDEX.replace("az-card-body", "card"), INDEX.replace("<html>", '<html><link rel="next">')):
+                INDEX.replace("az-card-body", "card"), INDEX.replace("<html>", '<html><link rel="next">'),
+                INDEX.replace("</html>", "<a href='?page=2' rel='next'>2</a></html>")):
         run(LIST, 6, [bad])
     for bad in ("", PAGE[:-10], PAGE.replace("26 items", "27 items"), PAGE.replace("prev", "next"),
                 PAGE.replace("page=2", "page=1"), PAGE.replace('data-page="2"', 'data-page="1"'),
                 PAGE.replace("95.20", "90.20"), PAGE.replace("AUD", "NZD"), PAGE.replace("regular", "sale"),
                 PAGE.replace("Example College", "Another School"), PAGE.replace("example-college/products", "other/products"),
-                PAGE.replace("clips?", "jacket?"), PAGE.replace("price-item--min", "price-item--regular")):
+                PAGE.replace("clips?", "jacket?"), PAGE.replace("price-item--min", "price-item--regular"),
+                PAGE.replace("</html>", "<a class='next' href='?page=3'>More</a></html>")):
         run(LIST, 6, [INDEX, bad])
-    empty = PAGE[:PAGE.index("<li id=")] + PAGE[PAGE.index("</html>"):]
+    grid = "<results-list><h2>No products found.</h2></results-list>"
+    empty = PAGE[:PAGE.index("<li id=")] + grid + PAGE[PAGE.index("</html>"):]
     empty = empty.replace("?page=2", "").replace('<link rel="prev" href="/collections/example-college?page=1">', "")
     empty = empty.replace("26 items", "0 items")
     doc = run(LIST[:2], 0, [INDEX, empty])
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for bad in (empty.replace("No products found.", "<!-- No products found. -->"),
+                empty.replace("No products found.", "No products found. Products could not be loaded."),
+                empty.replace("</h2>", "</h2></tr>"), empty.replace(grid, ""),
+                empty.replace("</html>", "<p>Service unavailable</p></html>"),
+                empty.replace("</html>", "<a rel='next' href='?page=2'>2</a></html>")):
+        run(LIST[:2], 6, [INDEX, bad])
     run(LIST, 5, [cli.nzfetch.FetchError("timeout")])
     run(LIST, 4, [INDEX, cli.nzfetch.Blocked("403")])
     limited = cli.nzfetch.RateLimited("429", retry_after="20")

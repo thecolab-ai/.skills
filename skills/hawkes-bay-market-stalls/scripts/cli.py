@@ -15,6 +15,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SOURCE_URL = "https://hawkesbayfarmersmarket.co.nz/hawkes-bay-farmers-market-stallholders/"
@@ -56,8 +57,9 @@ def text(value):
 def parse(page, market):
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or "Explore more" not in page or
-            re.search(r'rel="next"|class="[^"]*(?:pagination|load-more)|\ufffd', page, re.I)):
+            re.search(r'class="[^"]*(?:pagination|load-more)|\ufffd', page, re.I)):
         raise ValueError("Incomplete or paginated market page")
+    empty_page.no_next_page(page)
     canonical = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
     if canonical != [URLS[market]]:
         raise ValueError("Wrong market directory")
@@ -107,7 +109,7 @@ def main(argv=None):
         if args.name is not None and not name:
             raise InputError("Supply a stallholder name")
         key = "meat-poultry-fish-2" if args.category == "meat-poultry-fish" else args.category
-        page = nzfetch.fetch_text(url, allowed_hosts={"hawkesbayfarmersmarket.co.nz"}, timeout=12)
+        page = nzfetch.fetch_text(url, allowed_hosts={"hawkesbayfarmersmarket.co.nz"}, timeout=12, same_page=True)
         items, modified = parse(page, args.market)
         rows = [r for r in items if name in plain(r["name"])
                 and (not key or CATEGORIES[key] in r["categories"])]

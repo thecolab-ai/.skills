@@ -58,6 +58,8 @@ def check():
     invoke(["daily", "2026-11"], None, 2)
     invoke(["daily", "2021-08-02"], daily, 2)
     invoke(["daily", "2026-12-20"], daily, 2)
+    # A date with nothing after it at the end of the file could be a cut-short reply.
+    invoke(args, daily.replace("16-Dec-2026,4.465,4.326,4.340,4.668,2.541", "16-Dec-2026"), 6)
     for broken in ("", daily + daily, monthly, daily.split("14-Dec-2026")[0],
                    daily.replace("FCMYGBAG2D", "FCMYGBAG3D"), daily.replace("4.465", "np"),
                    daily.replace("16-Dec-2026", "15-Dec-2026"), daily.rstrip()[:-2],

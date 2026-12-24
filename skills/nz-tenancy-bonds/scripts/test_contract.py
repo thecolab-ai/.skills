@@ -56,6 +56,7 @@ def check_fixtures():
     check(6, GUIDE.replace("June 2026", "June 2025"))
     check(6, GUIDE.replace("</li>", ""))
     check(6, GUIDE.replace("</html>", '<a rel="next"></a></html>'))
+    check(6, GUIDE.replace("</html>", "<a class='next' href='/bond/2'>2</a></html>"))
     check(6, GUIDE.replace("6709-once-a-landlord-charges-a-pet-bond", "6707-how-much-landlords-can-charge-for-pet-bond"))
     check(6, GUIDE.replace("</html>", ""))
     check(6, "")

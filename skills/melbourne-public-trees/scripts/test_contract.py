@@ -41,6 +41,13 @@ def checks():
         run(2, args, ())
     empty, _ = run(0, pages=(CAT, dict(total_count=0, results=[])))
     assert empty["results"] == [] and empty["meta"]["total"] == 0
+    none = deepcopy(CAT)
+    none["metas"]["default"]["records_count"] = 0
+    assert run(0, pages=(none, dict(total_count=0, results=[])))[0]["results"] == []
+    run(6, pages=(none, PAGE))
+    none["metas"]["default"]["records_count"] = None
+    run(6, pages=(none,))
+    run(6, pages=(CAT, dict(total_count=0, results=[], error="unavailable")))
     run(2, pages=(CAT, dict(total_count=501, results=ROWS)))
     run(6, pages=(CAT, dict(total_count=4, results=ROWS)))
     with patch.object(cli, "LIMIT", 2):

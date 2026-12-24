@@ -94,7 +94,7 @@ def lookup(argv):
         offset = (args.page-1) * SIZE
         params = {args.mode: term, "per_page": SIZE+1, "offset": offset, "_fields": FIELDS}
         url = API + "?" + urlencode(params, safe=",")
-        raw = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=500_000)
+        raw = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=500_000, same_page=True)
         if not isinstance(raw, list) or len(raw) > SIZE+1:
             raise ValueError("unexpected response size or type")
         if not raw and args.page > 1:

@@ -59,6 +59,10 @@ def main():
     empty = empty.replace('<link rel="next" href="https://www.muzic.nz/news-category/ontour/page/2/">', "")
     doc = invoke(0, empty)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for old, new in (("</html>", "<a class='next' href='/news-category/ontour/page/2/'>&rarr;</a></html>"),
+                     ("</main>", "<p>Unable to load stories</p></main>"), ("</main>", "<div></main>"),
+                     ("</main>", "</article></main>")):
+        invoke(6, empty.replace(old, new))
     invoke(2, PAGE, "--query", "absent")
     invoke(2, PAGE, "--query", " ")
     invoke(2, PAGE, "--page", "0")

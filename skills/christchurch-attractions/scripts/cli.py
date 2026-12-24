@@ -11,7 +11,8 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "Christchurch Attractions (The Wood Scenic Line Limited)"
 HOST = "www.christchurchattractions.nz"
@@ -106,10 +107,11 @@ def details(block, key):
 def lookup(key):
     path, name = PAGES[key]
     url = BASE + path + "/"
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
-    if ("</html>" not in page or "\ufffd" in page or 'rel="next"' in page
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
+    if ("</html>" not in page or "\ufffd" in page
             or not clean(re.findall(r"<title>(.*?)</title>", page)[0]).startswith(name + " –")):
         raise ValueError("Wrong or incomplete activity page")
+    empty_page.no_next_page(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     if datetime.fromisoformat(modified.replace("Z", "+00:00")).tzinfo is None:
         raise ValueError("Missing timezone on page revision")

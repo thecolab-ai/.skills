@@ -50,6 +50,9 @@ def fixtures():
                      ("Date of revocation", "Reason"), ("<main>", '<main><a rel="next">Next</a>')):
         assert old in general
         assert run("general", "Allianz", general.replace(old, new, 1))["error"]["code"] == 6
+    for link in ("<link href='/registers/2' rel=next>", "<a class='next' href='/registers/2'>2</a>",
+                 '<a href="/registers/2"><span>Next</span></a>'):
+        assert run("general", "Allianz", general.replace("<main>", "<main>" + link, 1))["error"]["code"] == 6
     assert run("health", "Medibank", samples["health"].replace(">Restriction<", ">Note<"))["error"]["code"] == 6
     print("[PASS] fixture changed columns, paging, malformed dates, missing restriction and partial response")
 

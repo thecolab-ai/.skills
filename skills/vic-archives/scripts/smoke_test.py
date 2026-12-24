@@ -46,6 +46,12 @@ def fixtures():
         fetch.return_value = dict(responseHeader=header, response=dict(numFound=0, docs=[], start=0))
         code, empty = run("railway")
         assert code == 0 and empty["results"] == [] and empty["meta"]["total"] == 0
+        fetch.return_value["error"] = {"msg": "Service unavailable"}
+        assert run("railway")[0] == 6
+        fetch.return_value = dict(responseHeader=header, response=dict(numFound=0, docs=[], start=10))
+        assert run(*args)[0] == 0 and run(*args)[1]["results"] == []
+        fetch.return_value = dict(responseHeader=header, response=dict(numFound=9, docs=[], start=10))
+        assert run(*args)[0] == 2
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, data = run(*args)
         assert code == 4 and data["error"]["retry_after"] == "60"

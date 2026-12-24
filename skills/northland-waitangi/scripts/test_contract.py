@@ -57,7 +57,8 @@ def checks():
                           ("Closed", "Open"), ("Waitangi Week", ""), ("Tour times", "Times")):
         assert before in hours
         check(hours.replace(before, after, 1), 6, "hours")
-    for bad in ("", hours[:-10], hours + hours, hours.replace("</html>", '<a rel="next">Next</a></html>')):
+    for bad in ("", hours[:-10], hours + hours, hours.replace("</html>", '<a rel="next">Next</a></html>'),
+                hours.replace("</html>", "<a class='next' href='/hours/2'>2</a></html>")):
         check(bad, 6, "hours")
     check(cli.nzfetch.Blocked("403"), 4, "prices")
     check(cli.nzfetch.FetchError("timeout"), 5, "hours")

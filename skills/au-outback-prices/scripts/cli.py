@@ -150,8 +150,8 @@ def request(argv):
         if not query or (raw.isdigit() and not re.fullmatch("[0-9]{13}", raw)):
             raise Invalid("Enter item text or a complete 13-digit barcode")
         zone = ZoneInfo("Australia/Darwin")
-        url = product_list(nzfetch.fetch_text(ROOT, **OPTIONS))
-        pdf = nzfetch.fetch_bytes(url, **OPTIONS)[0]
+        url = product_list(nzfetch.fetch_text(ROOT, **OPTIONS, same_page=True))
+        pdf = nzfetch.fetch_bytes(url, **OPTIONS, same_page=True)[0]
         today = datetime.now(zone).date()
         effective, reference, rows = parse(pdf, today)
         current = today.replace(day=1).isoformat()

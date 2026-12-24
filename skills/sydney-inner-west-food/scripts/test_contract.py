@@ -37,7 +37,8 @@ def fixtures():
     for page in (sample[:-10], sample.replace("2026", "2027"),
                  sample.replace("Food Supports", "Other"), sample.replace("ac-trigger", "new", 1),
                  sample.replace("Bread &amp; Soup", "Example Pantry"), sample.replace("<p>", "<table>"),
-                 sample.replace("</html>", '<a rel="next">More</a></html>')):
+                 sample.replace("</html>", '<a rel="next">More</a></html>'),
+                 sample.replace("</html>", '<a class="next" href="/more">2</a></html>')):
         invoke(page, code=6)
     invoke(cli.nzfetch.Blocked("blocked"), code=4)
     invoke(cli.nzfetch.FetchError("timeout"), code=5)

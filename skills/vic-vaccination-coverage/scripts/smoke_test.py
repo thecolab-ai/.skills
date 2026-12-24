@@ -19,7 +19,8 @@ def check_fixtures():
         assert cli.run(["--vaccine", "unknown"])["error"]["code"] == 2
     for old, new in (("Whole Population", "Subgroup"), ("DTP", "Polio"), ("88.0%", "101%"),
                      ("88.0%", ""), ("September", "June"), ("</html>", ""), ("<tr>", "<xx>"),
-                     ("</main>", '<a rel="next"></a></main>'), ("24 months", "25 months")):
+                     ("</main>", '<a rel="next"></a></main>'),
+                     ("</main>", "<a class='next' href='/2'>&rarr;</a></main>"), ("24 months", "25 months")):
         with patch.object(cli.nzfetch, "fetch_text", return_value=page.replace(old, new, 1)):
             assert cli.run([])["error"]["code"] == 6, old
     try:
@@ -38,4 +39,4 @@ if __name__ == "__main__":
     check_fixtures()
     result = cli.run(["--age", "1", "--vaccine", "Hep B"])
     assert result["results"] and result["results"][0]["measure"] == "Hep B", result
-    print("PASS", result["meta"]["latest_data"], result["results"][0])
+    print("[PASS] live", result["meta"]["latest_data"], result["results"][0])

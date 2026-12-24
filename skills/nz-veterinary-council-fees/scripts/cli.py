@@ -11,7 +11,8 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
 
@@ -68,9 +69,9 @@ def table_rows(block, section, year, skipped):
 
 def schedule(page, today):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
-    if "</html>" not in page or page.count("<h1>Our fees</h1>") != 1 or re.search(
-            r"""rel\s*=\s*['"]?next\b""", page, re.I):
+    if "</html>" not in page or page.count("<h1>Our fees</h1>") != 1:
         raise ValueError("Incomplete fee page")
+    empty_page.no_next_page(page)
     nav, = re.findall(r"<h1>Our fees</h1>.*?(<ul\b.*?</ul>)", page, re.S)
     keys = [k for k in re.findall(r'href="#([^"]+)"', nav) if not k.startswith("refunds-")]
     blocks = re.findall(r'(<h2 id="([^"]+)"[^>]*>.*?</h2>)(.*?)(?=<h2\b|</html>)', page, re.S)
@@ -116,7 +117,7 @@ def run(argv):
         term = plain(args.item)
         if args.item is not None and not term:
             raise Invalid("Supply non-blank search text")
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=600000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=600000, same_page=True)
         rows, skipped = schedule(page, datetime.now(NZ).date())
         matches = [r for r in rows if (not args.section or args.section == r["section"]) and term in plain(r["item"])]
         if not matches:

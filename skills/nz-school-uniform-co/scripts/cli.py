@@ -10,7 +10,8 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
 HOST = "www.schooluniform.co.nz"
@@ -43,8 +44,9 @@ def visible(page):
             or OWNER not in page or "\ufffd" in page):
         raise ValueError("unverified storefront or currency")
     body = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
-    if re.search(r"""rel=["']next|[?&]page=\d|load more""", body, re.I):
+    if re.search(r"[?&]page=\d|load more", body, re.I):
         raise ValueError("paged listing")
+    empty_page.no_next_page(page)
     return body
 
 
@@ -65,7 +67,12 @@ def handles(page, url):
         raise ValueError("unexpected school collection")
     body = visible(page)
     found = set(re.findall(r'href="/products/([a-z0-9-]+)"', body))
-    if not found and "MORE INFO" not in body and "Sorry, there are no products in this collection" in body:
+    if not found and "MORE INFO" not in body and "/products/" not in body:
+        # An app adds its scripts after the closing tag. They must stay invisible.
+        store, _, extra = page.rpartition("</html>")
+        if empty_page.visible(extra):
+            raise ValueError("unexpected text after the collection page")
+        empty_page.check(store + "</html>", notice="Sorry, there are no products in this collection")
         return found
     if not 0 < len(found) < LIMIT or len(found) != body.count("MORE INFO"):
         raise ValueError("incomplete or paged school collection")
@@ -131,7 +138,7 @@ def lookup(argv):
             raise InputError("Use non-empty search terms")
         if not args.school and (args.item or args.size):
             raise InputError("Name a school when filtering products")
-        directory = schools(nzfetch.fetch_text(url, **OPTIONS))
+        directory = schools(nzfetch.fetch_text(url, **OPTIONS, same_page=True))
         if not args.school:
             return result_envelope(directory, dict(meta(), total=len(directory), returned=len(directory),
                                    paging_complete=True, directory_date=None,
@@ -141,9 +148,9 @@ def lookup(argv):
             raise InputError("Use a unique school name. Omit arguments for the directory.")
         school, = selected
         url = school["url"]
-        expected = handles(nzfetch.fetch_text(url, **OPTIONS), url)
+        expected = handles(nzfetch.fetch_text(url, **OPTIONS, same_page=True), url)
         feed = url + f"/products.json?limit={LIMIT}"
-        rows = parse(nzfetch.fetch_json(feed, **OPTIONS), expected)
+        rows = parse(nzfetch.fetch_json(feed, **OPTIONS, same_page=True), expected)
         matches = [r for r in rows if plain(args.item) in plain(r["title"])
                    and (not args.size or args.size.strip().casefold() == r["options"].get("Size", "").casefold())]
         if rows and not matches:

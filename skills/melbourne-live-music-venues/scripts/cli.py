@@ -100,7 +100,10 @@ def matches(row, args):
 
 
 def get(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def read(argv):
@@ -128,6 +131,8 @@ def read(argv):
                     partial=bool(skipped or stale or (args.type and unknown)))
         if not rows:
             meta["note"] += " No venues listed. Current venues and events are unknown."
+        elif not found and skipped:
+            raise ValueError(f"no match, but {len(skipped)} listed venues could not be read")
         elif not found:
             raise Invalid("No matching verified venue in the directory. Check the name, space type or map bounds.")
         if args.format == "geojson":

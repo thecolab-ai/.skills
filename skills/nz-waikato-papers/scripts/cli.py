@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -104,6 +105,7 @@ def occurrences(body, instances, code, year):
 def parse(body, code, year, meta):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete or unreadable paper page")
+    empty_page.no_next_page(body)
     modified, instances = metadata(body, code, meta["source_url"])
     headings = {}
     for key in ("code", "title", "year"):
@@ -138,7 +140,7 @@ def run(argv):
         args = arguments(argv)
         meta["source_url"] += f"{args.code.lower()}/{args.year}/"
         body = nzfetch.fetch_text(meta["source_url"], timeout=12, max_bytes=1_000_000,
-                                  allowed_hosts={"www.waikato.ac.nz"})
+                                  allowed_hosts={"www.waikato.ac.nz"}, same_page=True)
         return parse(body, args.code, args.year, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)

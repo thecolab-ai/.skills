@@ -33,7 +33,8 @@ def checks():
         invoke(*bad, code=2)
     for page in ("", PAGE[:-20], REPEALED, PAGE.replace("href=\"#header", "missing=\"#header", 1),
                  PAGE.replace("/en/Legislation/", "//bad.example/"), PAGE.replace("</p>", "", 1),
-                 PAGE.replace("<footer>", '<a rel="next">'), PAGE.replace("EXAMPLE ACT", "OTHER ACT")):
+                 PAGE.replace("<footer>", '<a rel="next">'),
+                 PAGE.replace("</html>", "<a class='next' href='?page=2'>More</a></html>"), PAGE.replace("EXAMPLE ACT", "OTHER ACT")):
         invoke("act", pages=[page], code=6)
     for text in ("", DETAILS.replace("In Force", "Repealed"), DETAILS.replace("2000", "2001"),
                  DETAILS.replace("legislation.nt.gov.au", "example.org"), DETAILS.replace("Agency:", "Dept:")):

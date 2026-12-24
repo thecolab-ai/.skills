@@ -147,7 +147,7 @@ def lookup(args, url):
     pattern = r"[0-9]{4}-Q[1-4]" if quarterly else r"[0-9]{4}-(?:0[1-9]|1[0-2])"
     if args.period is not None and not re.fullmatch(pattern, args.period):
         raise Invalid("Use YYYY-Q1 through YYYY-Q4" if quarterly else "Use YYYY-MM")
-    text = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+    text = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     published, ids, units, titles, expected, data, skipped = parse(text, quarterly, today)
     latest = max(data)

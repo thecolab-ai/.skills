@@ -45,7 +45,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
 
 
 def parse(data, total, now):

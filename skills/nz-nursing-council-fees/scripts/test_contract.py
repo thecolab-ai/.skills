@@ -43,6 +43,7 @@ def check():
         assert "Trans-Tasman" in part["meta"]["skipped"][0] and len(part["results"]) == 1
         invoke(6, args, body)
     invoke(6, body="")
+    invoke(6, body=SAMPLE.replace("</html>", "<a class='next' href='/Fees/2'>&rarr;</a></html>"))
     invoke(4, body=cli.nzfetch.Blocked("challenge"))
     limited = invoke(4, body=cli.nzfetch.RateLimited("HTTP 429", retry_after="25"))
     assert limited["error"]["retry_after"] == "25"

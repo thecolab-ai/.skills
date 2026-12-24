@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Read both directory files."""
+from unittest.mock import patch
+
 import cli
 from test_contract import check_fixtures
 
 
 def main():
-    check_fixtures()
+    with patch.object(cli.time, "sleep"):
+        check_fixtures()
     print("[PASS] fixture card filters, terms, checksum, broken rows and failures")
     for card in ("seniors", "companion"):
         result = cli.lookup([card])

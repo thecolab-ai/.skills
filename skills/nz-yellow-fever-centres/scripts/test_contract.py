@@ -21,7 +21,7 @@ def tests():
     for bad in ("", "blocked", PAGE[:-10], PAGE.replace("Vaccinating centre", "Address"),
                 PAGE.replace("registered patients", "anyone"), PAGE.replace("2024-02-29", "2024-02-28"),
                 PAGE.replace("2024", "2996"),
-                "<a rel='next'>" + PAGE, PAGE.replace("</table>", "", 1)):
+                "<a rel='next'>" + PAGE, "<a class='next' href='/centres/2'>&rarr;</a>" + PAGE, PAGE.replace("</table>", "", 1)):
         assert sample(page=bad)["error"]["code"] == 6
     for change in (PAGE.replace("<td>Second Street</td>", ""), PAGE.replace("Second Street", ""),
                    PAGE.replace("<tr><td>Central", "<tr hidden><td>Central"),

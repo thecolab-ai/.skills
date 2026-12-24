@@ -176,9 +176,9 @@ def run(argv):
         args = parser.parse_args(argv)
         area = resolve(args.area, REGIONS | DISTRICTS | {NATIONAL})
         group = resolve(args.group, GROUPS)
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=3000000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=3000000, same_page=True)
         end, url = report(page)
-        data, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=[FILES], timeout=20, max_bytes=2000000)
+        data, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=[FILES], timeout=20, max_bytes=2000000, same_page=True)
         warnings = []
         extracted, table = parse(worksheet(data), end, group, warnings)
         rows = [table[age, area] for key, age in AGES.items() if args.months in (None, key)]

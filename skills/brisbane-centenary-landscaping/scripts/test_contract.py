@@ -19,6 +19,13 @@ def visibility_checks():
     with patch.object(cli.nzfetch, "fetch_text", return_value=prefix.replace(">1 ", ">0 ") + "</html>"):
         code, doc = run(ITEM)
         assert code == 0 and doc["results"] == [] and doc["meta"]["total"] == 0
+    empty = prefix.replace(">1 ", ">0 ")
+    count = '<span class="v26-count">0 <span>products</span></span>'
+    assert count in empty
+    for bad in (empty + '<a aria-label="Next page" href="?page=2">&gt;</a></html>', empty + "<p>Unable to load products</p></html>", empty + "<div></html>",
+                empty.replace(count, "<template>" + count + "</template>") + "</html>"):
+        with patch.object(cli.nzfetch, "fetch_text", return_value=bad):
+            assert run(ITEM)[0] == 6, bad[-60:]
     good = marker + card.replace("sample/", "good/").replace("Example Sand", "Good Sand")
     with patch.object(cli.nzfetch, "fetch_text") as fetch:
         for tag in ("del", "s", "strike", "div hidden", 'div aria-hidden="true"',
@@ -82,6 +89,8 @@ def hostile_checks():
         assert not code and doc["meta"]["next_page"] is None and doc["results"][0]["unit"] == "m³"
         assert doc["results"][0]["stock_label"] == "outofstock"
         assert doc["meta"]["omitted"] == 7 and not doc["meta"]["paging_finished"]
+        fetch.return_value = PAGE.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')
+        assert run(ITEM)[0] == 6
         for key in ("data-max-page", "data-next-page", "27 <span>"):
             fetch.return_value = many.replace(key, "changed", 1)
             assert run(ITEM)[0] == 6

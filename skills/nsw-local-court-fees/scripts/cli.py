@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://localcourt.nsw.gov.au/locations--lists-and-forms/forms-and-fees/fees.html"
@@ -74,8 +75,9 @@ def check_charges(standard):
 
 
 def parse(page, today):
-    if ("\ufffd" in page or "</html>" not in page or re.search(r"""rel=["']next""", page)):
-        raise ValueError("Incomplete or paginated schedule")
+    if "\ufffd" in page or "</html>" not in page:
+        raise ValueError("Incomplete schedule")
+    empty_page.no_next_page(page)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
     intro, *panels = main.split('<div class="nsw-accordion__title">')
     names = [text(p.split("</div>", 1)[0]) for p in panels]
@@ -127,7 +129,7 @@ def main(argv=None):
         if args.search is not None and not term:
             raise InvalidInput("Enter a non-blank search")
         page = nzfetch.fetch_text(URL, allowed_hosts={"localcourt.nsw.gov.au"}, timeout=10,
-                                  max_bytes=1_000_000)
+                                  max_bytes=1_000_000, same_page=True)
         today = datetime.now(ZoneInfo("Australia/Sydney")).date()
         rows, effective, updated = parse(page, today)
         matches = [r for r in rows if (not args.section or args.section == r["section"])

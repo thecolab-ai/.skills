@@ -39,7 +39,17 @@ def fixtures():
     assert result["results"] == [a] and result["meta"]["skipped_count"] == 1
     assert result["meta"]["source_url"] == cli.URL + "?Location=5&Brands%5B10%5D=10"
     empty = selected[:selected.index("<li")] + selected[selected.index("</ul>"):]
-    data = run(0, *args, page=empty.replace("2 results", "No results"))
+    empty = empty.replace("2 results found", "No results found")
+    data = run(0, *args, page=empty)
+    link = '<a class="next" href="/more">2</a></html>'
+    for bad in (empty.replace("No results found", "<b hidden>x</b> No results found").replace("<b hidden>x</b>", "<!--")
+                .replace("results found", "results found -->"),
+                empty.replace('<div id="results-meta">', '<div id="results-meta" hidden>'),
+                empty.replace("</ul>", "<p>Search unavailable</p></ul>"), empty.replace("</html>", link)):
+        run(6, *args, page=bad)
+    run(6, page=PAGE.replace("</html>", link))
+    # A filter menu cut short cannot show that a brand is unknown.
+    run(6, "--brand", "bogus", page=PAGE.split("</ul>")[0])
     assert data["results"] == []
     from contract_test import assert_empty_text
     with patch.object(cli, "lookup", return_value=data):

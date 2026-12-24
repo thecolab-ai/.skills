@@ -15,6 +15,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SOURCE_URL = "https://www.gdc.govt.nz/services/roads/bridge-weights-and-speeds"
@@ -94,8 +95,9 @@ def record(row, ids):
 def parse(page):
     dates = re.findall(r'<meta name="dcterms.modified"\s+content="([^"]+)"', page)
     if (len(dates) != 1 or "</html>" not in page or TEMPORARY not in page
-            or re.search(r'pagination|rel="next"', page) or "Class 1 (44 Tonnes)" not in text(page)):
+            or "pagination" in page or "Class 1 (44 Tonnes)" not in text(page)):
         raise ValueError("incomplete, changed or paginated bridge page")
+    empty_page.no_next_page(page)
     stamp = datetime.fromisoformat(dates[0])
     if not stamp.tzinfo or stamp > datetime.now(timezone.utc) + timedelta(minutes=5):
         raise ValueError("invalid or future page timestamp")
@@ -123,7 +125,7 @@ def main(argv=None):
         filters = {"road": args.road, "bridge": args.bridge}
         if any(v is not None and not plain(v) for v in filters.values()):
             raise InputError("empty road or bridge label")
-        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.gdc.govt.nz"}, timeout=12)
+        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.gdc.govt.nz"}, timeout=12, same_page=True)
         stamp, rows = parse(page)
         matches = [r for r in rows if all(v is None or plain(v) == plain(r[k])
                                          for k, v in filters.items())]

@@ -32,7 +32,8 @@ def checks():
     for old, new in (("Tues:", "Unknown:"), ("12.00pm", "12.00am"), ("<br />Test shops", ""),
                      ("12 Dec 2024", "12 Dec 2025"), ("</td>", ""), ("r1c1", "r1c2"),
                      ("</table>", ""), ("Sat:", "Mon:"), ("article/", "login/"), ("</html>", ""),
-                     ("Location</th>", "Title</th>"), ("<html>", '<html><a rel="next">')):
+                     ("Location</th>", "Title</th>"), ("<html>", '<html><a rel="next">'),
+                     ("</html>", '<a class="next" href="/more">2</a></html>')):
         check(6, page=PAGE.replace(old, new, 1))
     for old, new in (("Friday", "Thursday"), ("Tuesday", "Monday"), ("Bookbus", "Branch"),
                      ("2024-12-14", "2027-01-01"), ("7 January 2025", "2 January 2024"), ("</html>", "")):

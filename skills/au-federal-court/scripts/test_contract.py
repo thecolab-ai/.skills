@@ -57,6 +57,14 @@ def check_index():
         for args in (["--offset", "2"], ["--court", "HCA"], ["--search", " "],
                      ["--limit", "0"], ["--citation", "[2026] FCA 9999"]):
             invoke(args, sample, expected=2)
+        link = "<link>https://www.judgments.fedcourt.gov.au/rss/judgments-list</link>"
+        about = "<description>Lastest Judgments from the Federal Court</description>"
+        for shell in (sample, empty_feed):
+            for old, new in ((link, ""), (about, ""), (about, "<description/>"), (' version="2.0"', ""),
+                             (link, "<link>https://example.org/feed</link>"), (about, about + "Service unavailable")):
+                assert old in shell
+                invoke([], shell.replace(old, new, 1), expected=6)
+        invoke([], empty_feed.replace("Lastest Judgments", "Unable to load judgments"), expected=6)
         for old, new in (("2026fcafc0169", "2026fcafc0170"), ("pubDate", "issued"),
                          ("+1100", ""), ("23 Dec", "30 Dec"),
                          ("</rss>", ""), ("<channel>", '<channel><link rel="next"/>'),

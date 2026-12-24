@@ -60,7 +60,8 @@ def fixtures():
         for mode, page, last in (("sea", sea, 10), ("inland", inland, 7)):
             assert "Outside" in cli.lookup(mode, page, date(2022, last + 1, 1))[1]["warning"]
             assert "Outside" not in cli.lookup(mode, page, date(2022, last, 31))[1]["warning"]
-            for bad in ("", page[:-8], page.replace("</tr>", "", 1), '<a rel="next">' + page):
+            for bad in ("", page[:-8], page.replace("</tr>", "", 1), '<a rel="next">' + page,
+                        page.replace("</html>", "<a class='next' href='?page=2'>More</a></html>")):
                 fetch.return_value = bad
                 assert run(mode)[0] == 6
         for bad in (sea.replace("not eligible", ""), sea.replace("$7.00", ""), sea.replace("Mullet*", "Mullet")):

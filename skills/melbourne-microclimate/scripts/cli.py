@@ -52,9 +52,9 @@ class Parser(argparse.ArgumentParser):
 def fetch(meta, **params):
     url = API + urlencode(dict(params, order_by="device_id", limit=100))
     meta["source_urls"].append(url)
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=200_000)
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=200_000, same_page=True)
     rows, total = data["results"], data["total_count"]
-    if (type(total) is not int or not 0 <= total <= 30 or not isinstance(rows, list)
+    if ("error" in data or type(total) is not int or not 0 <= total <= 30 or not isinstance(rows, list)
             or len(rows) != total or any(not isinstance(r, dict) for r in rows)):
         raise ValueError("Empty, incomplete or unexpectedly large sensor page")
     return rows

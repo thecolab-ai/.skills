@@ -12,6 +12,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -86,8 +87,9 @@ def decode_table(key, title, table):
 def parse(page):
     if ("</html>" not in page or "\ufffd" in page or ">Survey and title fees</h1>" not in page
             or "<p>All fees are GST inclusive.</p>" not in page or page.count("<table") != len(SCHEMA)
-            or re.search(r'rel=["\x27]next|[?&]page=', page, re.I)):
+            or re.search(r'[?&]page=', page, re.I)):
         raise ValueError("Incomplete, paged or changed fee schedule.")
+    empty_page.no_next_page(page)
     (iso, date), = re.findall(r'<time datetime="([^"]+)">([^<]+)</time>', page)
     stamp = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").date()
     if (datetime.strptime(date, "%a %d %b %Y").date() != stamp or date[:3] != stamp.strftime("%a")
@@ -116,7 +118,7 @@ def run(argv):
         term = plain((args.query or ""))
         if args.query is not None and not term:
             raise Invalid("Enter a non-empty phrase.")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.linz.govt.nz"}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.linz.govt.nz"}, timeout=15, max_bytes=500_000, same_page=True)
         if not page:
             raise nzfetch.FetchError("LINZ survey and title fees are unavailable. The server returned no response body.")
         date, rows, notes = parse(page)

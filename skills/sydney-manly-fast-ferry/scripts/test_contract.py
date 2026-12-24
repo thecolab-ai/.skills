@@ -45,7 +45,8 @@ def main():
     for old, new in (("</html>", ""), ("2027", "2024"), ("Wharf 2", "Wharf 1"),
                      ("<tr>", ""), ("<td>11</td>", "<td>61</td>"),
                      ("Weekdays", "Friday"), ("<td>6</td>", "<td>7</td>"),
-                     ("<html>", '<html><a rel="next">')):
+                     ("<html>", '<html><a rel="next">'),
+                     ("<html>", "<html><a class='next' href='/2'>&rarr;</a>")):
         assert old in page
         probe(6, page.replace(old, new, 1))
     probe(4, page, failure=cli.nzfetch.Blocked("403"))

@@ -19,7 +19,10 @@ latest_data is the edition year from the per-feature source field.
 Reject future editions and flag maps over two calendar years old. This local
 check cannot confirm the status of an individual mine today. total is the
 number of IDs across the requested layers before filtering. returned counts
-matches. When partial, skipped identifies unreadable points by layer and ID.
+matches. A layer the service answers with a null ID list and no features is
+empty. If every requested layer is empty the result is empty with exit 0. A
+filter matching nothing in a populated map exits 2, or 6 when some points could
+not be read. When partial, skipped identifies unreadable points by layer and ID.
 The fixture retains first and last features and spatial metadata from
 each layer. Run scripts/test_contract.py offline and scripts/smoke_test.py
 for a live check. scripts/provenance.py supplies the output envelopes.

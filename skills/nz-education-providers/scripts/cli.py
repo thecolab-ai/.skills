@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.nzqa.govt.nz"
@@ -56,7 +57,7 @@ def field(pattern, body, optional=False):
 
 def fetch(url):
     body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.nzqa.govt.nz"},
-                                         timeout=15, max_bytes=2_500_000)
+                                         timeout=15, max_bytes=2_500_000, same_page=True)
     if final != url:
         raise ValueError("Unexpected NZQA redirect")
     page = body.decode("utf-8")
@@ -77,12 +78,14 @@ def listing(row):
 def search(page, query):
     if "<h1>Education Organisations</h1>" not in page:
         raise ValueError("Missing NZQA provider search")
-    if "There are no providers found using those search criteria." in page:
-        if re.search(r"There are [1-9][0-9]* Education Organisations|providerId=", page):
-            raise ValueError("Provider results disagree with empty notice")
-        return [], []
     if 'matching <b>' in page:
         raise ValueError("Unexpected filter on the NZQA register")
+    empty_page.no_next_page(page)
+    if "There are no providers found using those search criteria." in empty_page.visible(page):
+        empty_page.check(page)
+        if re.search(r"There are \d+ Education Organisations|providerId=|providerTable", page):
+            raise ValueError("Provider results disagree with empty notice")
+        return [], []
     total = int(field(r"There are (\d+) Education Organisations", page))
     tables = re.findall(r'<table class="tableData providerTable" id="ap">(.*?)</table>', page, re.S)
     if len(tables) != 1 or re.findall(r"<th\b[^>]*>(.*?)</th>", tables[0]) != ["Name", "Location", ""]:
@@ -101,14 +104,21 @@ def search(page, query):
             matches.append(item)
     if total and len(skipped) == total:
         raise ValueError("Unreadable NZQA register")
-    if total and not matches and not skipped:
+    if total and not matches:
+        if skipped:
+            raise ValueError(f"No readable match, but {len(skipped)} register rows could not be read")
         raise InputError("No matching provider name")
     return matches, skipped
 
 
 def details(page, provider_id):
-    if "No provider was found with the given provider ID." in page:
-        raise InputError("Unknown detail ID. Use a provider_id returned by name search.")
+    """The provider's published details, or None when NZQA says the ID has no provider."""
+    if "No provider was found with the given provider ID." in empty_page.visible(page):
+        empty_page.check(page)
+        if (not re.search(r"<h1>Organisations >> NZQA -\s*</h1>", page) or "<h2>Statutory Actions</h2>" not in page
+                or re.search(r"Education Organisation\s+(?:number|location)</span>|[=?](?:org|providerId)=", page)):
+            raise ValueError("Provider details disagree with empty notice")
+        return None
     name = field(r"<h1>Organisations >> NZQA - ([^<]*)</h1>", page)
     references = re.findall(r'href="/(?:nzqf/search/results\.do\?org|providers/nqf-accreditations\.do\?providerId)=(-?\d+)"', page)
     if not name or any(value != provider_id for value in references) or "<h2>Statutory Actions</h2>" not in page:
@@ -155,12 +165,15 @@ def run(argv):
                 raise InputError("Use the exact NZQA detail ID without --limit")
             url = DETAIL + args.id
             meta["source_url"] = url
-            rows = [details(fetch(url), args.id)]
+            row = details(fetch(url), args.id)
+            rows = [row] if row else []
             limit = 1
         meta = provenance(url, OWNER, licence=LICENCE)
         note = NOTE
         if not rows and not skipped:
-            note += " No providers listed for this search. Check NZQA for current information."
+            note += (" No providers listed for this search. Check NZQA for current information." if args.name else
+                     " NZQA lists no provider under this detail ID. Use a provider_id from a name search. "
+                     "This does not show whether an organisation is registered.")
         if skipped:
             note += f" Skipped {len(skipped)} unreadable register rows at positions {skipped}. Matches may be missing."
         meta.update(skipped=skipped, skipped_count=len(skipped), partial=bool(skipped or len(rows) > limit),

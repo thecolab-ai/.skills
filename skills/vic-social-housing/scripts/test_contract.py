@@ -79,7 +79,8 @@ def main():
     assert len(invoke(0, body=book(lambda r: r[11].update(C="Móyhu**")))["results"]) == 2
     invoke(6, now=datetime(2026, 9, 1))
     for html in (PAGE[:-10], PAGE.replace("57,604", "0"), PAGE.replace("Sep-26", "Jun-26", 1),
-                 PAGE.replace("</html>", '<a rel="next"></a></html>'), PAGE.replace("Priority", "Transfer")):
+                 PAGE.replace("</html>", '<a rel="next"></a></html>'),
+                 PAGE.replace("</html>", "<a class='next' href='?start=9'>&gt;</a></html>"), PAGE.replace("Priority", "Transfer")):
         invoke(6, html=html)
     invoke(6, body=b"truncated")
     for change in (lambda r: r.pop(12), lambda r: r[11].pop("L"), lambda r: r[11].update(C="Moyhu*"),

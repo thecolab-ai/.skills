@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Australian Athletics"
@@ -102,6 +103,15 @@ def parse(text, start, end, page):
         raise ValueError("Missing or inconsistent pagination")
     if pages == 1 and count == SIZE:
         pages = None  # A full first page without navigation cannot confirm the total.
+    if page == pages or pages is None:
+        # Both arrows sit in "prev-next" boxes, so drop that name to tell them apart by wording.
+        empty_page.no_next_page(text.replace("prev-next", "arrows"))
+    if not count:
+        # The site prints no notice, only an empty feed under the requested dates.
+        shown = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", text, flags=re.S | re.I)
+        if len(re.findall(r'<div id="dt-post-feed"[^>]*>\s*</div>', shown)) != 1:
+            raise ValueError("No events, but the calendar feed is not an empty list")
+        empty_page.check(text, query=str(start))
     rows = [card(b) for b in blocks]
     prior = start.isoformat()
     for index, row in enumerate(rows):
@@ -118,7 +128,7 @@ def lookup(args):
     if end < args.start or args.page < 1:
         raise Invalid("Require ordered dates and positive page")
     url = source(args.start, end, args.page)
-    text = nzfetch.fetch_text(url, allowed_hosts={"www.athletics.com.au"}, timeout=25, max_bytes=2000000)
+    text = nzfetch.fetch_text(url, allowed_hosts={"www.athletics.com.au"}, timeout=25, max_bytes=2000000, same_page=True)
     rows, pages = parse(text, args.start, end, args.page)
     meta = provenance(url, OWNER, licence=CREDIT, latest_data=max((r["end"] for r in rows), default=None))
     meta.update(page=args.page, pages=pages, returned=len(rows), paging_complete=pages == 1,

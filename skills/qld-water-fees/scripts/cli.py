@@ -54,7 +54,7 @@ def plain(text):
 
 def download(meta):
     resource_id = "4f2ce817-1745-4865-9a4e-86445bdcefbe"
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"})
+    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -82,7 +82,11 @@ def download(meta):
     if age > 400:
         meta["scope"] += " The fee file is over 400 days old."
     time.sleep(10)
-    body, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    # The portal answers from its file store, under the same resource ID and file name.
+    store = re.escape(HOST) + r"/[a-z0-9-]+/resources/" + re.escape(resource_id + "/" + url[len(prefix):])
+    if final != url and not re.fullmatch(store, final.partition("?")[0]):
+        raise ValueError("Download redirected to another file")
     # Check the publisher's file checksum before filtering, including line endings.
     if hashlib.md5(body, usedforsecurity=False).hexdigest() != resource["hash"]:
         raise ValueError("Download changed or incomplete")
@@ -119,7 +123,10 @@ def select(body, args, meta):
                          fee=amount, gst=gst, gst_code=gst_code or None))
     meta.update(total=len(raw), returned=len(rows), paging_complete=True,
                 partial=bool(skipped), skipped_count=len(skipped), skipped_rows=skipped)
-    if not raw or len(raw) == len(skipped):
+    if not raw:
+        meta["scope"] += " No fees listed in this file. Current charges unknown."
+        return result_envelope([], meta)
+    if len(raw) == len(skipped):
         raise ValueError("No verifiable water fees")
     if not rows:
         if skipped:

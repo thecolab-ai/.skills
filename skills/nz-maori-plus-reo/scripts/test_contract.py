@@ -3,6 +3,7 @@
 import io
 from datetime import datetime, timezone
 import json
+import re
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -69,7 +70,15 @@ def main():
         assert data["meta"]["partial"] and data["meta"]["total"] == 2
         assert data["meta"]["skipped_count"] == 1 and data["meta"]["skipped"] == [second["title"]]
         assert [row["title"] for row in data["results"]] == [first["title"]]
-        assert "Partial" in invoke(2, partial, "--query", "two")["error"]["message"]
+        assert "Partial" in invoke(6, partial, "--query", "two")["error"]["message"]
+    blank = page([]).replace("</html>", "")
+    blank = re.sub(r'<a href="/show/[^"]+"><picture>.*?</a>', "", blank, flags=re.S) + "</html>"
+    data = invoke(0, blank, "--query", "two")
+    assert data["results"] == [] and "No shows listed" in data["meta"]["warning"]
+    following = "<a class='next' href='?page=2'>&gt;</a></html>"
+    for bad in (blank.replace("</html>", following), PAGE.replace("</html>", following),
+                blank.replace("</html>", "<p>Unable to load shows.</p></html>")):
+        invoke(6, bad)
     for bad in ("", PAGE[:-8], PAGE.replace("/show/fixture-one", "/show/other"), PAGE.replace("publishDate", "date"),
                 PAGE.replace("2025-", "2099-"), PAGE.replace("true", "false"),
                 PAGE.replace("advanced-reo", "beginner-reo"), PAGE + '<a rel="next">', page(F["shows"][::-1]),

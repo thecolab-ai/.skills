@@ -10,6 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import provenance, result_envelope, error_envelope
@@ -114,7 +115,8 @@ def fee_rows(block, kind, campus, heading, skipped):
 
 def parse(page, selected, now):
     require(page.count("<h1>Fees for AUT student accommodation</h1>") == 1
-            and page.count("</html>") == 1 and not re.search(r"""rel\s*=\s*['"]?next""", page, re.I))
+            and page.count("</html>") == 1)
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'"dateModified"\s*:\s*"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     require(modified.tzinfo is not None and modified <= now)
@@ -162,7 +164,7 @@ def lookup(argv):
     meta = provenance(URL, OWNER, licence=RIGHTS)
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=2000000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=2000000, same_page=True)
         rows, stamp, skipped, warnings = parse(page, args.campus, datetime.now(NZ))
         info = provenance(URL, OWNER, licence=RIGHTS, latest_data=stamp)
         info.update(returned=len(rows), room_count=sum(r["kind"] == "room" for r in rows),

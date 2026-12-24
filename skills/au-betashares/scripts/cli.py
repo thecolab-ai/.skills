@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.betashares.com.au"
@@ -68,8 +69,9 @@ def record(row):
 
 
 def parse(page, today):
-    if "</html>" not in page or re.search(r"""rel=["']next""", page, re.I):
-        raise ValueError("truncated or paginated page")
+    if "</html>" not in page:
+        raise ValueError("truncated page")
+    empty_page.no_next_page(page)
     heading, = re.finditer(r"<h2\b[^>]*>\s*All funds\s*\((\d+)\)</h2>", page)
     expected = int(heading[1])
     start = page.index('<table class="funds-table', heading.end())
@@ -78,7 +80,7 @@ def parse(page, today):
             or 'title="Management Costs (p.a.)*"' not in table):
         raise ValueError("missing all-funds table or cost basis")
     rows = re.findall(r"<tr\b.*?</tr>", table, re.S)
-    if (expected < 1 or len(rows) != expected + 1 or table.count("<tr") != len(rows)
+    if (len(rows) != expected + 1 or table.count("<tr") != len(rows)
             or table.count("</tr>") != len(rows) or cells(rows[0], "th") != HEADERS):
         raise ValueError("changed columns or incomplete fund listing")
     funds = {}
@@ -88,7 +90,9 @@ def parse(page, today):
             if item["code"] in funds:
                 raise ValueError("duplicate fund code")
             funds[item["code"]] = item
-    if not funds:
+    if not expected:
+        empty_page.check(page, notice="All funds (0)")
+    elif not funds:
         raise ValueError("no published fund codes")
     stamp, = re.findall(r"All fund performance is current as of (\d{1,2} \w+ 20\d\d)\.", page)
     day = datetime.strptime(stamp, "%d %B %Y").date()
@@ -116,17 +120,19 @@ def lookup(argv):
         if not re.fullmatch("[A-Z0-9]{2,6}", code):
             raise Invalid("Supply an exact fund code")
         zone = ZoneInfo("Australia/Sydney")
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=6_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=6_000_000, same_page=True)
         today = datetime.now(zone).date()
         funds, total, stamp = parse(page, today)
-        if code not in funds:
+        if total and code not in funds:
             raise Invalid("No matching code in the Betashares All funds table")
         details = meta()
         details.update(latest_data=stamp, cost_date=None, source_count=total, uncoded=total - len(funds),
-                       total=1, returned=1, paging_complete=True, return_basis=BASIS, cost_basis=COST)
+                       total=len(funds and [code]), returned=len(funds and [code]), paging_complete=True, return_basis=BASIS, cost_basis=COST)
         if (today - datetime.fromisoformat(stamp).date()).days > 62:
             details["return_basis"] += " Performance data is over 62 days old."
-        return result_envelope([funds[code]], details)
+        if not funds:
+            details["note"] = "The All funds table lists no funds. Whether this code exists is unknown."
+        return result_envelope([funds[code]] if funds else [], details)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())
     except ZoneInfoNotFoundError:
@@ -149,10 +155,12 @@ def main(argv):
     else:
         info = data["meta"]
         print("{licence} | {source_url} | performance {latest_data} | retrieved {retrieved_at}".format(**info))
-        print("1 match in {source_count} rows ({uncoded} without codes), listing complete".format(**info))
-        row, = data["results"]
-        print("{code} | {fund} | management cost {management_cost_pa} p.a.".format(**row))
-        print(" | ".join(f"{key.replace('_', ' ')} {value or 'unknown'}" for key, value in row["performance"].items()))
+        if not data["results"]:
+            print(info["note"])
+        print("{returned} match in {source_count} rows ({uncoded} without codes), listing complete".format(**info))
+        for row in data["results"]:
+            print("{code} | {fund} | management cost {management_cost_pa} p.a.".format(**row))
+            print(" | ".join(f"{key.replace('_', ' ')} {value or 'unknown'}" for key, value in row["performance"].items()))
         print(info["return_basis"], COST)
     return data.get("error", {}).get("code", 0)
 

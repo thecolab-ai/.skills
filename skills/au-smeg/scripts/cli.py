@@ -10,6 +10,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 from urllib.parse import urlsplit
@@ -58,6 +59,7 @@ def documents(page):
 
 def parse(page, url):
     require(page.strip().endswith("</html>") and "\ufffd" not in page, "Incomplete HTML")
+    empty_page.no_next_page(page)
     model = one(r'<span\b[^>]*\sclass="code"[^>]*>([^<]+)</span>', page)
     name = plain(one(r"<h1\b[^>]*>(.*?)</h1>", page))
     require(name and ROOT + model == url and one(r'<link rel="canonical" href="([^"]+)"', page) == url,
@@ -100,7 +102,7 @@ def main(argv):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{1,39}", args.model):
             raise InputError("Supply the full model number")
         url += args.model.upper()
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.smeg.com"}, timeout=14, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.smeg.com"}, timeout=14, max_bytes=2_000_000, same_page=True)
         rows, info = parse(page, url)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

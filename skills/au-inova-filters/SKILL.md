@@ -43,6 +43,8 @@ python3 skills/au-inova-filters/scripts/cli.py virus --json
   Include the UTC retrieval time, source URL and returned versus total.
   If partial, quote the skipped positions and unknown field positions.
   Null means unknown.
+- A collection showing "No products found" with an empty feed exits 0 with
+  no results. That says nothing about supply elsewhere.
 - Unknown series exits 2, access block 4, network error 5 and a changed,
   paginated or unverifiable collection 6. No physical stock, shipping
   quotes, orders or filtration performance guidance.

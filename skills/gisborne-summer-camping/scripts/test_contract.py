@@ -42,7 +42,8 @@ def fixtures():
     assert "old" in run(page=PAGE.replace("2026", "2024", 1))["meta"]["notice"]
     for old, new in (("</html>", ""), ("2026", "2027"), ("No refunds", ""),
                      ("10m", ""), ("class=\"card\"", ""), ("waipiro-bay", "wrong"),
-                     ("</html>", '<a rel="next">Next</a></html>'), ("chemical toilet", "")):
+                     ("</html>", '<a rel="next">Next</a></html>'), ("chemical toilet", ""),
+                     ("</html>", '<a href="?p=2" aria-label="Next page">2</a></html>')):
         assert old in PAGE
         run(page=PAGE.replace(old, new, 1), expected=6)
     for bad in ("", "Please sign in", PAGE + PAGE):

@@ -11,6 +11,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "elginprinting.com.au"
@@ -95,8 +96,9 @@ def section_data(key, title, note, grid):
 
 
 def parse(page):
-    require(f'rel="canonical" href="{URL}"' in page and "</html>" in page and "\ufffd" not in page
-            and 'rel="next"' not in page, "Unexpected or truncated rate sheet")
+    require(f'rel="canonical" href="{URL}"' in page and "</html>" in page and "\ufffd" not in page,
+            "Unexpected or truncated rate sheet")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)
     revision = datetime.fromisoformat(stamp)
     require(revision.tzinfo, "Unknown revision time zone")
@@ -124,7 +126,7 @@ def main(argv):
 
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=500_000, same_page=True)
         stamp, sections, skipped = parse(page)
         if args.section in skipped:
             raise ValueError(f"{args.section}: {skipped[args.section]}")

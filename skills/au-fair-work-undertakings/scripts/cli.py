@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 OWNER = "Fair Work Ombudsman"
@@ -81,6 +82,7 @@ def parse(text, year, today):
     if (not text.rstrip().endswith("</html>") or f'<h1 class="page-title">{title}</h1>' not in text
             or re.search(r'rel="next"|[?&]page=|class="pager\b', text)):
         raise ValueError("unexpected annual page, pagination or incomplete response")
+    empty_page.no_next_page(text)
     stamp, = re.findall(r"Content last updated:\s*(\d{4}-\d{2}-\d{2})<br", text)
     updated = date.fromisoformat(stamp)
     if updated > today:
@@ -114,7 +116,7 @@ def run(argv):
         if args.name is not None and not query:
             raise InvalidInput("Supply a non-empty employer name")
         url += f"/{args.year}-{args.year+1}-enforceable-undertakings"
-        text = nzfetch.fetch_text(url, allowed_hosts={"www.fairwork.gov.au"}, timeout=20, max_bytes=1500000)
+        text = nzfetch.fetch_text(url, allowed_hosts={"www.fairwork.gov.au"}, timeout=20, max_bytes=1500000, same_page=True)
         title, stamp, rows = parse(text, args.year, today)
         selected = [r for r in rows if query in plain(r["employer_heading"])]
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=stamp)

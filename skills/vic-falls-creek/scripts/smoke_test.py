@@ -33,7 +33,7 @@ def fixture():
 
 if __name__ == "__main__":
     fixture()
-    print("[PASS] reduced rows")
+    print("[PASS] fixture reduced rows")
     try:
         body = cli.nzfetch.fetch_text(cli.URL, allowed_hosts={cli.HOST}, timeout=15, max_bytes=1500000)
     except cli.nzfetch.FetchError as exc:
@@ -42,4 +42,4 @@ if __name__ == "__main__":
         for kind in cli.TABS:
             rows, m = cli.parse(body, kind, datetime.now(cli.ZoneInfo(cli.ZONE)))
             assert len(rows) == m["total"] > 0 and not m["skipped"], m
-            print("[PASS]", kind, m["total"], m["latest_data"], m["warnings"])
+            print("[PASS] live", kind, m["total"], m["latest_data"], m["warnings"])

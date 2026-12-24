@@ -86,7 +86,9 @@ def schedule(tab, query):
         criteria = dict(CurrentPage=page, Take=SIZE, Operator="All", SortAsc=True)
         data = nzfetch.fetch_json(endpoint, data=json.dumps(criteria).encode(),
                                   headers={"Content-Type": "application/json"},
-                                  allowed_hosts={"www.portnelson.co.nz"}, timeout=12, max_bytes=750000)
+                                  allowed_hosts={"www.portnelson.co.nz"}, timeout=12, max_bytes=750000, same_page=True)
+        if set(data) != {"totalCount", "vessels"}:
+            raise ValueError("Changed shipping schedule reply")
         count = data["totalCount"]
         batch = data["vessels"]
         if type(count) is not int or count < 0 or (total is not None and count != total):

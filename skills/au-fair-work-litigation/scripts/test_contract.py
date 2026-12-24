@@ -56,7 +56,8 @@ def fixtures():
     assert "150 days" in cli.parse(old, 2025, date(2026, 2, 1))[1]["warning"]
     assert run(args=["--year", "2027"])["error"]["code"] == 2
     for bad in ("", PAGE[:-8], PAGE.replace("<h3>", "<h4>"), PAGE.replace("2026-07-27", "2027-01-01"),
-                PAGE.replace("2026-07-27", "2023-01-01"), PAGE.replace("<html>", '<html><a rel="next">')):
+                PAGE.replace("2026-07-27", "2023-01-01"), PAGE.replace("<html>", '<html><a rel="next">'),
+                PAGE.replace("</html>", '<a class="next" href="/more">2</a></html>')):
         assert run(bad)["error"]["code"] == 6
     print("[PASS] fixture invalid input, changed, paged and stale responses")
 

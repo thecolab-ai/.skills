@@ -115,13 +115,13 @@ def stops(feed, skipped):
             if not (-180 <= lon <= 180 and -90 <= lat <= 90 and row["stop_name"].strip()):
                 raise ValueError("Invalid stop name or coordinates")
         except ValueError:
-            skipped.append(key)
+            skipped.append(row)
             continue
         yield dict(stop_id=row["stop_id"], stop_code=row["stop_code"], name=row["stop_name"],
                    description=row["stop_desc"], lon=lon, lat=lat)
 
 
-def search(records, args, meta):
+def search(records, args, meta, skipped):
     query = search_key(args.query)
     code = args.query.strip().casefold()
     west, south, east, north = args.bbox or (-180, -90, 180, 90)
@@ -129,6 +129,9 @@ def search(records, args, meta):
              if (query in search_key(s["name"]) or code == s["stop_code"].casefold())
              and west <= s["lon"] <= east and south <= s["lat"] <= north]
     if not found:
+        if any(not s["stop_name"].strip() or query in search_key(s["stop_name"])
+               or code == s["stop_code"].casefold() for s in skipped):
+            raise ValueError("No match among readable stops, but an unreadable stop could match. " + meta["warning"])
         raise InputError("No boarding stops match this name or code and area")
     meta["total"] = len(found)
     if args.format == "geojson":
@@ -154,6 +157,8 @@ def departures(feed, stop, target):
         last_sequence[key] = max(seq, last_sequence.get(key, -1))
         if row["stop_id"] == stop and row["pickup_type"] != "1":
             candidates.append(row)
+    if not last_sequence:
+        raise ValueError("Empty stop_times table")
     calls = []
     for row in candidates:
         if int(row["stop_sequence"]) == last_sequence[row["trip_id"]]:
@@ -192,9 +197,11 @@ def read_feed(raw, args, today, meta):
         records = index(stops(feed, skipped), "stop_id")
         if skipped:
             meta.update(partial=True, skipped_count=len(skipped),
-                        warning=f"Skipped unreadable boarding stops ({len(skipped)}): " + ", ".join(skipped))
+                        warning=f"Skipped unreadable boarding stops ({len(skipped)}): " + ", ".join(s["stop_id"] for s in skipped))
         if args.command == "stops":
-            return search(records, args, meta)
+            return search(records, args, meta, skipped)
+        if args.stop_id in {s["stop_id"] for s in skipped}:
+            raise ValueError("The record for this stop is unreadable. " + meta["warning"])
         if args.stop_id not in records:
             raise InputError("Unknown boarding stop ID. Use stops to translate a stop code")
         target = args.date or today
@@ -224,7 +231,7 @@ def run(argv):
         if args.command == "stops" and not search_key(args.query):
             raise InputError("Provide a stop name or code")
         zone = ZoneInfo(ZONE)
-        raw, _, _ = nzfetch.fetch_bytes(URL, timeout=30, allowed_hosts={"gtfs.adelaidemetro.com.au"})
+        raw, _, _ = nzfetch.fetch_bytes(URL, timeout=30, allowed_hosts={"gtfs.adelaidemetro.com.au"}, same_page=True)
         now = datetime.now(timezone.utc)
         meta["retrieved_at"] = now.isoformat().replace("+00:00", "Z")
         return read_feed(raw, args, now.astimezone(zone).date(), meta)

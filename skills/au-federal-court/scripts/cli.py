@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Federal Court of Australia"
@@ -67,6 +68,11 @@ def parse(body, now):
     }
     if (len(feed) != 1 or any(node.tag not in channel_fields or node.get("rel") == "next" for node in channel)):
         raise ValueError("Unexpected RSS element or additional page")
+    about = text(channel, "description")
+    if feed.get("version") != "2.0" or not text(channel, "link").strip().startswith(f"https://{HOST}/"):
+        raise ValueError("Incomplete Court feed heading")
+    if any((part or "").strip() for part in (feed.text, channel.text, channel.tail, *(node.tail for node in channel))):
+        raise ValueError("Unexpected text between Court feed entries")
     rows = []
     seen = set()
     for item in channel.findall("item"):
@@ -88,8 +94,8 @@ def parse(body, now):
         description = text(item, "description", optional=True).strip()
         rows.append(dict(title=title, citation=citation, court=court, url=link,
                          published_at=published.isoformat(), description=description))
-    if not rows and feed.get("version") != "2.0":
-        raise ValueError("Missing RSS version on empty feed")
+    if not rows and empty_page.FAILURE.search(about):
+        raise ValueError("The feed reports a loading problem")
     rows.sort(key=lambda r: datetime.fromisoformat(r["published_at"]), reverse=True)
     age = now - datetime.fromisoformat(rows[0]["published_at"]) if rows else None
     return rows, age
@@ -118,7 +124,7 @@ def run(argv):
         citation = fold(args.citation or "").upper()
         if args.citation is not None and (not CITE.fullmatch(citation) or args.court):
             raise InputError('Use a citation such as "[2026] FCAFC 169" without --court')
-        body = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=30, max_bytes=8_000_000)
+        body = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=30, max_bytes=8_000_000, same_page=True)
         rows, age = parse(body, datetime.now(timezone.utc))
         scope = [r for r in rows if not args.court or args.court == r["court"]]
         missing = sum(not r["description"] for r in scope)

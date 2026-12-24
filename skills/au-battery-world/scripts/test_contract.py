@@ -22,7 +22,8 @@ def hostile_checks():
                     "services-section", "postalCode", "openingHoursSpecification", "• Battery Testing"):
             fetch.return_value = PAGE.replace(key, "changed", 1)
             assert run(ITEM)[0] == 6, key
-        for bad in ("<html><title></title></html>", PAGE.replace("24/12", "31/11"),
+        for bad in ("<html><title></title></html>", PAGE.replace("</html>", '<a href="?p=2">Next</a></html>'),
+                    PAGE.replace("24/12", "31/11"),
                     PAGE.replace("25/12", "24/12"), PAGE.replace("Sunday</strong>", "Monday</strong>")):
             fetch.return_value = bad
             assert run(ITEM)[0] == 6

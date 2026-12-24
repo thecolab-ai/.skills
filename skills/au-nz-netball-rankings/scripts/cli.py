@@ -14,6 +14,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://netball.sport/events-and-results/world-rankings-hub/current-world-rankings/"
@@ -114,12 +115,13 @@ def number(value):
 
 
 def parse(page, now):
+    empty_page.no_next_page(page)
     parser = Rankings()
     parser.feed(page)
     parser.close()
     if (not parser.ended or len(parser.rows) < 2 or parser.rows[0] != COLUMNS
             or not clean(" ".join(parser.after)).startswith("Points:")
-            or re.search(r'tablepress[-_]pagination|rel=["\x27]next["\x27]|data-paging=["\x27]true|class="[^"]*paginate_button', page, re.I)):
+            or re.search(r'tablepress[-_]pagination|data-paging=["\x27]true|class="[^"]*paginate_button', page, re.I)):
         raise ValueError("Missing, changed or paginated rankings")
     dates = re.findall(r"Based on matches up to (\d+:\d+[ap]m GMT \d+)(?:st|nd|rd|th) ([A-Za-z]+ \d{4})",
                        clean(" ".join(parser.before)), re.I)
@@ -159,7 +161,7 @@ def lookup(argv, now=None):
         wanted = ["Australia", "New Zealand"] if args.team is None else [clean(args.team)]
         if not all(map(plain, wanted)):
             raise Invalid("Supply a team name")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"netball.sport"}, timeout=15, max_bytes=1500000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"netball.sport"}, timeout=15, max_bytes=1500000, same_page=True)
         now = now or datetime.now(timezone.utc)
         cutoff, rows, skipped = parse(page, now)
         selected = {plain(name) for name in wanted}

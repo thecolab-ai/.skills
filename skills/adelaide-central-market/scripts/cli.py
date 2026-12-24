@@ -12,6 +12,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "adelaidecentralmarket.com.au"
@@ -41,7 +42,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, timeout=15, max_bytes=1500000, allowed_hosts={HOST})
+    return nzfetch.fetch_text(url, timeout=15, max_bytes=1500000, allowed_hosts={HOST}, same_page=True)
 
 
 def modified(page):
@@ -88,6 +89,7 @@ def clean(text):
 
 def parse_profile(page, row):
     date = modified(page)
+    empty_page.no_next_page(page)
     titles = re.findall(r"<h1>(.*?)</h1>", page, re.S)
     if (f'<link rel="canonical" href="{row["url"]}"' not in page or len(titles) != 1
             or plain(clean(titles[0])) != plain(row["name"])):

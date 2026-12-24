@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 URL = "https://www.innerwest.nsw.gov.au/community-support/support-and-food-services"
@@ -50,7 +51,8 @@ def text(raw):
 
 def parse(page, today):
     require(page.count("</html>") == 1 and "\ufffd" not in page)
-    require(not re.search(r"""rel=['"]next|load more|[?&]page=\d""", page, re.I))
+    require(not re.search(r"load more|[?&]page=\d", page, re.I))
+    empty_page.no_next_page(page)
     stamp, = re.findall(r"Page last updated:\s*<strong>([^<]+)</strong>", page)
     updated = datetime.strptime(stamp, "%d %b %Y").date()
     require(updated <= today)
@@ -91,7 +93,7 @@ def lookup(argv, today=None):
         if args.query is not None and not query:
             raise InputError("Supply a search term or omit it")
         today = today or datetime.now(ZoneInfo("Australia/Sydney")).date()
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.innerwest.nsw.gov.au"}, timeout=12, max_bytes=750000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.innerwest.nsw.gov.au"}, timeout=12, max_bytes=750000, same_page=True)
         rows, date, old = parse(page, today)
         results = [r for r in rows if any(query in plain(value) for value in [r["service"], *r["details"]])]
         if not results:

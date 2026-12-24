@@ -90,7 +90,7 @@ def lookup(argv):
     except ValueError as exc:
         return error_envelope(2, str(exc), provenance(URL, OWNER))
     try:
-        pdf, _, _ = nzfetch.fetch_bytes(URL, allowed_hosts=[HOST], timeout=20, max_bytes=1500000)
+        pdf, _, _ = nzfetch.fetch_bytes(URL, allowed_hosts=[HOST], timeout=20, max_bytes=1500000, same_page=True)
         rows = schedule(pdf)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 6 if isinstance(exc, nzfetch.UnexpectedReply) else 5

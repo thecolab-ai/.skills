@@ -37,14 +37,14 @@ python3 scripts/cli.py --bbox 175.32,-37.80,175.35,-37.77 --format geojson
 Choose at least one filter. Repeat `--service` to require all listed features.
 Choices are `91`, `95`, `diesel`, `high-flow`, `goclear`, `ev`, `carwash`
 and `hydrogen`. The query matches part of a name, address, suburb, town or
-region ignoring case and macrons. A location query with no match is an error.
+region ignoring case and macrons. Filters with no matching listing exit 2.
 Map boxes use west,south,east,north in WGS84 degrees.
 
 - Give the site name, address, `listed_services` and `site_labels`. Always
   flag `opening_soon` listings. A Diesel Stop may also list petrol.
 - Include the source URL and UTC retrieval time. Waitomo gives no update
   date. No operating status, opening hours, current outages, price or stock.
-  A missing feature or empty map selection means no matching listing.
+  A missing feature or map area means no matching listing, not no service.
 - Use addresses to disambiguate. Region labels vary and can name suburbs.
   Public map points are approximate.
 

@@ -47,7 +47,8 @@ def checks():
         run(BRANCH, 6, [MAP, bad])
     for bad in ("", PAGE[:-10], PAGE.replace("07:00", "09:00", 1), PAGE.replace("FRIDAY", "MONDAY"),
                 PAGE.replace("07:00", "26:00"), PAGE.replace("sl-cats", "changed"),
-                PAGE.replace("branch-example", "other"), PAGE.replace("<html>", '<html rel="next">')):
+                PAGE.replace("branch-example", "other"), PAGE.replace("</html>", '<link rel="next" href="?page=2"></html>'),
+                PAGE.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
         run(BRANCH, 6, [MAP, LIST, bad])
     run(BRANCH, 5, [cli.nzfetch.FetchError("timeout")])
     run(BRANCH, 4, [MAP, cli.nzfetch.Blocked("403")])

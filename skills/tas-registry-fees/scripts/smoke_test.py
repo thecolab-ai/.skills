@@ -41,7 +41,8 @@ def check_fixture():
     for bad in ("", page[:-12], template.replace("DATE", "1 July 2200"),
                 page.replace("Description", "Rate"), page.replace("$3.00", ""), page.replace("<td>", "<th>"),
                 page.replace("Registration fees", "Changes"), page.replace("notice-msg\">", 'notice-msg">bad'),
-                page.replace("</html>", '<a rel="next">Next</a></html>')):
+                page.replace("</html>", '<a rel="next">Next</a></html>'),
+                page.replace("</html>", "<a class='next' href='?page=2'>More</a></html>")):
         with patch.object(cli.nzfetch, "fetch_text", return_value=bad):
             assert invoke()[0] == 6
     for exc, expected in [(cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("down"), 5),

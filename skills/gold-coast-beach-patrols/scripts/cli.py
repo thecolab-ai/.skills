@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
@@ -47,6 +48,7 @@ def beaches(page):
     if "</html>" not in page or any(f"<h3>{part} beaches</h3>" not in page
                                    for part in ("Northern", "Central", "Southern")):
         raise ValueError("incomplete beach directory")
+    empty_page.no_next_page(page)
     links = re.findall(r'<a href="(' + re.escape(INDEX) + r'/[A-Za-z0-9-]+)">([^<>]+)</a>', page)
     rows = [{"beach": text(name), "url": url} for url, name in links]
     if (not rows or len(rows) != page.count(f'href="{INDEX}/')
@@ -64,6 +66,9 @@ def schedule(page):
     body = section[1]
     intro = text(body.split("<h3")[0])
     if "not patrolled" in intro.lower() and "tower" not in body.lower():
+        empty_page.no_failure(body)
+        if "not patrolled" not in empty_page.visible(body).lower():
+            raise ValueError("hidden patrol coverage")
         return identifier[1], intro, [], 0
     count = re.search(r"\bhas (one|two|three|four|[0-9]+) (?:patrol locations?|patrolled lifeguard towers?)", intro, re.I)
     if not count:
@@ -111,7 +116,7 @@ def reports(data, identifier, towers):
 def lookup(args):
     if args.command == "patrol" and not plain(args.beach):
         raise InputError("provide the listed beach name")
-    locations = beaches(nzfetch.fetch_text(INDEX, **OPTIONS))
+    locations = beaches(nzfetch.fetch_text(INDEX, **OPTIONS, same_page=True))
     if args.command == "beaches":
         meta = provenance(INDEX, PUBLISHER, licence=LICENCE)
         meta.update(returned=len(locations), complete=True, caveat="No update date published. Freshness unknown.")
@@ -123,11 +128,11 @@ def lookup(args):
     data = None
     available = 0
     for location in matches:
-        identifier, notice, towers, expected = schedule(nzfetch.fetch_text(location["url"], **OPTIONS))
+        identifier, notice, towers, expected = schedule(nzfetch.fetch_text(location["url"], **OPTIONS, same_page=True))
         if any(t["report_id"] for t in towers):
             if data is None:
                 data = nzfetch.fetch_json(FEED, allowed_hosts={"mobileapp.goldcoast.qld.gov.au"},
-                                          timeout=12, max_bytes=1_000_000)
+                                          timeout=12, max_bytes=1_000_000, same_page=True)
             reports(data, identifier, towers)
         count = sum(t["reported_status"] is not None for t in towers)
         available += count

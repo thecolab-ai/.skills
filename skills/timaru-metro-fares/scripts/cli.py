@@ -10,6 +10,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "timaru.metroinfo.co.nz"
@@ -63,9 +64,10 @@ def conditions(service, body):
 def parse(page, service):
     _, title, columns, groups = SERVICES[service]
     body, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
-    if ("</html>" not in page or "\ufffd" in page or 'rel="next"' in page
+    if ("</html>" not in page or "\ufffd" in page
             or re.search(r"\b(?:load more|next page|fare changes?|20[0-9]{2})\b", clean(body), re.I)):
         raise ValueError("Check page completeness and dated notices")
+    empty_page.no_next_page(page)
     h1, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", body, re.S)
     tables = re.findall(r"<table\b[^>]*>(.*?)</table>", body, re.S)
     if clean(h1) != title or len(tables) != body.count("<table"):
@@ -100,7 +102,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url = BASE + SERVICES[args.service][0]
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=750_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=750_000, same_page=True)
         rows, notes = parse(page, args.service)
         warning = "Undated fare table. Effective dates, individual eligibility and live service unknown."
         if args.service == "temuka":

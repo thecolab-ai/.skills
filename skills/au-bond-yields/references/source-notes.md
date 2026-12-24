@@ -23,6 +23,7 @@ within 7 or 20 days of publication respectively.
 These checks cannot establish whether a newer file exists. Exit 2 for
 invalid inputs, missing periods or entirely empty observations, 3 for
 missing zone data, 4 for blocks or rate limits, 5 for fetch failures
-and 6 for unverifiable files. JSON errors have empty results.
+and 6 for unverifiable files, including a final row with no yields when
+no period was requested. JSON errors have empty results.
 
 RBA robots.txt excludes search and some asset paths but allows the sources used here.

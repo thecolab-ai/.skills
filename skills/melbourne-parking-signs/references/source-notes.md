@@ -17,7 +17,8 @@ Keep the lists separate so no plate is assigned to a specific segment.
 The fixture retains four zones from City of Melbourne (CC BY 4.0).
 
 Run scripts/test_contract.py offline and scripts/smoke_test.py for a
-live zone. Invalid or unmatched filters exit 2, access refusals 4,
-network failures 5 and inconsistent data 6.
+live zone. Invalid filters, or none matched in a populated inventory,
+exit 2, access refusals 4, network failures 5 and inconsistent data 6.
+If the inventory to search lists nothing, the result is empty with exit 0.
 
 City of Melbourne robots.txt disallows /api/ including these requests. Check permission before use.

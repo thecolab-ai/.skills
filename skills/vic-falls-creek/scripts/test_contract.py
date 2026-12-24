@@ -62,9 +62,12 @@ if __name__ == "__main__":
     for bad in [page().replace("<table>", '<table style="display:none">'),
                 page().replace("<tbody ", "<tbody hidden "), "", page(rows=""), page()[:-10], page().replace("Closed", "Other"),
                 page().replace("Thu 24", "Thu 39"), page().replace("<th>Status", "<th>Icon"),
-                page().replace("</html>", '<a rel="next">Next</a></html>')]:
+                page().replace("</html>", '<a rel="next">Next</a></html>'),
+                page().replace("</html>", '<a href="/more"><span>Next</span></a></html>')]:
         check("lifts", html=bad, expected=6)
     check("runs", html=page("runs", RUN.replace("fa-check", "unknown")), expected=6)
+    stale = page().replace("Thu 24", "Wed 23")
+    assert "stale" in check("lifts", "--name", "absent", html=stale, expected=2)["meta"]["warnings"][0]
     old = check("lifts", html=page().replace("Thu 24", "Wed 23"))["meta"]
     assert old["partial"] and old["warnings"]
     with patch.object(cli, "ZoneInfo", side_effect=cli.ZoneInfoNotFoundError("missing")):

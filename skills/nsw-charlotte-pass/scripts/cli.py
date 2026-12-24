@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "Charlotte Pass Snow Resort"
@@ -83,7 +84,8 @@ def runs(block):
 
 
 def parse(doc, today):
-    require("</html>" in doc and "\ufffd" not in doc and 'rel="next"' not in doc)
+    require("</html>" in doc and "\ufffd" not in doc)
+    empty_page.no_next_page(doc)
     updated = datetime.strptime(one(r"Last updated: ([^<]+)<", doc), "%d %B %Y").date()
     require(updated <= today)
     count = int(one(r"LIFTS OPEN</strong></p>\s*<p>([0-9]+)</p>", doc))
@@ -133,7 +135,7 @@ def lookup(argv, today=None):
         if any(t is not None and not plain(t) for t in (args.lift, args.run)):
             raise Invalid("Supply nonblank names")
         lift, run = (plain(t) for t in (args.lift, args.run))
-        doc = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000)
+        doc = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000, same_page=True)
         today = today or datetime.now(ZoneInfo(ZONE)).date()
         stamp, count, groomed, warnings, rows = parse(doc, today)
         matches = []

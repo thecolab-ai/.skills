@@ -11,6 +11,7 @@ import sys
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -61,6 +62,7 @@ def observation(reading, stamp, today):
 
 
 def parse(page, today):
+    empty_page.no_next_page(page)
     tables = re.findall(r"<table\b.*?</table>", page, re.S)
     if len(tables) != 3 or len(re.findall(r"<table\b", page)) != len(tables):
         raise ValueError("Incomplete or unexpected monitoring tables")
@@ -106,7 +108,7 @@ def lookup(argv):
         term = plain(args.site) if args.site is not None else ""
         if args.site is not None and not term:
             raise Invalid("Enter a station or area")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"data.napier.govt.nz"}, timeout=10, max_bytes=200000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"data.napier.govt.nz"}, timeout=10, max_bytes=200000, same_page=True)
         rows = parse(page, datetime.now(NZ).date())
         missing = sorted(set(SITES) - {row["site"] for row in rows})
         selected = [r for r in rows if term in plain(r["site"]) or term in plain(r["area"])]

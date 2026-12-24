@@ -73,11 +73,23 @@ def fixtures():
         assert error["error"]["code"] == 6 and error["results"] == []
     prefix = sample.split('<div class="view-content">')[0]
     marker = """<div class="view-empty"><p>Couldn't find any matches.</p></div>"""
-    empty = prefix + marker + "<footer></footer>"
-    for invalid in (prefix + "1 result" + marker + "<footer></footer>",
-                    prefix + "<!--" + marker + "--><footer></footer>",
-                    prefix + "<footer>" + marker + "</footer>",
-                    empty.removesuffix("</footer>")):
+    prefix = "<html><main>" + prefix
+    end = "</main><footer></footer></html>"
+    empty = prefix + marker + end
+    real = empty.replace("<p>Couldn't find any matches.</p>", "<strong>Couldn't find any matches.</strong><br> "
+                         "Try broadening your search by: <ul><li>Adjusting your filter selections.</li></ul>")
+    assert run(real)["results"] == [] and "error" not in run(real)
+    for damage in ("<p>Unable to load results. Please try again later.</p>", "</tr>", "<div><a href=",
+                   "<a rel='next' href='?title=Woolworths&amp;page=1'>More</a>"):
+        assert run(real.replace("</h1>", "</h1>" + damage))["error"]["code"] == 6, damage
+    for tag in ("template", "div hidden"):
+        hidden = real.replace(marker[:24], f"<{tag}>" + marker[:24]).replace("</main>", f"</{tag.split()[0]}></main>")
+        assert run(hidden)["error"]["code"] == 6, tag
+    assert run(sample + "<a rel='next' href='?page=1'>More</a>")["error"]["code"] == 6
+    for invalid in (prefix + "1 result" + marker + end,
+                    prefix + "<!--" + marker + "-->" + end,
+                    prefix + "</main><footer>" + marker + "</footer></html>",
+                    empty.replace("</footer>", "")):
         assert run(invalid)["error"]["code"] == 6
     data = run(empty)
     assert "error" not in data and data["results"] == []

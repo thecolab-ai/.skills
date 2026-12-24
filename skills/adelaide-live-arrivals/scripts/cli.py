@@ -111,6 +111,15 @@ def parse(text, args, now, meta):
             row.update(trip_updated=local(updated), trip_age_seconds=now-updated)
         return total, selected
 
+    def may_match(block):
+        """Whether a skipped update could hold a call the user asked for."""
+        stops = re.findall(r'\bstop_id: "([^"]+)"', block)
+        # Rule out a stop only when every call names its stop.
+        if args.stop_id and stops and len(stops) == block.count("stop_time_update {") and args.stop_id not in stops:
+            return False
+        routes = re.findall(r'\broute_id: "([^"]+)"', block)
+        return not (args.route and routes and args.route.casefold() not in map(str.casefold, routes))
+
     ids, trips = {}, {}
     updates = []
     for index, block in enumerate(entities, 1):
@@ -126,9 +135,11 @@ def parse(text, args, now, meta):
     seen = set()
     rows, skipped = [], []
     total = 0
+    unread = 0
     for identifier, key, block, trip in updates:
         if len(ids[identifier]) > 1 or (trip and len(trips[key]) > 1):
             skipped.append(dict(entity_id=identifier, reason="Conflicting entity or trip updates"))
+            unread += may_match(block)
             continue
         if block in seen:
             skipped.append(dict(entity_id=identifier, reason="Duplicate entity"))
@@ -136,11 +147,13 @@ def parse(text, args, now, meta):
         seen.add(block)
         if not trip:
             skipped.append(dict(entity_id=identifier, reason="Unsupported trip or schedule relationship"))
+            unread += may_match(block)
             continue
         try:
             count, selected = parse_trip(block, trip)
         except ValueError as exc:
             skipped.append(dict(entity_id=identifier, reason=str(exc)))
+            unread += may_match(block)
             continue
         total += count
         rows.extend(selected)
@@ -157,7 +170,9 @@ def parse(text, args, now, meta):
                 skipped_count=len(skipped), skipped=skipped, partial=True, warning=warning)
     if skipped and len(skipped) == len(entities):
         raise ValueError(f"No usable trip updates. First issue: {skipped[0]['reason']}")
-    if total and not rows and not skipped:
+    if unread and not rows:
+        raise ValueError(f"No arrivals read, and {unread} skipped trip updates may match. Predictions unknown")
+    if total and not rows:
         raise InputError("No matching future predictions. Service unknown. Use a GTFS stop ID or route ID")
     rows.sort(key=lambda r: r["arrival_epoch"])
     return result_envelope(rows, meta)
@@ -173,7 +188,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.stop_id == "" or args.route == "" or not (args.stop_id or args.route):
             raise InputError("Provide --stop-id or --route or both")
-        text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=12_000_000)
+        text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=12_000_000, same_page=True)
         meta["retrieved_at"] = provenance(URL, OWNER)["retrieved_at"]
         return parse(text, args, int(time.time()), meta)
     except InputError as exc:

@@ -22,6 +22,7 @@ def run(year):
 def fixtures():
     sample = (Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.json").read_text()
     package, first, second = json.loads(sample)
+    assert package["num_resources"] == len(package["resources"])
 
     def simulate(*responses, year="2026"):
         replies = [r if isinstance(r, Exception) else dict(success=True, result=r) for r in responses]
@@ -39,8 +40,11 @@ def fixtures():
     assert simulate(*json.loads(legacy.replace("Regiration", "Other", 1)), year="2020")[0] == 6
     assert simulate(year="2016")[0] == 2
     assert simulate(package, year="2099")[0] == 2
-    for files in (package["resources"][:1], package["resources"] * 2):
+    for files in (package["resources"][:1], package["resources"] * 2, []):
         assert simulate(dict(package, resources=files))[0] == 6
+        assert simulate(dict(package, resources=files, num_resources=len(files)))[0] == 6
+    with patch.object(cli.nzfetch, "fetch_json", return_value=dict(success=True, error="x", result=package)):
+        assert run("2026")[0] == 6
     for old, new in (("27560", "0"), ("6245", "6244"), ("FUEL_TYPE", "FUEL"),
                      ("2026-01", "2025-01"), ("File 2", "File 3"), ("Electric", "")):
         assert old in sample

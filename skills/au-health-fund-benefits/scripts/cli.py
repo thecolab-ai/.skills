@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.apra.gov.au"
@@ -54,6 +55,7 @@ def resolve(page):
     pattern = (r'href="(/system/files/\d{4}-\d{2}/' + TITLE.replace(" ", "%20")
                + r'%20-%20June%20(\d{4})\.xlsx)"')
     (path, year), = re.findall(pattern, page)
+    empty_page.no_next_page(page)
     return f"https://{HOST}" + path, int(year)
 
 
@@ -182,8 +184,8 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.fund is not None and (not plain(args.fund) or args.table != "membership"):
             raise Invalid("Use a nonblank fund only for membership. Benefits are industry-wide.")
-        url, year = resolve(nzfetch.fetch_text(PAGE, allowed_hosts=[HOST], timeout=15))
-        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], timeout=40, max_bytes=26_000_000)
+        url, year = resolve(nzfetch.fetch_text(PAGE, allowed_hosts=[HOST], timeout=15, same_page=True))
+        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], timeout=40, max_bytes=26_000_000, same_page=True)
         tabs = workbook(raw)
         today = datetime.now(ZoneInfo("Australia/Sydney")).date()
         end, release = period(tabs, year, today)

@@ -25,7 +25,7 @@ def fixtures():
             assert cli.lookup(["--site", "NAPIER"])["results"] == [napier]
             for args in (["--site", "bogus"], ["--site", " "], ["--page", "2"]):
                 assert cli.lookup(args)["error"]["code"] == 2
-        for bad in ("", page[:-35], page + page, page.replace("PM2.5", "PM10"),
+        for bad in ("", page + '<a class="next" href="/more">2</a>', page[:-35], page + page, page.replace("PM2.5", "PM10"),
                     page.replace("Awatoto AQ", "St Johns"),
                     page.replace("&micro;", "m"), page.replace("2025", "2027")):
             with patch.object(cli.nzfetch, "fetch_text", return_value=bad):

@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 from nztime import NZ
@@ -64,6 +65,8 @@ def parse(text, section, page):
     if current == page and pages == start == end == 0 and page > 1 and main.count("<h3 ") == 1:
         raise Invalid("No records on this archive page. Check page 1 for the current range.")
     empty = page == 1 and pages == start == end == 0 and main.count("<h3 ") == 1
+    if empty:
+        empty_page.check(text, region=main)
     if current != page or (not empty and (not 1 <= page <= pages or not 1 <= start <= end
                                         or (page == 1) != (start == 1))):
         raise ValueError("Invalid archive page range")
@@ -104,7 +107,7 @@ def lookup(argv):
         if not 1 <= args.page <= 99999 or (args.query is not None and not fold(args.query)):
             raise Invalid("Supply a positive page up to 99999 and a non-empty headline filter")
         url = page_url(args.section, args.page)
-        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=800000)
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=800000, same_page=True)
         if final != url:
             raise ValueError("Unexpected archive redirect")
         pages, start, end, rows = parse(raw.decode("utf-8"), args.section, args.page)

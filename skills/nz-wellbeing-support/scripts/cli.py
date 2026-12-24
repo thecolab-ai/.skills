@@ -11,6 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
@@ -48,6 +49,7 @@ def fold(text):
 def parse(page, warnings=None):
     if "</html>" not in page or "</lazy-load-map>" not in page:
         raise ValueError("Incomplete map page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'Last updated&nbsp;</span>\s*<time datetime="([^"]+)"', page)
     if date.fromisoformat(stamp) > datetime.now(NZ).date():
         raise ValueError("Future page date")
@@ -119,7 +121,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.page < 1 or args.search is not None and not fold(args.search.strip()):
             raise Invalid("Use positive pages and non-empty search terms")
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=4000000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=4000000, same_page=True)
         warnings = []
         stamp, rows = parse(page, warnings)
         selected = [r for r in rows if matches(r, args)]

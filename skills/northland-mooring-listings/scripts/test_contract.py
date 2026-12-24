@@ -35,6 +35,11 @@ def fixtures():
                           '<li class="page-item PagedList-skipToNext disabled"><a>')
     doc = offline(pages=(empty,))
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for damage in ("<p>Unable to load results.</p>", "</tr>", "<a href=", "<a rel='next' href='?page=2'>More</a>"):
+        assert offline(pages=(empty.replace("</html>", damage + "</html>"),))["error"]["code"] == 6, damage
+    assert offline(pages=("<template>" + empty.replace("</html>", "</template></html>"),))["error"]["code"] == 6
+    last = LAST.replace("</html>", "<a class='next' href='?&amp;page=3'>&gt;</a></html>")
+    assert offline(pages=(FIRST, last))["error"]["code"] == 6
     response = offline("--location", "To’tara", "--offer", "sale")
     meta = response["meta"]
     assert meta["data_date"] is None and meta["pages"] == 2 and meta["paging_complete"]

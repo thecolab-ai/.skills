@@ -22,6 +22,15 @@ def fixture_checks():
         empty = cli.lookup([])
         assert "error" not in empty and empty["results"] == []
         assert "harvesting is permitted" in empty["meta"]["notice"]
+        listed = fetch.return_value
+        for extra in ("<p>Service unavailable</p>", "<div>", '<a class="next" href="/more">2</a>'):
+            fetch.return_value = listed.replace("</html>", extra + "</html>")
+            assert cli.lookup([])["error"]["code"] == 6, extra
+        fetch.return_value = page.replace("</html>", '<a class="next" href="/more">2</a></html>')
+        assert cli.lookup([])["error"]["code"] == 6
+        # An unreadable area could be the one asked for.
+        fetch.return_value = page.replace("22405", "unknown")
+        assert cli.lookup(["--search", "no area"])["error"]["code"] == 6
         fetch.return_value = page
         out = cli.lookup(["--json"])
         x, y, z = out["results"]

@@ -37,13 +37,14 @@ def check_fixture():
         assert data["results"][0]["departures"] == ["9:15am"]
         assert data["results"][-1]["table"] == "Direction Island – Thursday"
         assert data["results"][-1]["departures"] == ["11.05am", "1:30pm"]
-        code, empty = invoke("--day", "Sunday")
-        assert not code and empty["results"] == [] and "unknown" in empty["meta"]["warnings"][-1]
+        code, missing = invoke("--day", "Sunday")
+        assert code == 2 and "Service unknown" in missing["error"]["message"] and missing["meta"]["total_rows"] == 16
         assert invoke("--day", "Sometimes")[0] == 2
     for bad in ("", page[:-12], page.replace("jetty", "pier"), page.replace("Monday", "Weekday"),
                 page.replace("one way", "return"), page.replace("2005-", "2999-"),
                 page.replace(table.format(title="Friday"), ""), page.replace("<td>", "<th>"),
-                page + '<a rel="next">Next</a>', page.replace("<p>&nbsp;</p>", "<p>Strike</p>")):
+                page + '<a rel="next">Next</a>',
+                page.replace("</html>", '<a href="/two"><span>Next</span></a></html>'), page.replace("<p>&nbsp;</p>", "<p>Strike</p>")):
         with patch.object(cli.nzfetch, "fetch_text", return_value=bad):
             assert invoke()[0] == 6
     for bad in (page.replace("9:15am", "9:61am", 1), page.replace("<td></td>", "", 1)):
@@ -51,6 +52,12 @@ def check_fixture():
             code, data = invoke()
             assert not code and len(data["results"]) == 15
             assert data["meta"]["partial"] and data["meta"]["skipped_rows"] == ["Monday row 1"]
+    # Every Friday row is unreadable, so Friday's service is not known to be absent.
+    friday = table.format(title="Friday")
+    with patch.object(cli.nzfetch, "fetch_text", return_value=page.replace(friday, friday.replace(" to ", " or "))):
+        code, data = invoke("--day", "Friday")
+        assert code == 6 and data["meta"]["skipped_rows"] == ["Friday row 1", "Friday row 2"]
+        assert invoke("--day", "Sunday")[0] == 2
     for exc, expected in [(cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("down"), 5),
                           (cli.nzfetch.RateLimited("429", retry_after="30"), 4)]:
         with patch.object(cli.nzfetch, "fetch_text", side_effect=exc):

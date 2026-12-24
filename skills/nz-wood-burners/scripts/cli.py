@@ -11,6 +11,7 @@ import sys
 from urllib.parse import urljoin
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -87,8 +88,9 @@ def appliance(row):
 
 
 def parse(page, today):
-    if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=['"]next['"]|class="[^"]*pagin""", page)):
+    if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r'class="[^"]*pagin', page)):
         raise ValueError("Unexpected or incomplete list page")
+    empty_page.no_next_page(page)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     if clean(heading) != "Authorised wood burners list":
         raise ValueError("Unexpected page title")
@@ -126,7 +128,7 @@ def lookup(argv):
         if ((args.find is not None and not term) or
                 (args.number is not None and not re.fullmatch("[A-Z0-9]+", code))):
             raise InputError("Supply a nonblank phrase or an alphanumeric authorisation number")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"environment.govt.nz"}, timeout=20, max_bytes=3_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"environment.govt.nz"}, timeout=20, max_bytes=3_000_000, same_page=True)
         published, footnote, rows = parse(page, datetime.now(NZ).date())
         selected = [r for r in rows if (term in plain(r["manufacturer"]) or term in plain(r["appliance"]))
                     and (not code or code in ((r["ecan_number"] or "").upper(), (r["nelson_number"] or "").upper()))]

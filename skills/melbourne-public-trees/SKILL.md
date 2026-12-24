@@ -47,9 +47,9 @@ python3 scripts/cli.py --bbox 144.925,-37.790,144.927,-37.788 --format geojson
   derive a tree's age. A null means unknown.
 - JSON `meta.total` counts matches and `returned` counts verified rows.
   Report partial results and skipped IDs. GeoJSON uses longitude then
-  latitude. An ID without a location has null geometry. Exit 2 means
-  invalid input, no match or too many matches, 4 blocked, 5 unavailable
-  and 6 changed or incomplete data.
+  latitude. An ID without a location has null geometry. A verified search
+  with no match exits 0 with empty results. Exit 2 means invalid input or
+  too many matches, 4 blocked, 5 unavailable and 6 changed or incomplete data.
 
 [City of Melbourne urban forest dataset](https://data.melbourne.vic.gov.au/explore/dataset/trees-with-species-and-dimensions-urban-forest/),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Records filtered

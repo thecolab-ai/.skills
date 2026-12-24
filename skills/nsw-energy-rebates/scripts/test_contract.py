@@ -51,7 +51,8 @@ def fixtures():
     assert "366 days old" in old["meta"]["note"]
     for bad in ("", FAMILY[:-12], FAMILY.replace("198", "x"),
                 FAMILY.replace("Who can apply", "New"), FAMILY.replace("Embedded network", "Retail"),
-                FAMILY.replace("$22", ""), FAMILY.replace("</li>", "", 1), '<a rel="next">' + FAMILY):
+                FAMILY.replace("$22", ""), FAMILY.replace("</li>", "", 1), '<a rel="next">' + FAMILY,
+                FAMILY.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
         run(6, data=bad)
     run(4, error=cli.nzfetch.Blocked("blocked"))
     run(5, error=cli.nzfetch.FetchError("unavailable"))

@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -97,6 +98,7 @@ def parse(page, period, query):
         raise ValueError(f"Expected DPMC responses for {month}")
     if "</main>" not in page or "pager__item--next" in page or 'rel="next"' in page:
         raise ValueError("Incomplete or paginated DPMC page")
+    empty_page.no_next_page(page)
     issued = page_date(page, "issue-date")
     updated = page_date(page, "last-updated")
     if not period.date() <= issued <= updated <= datetime.now(NZ).date():
@@ -109,6 +111,9 @@ def parse(page, period, query):
         "date sent", "oia reference", "title"
     ]:
         raise ValueError("Unexpected DPMC response columns")
+    if len(rows) == 1:
+        main_part, = elements("main", page)
+        empty_page.check(page, region=main_part)
     results, skipped = [], []
     for number, row in enumerate(rows[1:], 1):
         cells = elements("td", row)
@@ -146,7 +151,7 @@ def main(argv=None):
         if args.query is not None and not plain(args.query):
             raise InputError("Blank query")
         url += "/responses-official-information-act-requests-" + period.strftime("%B-%Y").lower()
-        page = nzfetch.fetch_text(url, timeout=10, max_bytes=2_000_000, allowed_hosts={"www.dpmc.govt.nz"})
+        page = nzfetch.fetch_text(url, timeout=10, max_bytes=2_000_000, allowed_hosts={"www.dpmc.govt.nz"}, same_page=True)
         results, details = parse(page, period, (args.query or "").strip())
     except (ValueError, nzfetch.FetchError) as exc:
         if isinstance(exc, InputError):
@@ -169,15 +174,18 @@ def main(argv=None):
     if not details["total_rows"]:
         meta["note"] = "No responses listed for this month. Other releases are unknown."
     elif not results:
+        code = 6 if meta["partial"] else 2
         message = f"No matching title or reference in the readable rows for {args.period}"
+        if meta["partial"]:
+            message += ", and some rows could not be read"
         if args.json:
-            print(json.dumps(error_envelope(2, message, meta), ensure_ascii=False))
+            print(json.dumps(error_envelope(code, message, meta), ensure_ascii=False))
         else:
             print(f"{message} | {url} | retrieved {meta['retrieved_at']}", file=sys.stderr)
             for item in meta["skipped"]:
                 print(f"Partial result, skipped row {item['row']} {item['reference']} — {item['reason']}",
                       file=sys.stderr)
-        return 2
+        return code
     if args.json:
         print(json.dumps(result_envelope(results, meta), ensure_ascii=False))
     else:

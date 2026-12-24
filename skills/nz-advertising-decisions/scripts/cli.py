@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SEARCH = "https://asa.co.nz/decisions/search-browse-decisions/"
@@ -82,6 +83,7 @@ def decision(article):
 def parse(body, keyword, page):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete ASA search page")
+    source = body
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     echo = re.findall(r'"values":(\[(?:"(?:[^"\\]|\\.)*")?\]),"uid":\d+,"urlName":"s"', body)
     if len(echo) != 1 or json.loads(echo[0]) != ([keyword] if keyword else []):
@@ -92,12 +94,15 @@ def parse(body, keyword, page):
     current, pages, size, total = map(int, stats[0])
     if size != 20 or current != page or pages != (total + size - 1) // size:
         raise ValueError("Inconsistent ASA search page or totals")
+    if page >= pages:
+        empty_page.no_next_page(source)
     body = re.sub(r"<(script|style|template)\b[^>]*>.*?</\1>", "", body, flags=re.I | re.S)
     cards = re.findall(r'<article class="search-filter-result [^"]* type-decision [^"]*">(.*?)</article>', body, re.S)
     empty = re.search(r"<(p|div)\b[^>]*>\s*No results found\.\s*</\1>", body)
     if empty:
         if page != 1 or total or re.search(r"<article\b|search-filter-result|type-decision", body):
             raise ValueError("Conflicting ASA search results")
+        empty_page.check(source, notice="No results found.")
         return [], 0, 0
     if page > pages or len(cards) != min(size, total - size * (page - 1)) or len(cards) != body.count("<article "):
         raise ValueError("Incomplete ASA decision listing")
@@ -124,7 +129,7 @@ def run(argv):
         if term:
             url += "?" + urlencode({"_s": term})
         meta["source_url"] = url
-        body = nzfetch.fetch_text(url, allowed_hosts={"asa.co.nz"}, timeout=15, max_bytes=1_200_000)
+        body = nzfetch.fetch_text(url, allowed_hosts={"asa.co.nz"}, timeout=15, max_bytes=1_200_000, same_page=True)
         meta = provenance(url, OWNER)
         rows, total, pages = parse(body, term, args.page)
         meta.update(page=args.page, pages=pages, returned=len(rows), total=total,

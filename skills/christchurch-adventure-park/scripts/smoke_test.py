@@ -38,7 +38,8 @@ def fixtures():
             assert run(flag, value)[0] == 2
         for bad in ("", trails[:-15], trails.replace("50", "26"), trails.replace("tract-status", "state"),
                     trails.replace("alt=", "title="), trails.replace("trail-information", "unknown"),
-                    trails + '<a rel="next">'):
+                    trails + '<a rel="next">', trails + "<a href='?p=2' class='next'>2</a>",
+                    trails + '<a href="?p=2"><span>Next</span></a>'):
             fetch.side_effect = [bad]
             assert run()[0] == 6
         for bad in ("", park[:-8], park.replace("LIFT", "TRAILS"), park.replace("status danger", "info")):

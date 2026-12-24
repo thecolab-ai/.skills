@@ -14,6 +14,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -118,9 +119,10 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url, owner, licence = SITES[args.airport]
-        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=12)
-        if "</html>" not in page or re.search(r'pagination|rel="next"', page):
+        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=12, same_page=True)
+        if "</html>" not in page or "pagination" in page:
             raise ValueError("incomplete or paginated parking rates")
+        empty_page.no_next_page(page)
         rows, rules, stamp = (napier if url == NPE else gisborne)(page)
         meta = provenance(url, owner, licence=licence, latest_data=stamp)
         meta.update(currency="NZD", time_zone="Pacific/Auckland", total=len(rows), returned=len(rows),

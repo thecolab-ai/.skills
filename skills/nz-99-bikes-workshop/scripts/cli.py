@@ -12,7 +12,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "99 Bikes New Zealand"
 BASE = "https://www.99bikes.co.nz/pages/repairs"
@@ -178,9 +179,9 @@ def repairs(rows, kind, skipped):
 
 def parse(page):
     if (f"rel='canonical' href='{BASE}'" not in page or not page.rstrip().endswith("</html>")
-            or re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) != ["NZD"]
-            or re.search(r"""rel=['"]next['"]""", page)):
-        raise ValueError("unexpected page, pagination or currency")
+            or re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) != ["NZD"]):
+        raise ValueError("unexpected page or currency")
+    empty_page.no_next_page(page)
     main, = re.findall(r"<main\b.*?</main>", page, re.S)
     tables = re.findall(r"<table\b.*?</table>", main, re.S)
     if len(tables) != 3 or main.count("<table") != 3 or main.count("</table>") != 3:
@@ -224,7 +225,7 @@ def lookup(argv):
         if args.query is not None and not any(c.isalnum() for c in args.query):
             raise Invalid("Enter a workshop item or section")
         words = fold(args.query or "").split()
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.99bikes.co.nz"}, timeout=15, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.99bikes.co.nz"}, timeout=15, max_bytes=2_000_000, same_page=True)
         rows, skipped, conditions = parse(page)
         results = []
         for row in rows:

@@ -34,7 +34,10 @@ def checks():
     assert run(0, variants, product)["meta"]["total"] == 2
     run(2, ["variants", "../cart"], None)
     run(2, ["suggest", " "], None)
-    run(0, query, {"resources": {"results": {"products": []}}})
+    nothing = {"resources": {"results": {"products": []}}}
+    assert "unknown" in run(0, query, nothing)["meta"]["note"].lower()
+    run(6, query, dict(nothing, error={"message": "Service unavailable"}))
+    run(6, query, dict(nothing, errors=["Service unavailable"]))
     run(2, variants, cli.nzfetch.UnexpectedReply("HTTP 404"))
     run(6, query, {})
     for mutation in ({"available": "false"}, {"id": 12}, {"options": []}, {"price": None}, {"price": 12.05}):

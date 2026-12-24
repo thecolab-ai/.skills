@@ -91,10 +91,9 @@ from smoke_test import offline
 def check_empty_source():
     def remove_rows(view, rows):
         rows.clear()
-        for column in view["columns"]:
-            column["cachedContents"].update(non_null="0", null="0")
 
-    data = offline("--name", "example", change=remove_rows)
+    assert offline("--name", "example", change=remove_rows)["error"]["code"] == 6
+    data = offline("--name", "example", change=remove_rows, total=0)
     assert "error" not in data and data["results"] == []
     assert data["meta"]["source_url"] and data["meta"]["retrieved_at"]
     assert "No registrations listed" in data["meta"]["notice"]

@@ -38,7 +38,19 @@ def main():
     invoke("--through", "2026-01-01", expected=2)
     invoke("--through", "2027-02-29", expected=2)
     import re
-    empty = invoke(feed=re.sub(r"<article\b.*?</article>", "", SAMPLE, flags=re.S))
+    invoke(feed=re.sub(r"<article\b.*?</article>", "", SAMPLE, flags=re.S), expected=6)
+    feed = '<div id="dt-post-feed" class="bde-post-loop">\n</div>'
+    blank = re.sub(r"<article\b.*</article>", feed, SAMPLE, flags=re.S)
+    empty = invoke(feed=blank)
+    link = "<a href='/event-calendar/page/2/'>NEXT</a>"
+    for old, new in ((feed, feed.replace("\n", "Events unavailable")), (feed, feed.replace("</div>", "")),
+                     (feed, f"<!--{feed}-->"), (feed, feed + "</tr>"), (feed, feed + "<p>Unable to load events</p>"),
+                     (feed, feed + link)):
+        invoke(feed=blank.replace(old, new), expected=6)
+    invoke(feed=SAMPLE.replace("</html>", link + "</html>"), expected=6)
+    arrows = '<div class="bde-posts-prev-next-link"><a href="/event-calendar/">PREV</a></div>'
+    assert invoke("--page", "2", feed=second.replace("</html>", arrows + "</html>"))["meta"]["next_page"] is None
+    invoke("--page", "2", feed=second.replace("</html>", arrows.replace("PREV", "NEXT") + "</html>"), expected=6)
     assert empty["results"] == [] and empty["meta"].get("latest_data") is None
     assert "No events listed" in empty["meta"]["notice"]
     invoke(feed="", expected=6)

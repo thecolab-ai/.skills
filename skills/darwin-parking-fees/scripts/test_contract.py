@@ -13,7 +13,8 @@ if __name__ == "__main__":
     report = audit_skill(ROOT)
     fixtures()
     for mode, page in PAGES.items():
-        for bad in ("", page[:-10], page.replace("</td>", "", 1), page + '<a rel="next">', page + page):
+        for bad in ("", page[:-10], page.replace("</td>", "", 1), page + '<a rel="next">', page + page,
+                    page + "<a class='next' href='/2'>2</a>"):
             fixture(mode, page=bad, code=6)
         for args in (("--name", " "), ("--name", "Unlisted"), ("--page", "2")):
             fixture(mode, *args, code=2)

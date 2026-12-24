@@ -39,7 +39,7 @@ def require(ok, message):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
 
 
 def directory(source):

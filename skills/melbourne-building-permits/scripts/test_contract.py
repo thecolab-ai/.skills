@@ -52,7 +52,7 @@ def check_page():
 
 
 def check_output():
-    for reply, code in [(SAMPLE, 0), (cli.nzfetch.RateLimited("429", retry_after="20"), 4),
+    for reply, code in [(SAMPLE, 0), (dict(total_count=0, results=[], error="unavailable"), 6), (cli.nzfetch.RateLimited("429", retry_after="20"), 4),
                         (cli.nzfetch.Blocked("challenge"), 4), (cli.nzfetch.FetchError("timeout"), 5)]:
         out = io.StringIO()
         with patch.object(cli.nzfetch, "fetch_json", side_effect=[INFO, reply]), redirect_stdout(out):

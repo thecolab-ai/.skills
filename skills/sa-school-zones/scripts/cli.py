@@ -34,7 +34,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
     if not isinstance(data, dict):
         raise ValueError("Unexpected map response")
     if "error" in data:
@@ -145,7 +145,7 @@ def main(argv):
     else:
         print("{publisher}\n{licence}\n{source_url}\n{finder_url}".format(**m))
         print("{layer} | retrieved {retrieved_at} | {returned} of {total} intersecting polygons".format(**m))
-        print(NOTICE)
+        print(m["notice"])
         if m["partial"]:
             print("Partial. Skipped", m["skipped"])
         for row in data["results"]:

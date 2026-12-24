@@ -203,13 +203,13 @@ def read(argv, today=None):
         if not 1 <= args.limit <= 500:
             raise InputError("Use --limit 1 to 500")
         today = today or datetime.now(ZoneInfo(ZONE)).date()
-        page = nzfetch.fetch_text(INDEX, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=20)
+        page = nzfetch.fetch_text(INDEX, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=20, same_page=True)
         end, url = discover(page, today)
         meta.update(source_url=url, latest_data=end.isoformat(), days_since_quarter_end=(today - end).days)
         if meta["days_since_quarter_end"] > 365:
             meta["note"] += " Latest listed quarter ended over 365 days ago."
         time.sleep(2)
-        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, max_bytes=1_000_000, timeout=20)
+        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, max_bytes=1_000_000, timeout=20, same_page=True)
         start, total, systems, sites, notes = parse(sheet(raw), end)
         key, rows = ("site", sites) if args.command == "sites" else ("system", systems)
         selected = [r for r in rows if not args.search or args.search in plain(r[key])]

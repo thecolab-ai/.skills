@@ -46,8 +46,10 @@ python3 scripts/cli.py lamb --end 2026-12-23 --json
   matching date and any warning for observations over seven days old.
   State the returned count, source total before filtering, pages,
   skipped rows and directory issues. Flag partial results.
-- Invalid input or no match exits 2, access limits 4, network failures 5
-  and unverifiable or incomplete responses 6.
+- A period with no rows in the verified report exits 0 with no results. Actual
+  yardings stay unknown. Invalid input, or a yard missing from the directory or
+  from a populated report, exits 2, access limits 4, network failures 5 and
+  unverifiable or incomplete responses 6.
 
 Reproduced courtesy of Meat & Livestock Australia Limited – www.mla.com.au
 

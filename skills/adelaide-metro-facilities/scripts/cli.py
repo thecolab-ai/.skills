@@ -102,8 +102,10 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.search is not None and not plain(args.search):
             raise InputError("Supply a non-empty search string")
-        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, timeout=18, max_bytes=4_500_000)
+        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, timeout=18, max_bytes=4_500_000, same_page=True)
         packet = data["response"]["resultPacket"]
+        if data.get("error") or data.get("errors"):
+            raise ValueError("The service finder reports an error")
         rows = listings(packet)
         service = SERVICES[args.service]
         matches = []
@@ -129,6 +131,8 @@ def run(argv):
                     unverified_matches=unknown, partial=bool(unknown), paging_complete=True)
         if not rows:
             meta["warning"] += " No facilities listed by the finder. Coverage unknown."
+        elif not matches and unknown:
+            return error_envelope(6, "No verified match, and some matching listings have unreadable labels. " + warning, meta)
         elif not matches:
             raise InputError("No matching verified listing. " + warning)
         matches.sort(key=lambda r: (r["name"].casefold(), r["address"]))

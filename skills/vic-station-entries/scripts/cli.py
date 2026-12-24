@@ -55,12 +55,15 @@ def resource(args, meta):
     mode = "metropolitan" if args.network == "metro" else "regional"
     package = f"annual-{mode}-train-station-patronage-station-entries"
     url = f"{BASE}/api/3/action/package_show?id={package}"
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
-    if data["success"] is not True or data["result"]["name"] != package:
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    if data["success"] is not True or data.get("error") or data["result"]["name"] != package:
         raise ValueError("Unexpected station entries catalogue")
     today = datetime.now(ZoneInfo(ZONE)).date()
+    releases = data["result"]["resources"]
+    if not isinstance(releases, list) or data["result"].get("num_resources", len(releases)) != len(releases):
+        raise ValueError("Incomplete list of annual releases")
     choices = {}
-    for item in data["result"]["resources"]:
+    for item in releases:
         start = datetime.fromisoformat(item["reporting_period_start"]).date()
         end = datetime.fromisoformat(item["reporting_period_end"]).date()
         year = f"{start.year}-{end.year}"
@@ -71,7 +74,12 @@ def resource(args, meta):
             raise ValueError("Unexpected, duplicate or incomplete reporting period")
         choices[year] = item
     if not choices:
-        raise ValueError("No annual releases")
+        if data["result"].get("num_resources") != 0:
+            raise ValueError("No annual releases")
+        meta.update(source_url=BASE + "/dataset/" + package, network=args.network, financial_year=args.year,
+                    total=0, returned=0, paging_complete=True,
+                    warning="No annual releases are listed. Station entries unknown.")
+        return None
     year = args.year or max(choices)
     if year not in choices:
         raise InputError(f"Unknown financial year. Available: {', '.join(sorted(choices))}")
@@ -84,7 +92,7 @@ def resource(args, meta):
                 timezone=ZONE, units="estimated station entries", warning=NOTE + COVERAGE[args.network])
     definitions = item.get("attributes", [])
     meta["definitions"] = {d["db_name"]: d["definition"] for d in definitions if d["db_name"] in AVERAGES}
-    raw, _, _ = nzfetch.fetch_bytes(link, allowed_hosts={HOST}, timeout=15, max_bytes=250000)
+    raw, _, _ = nzfetch.fetch_bytes(link, allowed_hosts={HOST}, timeout=15, max_bytes=250000, same_page=True)
     if len(raw) != item["size"]:
         raise ValueError("Incomplete or changed station entries CSV")
     return raw
@@ -116,10 +124,14 @@ def select(raw, args, meta):
         rows.append(dict(stop_id=key, station=name, longitude=x, latitude=y, annual_entries=int(numbers[0]),
                          daily_averages=dict(zip(AVERAGES, map(int, numbers[1:]))) or None))
     if not seen:
-        raise ValueError("Empty station entries table")
-    if not rows:
+        meta["warning"] += " This release lists no stations. Station entries unknown."
+    elif not rows:
         raise InputError("No matching station in this network, area and year")
     meta.update(total=len(seen), returned=len(rows), paging_complete=True)
+    return envelope(rows, args, meta)
+
+
+def envelope(rows, args, meta):
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": r,
                                   "geometry": {"type": "Point", "coordinates": [r["longitude"], r["latitude"]]}}
@@ -141,7 +153,7 @@ def run(argv):
             raise InputError("Use a nonblank station or year")
         raw = resource(args, meta)
         meta["retrieved_at"] = provenance(meta["source_url"], OWNER)["retrieved_at"]
-        return select(raw, args, meta)
+        return envelope([], args, meta) if raw is None else select(raw, args, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)
     except ZoneInfoNotFoundError:
@@ -162,7 +174,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(f"{OWNER} | retrieved {meta['retrieved_at']} | {meta['source_url']}")
-        print(f"{meta['network']} FY {meta['financial_year']} | {meta['returned']} of {meta['total']} stations")
+        print(f"{meta['network']} FY {meta['financial_year'] or 'unknown'} | {meta['returned']} of {meta['total']} stations")
         print(meta["warning"])
         for row in data["results"]:
             print("{stop_id} {station} | {annual_entries:,} annual entries".format(**row))

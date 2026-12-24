@@ -16,6 +16,7 @@ price. Unrecognised prices or missing lot measurements fail closed.
 No fixed update cadence. Fixtures trim the Canterbury index, two links
 and factual fields from a package page. No descriptions or contact data.
 
+An intact regional sitemap with no links exits 0 with no results.
 Exit 2 invalid or unmatched query, 4 blocked, 5 unavailable, 6 changed
 or inconsistent source. scripts/test_contract.py runs offline.
 scripts/smoke_test.py reads the Canterbury sitemap.

@@ -144,12 +144,12 @@ def request(argv):
     meta = provenance(PAGE, OWNER)
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(PAGE, timeout=15, max_bytes=1_500_000, allowed_hosts={"www.dairyaustralia.com.au"})
+        page = nzfetch.fetch_text(PAGE, timeout=15, max_bytes=1_500_000, allowed_hosts={"www.dairyaustralia.com.au"}, same_page=True)
         issue, start, url = report(page)
         today = datetime.now(ZoneInfo("Australia/Melbourne")).date()
         if issue >= today.replace(day=1):
             raise ValueError("Future or incomplete report month")
-        body, _, _ = nzfetch.fetch_bytes(url, timeout=15, max_bytes=750_000, allowed_hosts={HOST})
+        body, _, _ = nzfetch.fetch_bytes(url, timeout=15, max_bytes=750_000, allowed_hosts={HOST}, same_page=True)
         rows = parse(sheet(body), issue, start)
         target = args.month if args.month is not None else issue.isoformat()[:7]
         matches = [r for r in rows if r["month"] == target

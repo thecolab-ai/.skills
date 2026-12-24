@@ -15,7 +15,9 @@ freshness warnings. A monthly ZIP can be labelled CSV. Its DataStore preview
 can contain only one day. The reporting end can be later than the last
 included daily file. Read only the requested CSV in memory, check the ZIP
 length and reject repeated bins at that site. Archive sizes are capped at
-20 MB and daily files at 16 MB. Portal access challenges can occur.
+20 MB and daily files at 16 MB. An unmatched site or date exits 2. A complete
+site list or daily file with no rows, or a catalogue with no monthly
+archives, succeeds with no results and leaves traffic unknown. Portal access challenges can occur.
 
 Fixtures retain selected metadata, three site descriptions or nulls and
 three bin rows from 19 December 2026. Tests adjust sizes for the sample.

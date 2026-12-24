@@ -79,17 +79,19 @@ def metadata(view, today):
     coverage = view["metadata"]["custom_fields"]["Data Set Coverage"]
     if coverage["Update Frequency"] != "Monthly":
         raise ValueError("reporting frequency changed")
-    latest = calendar(columns["payment_date"]["cachedContents"]["largest"])
+    dates = columns["payment_date"]["cachedContents"]
+    empty = not dates.get("largest") and int(dates["non_null"]) == int(dates["null"]) == 0
+    latest = None if empty else calendar(dates["largest"])
     updated = datetime.fromtimestamp(view["rowsUpdatedAt"], timezone.utc)
     # Publication is due within 21 days after each month ends.
     month = today.replace(day=1)
     if today.day <= 21:
         month = (month - timedelta(days=1)).replace(day=1)
     expected = (month - timedelta(days=1)).replace(day=1)
-    if latest > today or updated.date() > today:
+    if (latest and latest > today) or updated.date() > today:
         raise ValueError("future payment register")
-    return dict(warning=("Register behind monthly schedule. " if min(latest, updated.date()) < expected else "") + WARNING,
-                latest_data=latest.isoformat(), date_basis="latest payment date in register metadata",
+    return dict(warning=("Register behind monthly schedule. " if min(latest or updated.date(), updated.date()) < expected else "") + WARNING,
+                latest_data=latest.isoformat() if latest else None, date_basis="latest payment date in register metadata",
                 rows_updated_at=updated.isoformat(), catalogue_coverage=coverage["Temporal Coverage"])
 
 
@@ -116,7 +118,7 @@ def payment(raw, latest, matches):
 
 
 def get(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=2000000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=2000000, same_page=True)
 
 
 def run(argv):
@@ -130,6 +132,8 @@ def run(argv):
         if not re.fullmatch("[0-9]+", count["total"]):
             raise ValueError("invalid match count")
         total = int(count["total"])
+        if total and not dates["latest_data"]:
+            raise ValueError("register metadata lists no payments")
         if args.offset and args.offset >= total:
             raise InvalidInput(f"Offset outside {total} matching payments")
         url = API + "?" + urlencode({"$select": "*, :id as row_id", "$where": where,
@@ -153,7 +157,7 @@ def run(argv):
     except nzfetch.FetchError as exc:
         return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, f"network error: {exc}",
                               meta, retry_after=exc.retry_after)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError) as exc:
         return error_envelope(6, f"Cannot verify invoice register: {exc}", meta)
 
 
@@ -168,7 +172,7 @@ def main(argv):
         meta = payload["meta"]
         print(f"{OWNER} · CC BY 4.0 · {meta['returned']} of {meta['total']} · offset {meta['offset']} · "
               f"next {meta['next_offset'] if not meta['paging_finished'] else 'finished'}")
-        print(f"Catalogue {meta['catalogue_coverage']} · register latest payment {meta['latest_data']}")
+        print(f"Catalogue {meta['catalogue_coverage']} · register latest payment {meta['latest_data'] or 'unknown'}")
         print(meta["warning"])
         for row in payload["results"]:
             r = {key: value if value is not None else "unknown" for key, value in row.items()}

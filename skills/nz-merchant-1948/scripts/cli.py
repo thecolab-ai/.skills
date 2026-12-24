@@ -30,6 +30,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def suggestions(data):
+    if "error" in data or "errors" in data:
+        raise ValueError("Search reported an error")
     items = data["resources"]["results"]["products"]
     if not isinstance(items, list) or len(items) > 5:
         raise ValueError("Unexpected suggestions")
@@ -125,14 +127,14 @@ def lookup(argv):
                 raise Invalid("Supply a keyword of 1–100 characters")
             url = BASE + "/search/suggest.json?" + urlencode({
                 "q": keyword, "resources[type]": "product", "resources[limit]": 5})
-            rows = suggestions(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=200_000))
+            rows = suggestions(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=200_000, same_page=True))
             info = dict(meta(), total=None, paging_complete=False,
                         note="Up to five product suggestions only. No catalogue total or update date.")
         else:
             if not HANDLE.fullmatch(args.handle):
                 raise Invalid("Supply a shoe handle from search")
             url = BASE + "/products/" + args.handle
-            page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3_000_000)
+            page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3_000_000, same_page=True)
             rows = [shoe(page, url)]
             info = dict(meta(), total=1, paging_complete=True, note=NOTE)
         if not rows:

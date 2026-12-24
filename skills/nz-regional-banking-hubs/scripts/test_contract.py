@@ -53,7 +53,8 @@ def check_fixture():
         assert invoke(page=page)["warnings"]
     for page in ("", PAGE[:-20], PAGE + PAGE, PAGE.replace("First", "Third"),
                  PAGE.replace("advance.", "later."), PAGE.replace("Location:", ""),
-                 PAGE + '<a rel="next">Next</a>'):
+                 PAGE + '<a rel="next">Next</a>',
+                 PAGE.replace("</html>", "<a class='next' href='?page=2'>More</a></html>")):
         invoke("--town", "ora", page=page, expected=6)
     invoke(failure=cli.nzfetch.Blocked("blocked"), expected=4)
     invoke(failure=cli.nzfetch.FetchError("timeout"), expected=5)

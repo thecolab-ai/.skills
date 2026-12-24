@@ -55,7 +55,7 @@ def plain(text):
 def download(venues, meta):
     resource_id = ("5da0fa14-33a2-4046-9f94-f96a90819b15" if venues
                    else "33159533-c2ee-4e11-902d-e2d250e2c84c")
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"})
+    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -75,7 +75,11 @@ def download(venues, meta):
     if age > 62:
         meta["warnings"].append("Potentially stale monthly directory, resource over 62 days old")
     time.sleep(10)
-    body, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    # The portal answers from its file store, under the same resource ID and file name.
+    store = re.escape(HOST) + r"/[a-z0-9-]+/resources/" + re.escape(resource_id + "/" + url[len(prefix):])
+    if final != url and not re.fullmatch(store, final.partition("?")[0]):
+        raise ValueError("Download redirected to another file")
     # Check the publisher's file checksum before filtering, including line endings.
     if hashlib.md5(body, usedforsecurity=False).hexdigest() != resource["hash"]:
         raise ValueError("Download changed or incomplete")

@@ -16,7 +16,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "Melbourne International Comedy Festival"
 HOST = "www.comedyfestival.com.au"
@@ -54,9 +55,10 @@ def one(pattern, text):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=4500000)
-    if "</html>" not in page or re.search(r"""rel=['"]next|>Load more<""", page, re.I):
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=4500000, same_page=True)
+    if "</html>" not in page or re.search(">Load more<", page, re.I):
         raise ValueError("Incomplete or paged listing")
+    empty_page.no_next_page(page)
     return re.sub(r"<!--.*?-->", "", page, flags=re.S)
 
 
@@ -151,6 +153,8 @@ def directory(page, now, meta):
             or max(body.count("?session="), body.count("data-sessionID="),
                    body.count("special-offers__session-time")) > total):
         raise ValueError("Changed show or session structure")
+    if not blocks:
+        empty_page.check(page)
     rows, skipped = [], []
     for pos, card in enumerate(blocks, 1):
         try:
@@ -274,7 +278,9 @@ def lookup(argv):
         if not meta["total_shows"]:
             meta["notice"] += " The source lists no voucher shows for this festival year."
         elif not matches:
-            return error_envelope(2, "No verified voucher listing matches. Check any skipped entries.", meta)
+            if meta["skipped"]:
+                raise ValueError("no verified listing matches, but skipped entries could")
+            return error_envelope(2, "No voucher listing matches.", meta)
         if args.show and matches:
             meta["detail_url"] = matches[0]["url"]
             details(fetch(meta["detail_url"]), matches[0], meta)

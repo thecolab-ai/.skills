@@ -67,7 +67,7 @@ def fixtures():
     assert check(0, year=2028)["meta"]["warnings"]
     for args in (["--campus", ""], ["--campus", "south"], ["--page", "2"]):
         check(2, args=args)
-    for bad in ("", page[:-10], page.replace("2026", "2039"), page.replace("dateModified", "published"),
+    for bad in ("", page[:-10], page[:-7] + '<a class="next" href="?p=2">2</a></html>', page.replace("2026", "2039"), page.replace("dateModified", "published"),
                 page.replace("room fees", "deposits"), page.replace("</html>", '<a rel="next"></a></html>')):
         check(6, bad)
     check(4, cli.nzfetch.Blocked("challenge"))

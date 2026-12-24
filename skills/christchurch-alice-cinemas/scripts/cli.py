@@ -13,11 +13,13 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from nztime import NZ
+import empty_page
 import nzfetch
 
 URL = "https://alice.co.nz/"
 OWNER = "Alice Cinemas (Curiouser and Curiouser Ltd)"
 ZONE = "Pacific/Auckland"
+UNLISTED = "Sorry! Session times for this date are not available yet."
 NOTICE = ("Listed start times only, including earlier sessions. Seat availability unknown. "
           "Check the film page for classification details and programme changes.")
 
@@ -76,20 +78,30 @@ def sessions(card, date):
 
 
 def parse(page, day, date):
-    if "</html>" not in page or re.search(r"""rel=['"]next['"]""", page):
-        raise ValueError("Incomplete or paged listing")
+    if "</html>" not in page:
+        raise ValueError("Incomplete listing")
+    empty_page.no_next_page(page)
     start = f'<div id="{day}" class="whatson">'
     end = '<div id="tomorrow-tab"' if day == "today" else '<div id="choose-a-day-tab"'
     if page.count(start) != 1 or page.count(end) != 1:
         raise ValueError("Missing daily programme")
     panel, _ = page.split(start)[1].split(end)
-    label, = re.findall(r'<h3 class="whatson-title">([^<]+)</h3>', panel)
+    labels = re.findall(r'<h3 class="whatson-title">([^<]+)</h3>', panel)
+    if not labels:
+        # Seen late in the evening, when a picture replaces today's programme. It says nothing in words.
+        raise ValueError("The page shows no dated programme for this day")
+    label, = labels
     if re.sub(r"^([A-Za-z]{3} )0", r"\1", label) != heading(date):
         if day == "today" and re.sub(r"^([A-Za-z]{3} )0", r"\1", label) == heading(date - timedelta(days=1)):
             return parse(page, "tomorrow", date)
         raise ValueError(f"Stale or changed listing. Expected {heading(date)}")
-    if ('<h4 class="no-sessions-title">Sorry! Session times for this date are not available yet.</h4>' in panel
-            and not any(marker in panel for marker in ("movie-wrapper", "movie-title", "session-container", "Book Seats"))):
+    if not any(marker in panel for marker in ("movie-wrapper", "movie-title", "session-container", "Book Seats")):
+        tab = re.search(rf'<div id="{day}-tab"(?:(?!<div id=).)*$', page.split(start)[0], re.S)
+        if not tab:
+            raise ValueError("Missing daily programme")
+        # The date heading above is the query. The notice must be readable inside the same tab.
+        empty_page.whole(page)
+        empty_page.check(page, region=tab[0] + start + panel, notice=UNLISTED)
         return []
     rows = []
     for card in panel.split('<div class="movie-wrapper">')[1:]:
@@ -104,7 +116,7 @@ def parse(page, day, date):
 def lookup(day, title=None):
     if title is not None and not plain(title):
         raise Invalid("Provide a film title")
-    page = nzfetch.fetch_text(URL, allowed_hosts={"alice.co.nz"}, timeout=15, max_bytes=1_500_000)
+    page = nzfetch.fetch_text(URL, allowed_hosts={"alice.co.nz"}, timeout=15, max_bytes=1_500_000, same_page=True)
     date = datetime.now(NZ).date() + timedelta(days=int(day == "tomorrow"))
     rows = parse(page, day, date)
     matches = [r for r in rows if title is None or plain(title) in plain(r["title"])]

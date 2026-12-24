@@ -37,6 +37,11 @@ def check_fixture(_today):
         code, result = invoke()
         assert code == 0 and result["results"] == [] and result["meta"]["total"] == 0
         assert_empty_text(cli.main, [], "No sessions listed")
+    for bad in ('<a aria-label="Next page" href="?page=2">&gt;</a></html>', "<p>Calendar unavailable</p></html>", "<div></html>"):
+        with patch.object(cli.nzfetch, "fetch_text", return_value=empty.replace("</html>", bad)):
+            assert invoke()[0] == 6
+    with patch.object(cli.nzfetch, "fetch_text", return_value=page.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
+        assert invoke()[0] == 6
     with patch.object(cli.nzfetch, "fetch_text", return_value=page):
         code, data = invoke()
         assert code == 0 and data["meta"]["total"] == 3 and not data["meta"]["partial"]
@@ -59,6 +64,7 @@ def check_fixture(_today):
             code, data = invoke()
             assert not code and data["meta"]["partial"] and data["meta"]["skipped_count"] == 1
             assert data["results"] == [second, third]
+            assert invoke("--search", "missing")[0] == 6
     duplicate = page.replace("comedyish", "main-stage").replace("1830", "2000").replace("6:30pm", "8:00pm")
     with patch.object(cli.nzfetch, "fetch_text", return_value=duplicate):
         code, data = invoke()

@@ -65,7 +65,11 @@ def check_fixture():
     for page in [None, dict(PAGE, results=[]), second, dict(PAGE, next_page=3),
                  dict(PAGE, results=["bad"]), dict(PAGE, total=True)]:
         invoke(*search, page=page, expected=6)
-    empty = invoke(*search, page=dict(PAGE, total=0, results=[], next_page=None, has_more=False))
+    blank = dict(PAGE, total=0, results=[], next_page=None, has_more=False)
+    empty = invoke(*search, page=blank)
+    for key in ("error", "errors"):
+        invoke(*search, page=dict(blank, **{key: "Search failed"}), expected=6)
+    invoke(*search, page={k: v for k, v in blank.items() if k != "previous_page"}, expected=6)
     assert empty["results"] == [] and empty["meta"]["all_matches_returned"]
     invoke(*search, "--page", "0", expected=2)
     invoke("fund", "../wrong", expected=2)

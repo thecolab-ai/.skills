@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "blackstarpastry.com"
@@ -59,6 +60,8 @@ def collection_total(page, url):
     require(len(counts) == 1, "Missing or ambiguous collection size")
     shown, total = map(int, counts[0])
     require(0 <= shown <= total <= 250 and (shown > 0 or total == 0), "Empty collection or additional feed pages required")
+    if not total:
+        empty_page.check(page, notice="Showing 0 of 0")
     return total
 
 
@@ -90,6 +93,7 @@ def offer(product, variant, options, now):
 
 
 def parse(data, total, now):
+    require(set(data) == {"products"}, "Changed collection feed")
     products = data["products"]
     require(isinstance(products, list) and len(products) == total, "Feed and collection counts disagree")
     ids = Counter(key(p, "id") for p in products)
@@ -141,10 +145,10 @@ def lookup(argv):
         if args.search is not None and not term:
             raise Invalid("Enter a product or option")
         url = ROOT + "/collections/" + args.collection
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000, same_page=True)
         total = collection_total(page, url)
         feed = url + "/products.json?limit=250&page=1"
-        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000)
+        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True)
         rows, skipped = parse(data, total, datetime.now(timezone.utc))
         results = [r for r in rows if any(term in plain(r[k]) for k in ("product", "option"))]
         meta = provenance(url, "Black Star Pastry", licence="Black Star Pastry website terms restrict reuse")

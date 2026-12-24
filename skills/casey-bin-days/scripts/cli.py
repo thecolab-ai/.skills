@@ -86,7 +86,10 @@ def schedules(data, suburb):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=16, max_bytes=300_000)
+    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=16, max_bytes=300_000, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def lookup(args):

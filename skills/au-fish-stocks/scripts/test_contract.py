@@ -34,6 +34,7 @@ def cases():
     run(2, SAMPLE, "--page", "2")
     run(6, "")
     run(6, SAMPLE + '<a rel="next">')
+    run(6, SAMPLE.replace("</html>", "<a class='next page-numbers' href='?p=2'>2</a></html>"))
     for old, new in (("Stock status", "Type"), ("June 2023", "July 2999"), ("2023", "2021"),
                      ("7 sustainable", "8 sustainable"), ("stocks (9)", "stocks (5)"),
                      ("species/barramundi", "species/other"), ("</html>", ""), ("<td>South-East Coast</td>", "")):

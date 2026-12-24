@@ -22,6 +22,7 @@ DATASET = "5gye-c7hr"
 VIEW = f"https://{HOST}/api/views/{DATASET}"
 FIELDS = ("surname", "given_names", "registration_number", "expiry_date", "business_location")
 URL = f"https://{HOST}/resource/{DATASET}.json?$select={','.join(FIELDS)}&$limit=2001&$order=registration_number"
+COUNT = f"https://{HOST}/resource/{DATASET}.json?$select=count(*)"
 ZONE = "Australia/Sydney"
 CREDIT = "© Australian Capital Territory, Access Canberra. CC BY 4.0. Filtered and reformatted."
 NOTICE = ("Daily register snapshot. Eligibility and present status unknown. "
@@ -50,7 +51,7 @@ def folded(value):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3000000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3000000, same_page=True)
 
 
 def record(item, ids, today):
@@ -71,15 +72,16 @@ def record(item, ids, today):
     return row
 
 
-def parse(view, data, now):
+def parse(view, data, count, now):
     if view["id"] != DATASET or view["attribution"] != "Access Canberra":
         raise ValueError("Unexpected register")
     updated = datetime.fromtimestamp(view["rowsUpdatedAt"], timezone.utc)
     if updated > now:
         raise ValueError("Future register update")
-    stats = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
-    if not isinstance(data, list) or len(data) > 2000 or any(
-            int(stats[k]["non_null"]) + int(stats[k]["null"]) != len(data) for k in FIELDS):
+    if not set(FIELDS) <= {c["fieldName"] for c in view["columns"]}:
+        raise ValueError("Changed register columns")
+    # The column totals in the metadata can lag the daily update, so ask for the current count.
+    if not isinstance(data, list) or len(data) > 2000 or [int(c["count"]) for c in count] != [len(data)]:
         raise ValueError("Incomplete, empty or oversized register")
     ids = Counter(r["registration_number"].strip() for r in data if isinstance(r, dict) and isinstance(r.get("registration_number"), str))
     rows, skipped = [], []
@@ -113,8 +115,10 @@ def lookup(argv, now=None):
         view = fetch(VIEW)
         time.sleep(1)
         data = fetch(URL)
+        time.sleep(1)
+        count = fetch(COUNT)
         now = now or datetime.now(timezone.utc)
-        rows, skipped, updated = parse(view, data, now)
+        rows, skipped, updated = parse(view, data, count, now)
         candidates = [r for r in rows if (not args.number or r["registration_number"] == args.number)
                       and (not args.name or folded(args.name) in folded(r["given_names"] + " " + r["surname"]))]
         missing = sum(r["business_location"] is None for r in candidates)

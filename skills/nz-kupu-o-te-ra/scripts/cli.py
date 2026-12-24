@@ -94,7 +94,7 @@ def lookup(argv):
                     raise ValueError
             except ValueError:
                 raise Invalid("Enter an NZ date using YYYY-MM-DD") from None
-        raw, _, _ = nzfetch.fetch_bytes(URL, allowed_hosts={"kupu.maori.nz"}, timeout=12, max_bytes=250000)
+        raw, _, _ = nzfetch.fetch_bytes(URL, allowed_hosts={"kupu.maori.nz"}, timeout=12, max_bytes=250000, same_page=True)
         now = nztime.now()
         rows, built = parse(raw, now)
         latest, earliest = rows[0]["date_nz"], rows[-1]["date_nz"]

@@ -54,7 +54,8 @@ def check_fixture():
                  PAGE.replace("visa-light", "visa-lite"), PAGE.replace("No foreign currency", "No purchase"),
                  PAGE.replace("21.05%", "unknown"), PAGE.replace("excluding", "including"),
                  PAGE.replace("12.34%", ""), PAGE.replace("p.a.", "monthly"), PAGE.replace("$41", "$0"),
-                 PAGE.replace("</ul>", "", 1), PAGE + '<a rel="next">Next</a>'):
+                 PAGE.replace("</ul>", "", 1), PAGE + '<a rel="next">Next</a>',
+                 PAGE.replace("</html>", "<a class='next' href='?page=2'>More</a></html>")):
         invoke(page=page, expected=6)
     invoke(failure=cli.nzfetch.Blocked("blocked"), expected=4)
     invoke(failure=cli.nzfetch.FetchError("timeout"), expected=5)

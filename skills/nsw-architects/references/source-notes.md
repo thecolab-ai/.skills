@@ -19,7 +19,8 @@ linked, without fetching further details. No update interval is stated.
 The fixtures retain trimmed table structures with invented people,
 locations and identifiers. The Board restricts non-personal reproduction.
 
-No confirmed matches or invalid input exits 2, access refusals 4,
+A Board reply that repeats the search and says nothing was found exits 0 with
+no results. Invalid input or an unconfirmed further page exits 2, access refusals 4,
 network failures 5 and changed or inconsistent data 6. Treat errors
 as unknown and consult the Board when a listing appears to be missing.
 

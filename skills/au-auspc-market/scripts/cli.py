@@ -13,6 +13,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.auspcmarket.com.au/"
@@ -84,7 +85,8 @@ def category(page, url, number, name):
             len(cards) == last - first + 1 == page.count("<article"), "Incomplete or repeated results")
     links = PageMarkers(page).next_links
     expected = url.split("?")[0] + f"?page={number + 1}"
-    require(links == ({expected} if last < total else set()), "Paging link mismatch")
+    require(links == ({expected} if last < total else set()) and
+            empty_page.next_page(page) == (expected if last < total else None), "Paging link mismatch")
     rows = [listing(card) for card in cards]
     require(len({r["sku"] for r in rows}) == len(rows), "Repeated SKU")
     return rows, dict(category=name, first=first, last=last, total=total, page=number, returned=len(rows),
@@ -163,7 +165,7 @@ def main(argv):
             url += path
         else:
             raise InputError("Supply the clean category path or product link. Only categories accept --page.")
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.auspcmarket.com.au"}, timeout=14, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.auspcmarket.com.au"}, timeout=14, max_bytes=2_000_000, same_page=True)
         rows, info = parse(page, url, args.page or 1)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

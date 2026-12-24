@@ -49,7 +49,7 @@ def hostile_checks():
         next_url = cli.ROOT + args[0] + "?page=3"
         head = f'<link rel="next" href="{next_url}">'
         anchor = f"<a href='{next_url}' rel='nofollow NEXT'>Next</a>"
-        for link in (head, anchor):
+        for link in (head, anchor, f"<a class='next' href='{next_url}'>&rarr;</a>"):
             fetch.return_value = cards.replace("</html>", link + "</html>")
             assert run(*args)[0] == 6
         card = cards[cards.index("<article"):cards.index("</article>") + len("</article>")]

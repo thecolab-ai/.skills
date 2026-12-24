@@ -34,6 +34,12 @@ def checks(clock):
         from contract_test import assert_empty_text
         with patch.object(cli, "lookup", return_value=empty):
             assert_empty_text(cli.main, [], "Availability is unknown")
+        feed.return_value = {"products": [], "errors": "Not loaded"}
+        assert run("pla")[0] == 6
+        feed.return_value = {"products": []}
+        for extra in ("<link rel='next' href='?page=2'>", "<p>Unable to load products</p>"):
+            page.return_value = PAGE.replace("1,", "0,").replace("</html>", extra + "</html>")
+            assert run("pla")[0] == 6
         page.return_value = PAGE
         feed.return_value = SAMPLE
         assert run("pla", "--search", "Cóld–White")[1]["results"][0]["updated_at"] is None

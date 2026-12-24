@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -53,7 +54,7 @@ def require(ok):
 
 def fetch(url):
     return nzfetch.fetch_text(url, allowed_hosts={HOST, "www.transport.nsw.gov.au"},
-                              timeout=16, max_bytes=2_000_000).lstrip("\ufeff")
+                              timeout=16, max_bytes=2_000_000, same_page=True).lstrip("\ufeff")
 
 
 def clean(s):
@@ -62,6 +63,7 @@ def clean(s):
 
 def notices(page):
     require(BASE + "map/speed-cameras.html" in page and "</html>" in page and "\ufffd" not in page)
+    empty_page.no_next_page(page)
     section, = re.findall(r"Our interactive map shows the locations of fixed speed cameras and red-light speed cameras in NSW\.(.*?)<iframe", page, re.S)
     if not clean(section):
         return []
@@ -89,7 +91,8 @@ def lines(geom):
 
 
 def listings(raw, collection):
-    require(collection["type"] == "FeatureCollection" and collection["features"] and not collection.get("next")
+    require(collection["type"] == "FeatureCollection" and isinstance(collection["features"], list) and not collection.get("next")
+            and "error" not in collection and "errors" not in collection
             and not collection.get("exceededTransferLimit") and "\ufffd" not in raw)
     geometries = {}
     for feature in collection["features"]:
@@ -118,7 +121,7 @@ def listings(raw, collection):
             require(tunnel == "TRUE" and not lat and not lon)
         rows.append(dict(id=key, road=road, note=note or None, type=kind, school_zone=school == "TRUE",
                          tunnel=tunnel == "TRUE", suburb=suburb, council=council, geometry=geom, mapped=True))
-    require(rows and not geometries)
+    require(not geometries)
     return rows
 
 
@@ -162,12 +165,14 @@ def lookup(args):
         if args.bbox and not intersects(r["geometry"], args.bbox):
             continue
         selected.append(r)
-    if not selected:
+    if rows and not selected:
         raise Invalid("no matching published locations, coverage unknown. " + WARNING)
     meta = provenance(PAGE, OWNER, licence=LICENCE)
     meta.update(csv_url=CSV, geometry_url=GEO, data_date=None, total=len(rows), unmapped=len(extra),
                 returned=len(selected), paging_complete=True, partial=True, warning=WARNING,
                 coordinates="WGS84 longitude, latitude in degrees")
+    if not rows:
+        meta["warning"] += " No cameras are listed. Whether any camera operates is unknown."
     if args.format == "geojson":
         return geojson_envelope([dict(type="Feature", geometry=r["geometry"],
                                       properties={k: v for k, v in r.items() if k != "geometry"})
@@ -179,7 +184,7 @@ def display(result):
     m = result["meta"]
     print(OWNER, LICENCE, PAGE, "| retrieved", m["retrieved_at"])
     print(m["returned"], "matches of", m["total"], "listings including", m["unmapped"], "unmapped in source")
-    print(WARNING)
+    print(m["warning"])
     for r in result["results"]:
         geom = r["geometry"]
         location = "unmapped"

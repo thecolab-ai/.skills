@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.foodauthority.nsw.gov.au"
@@ -101,8 +102,9 @@ def card(root, published, zone):
 
 
 def parse(page, now, zone):
-    if "</html>" not in page or re.search(r"""rel\s*=\s*['"]?next\b|\bpager__item\b""", page, re.I):
+    if "</html>" not in page or re.search(r"\bpager__item\b", page, re.I):
         raise ValueError("Incomplete or paginated list")
+    empty_page.no_next_page(page)
     updated, = re.findall(r"<p>The information below was last updated on ([^<]+)</p>", page)
     published = instant(updated, "%d %B %Y - %I:%M%p", zone)
     if published > now:
@@ -114,6 +116,8 @@ def parse(page, now, zone):
     if (not totals or len(totals) != len(facets) or not totals.keys() <= {"Open", "Closed"}
             or sum(totals.values()) != len(blocks) or page.count("node--view-mode-sqap-card") != len(blocks)):
         raise ValueError("Cannot reconcile area count with status filters")
+    if not blocks:
+        empty_page.check(page)
     parsed, skipped = [], []
     for pos, block in enumerate(blocks, 1):
         name = None
@@ -149,7 +153,7 @@ def lookup(argv):
         if args.search is not None and not term:
             raise InputError("Supply a zone, estuary or reference")
         zone = ZoneInfo("Australia/Sydney")
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], max_bytes=1_500_000, timeout=16)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], max_bytes=1_500_000, timeout=16, same_page=True)
         rows, detail = parse(page, datetime.now(timezone.utc), zone)
         found = [r for r in rows if term in plain(r["zone"]) or term in plain(r["estuary"])
                  or (args.search or "").strip().casefold() == r["reference"]]
@@ -157,6 +161,8 @@ def lookup(argv):
         meta.update(detail, returned=len(found))
         if not rows:
             meta["notice"] += " No areas listed. This does not establish that harvesting is permitted."
+        elif not found and detail["skipped"]:
+            raise ValueError(f"No match, but {detail['skipped_count']} listed areas could not be read")
         elif not found:
             raise InputError("No matching verified area. Absence does not establish harvest status.")
         return result_envelope(found, meta)

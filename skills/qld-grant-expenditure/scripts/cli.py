@@ -48,8 +48,8 @@ def verify(ok):
 
 def get(action, params):
     url = API + action + "?" + urlencode(params)
-    payload = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000)
-    verify(payload["success"] is True and isinstance(payload["result"], dict))
+    payload = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000, same_page=True)
+    verify(payload["success"] is True and "error" not in payload and isinstance(payload["result"], dict))
     return payload["result"]
 
 
@@ -77,7 +77,7 @@ def records(data, rid, query, offset):
     total, rows = data["total"], data["records"]
     verify(type(total) is int and total >= 0 and isinstance(rows, list)
            and len(rows) == max(0, min(SIZE, total - offset)))
-    if offset and offset >= total:
+    if total and offset >= total:
         raise Invalid("Page outside search results")
     results = []
     previous = 0
@@ -121,8 +121,8 @@ def lookup(argv):
         meta = provenance(URL, OWNER, licence=LICENCE, latest_data=year)
         meta.update(resource_url=URL + "/resource/" + item["id"], resource_modified=item["last_modified"],
                     query=query, total=total, page=args.page, returned=len(rows), currency="AUD",
-                    paging_complete=not more and offset == 0, next_page=args.page + 1 if more else None,
-                    notice=NOTICE)
+                    paging_complete=not more and (offset == 0 or not total), next_page=args.page + 1 if more else None,
+                    notice=NOTICE if total else NOTICE + " No match in this file. Other payments unknown.")
         return result_envelope(rows, meta)
     except Invalid as exc:
         code, message = 2, str(exc)
@@ -147,7 +147,7 @@ def main(argv=None):
               "{resource_url}\nPage {page}, {returned} of {total} matches".format(**meta))
         if not meta["paging_complete"]:
             print("Partial results.", f"Next page {meta['next_page']}" if meta["next_page"] else "Last page.")
-        print(NOTICE)
+        print(meta["notice"])
         for row in data["results"]:
             print()
             for key, value in row.items():

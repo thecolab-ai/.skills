@@ -66,4 +66,4 @@ if __name__ == "__main__":
         print("[SKIP] network error", exc)
     else:
         assert all(r["motive_power"] == "Electric" for r in result["results"])
-        print("[PASS] 2024-05 Electric", result["meta"]["matching_vehicles"])
+        print("[PASS] live 2024-05 Electric", result["meta"]["matching_vehicles"])

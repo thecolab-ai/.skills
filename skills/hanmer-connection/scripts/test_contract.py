@@ -16,7 +16,8 @@ def checks():
     assert check("--stop", "  aMBerley ")["results"][1]["time"] == "5.30pm"
     for query in ("", " ", "Dunedin"):
         check("--stop", query, code=2)
-    for page in ("", DAILY[:-8], DAILY + '<a rel="next">', DAILY.replace("does not stop", "stops"),
+    for page in ("", DAILY[:-8], DAILY + '<a rel="next">', DAILY.replace("</html>", '<a href="?p=2">Next</a></html>'),
+                 DAILY.replace("does not stop", "stops"),
                  DAILY.replace("faq__item", "other"), DAILY.replace("faq__answer", "other")):
         check(daily=page, code=6)
     for separator in ("<br>", "<br />", "<BR/>"):

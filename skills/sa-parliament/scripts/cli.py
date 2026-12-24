@@ -105,7 +105,7 @@ def run(argv):
         if not 1 <= args.limit <= 100 or args.offset < 0:
             raise InputError("Use --limit 1–100 and a nonnegative --offset")
         url += "?" + urlencode({"keywords": words}, doseq=True)
-        records = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3_000_000)
+        records = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3_000_000, same_page=True)
         skipped = []
         rows = parse(records, datetime.now(ZoneInfo("Australia/Adelaide")).date(), skipped)
     except ZoneInfoNotFoundError:

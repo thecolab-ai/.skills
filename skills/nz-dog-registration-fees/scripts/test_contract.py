@@ -36,7 +36,8 @@ def checks():
         assert meta["latest_data"] == "2026/2027"
         assert meta["source_url"] == cli.SOURCES[name][1] and meta["currency"] == "NZD"
         for bad in ("", page[:-10], page.replace("$", ""), page.replace("<td>", "<div>"),
-                    page + '<a rel="next">', page.replace("</table>", "", 1), page + page,
+                    page + '<a rel="next">', page + '<a href="/two"><span>Next</span></a>',
+                    page.replace("</table>", "", 1), page + page,
                     page.replace("2026", "2025"), page.replace("GST inclusive", "unknown")):
             run(name, page=bad, code=6)
         for day in (datetime(2026, 6, 30), datetime(2027, 7, 1)):

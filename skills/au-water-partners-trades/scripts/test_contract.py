@@ -44,6 +44,13 @@ def fixture_checks():
         data = cli.run([])
         assert "error" not in data and data["results"] == []
         assert "No trades listed" in data["meta"]["notice"]
+        good = fetch.return_value
+        following = '<a rel="next" href="?page=2">More</a>'
+        for bad in (good.replace("<tbody>", "<tbody>Unable to load trades"),
+                    good.replace("</h1>", "</h1><p>Service unavailable</p>"),
+                    good.replace("</table>", "</table>" + following), page.replace("</table>", "</table>" + following)):
+            fetch.return_value = bad
+            assert cli.run([])["error"]["code"] == 6
         fetch.return_value = page
         clock.now.return_value = datetime(2027, 7, 1)
         assert cli.run(["--season", "previous"])["meta"]["source_url"].endswith("Adjustment=1")
@@ -52,9 +59,13 @@ def fixture_checks():
         fetch.return_value = page.replace("14.10", "14.09")
         meta = cli.run([])["meta"]
         assert meta["partial"] and not meta["totals_match_rows"] and meta["season_total_ml"] == "14.09"
+        assert cli.run(["--zone", "99"])["error"]["code"] == 2
+        fetch.return_value = page.replace("14.10", "24.10")
+        assert cli.run(["--zone", "99"])["error"]["code"] == 6
         fetch.return_value = page.replace("$600.00", "unknown")
         out = cli.run([])
         assert out["meta"]["partial"] and out["meta"]["skipped"][0]["row"] == 2 and out["results"] == [a]
+        assert cli.run(["--zone", "99"])["error"]["code"] == 6
         body = page.split("<tbody>")[1].split("</tbody>")[0]
         fetch.return_value = page.replace(body, body * 26).replace("14.10", "366.60").replace(" 2.00", " 52.00")
         out = cli.run([])

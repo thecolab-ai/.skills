@@ -45,7 +45,8 @@ python3 scripts/cli.py desk --page 2 --json
   Item update dates are unknown. Follow `next_page` until null for more.
   `paging_complete` means this response covers the only page.
   A partial page has missing or unverified entries, even on the last page.
-- Exit 2 means invalid input or no match, 4 blocked or limited, 5 fetch
+- A search with no matches exits 0 with no results. Stock stays unknown.
+  Exit 2 means invalid input or a page past the last, 4 blocked or limited, 5 fetch
   failure and 6 unverifiable format or catalogue date.
 
 FIL's [sale terms](https://filfurniture.co.nz/terms-and-conditions/) say

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.health.vic.gov.au"
@@ -96,8 +97,9 @@ def cohort(block, age):
 
 
 def parse(page, today):
-    if "</html>" not in page or 'rel="next"' in page:
-        raise ValueError("Truncated or paged report")
+    if "</html>" not in page:
+        raise ValueError("Truncated report")
+    empty_page.no_next_page(page)
     _, section = page.split("Childhood vaccination rates Victoria</h2>")
     section = section.split("</main>")[0]
     blocks = re.split(r'(?=<h3 id="age-cohort-)', section)
@@ -122,7 +124,7 @@ def run(argv):
         key = plain(args.vaccine)
         if key not in [plain(v) for v in choices]:
             raise Invalid("Choose a published measure for this age: " + ", ".join(choices))
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], max_bytes=1_000_000, timeout=15)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], max_bytes=1_000_000, timeout=15, same_page=True)
         quarters, results = parse(page, datetime.now(ZoneInfo("Australia/Melbourne")).date())
         selected = [r for r in results if plain(r["measure"]) == key
                     and (not args.age or args.age == r["age_years"])]

@@ -45,6 +45,17 @@ def check_fixture():
         assert "unverified" in invoke()[1]["meta"]["notice"]
         fetch.return_value["body"] = []
         assert invoke()[0] == 6
+        fetch.return_value["headers"].update({"X-WP-Total": 0, "X-WP-TotalPages": 0})
+        from contract_test import assert_empty_text
+        assert_empty_text(cli.main, [], "No hostel pages listed")
+        for args in ((), ("Nelson",)):
+            code, data = invoke(*args)
+            assert code == 0 and data["results"] == [] and data["meta"]["total"] == 0
+        fetch.return_value["error"] = "Service unavailable"
+        assert invoke()[0] == 6
+        del fetch.return_value["error"]
+        fetch.return_value["status"] = 500
+        assert invoke()[0] == 6
         for exc, expected in [(cli.nzfetch.RateLimited("HTTP 429", retry_after="45"), 4),
                               (cli.nzfetch.Blocked("challenge"), 4), (cli.nzfetch.FetchError("timeout"), 5)]:
             fetch.side_effect = exc

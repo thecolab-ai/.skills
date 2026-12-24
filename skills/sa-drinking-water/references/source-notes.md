@@ -19,3 +19,8 @@ Use the performance file's Average_Value, Units, Comment and shared End_Date
 guaranteed refresh schedule here. Warn when the reporting period ended over 180 days ago. NA means the average is unavailable. Omitted
 parameters remain unknown. The fixture retains two Aldinga Beach mappings
 and their pH rows with commentary removed.
+
+If both files hold only the blank closing record, the lookup succeeds with no
+results and says that water quality is unknown. One empty file beside a populated
+one exits 6. A place missing from a populated index exits 2, a block 4 and a
+network failure 5.

@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "www.bodc.tas.gov.au"
@@ -60,6 +61,7 @@ def parse(page, now):
     if ("</html>" not in page or "\ufffd" in page or
             re.search(r"""rel=['"]next|page-numbers|load more""", page, re.I)):
         raise ValueError("Incomplete or paged waste directory")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if modified.tzinfo is None or modified > now:
@@ -106,7 +108,7 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         stamp, notices, rows, old = parse(page, datetime.now(timezone.utc))
         results = [r for r in rows if args.town is None or plain(r["town"]) == plain(args.town)]
         if not results:

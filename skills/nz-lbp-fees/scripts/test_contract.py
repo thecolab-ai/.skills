@@ -37,6 +37,7 @@ def hostile():
     for bad in (PAGE[:-15], PAGE.replace("<table ", "<table hidden "), PAGE.replace("one AoP", "three AoPs"),
                 PAGE.replace("include GST", "exclude GST"), PAGE.replace("same time", "different times"),
                 PAGE.replace("2026-03", "2027-03"), PAGE.replace("</article>", "Next page</article>"),
+                PAGE.replace("</article>", "<a class='next' href='?start=9'>&gt;</a></article>"),
                 PAGE.replace("$250.00", "<del>$240.00</del>"), "blocked"):
         result = offline(page=bad)
         assert not result["results"] and result["error"]["code"] == 6

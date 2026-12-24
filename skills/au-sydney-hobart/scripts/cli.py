@@ -110,7 +110,7 @@ def parse(year, category, start, divisions, entries):
 
 
 def get(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1000000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1000000, same_page=True)
 
 
 def lookup(argv):

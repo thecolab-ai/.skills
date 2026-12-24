@@ -29,6 +29,15 @@ def page(individual=False, number=None):
             + '<option value="20" selected="selected">20</option></main></html>')
 
 
+def no_matches(noun, args):
+    """The Board's empty reply, with its own untidy label (24 December 2026)."""
+    field = "regSearchNo" if args is PERSON else "regSearchBusName"
+    return (f'<html><main><h1>Find an architect</h1><div class="search"><p id="no_results">There are no {noun} found '
+            'that meet your search criteria.</p><form><input class="inputbox" type="text" '
+            f'id="{field}" size="50" value="{args[1].upper()}" placeholder="Enter"/>'
+            '<div><label for="x" />include nearby suburbs</label></form></div></main></html>')
+
+
 def run(doc, args=FIRM):
     with patch.object(cli.nzfetch, "fetch_text", side_effect=[doc]) as fetch:
         data = cli.run([*args, "--json"])
@@ -63,9 +72,20 @@ def fixtures():
     for args in (["--firm", "  "], ["--registration", "1234x"], FIRM + ["--page", "0"], PERSON + ["--page", "2"]):
         assert run("", args)["error"]["code"] == 2
     for args, noun in ((FIRM, "business entities"), (PERSON, "architects")):
-        empty = f"<main>There are no {noun} found that meet your search criteria.</main></html>"
+        empty = no_matches(noun, args)
         doc = run(empty, args)
-        assert doc["results"] == [] and doc["meta"]["total"] == 0
+        assert doc["results"] == [] and doc["meta"]["total"] == 0 and "unknown" in doc["meta"]["warning"]
+        notice = f"There are no {noun} found that meet your search criteria."
+        for old, new in ((notice, f"<!-- {notice} -->"), (notice, f"<span hidden>{notice}</span>"),
+                         (notice, f"<template>{notice}</template>"), (args[1].upper(), "ANOTHER"),
+                         (notice, notice + "<div>"), (notice, notice + "<p>Search unavailable</p>"),
+                         ("</form>", "</form><table id='results'><tr><td>Example Firm</td></tr></table>"),
+                         ("</form>", "</form><a href='?start=20' rel='next'>2</a>"),
+                         ("</form>", "</form></tr>"), ("</form>", "</form><p>Unable to load results</p>")):
+            assert old in empty
+            assert run(empty.replace(old, new), args)["error"]["code"] == 6, new
+    assert run(no_matches("business entities", FIRM), FIRM + ["--page", "2"])["error"]["code"] == 2
+    assert run(page().replace("</main>", "<a href='?start=20'>Next</a></main>"))["error"]["code"] == 6
     for old, new in (("ARCHITECTS", "ANOTHER"), ("</html>", ""), ("Postcode", "Other"),
                      ("</td>", ""), ("start=20", "start=40"), ("Page 1", "Page 2"), ("<tbody>", "")):
         assert run(page(number=1).replace(old, new, 1))["error"]["code"] == 6, old

@@ -43,8 +43,10 @@ python3 scripts/cli.py --vessel "Viking Venus" --json
 
 The optional filters combine. Use YYYY-MM-DD for the listed passenger ETA
 date and any case-insensitive substring for a vessel. Examples depend on
-the current schedule. A missing match gives exit 2 and does not establish
-that no ship will visit.
+the current schedule. A missing match in a published schedule gives exit 2,
+or 6 when some rows could not be read.
+A schedule that visibly says it has no data gives exit 0 and no results.
+Neither establishes that no ship will visit.
 
 Use `disembarkation_eta` for when passengers are expected to be ready to
 disembark. Pilot station arrival is a different time. `etd` is the scheduled

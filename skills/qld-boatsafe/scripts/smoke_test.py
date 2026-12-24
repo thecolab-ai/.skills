@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Read the current BoatSafe listings file."""
+from unittest.mock import patch
+
 import cli
 from test_contract import check_fixtures
 
 
 def main():
-    check_fixtures()
+    with patch.object(cli.time, "sleep"):
+        check_fixtures()
     print("[PASS] fixture flags, area filters, unknown fields and download errors")
     data = cli.lookup([])
     if data.get("error", {}).get("code") in (4, 5):

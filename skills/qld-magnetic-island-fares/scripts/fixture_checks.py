@@ -47,7 +47,8 @@ def check_fixtures():
             fetch.return_value = bad
             run(expected=6)
         for a, b in (("Return", "Single"), ("Adult", "Someone"), ("$30", ""), (" per trip", ""),
-                     ("$71.45", "TBC"), ("</main>", ""), ("verified", "all"), ("</main>", '<a rel="next"></a></main>')):
+                     ("$71.45", "TBC"), ("</main>", ""), ("verified", "all"), ("</main>", '<a rel="next"></a></main>'),
+                     ("</main>", "<a class='next' href='?page=2'>More</a></main>")):
             assert a in source
             fetch.return_value = dict(page, content=dict(rendered=source.replace(a, b), protected=False))
             run(expected=6)

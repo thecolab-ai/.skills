@@ -48,6 +48,10 @@ totals, source, UTC retrieval time and page date (`latest_data`, Canberra
 local calendar, AEST/AEDT). The rules' effective date is unknown. Flag
 pages over a year old and leave current conditions unconfirmed.
 
+A search that matches nothing in the published list exits 2. A page that
+states 0 locations exits 0 with empty results and a warning. Neither says
+anything about parking permission.
+
 [ACT Government copyright](https://www.transport.act.gov.au/copyright-and-disclaimer)
 allows personal use and non-commercial use within an organisation.
 Other reproduction, adaptation, publication, distribution or commercialisation

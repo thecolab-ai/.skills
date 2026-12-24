@@ -12,7 +12,8 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "RSL Queensland"
 HOST = "www.dreamhomeartunion.com.au"
@@ -72,7 +73,7 @@ def read_pages():
     today = datetime.now(AEST).date()
     for page in range(1, 11):
         url = URL if page == 1 else f"{URL}/{page}"
-        body = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=2500000)
+        body = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=2500000, same_page=True)
         pages.append(url)
         body = re.sub(r"<(script|style|svg)\b.*?</\1>", "", body, flags=re.S | re.I)
         if "</html>" not in body.lower():
@@ -95,6 +96,7 @@ def read_pages():
         if position == total:
             if "paginationItems_forwardButton" in body:
                 raise ValueError("Unexpected additional page")
+            empty_page.no_next_page(body)
             break
         if f'href="/winners/{page + 1}"' not in body:
             raise ValueError("Missing next page")

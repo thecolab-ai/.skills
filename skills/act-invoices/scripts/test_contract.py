@@ -57,6 +57,15 @@ def fixtures():
     zero = [{"total": "0"}]
     result = run(total=zero, page=[])
     assert result["results"] == [] and "Spending unknown" in result["meta"]["warning"]
+    bare = json.loads(json.dumps(view))
+    column, = (c for c in bare["columns"] if c["fieldName"] == "payment_date")
+    column["cachedContents"] = {"non_null": "0", "null": "0"}
+    nothing = run(meta=bare, total=zero, page=[])
+    assert nothing["results"] == [] and "error" not in nothing and nothing["meta"]["latest_data"] is None
+    assert run(meta=bare)["error"]["code"] == 6
+    for unusable in ({}, None):
+        column["cachedContents"] = unusable
+        assert run(meta=bare, total=zero, page=[])["error"]["code"] == 6
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=result):
         assert_empty_text(cli.main, CONTRACT, "Spending unknown")

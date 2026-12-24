@@ -27,7 +27,7 @@ def check_fixture():
 
 if __name__ == "__main__":
     check_fixture()
-    print("[PASS] Centrepoint fixtures")
+    print("[PASS] fixture Centrepoint fixtures")
     run = subprocess.run([sys.executable, cli.__file__, "season", "--json"],
                          capture_output=True, text=True, timeout=40)
     data = json.loads(run.stdout)
@@ -38,4 +38,4 @@ if __name__ == "__main__":
         raise SystemExit(run.returncode)
     else:
         assert data["meta"]["total"] == len(data["results"]) == 5
-        print("[PASS] Centrepoint", data["meta"]["latest_data"])
+        print("[PASS] live Centrepoint", data["meta"]["latest_data"])

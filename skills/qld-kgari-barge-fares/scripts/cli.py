@@ -10,6 +10,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Mantaray Barges"
@@ -38,6 +39,7 @@ def parse(page):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=["']next""", page)
             or "woocommerce-pagination" in page):
         raise ValueError("Incomplete ticket page")
+    empty_page.no_next_page(page)
     parts = re.split(r"(Return|One Way) Tickets\s*</button>", page)
     title_tag = '<h2 class="woocommerce-loop-product__title">'
     if (parts[1::2] != list(DIRECTIONS.values()) or page.count(title_tag) != 14
@@ -82,7 +84,7 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         groups, rules = parse(page)
     except (ValueError, nzfetch.FetchError) as exc:
         code, message = 6, "Cannot verify the complete price lists and vehicle charges"

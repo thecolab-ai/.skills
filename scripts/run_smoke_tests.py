@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -279,6 +280,27 @@ def run_in_lane(skill_dir: Path, timeout: int) -> dict[str, object]:
     return run_one(skill_dir, timeout)
 
 
+# Stores on one shared platform count requests from this address together, so probing many
+# at once limits them all. One quiet, serial second try reaches them.
+RATE_LIMIT_PAUSE = 60
+
+
+def was_rate_limited(result: dict[str, object]) -> bool:
+    """Whether a source asked this smoke to slow down before any live assertion."""
+    return (result["status"] == "gated" and not result.get("live_assertions")
+            and "rate-limited" in str(result.get("log")))
+
+
+def retry_rate_limited(
+    results: list[dict[str, object]], timeout: int, pause: float = RATE_LIMIT_PAUSE
+) -> list[dict[str, object]]:
+    """Probe each rate-limited skill once more, one at a time. The second outcome stands."""
+    if any(map(was_rate_limited, results)):
+        time.sleep(pause)
+    return [run_in_lane(REPO_ROOT / "skills" / str(result["skill"]), timeout)
+            if was_rate_limited(result) else result for result in results]
+
+
 def smoke_command(path: Path) -> list[str]:
     requirements = path.parents[1] / "requirements.txt"
     use_cloakbrowser = os.environ.get("COLAB_SMOKE_WITH_CLOAKBROWSER") == "1"
@@ -527,6 +549,7 @@ def main() -> int:
         results = list(
             executor.map(lambda path: run_in_lane(path, args.timeout), skill_dirs)
         )
+    results = retry_rate_limited(results, args.timeout)
     results.sort(key=lambda result: str(result["skill"]))
     write_summary(results)
     if args.summary_json:

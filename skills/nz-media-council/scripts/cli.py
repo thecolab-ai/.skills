@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "New Zealand Media Council"
@@ -63,6 +64,10 @@ def archive(page, requested, query):
     total = len(blocks) - 1  # Exclude the column headings.
     if total > 100 or (not total and count != 1) or (not complete and total != 100):
         raise ValueError("Unexpected number of rulings")
+    if complete:
+        empty_page.no_next_page(page)
+    if not total:
+        empty_page.check(page, notice="Case Number")
     rows, skipped = [], []
     for i, block in enumerate(blocks):
         columns = re.findall(r'<p class="rulings__title [^"]+">(.*?)</p>', block, re.S)
@@ -170,7 +175,7 @@ def lookup(argv):
             if not re.fullmatch(SLUG, args.slug):
                 raise Invalid("Use a ruling slug from list")
             url += args.slug + "/"
-        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
         page = raw.decode("utf-8")
         if final != url or "</html>" not in page:
             raise ValueError("Unexpected redirect or incomplete page")

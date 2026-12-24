@@ -23,6 +23,8 @@ def hostile_checks():
             for value in ("</html>", "QTY", "A3", "colour".upper(), "251-500", "55c", "3000+", "+GST", "+11:00"):
                 fetch.return_value = PAGE.replace(value, "")
                 assert run()[0] == 6, value
+            fetch.return_value = PAGE.replace("</html>", '<a class="next" href="/more">2</a></html>')
+            assert run()[0] == 6, "unread next page"
             fetch.return_value = PAGE.replace("3000+", "3001+").replace("2026-", "2018-")
             code, doc = run()
             assert not code and not doc["results"][0]["warnings"]

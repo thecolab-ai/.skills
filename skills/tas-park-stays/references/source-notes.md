@@ -9,7 +9,8 @@
 - Last verified: 2026-12-23
 
 The listing links use /Pages/ paths. Read only the link from the matched
-directory card and require the detail heading to agree. Distinguish the
+directory card and require the detail heading to agree. These links redirect,
+so the address reached must also match the page's canonical link. Distinguish the
 site-type icons from fee and booking labels in the information panel
 before About. Omit booking buttons and directions. A missing fee does
 not imply free camping. A missing booking label gives no walk-up right.

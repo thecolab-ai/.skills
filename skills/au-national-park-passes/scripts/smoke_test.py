@@ -30,7 +30,7 @@ def fixture():
 
 if __name__ == "__main__":
     fixture()
-    print("[PASS] reduced pass tables")
+    print("[PASS] fixture reduced pass tables")
     for park in cli.URLS:
         data = cli.lookup([park])
         if "error" in data and data["error"]["code"] in (4, 5):
@@ -40,4 +40,4 @@ if __name__ == "__main__":
         meta = data["meta"]
         assert meta["total"] == len(data["results"]) > 0 and not meta["partial"]
         assert meta["conditions"] and meta["latest_data"]
-        print("[PASS]", park, meta["total"], "entries")
+        print("[PASS] live", park, meta["total"], "entries")

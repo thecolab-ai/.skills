@@ -13,6 +13,8 @@ cachedContents counts including non-null counts for all four fields.
 Socrata omits nulls and can also send explicit empty strings. Verify
 the largest date and reject duplicate groups or a full 10,000-row page.
 Monthly data older than 62 days triggers a warning. The
+A verified empty register exits 0 with no results and fleet totals unknown.
+Unpublished groups or months in a populated register exit 2. The
 metadata update is in UTC so its age check allows another calendar day.
 The fixture is a selection of May 2024 and December 2026 records.
 

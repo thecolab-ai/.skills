@@ -23,7 +23,7 @@ def main():
         return 0 if skip else 1
     assert len(data["results"]) == data["meta"]["total"] > 0
     assert any("Annual practising" in r["section"] for r in data["results"])
-    print("[PASS] Council fees", data["meta"]["total"])
+    print("[PASS] live Council fees", data["meta"]["total"])
     return 0
 
 

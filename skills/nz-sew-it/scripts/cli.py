@@ -14,7 +14,8 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 import nztime
 from provenance import provenance, result_envelope, error_envelope
 
@@ -48,8 +49,10 @@ def label(value, *, decoded=False):
 
 
 def suggest(page):
-    items = json.loads(page)["resources"]["results"]["products"]
-    if not isinstance(items, list) or len(items) > 10:
+    reply = json.loads(page)
+    items = reply["resources"]["results"]["products"]
+    if (reply != {"resources": {"results": {"products": items}}} or not isinstance(items, list)
+            or len(items) > 10):
         raise ValueError("Unexpected suggestion list")
     counts = Counter(x.get("handle") for x in items if isinstance(x, dict) and isinstance(x.get("handle"), str))
     rows, skipped = [], []
@@ -114,6 +117,7 @@ def variant(link, offer, attrs, today):
 def product(page, url):
     if "</html>" not in page:
         raise ValueError("Truncated product")
+    empty_page.no_next_page(page)
     scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
     group, = (json.loads(s, parse_float=Decimal) for s in scripts if '"offers"' in s)
     if group["@type"] != "Product" or group["url"] != url or not isinstance(group["offers"], list):
@@ -181,7 +185,7 @@ def lookup(argv):
             if args.find is not None and not plain(args.find):
                 raise Invalid("Enter a nonblank option or SKU")
             url += "products/" + args.handle
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3000000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3000000, same_page=True)
         if args.action == "suggest":
             rows, info = suggest(page)
         else:

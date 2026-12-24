@@ -40,7 +40,10 @@ if __name__ == "__main__":
     sample["stops"][0]["stop_lat"] = ""
     meta = check(0, "stops", "Adelaide", raw=archive(sample))["meta"]
     assert meta["partial"] and meta["skipped_count"] == 1 and "6669" in meta["warning"]
-    assert "6669" in check(2, *BOARD, raw=archive(sample))["error"]["message"]
+    assert "6669" in check(6, *BOARD, raw=archive(sample))["error"]["message"]
+    check(6, "stops", "St Pauls", raw=archive(sample))  # the unreadable stop has this name
+    check(6, "stops", sample["stops"][0]["stop_code"], raw=archive(sample))
+    check(2, "stops", "absent", raw=archive(sample))
     sample["stops"][1]["stop_name"] = ""
     check(6, "stops", "Adelaide", raw=archive(sample))
     sample = json.loads(SAMPLE.read_text())
@@ -71,6 +74,8 @@ if __name__ == "__main__":
     sample["stop_times"].append(loop)  # revisit the stop, out of file order
     earlier, = check(0, "departures", "6665", raw=archive(sample))["results"]
     assert earlier["departure_time"] == loop["departure_time"]
+    blank = [dict.fromkeys(sample["stop_times"][0], "")]
+    check(6, *BOARD, raw=archive(dict(sample, stop_times=blank)))  # a timetable with headings only
     sample["calendar_dates"].append(dict(service_id="holiday", date="20261225", exception_type="1"))
     for trip in sample["trips"][:2]:
         trip["service_id"] = "holiday"

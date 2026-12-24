@@ -22,6 +22,9 @@ def hostile_checks():
         for key in ("</html>", "EXAMPLE", "code", "detail__label", "detail__txt", "product-detail__trigger", "qr/"):
             fetch.return_value = PAGE.replace(key, "changed", 1)
             assert run(ITEM)[0] == 6, key
+        for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
+            fetch.return_value = PAGE.replace("</html>", link + "</html>")
+            assert run(ITEM)[0] == 6, link
         fetch.return_value = PAGE.replace("598 mm", "")
         assert run(ITEM)[0] == 6
         fetch.return_value = PAGE.split("<a href=")[0] + "</html>"

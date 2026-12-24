@@ -115,7 +115,7 @@ def lookup(argv):
                     raise Invalid("Supply non-blank search text")
                 filters[field] = plain(label(raw))
 
-        data = nzfetch.fetch_json(API, allowed_hosts=[HOST], timeout=25, max_bytes=5000000)
+        data = nzfetch.fetch_json(API, allowed_hosts=[HOST], timeout=25, max_bytes=5000000, same_page=True)
         rows, skipped = directory(data)
         selected = []
         for r in rows:

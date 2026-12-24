@@ -46,6 +46,8 @@ def hostile():
     from contract_test import assert_empty_text
     with patch.object(cli.nzfetch, "fetch_json", return_value=dict(DATA, Transactions=[])):
         assert_empty_text(cli.main, [], "Current transaction status is unknown")
+    partial = dict(DATA, Transactions=[dict(DATA["Transactions"][0], Title=""), *DATA["Transactions"][1:]])
+    assert read("--query", "no such business", payload=partial)["error"]["code"] == 6
     for payload in ({}, None, dict(DATA, next="page2"),
                     dict(DATA, Transactions=[{"ID": 3}]), dict(DATA, TransactionTypes=[None])):
         assert read(payload=payload)["error"]["code"] == 6

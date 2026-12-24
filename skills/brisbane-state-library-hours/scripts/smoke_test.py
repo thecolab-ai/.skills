@@ -33,7 +33,7 @@ def fixture():
 
 if __name__ == "__main__":
     fixture()
-    print("[PASS] reduced rows")
+    print("[PASS] fixture reduced rows")
     data = cli.lookup([])
     if "error" in data and data["error"]["code"] in (4, 5):
         print("[SKIP]", data["error"]["message"])
@@ -41,4 +41,4 @@ if __name__ == "__main__":
         assert "error" not in data, data.get("error")
         m = data["meta"]
         assert m["returned"] + m["notes_count"] == m["total"] > 0 and not m["skipped"]
-        print("[PASS]", m["total"], m["warnings"])
+        print("[PASS] live", m["total"], m["warnings"])

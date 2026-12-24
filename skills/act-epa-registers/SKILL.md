@@ -38,7 +38,7 @@ python3 skills/act-epa-registers/scripts/cli.py agreements --party "Icon Water" 
 - Quote the status as published, together with **all row warnings**. Some entries marked Current have elapsed end dates. Other labels are unclear or incomplete. Keep repeated entries, even if they look identical. Results cannot establish legal validity, compliance or the conditions in a document.
 - For authorisations, report the register's Date and Cease/Expiry Date. For agreements, report Date Entered and Date Agreement Ceases. These are ACT calendar dates. `past_end_date` compares the end date with the day of retrieval in Australia/Sydney. Null means unknown.
 - Include register name, source URL, update and retrieval times in UTC, warnings, matched and total row counts and missing suburb count where applicable. JSON reports paging completeness. The snapshot can lag changes. Flag `stale` snapshots over 45 days old.
-- Exit 2 means invalid input or no match. Missing time zone data exits 3, access or network failures 4 or 5, inconsistent or incomplete downloads 6. See [source notes](references/source-notes.md).
+- Exit 2 means invalid input or no match in a populated register. A verified empty register exits 0 with no results and legal status unknown. Missing time zone data exits 3, access or network failures 4 or 5, inconsistent or incomplete downloads 6. See [source notes](references/source-notes.md).
 
 Credit Access Canberra, ACT Government. Authorisation data and its fixture subset use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Share adaptations alike. Agreement data and its fixture subset use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The CLI selects fields, normalises labels and dates and adds warnings. Code is MIT.
 

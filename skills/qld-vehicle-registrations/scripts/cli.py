@@ -33,8 +33,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=10, max_bytes=500_000)
-    if data["success"] is not True:
+    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=10, max_bytes=500_000, same_page=True)
+    if data["success"] is not True or "error" in data:
         raise ValueError("Queensland Open Data query failed")
     return data["result"]
 
@@ -43,6 +43,8 @@ def parts(package, year):
     if (package["name"] != NAME or package["private"] is not False
             or package["license_id"] != "CC-BY-4.0"):
         raise ValueError("Unexpected Queensland dataset or licence")
+    if not package["resources"] or len(package["resources"]) != package["num_resources"]:
+        raise ValueError("Incomplete Queensland file list")
     resources = {}
     for item in package["resources"]:
         if str(year) not in item["name"]:

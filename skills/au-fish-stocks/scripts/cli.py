@@ -13,6 +13,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 BASE = "https://fish.gov.au/reports/species"
@@ -45,9 +46,9 @@ def clean(markup):
 
 
 def parse(page, url):
-    if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r'rel=["\x27]next', page)
-            or re.findall(r'<link rel="canonical" href="([^"]+)"', page) != [url]):
+    if (page.count("</html>") != 1 or "\ufffd" in page or re.findall(r'<link rel="canonical" href="([^"]+)"', page) != [url]):
         raise ValueError("Incomplete, paged or unexpected species report")
+    empty_page.no_next_page(page)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     name, = re.findall(r'data-share-title="([^"]+)"', page)
     species = clean(name)
@@ -96,7 +97,7 @@ def lookup(argv):
         if args.stock is not None and not plain(args.stock):
             raise Invalid("Supply a nonblank stock name")
         url += "/" + slug
-        page = nzfetch.fetch_text(url, allowed_hosts={"fish.gov.au"}, timeout=16, max_bytes=1_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"fish.gov.au"}, timeout=16, max_bytes=1_500_000, same_page=True)
         species, stamp, rows, warning = parse(page, url)
         query = plain(args.stock)
         matches = [r for r in rows if query in plain(r["stock"])]

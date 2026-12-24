@@ -39,6 +39,7 @@ def checks():
     for old, new in (("9.17 AM", "9.77 AM"), ("4:17 PM", ""), ("Time", "Arrival"),
                      ("FROM 2 December", ""), ("December 2023", "December 2020"), ("guide only", ""),
                      ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>'),
                      ("Westport - Wellington", "Wellington - Westport"), ("</td>", ""), ("</table>", "")):
         assert old in SAMPLE
         invoke(6, "--from", "Nelson", page=SAMPLE.replace(old, new, 1))

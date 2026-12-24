@@ -2,6 +2,7 @@
 """Offline checks for QGIP annual resource selection, pagination and amounts."""
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import cli
 from contract_test import audit_skill
@@ -18,8 +19,16 @@ def main():
                     ["2024-25", " "], [*args, "--page", "0"], [*args, "--bad"]):
         invoke(*invalid, expected=2)
     empty = dict(PAGE, total=0, records=[])
-    assert invoke(*args, page=empty)["meta"]["total"] == 0
-    invoke(*args, "--page", "2", page=dict(empty, offset=25), expected=2)
+    data = invoke(*args, page=empty)
+    assert data["meta"]["total"] == 0 and "No match in this file" in data["meta"]["notice"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=data):
+        assert_empty_text(cli.main, [], "Other payments unknown")
+    later = invoke(*args, "--page", "2", page=dict(empty, offset=25))["meta"]
+    assert later["total"] == 0 and later["paging_complete"]
+    invoke(*args, "--page", "3", page=dict(PAGE, total=26, offset=50, records=[]), expected=2)
+    with patch.object(cli.nzfetch, "fetch_json", return_value={"success": True, "error": "x", "result": empty}):
+        assert cli.lookup(args)["error"]["code"] == 6
     last = invoke(*args, "--page", "2", page=dict(PAGE, total=26, offset=25))["meta"]
     assert last["next_page"] is None and not last["paging_complete"]
     first = dict(PAGE, total=26, records=[dict(row, _id=i) for i in range(1, 26)])
@@ -45,7 +54,6 @@ def main():
 
 
 if __name__ == "__main__":
-    from unittest.mock import patch
     with patch.object(cli.time, "sleep") as pause:
         main()
         pause.assert_any_call(10)

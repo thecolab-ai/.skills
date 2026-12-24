@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -76,8 +77,8 @@ def decision(card, number):
                 grounds=values["Disciplinary grounds"], penalties=values.get("Penalty", []))
 
 
-def parse(page, number):
-    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
+def parse(source, number):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", source, flags=re.I | re.S)
     if (page.count("</html>") != 1 or "<h1>Past complaint decisions</h1>" not in page
             or re.findall(r'<input type="search" name="q" value="([^"]*)"', page) != [number]):
         raise ValueError("Incomplete response or search was not applied.")
@@ -89,6 +90,7 @@ def parse(page, number):
                 or (not counts and "js-listing-numshowing" in page)
                 or re.search(r"processlist-item|process-title", page)):
             raise ValueError("Conflicting complaint search results.")
+        empty_page.check(source, notice="There are no results that match your search", query=number)
         return []
     if not counts or not cards:
         raise ValueError("No verifiable matches for this complaint number.")
@@ -96,6 +98,7 @@ def parse(page, number):
     if (len(cards) != int(total) or shown != total
             or page.count('class="process-title"') != len(cards)):
         raise ValueError("Empty, paged or incomplete search. Check the index directly.")
+    empty_page.no_next_page(source)
     rows = [decision(card, number) for card in cards]
     if len({(r["citation"], r["decision_date"], r["stage"]) for r in rows}) != len(rows):
         raise ValueError("Cannot distinguish repeated entries.")
@@ -113,7 +116,7 @@ def run(argv):
         if not re.fullmatch("CB[0-9]{4,6}", number):
             raise Invalid("Supply one complaint number, CB followed by four to six digits.")
         url += "?q=" + number
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.lbp.govt.nz"}, timeout=15, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.lbp.govt.nz"}, timeout=15, max_bytes=1_000_000, same_page=True)
         rows = parse(page, number)
         meta = provenance(url, OWNER, licence="© Crown copyright. Acknowledge source and copyright.")
         meta.update(total=len(rows), returned=len(rows), paging_complete=True, note=NOTE,

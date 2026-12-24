@@ -45,7 +45,8 @@ def check_cli():
     run(menu, [PAGE.replace("_textTitle_", "_changed_")], 6)
     run(menu + ["--service", "missing"], [PAGE], 2)
     for old, new in (("from", "up to"), ("$50.00", "$0.00"), ("POA", ""), ("Gloss", "Toner"),
-                     ("</html>", ""), ("sample-west", "other"), ("Cut &amp; Style", "New"),
+                     ("</html>", ""), ("sample-west", "other"),
+                     ("</html>", "<a class='next' href='?page=2'>More services</a></html>"), ("Cut &amp; Style", "New"),
                      ("_listItem_", "_unknown_"), ("salon services", "piercing services")):
         run(menu, [PAGE.replace(old, new, 1)], 6)
     run(menu, [cli.nzfetch.UnexpectedReply("HTTP 404")], 6)

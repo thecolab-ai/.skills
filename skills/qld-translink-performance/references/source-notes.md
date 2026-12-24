@@ -20,3 +20,6 @@ or paginated API requests. The offline fixtures retain the latest month
 of each file at verification and use a reduced minimum for that sample.
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
+
+The portal redirects each download to its file store under the same resource ID and
+file name. Any other destination exits 6.

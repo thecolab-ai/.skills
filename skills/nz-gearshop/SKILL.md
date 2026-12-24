@@ -47,7 +47,8 @@ python3 scripts/cli.py variants big-agnes-greystone-20-7degc-600-downtek-sleepin
 - Cite source URL and UTC retrieval time. The publication timestamp with
   offset applies to the product listing. Stock and price update times
   are unknown. See [source notes](references/source-notes.md).
-- Bad input, no suggestions or an unknown handle exits 2, access blocks
+- A search with no suggestions succeeds with no results. Bad input or an
+  unknown handle exits 2, access blocks
   4, network failures 5 and changed data 6.
 
 ## Terms

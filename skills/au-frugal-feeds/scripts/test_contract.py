@@ -17,7 +17,15 @@ def fixtures():
     sample = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text(encoding="utf-8"))
     now = datetime(2026, 3, 8, 10, 2, tzinfo=timezone.utc)
 
+    def reply(posts, total=None, pages=None, link=None, **extra):
+        total = len(posts) if total is None else total
+        pages = (total + 99) // 100 if pages is None else pages
+        link = '<https://www.frugalfeeds.com.au/>; rel="next"' if pages > 1 and link is None else link
+        return dict(body=posts, status=200, headers={"X-WP-Total": total, "X-WP-TotalPages": pages, "Link": link}, **extra)
+
     def invoke(response, *args, code=0):
+        if isinstance(response, list):
+            response = reply(response)
         with patch.object(cli.nzfetch, "fetch_json", side_effect=[response]):
             data = cli.lookup(["recent", *args, "--json"], now=now)
         assert data["meta"]["retrieved_at"].endswith("Z")
@@ -37,7 +45,21 @@ def fixtures():
     a, b, old = sample
     empty = invoke([old])
     assert empty["results"] == [] and "No Deals posts listed" in empty["meta"]["note"]
-    for posts in ([], [a, b], [b, a, old], [a, a, old], [None, old], {}):
+    # WordPress's own counts verify a week or a category with no posts.
+    none = invoke([])
+    assert none["results"] == [] and "Current offers are unknown" in none["meta"]["note"]
+    assert len(invoke([a, b])["results"]) == 2
+    many = [dict(old, id=n + 1, link=old["link"].replace("example-old", f"old-{n}")) for n in range(100)]
+    assert invoke(reply(many, total=250))["results"] == []
+    recent = [dict(a, id=n + 1, link=a["link"].replace("example-one", f"new-{n}")) for n in range(100)]
+    invoke(reply(recent, total=250), code=6)
+    for broken in (reply([], total=3), reply([old], total=2), reply(many, total=250, link=""), reply([old], pages=2),
+                   reply([], error="unavailable"), dict(reply([]), status=500), dict(reply([]), headers={}), {"body": []}):
+        invoke(broken, code=6)
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_json", return_value=reply([])):
+        assert_empty_text(cli.main, ["recent"], "Current offers are unknown")
+    for posts in ([b, a, old], [a, a, old], [None, old], {}):
         invoke(posts, code=6)
     for change in (dict(title={}), dict(title={"rendered": " "}), dict(categories=[11]),
                    dict(date_gmt=""), dict(modified_gmt="2027-01-02T10:00:00"), dict(link="bad")):

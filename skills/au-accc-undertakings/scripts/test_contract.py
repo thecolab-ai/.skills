@@ -73,6 +73,17 @@ def fixtures():
     empty = prefix.replace("1 result, showing 1 to 1", "0 results, showing 0 to 0") + marker + "</main></html>"
     data = run(page=empty)
     assert "error" not in data and data["results"] == []
+    advice = "<ul> <li>Check if your spelling is correct.</li> <li>Use fewer keywords.</li> </ul>"
+    real = empty.replace(marker, marker.replace("</div>", advice + "</div>"))
+    real = real.replace("<main>", '<main><article class="accc-full-view node__content">').replace(
+        "</main>", "</article></main>")
+    assert run(page=real)["results"] == [] and "error" not in run(page=real)
+    following = "<a rel='next' href='?page=1'>More</a>"
+    for damage in ("<p>Unable to load results.</p>", "<tr><td>", "<div><a href=", following):
+        assert run(page=real.replace("<main>", "<main>" + damage))["error"]["code"] == 6, damage
+    assert run(page=real.replace(marker[:24], "<template>" + marker[:24]).replace("</main>", "</template></main>")
+               )["error"]["code"] == 6
+    assert run(page=samples["search"].replace("</main>", following + "</main>"))["error"]["code"] == 6
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=data):
         assert_empty_text(cli.main, [], "Current legal status is unknown")

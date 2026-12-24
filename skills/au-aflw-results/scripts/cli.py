@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "aflwstats.com.au"
@@ -128,6 +129,7 @@ def parse(page, season):
             or "</html>" not in page or "<!--" in page or "<footer>" not in page
             or re.search(r"""rel\s*=\s*['"]?next|pagination|load more|[?&]page=""", page, re.I)):
         raise ValueError("wrong, incomplete or paginated season")
+    empty_page.no_next_page(page)
     content = page
     prefix, *groups = content.split(ROUND)
     if (not groups or CARD in prefix or len(groups) != content.count('class="round_number"')
@@ -179,7 +181,7 @@ def lookup(argv):
         if args.round is not None and not rnd:
             raise Invalid("Enter a round label")
         url += f"?select_season={args.season}"
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2000000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2000000, same_page=True)
         rounds, rows, skipped = parse(page, args.season)
         results = [r for r in rows if (not rnd or plain(r["round"]) == rnd)
                    and (not club or aliases[club] in (r["home"]["club"], r["away"]["club"]))]

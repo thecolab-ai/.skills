@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, error_envelope, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.justice.tas.gov.au"
@@ -71,7 +72,7 @@ def read_table(section, table):
 
 def parse(page, today):
     if ('<h1 class="heading main">Fees</h1>' not in page or "</html>" not in page
-            or "\ufffd" in page or re.search(r"""rel=['"]next""", page)):
+            or "\ufffd" in page or empty_page.next_page(page)):
         raise ValueError("Wrong, incomplete or paged fee schedule")
     (content, stamp), = re.findall(
         r'<div class="col-md-8 articleContent">\s*'
@@ -111,7 +112,7 @@ def run(argv):
         term = plain(args.search) if args.search is not None else None
         if term == "":
             raise Invalid("Supply non-empty search text")
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=900000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=900000, same_page=True)
         rows, stamp, notes, searches, alerts, old = parse(page, datetime.now(ZoneInfo(ZONE)).date())
         selected = [r for r in rows if term is None or any(
             term in plain(r[k]) for k in ("section", "item", "description"))]

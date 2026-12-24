@@ -55,6 +55,11 @@ def hostile():
     from contract_test import assert_empty_text
     with patch.object(cli, "query", return_value=empty):
         assert_empty_text(cli.main, [], "Food safety status is unknown")
+    # The council answers from 0 when nothing matches, whatever offset was asked for.
+    past = run("--offset", "50", response=dict(PAGE, items=[], total=0))
+    assert past["results"] == [] and past["meta"]["paging_complete"] and past["meta"]["next_offset"] is None
+    run(response=dict(PAGE, items=[], total=0, start=50), code=6)
+    run(response=dict(PAGE, items=[], total=0, error="Service unavailable"), code=6)
     run("--offset", "50", code=2)
     first = dict(PAGE, items=[dict(ROW, id=i) for i in range(50)], total=51)
     missed = run("--search", "509 High Street", response=first, code=2)
@@ -76,6 +81,7 @@ def hostile():
                 dict(ROW, id=1, rating=None), dict(ROW, id=1, inspection_formatted=""), ROW]:
         meta = run(response=dict(PAGE, items=[ROW, bad], total=2))["meta"]
         assert meta["partial"] and meta["returned"] == 1 and meta["skipped"][0]["position"] == 2
+        run("--search", "no match", response=dict(PAGE, items=[ROW, bad], total=2), code=6)
     run(response=cli.nzfetch.Blocked("403"), code=4)
     run(response=cli.nzfetch.FetchError("timeout"), code=5)
     limited = cli.nzfetch.RateLimited("429", retry_after="60")

@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -43,9 +44,10 @@ def fold(text):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3000000)
+    page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3000000, same_page=True)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete HTML")
+    empty_page.no_next_page(page)
     return page
 
 
@@ -94,6 +96,8 @@ def parse(page, region):
             rows.append(dict(name=name, category=label, area=area, url=BASE + link))
     if len(rows) != int(counts[0]) or len(rows) != section.count("<a "):
         raise ValueError("Incomplete facility list")
+    if not rows:
+        empty_page.check(page)
     return rows
 
 

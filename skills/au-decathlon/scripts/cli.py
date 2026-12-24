@@ -17,6 +17,7 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.decathlon.com.au"
@@ -54,7 +55,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=5_000_000, timeout=12)
+    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=5_000_000, timeout=12, same_page=True)
 
 
 def text(value):
@@ -225,9 +226,12 @@ def lookup(argv):
             elif not CATEGORY.fullmatch(path):
                 raise Invalid("use a clean Decathlon Australia page URL or path without parameters")
             url = ROOT + path
-            data = page(fetch(url), url)
+            body = fetch(url)
+            data = page(body, url)
             if args.command == "category":
                 rows, extra = preview(data, path)
+                if not rows:
+                    empty_page.check(body)
                 scope = ("Partial category preview. Site counts can differ. Preview prices are undated. "
                          "Check product for options. Stock unknown.")
             else:

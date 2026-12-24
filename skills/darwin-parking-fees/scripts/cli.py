@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.darwin.nt.gov.au/resident-services/parking"
@@ -52,8 +53,9 @@ def field(cell):
 
 
 def table(page):
-    if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page):
-        raise ValueError("Incomplete or paginated parking schedule")
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete parking schedule")
+    empty_page.no_next_page(page)
     raw, = re.findall(r"<table\b.*?</table>", page, re.S)
     body, = ET.fromstring(raw.replace("&nbsp;", " "))
     if body.tag != "tbody" or not len(body):
@@ -175,7 +177,7 @@ def lookup(argv):
         if args.name is not None and not term:
             raise Invalid("Supply a zone or car park name")
         url += "/" + args.schedule + "-parking-fees"
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.darwin.nt.gov.au"}, timeout=15, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.darwin.nt.gov.au"}, timeout=15, max_bytes=1_000_000, same_page=True)
         rows, skipped, conditions, counts = (street if args.schedule == "on-street" else offstreet)(page)
         if not rows or len({r["name"] for r in rows}) != len(rows):
             raise ValueError("Missing or repeated parking entries")

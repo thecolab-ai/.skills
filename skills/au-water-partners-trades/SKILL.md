@@ -37,7 +37,8 @@ python3 scripts/cli.py --season previous --json
 
 The default is the current July–June season in Australia/Melbourne.
 Use `--zone` with the exact zone code at either end of the trade. A search
-for 6 excludes 6B. Unknown codes and unmatched filters on populated reports are errors. A verified empty report succeeds.
+for 6 excludes 6B. A code matching no trade in a fully read report exits 2, or 6 when rows could not be read.
+A verified empty report succeeds with no results.
 
 Quote the trade date, full origin and destination, water share and
 allocation volumes (ML) and their separate published prices (AUD/ML).

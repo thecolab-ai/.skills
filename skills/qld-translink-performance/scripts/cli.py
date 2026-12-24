@@ -136,8 +136,13 @@ def run(argv):
             raise InputError("Expected YYYY-MM")
         if args.mode is not None and (not plain(args.mode) or args.report not in MODES):
             raise InputError("--mode needs a passenger mode and the seq or regional report")
-        body = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
-        return parse(body, args, provenance(url, OWNER, licence="CC BY 3.0 Australia"), datetime.now(AEST))
+        body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        # The portal answers from its file store, under the same resource ID and file name.
+        resource, name = url.removeprefix(BASE).split("/download/")
+        store = re.escape(f"https://{HOST}") + r"/[a-z0-9-]+/resources/" + re.escape(resource + "/" + name)
+        if final != url and not re.fullmatch(store, final.partition("?")[0]):
+            raise ValueError("Download redirected to another file")
+        return parse(body.decode("utf-8"), args, provenance(url, OWNER, licence="CC BY 3.0 Australia"), datetime.now(AEST))
     except InputError as exc:
         code, message = 2, str(exc)
     except nzfetch.FetchError as exc:

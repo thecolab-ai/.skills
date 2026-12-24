@@ -46,7 +46,10 @@ def fold(value):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=4_000_000, timeout=20)
+    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=4_000_000, timeout=20, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def read_year(table, year):
@@ -96,7 +99,6 @@ def record(r, args):
 def select(rows, args, meta):
     results, skipped, unmapped = [], [], []
     missing_positions = 0
-    verified = 0
     for i, raw in enumerate(rows, 1):
         label = f"row {i}"
         if isinstance(raw, dict) and isinstance(raw.get("trading_name"), str):
@@ -108,7 +110,6 @@ def select(rows, args, meta):
         except (ValueError, KeyError):
             skipped.append(label)
             continue
-        verified += 1
         if args.area and plain(args.area) != plain(row["clue_small_area"]):
             continue
         if args.search and not any(fold(args.search) in fold(row[k])
@@ -143,7 +144,7 @@ def select(rows, args, meta):
                 notice=warning, skipped=len(omitted), skipped_rows=omitted, missing_positions=missing_positions,
                 latest_data=str(args.year), unit=args.table, timezone=ZONE)
     if rows and not results:
-        if not verified:
+        if omitted:
             return error_envelope(6, "No verified matches. " + warning, meta)
         return error_envelope(2, "No verified match for these filters. " + warning, meta)
     return (geojson_envelope if args.format == "geojson" else result_envelope)(results, meta)

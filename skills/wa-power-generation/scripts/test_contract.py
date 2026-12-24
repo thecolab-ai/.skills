@@ -61,7 +61,8 @@ def fixtures():
     run(6, hours=23)
     assert "30 hours" in run(0, "--start", "08:00", hours=54)["meta"]["warning"]
     assert "30 hours" not in early["meta"]["warning"]
-    for listing in ("", HTML[:-12], HTML.replace("SCADA_", "NEW_"), '<a href="?page=2">' + HTML):
+    for listing in ("", HTML[:-12], HTML.replace("SCADA_", "NEW_"), '<a href="?page=2">' + HTML,
+                    "<link rel='next' href='?page=2'>" + HTML):
         run(6, html=listing)
     for bad in (None, True, "4", float("nan")):
         data = sample()

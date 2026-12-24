@@ -32,7 +32,9 @@ def check_fixture():
         assert data["results"][3]["operating_days"].endswith("except Sundays")
         for bad in ("", page[:-10], page.replace("9:45 am", "8:00 am"), page.replace("To Triabunna", "To Maria Island"),
                     page.replace(": except Sundays", ""), page.replace("departure-row", "other", 1),
-                    page.replace("</html>", '<a rel="next">Next</a></html>')):
+                    page.replace("</html>", '<a rel="next">Next</a></html>'),
+                    page.replace("</html>", "<a rel='next' href='?page=2'>More</a></html>"),
+                    page.replace("</html>", '<a href="?page=2">Next page</a></html>')):
             fetch.return_value = bad
             assert invoke("timetable")[0] == 6
         fare = """<p><strong>Same Day Return</strong></p><p>(Example)</p>

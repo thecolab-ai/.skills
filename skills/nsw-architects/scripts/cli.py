@@ -11,7 +11,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "NSW Architects Registration Board"
 HOST = "https://www.architects.nsw.gov.au"
@@ -91,7 +92,16 @@ def parse(text, args):
         raise ValueError("incomplete register")
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", text, re.S)
     noun = "architects" if args.registration else "business entities"
-    if f"There are no {noun} found that meet your search criteria." in clean(main) and 'id="arbresults"' not in main:
+    notice = f"There are no {noun} found that meet your search criteria."
+    if notice in clean(main) and 'id="arbresults"' not in main:
+        # The Board's search form is untidy (a div left open), so check the damage around it.
+        around = re.sub(r"<form\b.*?</form>", "", main, flags=re.S)
+        empty_page.check(text, region=around, notice=notice)
+        empty_page.no_failure(text)
+        field = "regSearchNo" if args.registration else "regSearchBusName"
+        asked, = re.findall(rf'<input\b[^>]*\bid="{field}"[^>]*\bvalue="([^"]*)"', main)
+        if normal(html.unescape(asked)) != normal(args.registration or args.firm) or "<table" in main:
+            raise ValueError("empty search not confirmed by the Board")
         if args.page > 1:
             raise InvalidInput("No additional page confirmed for this search")
         return [], 1
@@ -129,6 +139,8 @@ def parse(text, args):
             raise ValueError("incomplete or inconsistent next page")
     elif links or len(blocks) > SIZE:
         raise ValueError("unexpected register pagination")
+    else:
+        empty_page.no_next_page(text)
     if args.registration and (len(blocks) != 1 or pages != 1):
         raise ValueError("ambiguous individual registration")
     return [record(row, args) for row in blocks], pages
@@ -138,7 +150,7 @@ def run(argv):
     url = ROOT
     try:
         url, args = arguments(argv)
-        text = nzfetch.fetch_text(url, allowed_hosts={"www.architects.nsw.gov.au"}, timeout=20, max_bytes=1500000)
+        text = nzfetch.fetch_text(url, allowed_hosts={"www.architects.nsw.gov.au"}, timeout=20, max_bytes=1500000, same_page=True)
         rows, pages = parse(text, args)
         page = args.page
         meta = provenance(url, OWNER, licence=LICENCE)

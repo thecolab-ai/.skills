@@ -49,8 +49,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
-    if data["success"] is not True:
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    if data["success"] is not True or data.get("error"):
         raise ValueError("unsuccessful CKAN reply")
     return data["result"]
 
@@ -58,6 +58,8 @@ def fetch(url):
 def directory(info, today):
     if info["name"] != NAME or info["license_id"] != "CC-BY-4.0":
         raise ValueError("changed dataset or licence")
+    if info.get("num_resources", len(info["resources"])) != len(info["resources"]):
+        raise ValueError("incomplete resource list")
     resource, = [r for r in info["resources"] if r["id"] == SITES_ID]
     updated = date.fromisoformat(resource["dataset_last_updated_date"][:10])
     if (resource["name"] != "Telemetry Sites" or resource["datastore_contains_all_records_of_source_file"] is not True
@@ -88,7 +90,9 @@ def archive(info, day, today):
             raise ValueError("changed monthly archive listing")
         options[start] = r
     if not options:
-        raise ValueError("no monthly archives")
+        if info.get("num_resources") != 1:
+            raise ValueError("no monthly archives")
+        return None
     month = day.replace(day=1) if day else max(options)
     if month not in options:
         raise Invalid("month outside listed telemetry archives")
@@ -100,7 +104,7 @@ def archive(info, day, today):
     end = date.fromisoformat(item["reporting_period_end"][:10])
     if not end <= updated <= today:
         raise ValueError("invalid archive update date")
-    raw = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=30, max_bytes=20_000_000)[0]
+    raw = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=30, max_bytes=20_000_000, same_page=True)[0]
     if len(raw) != item["size"]:
         raise ValueError("archive size differs from catalogue")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -126,10 +130,12 @@ def volumes(body, site, day):
     reader = csv.reader(io.StringIO(body), strict=True)
     if next(reader, None) != HEADER:
         raise ValueError("unexpected daily CSV header")
+    listed = False
     seen, periods, classes = set(), defaultdict(set), defaultdict(Counter)
     for stamp, clock, key, heading, kind, speed, volume in reader:
         if stamp != day or not re.fullmatch("[0-9]+", key):
             raise ValueError("wrong date or invalid site")
+        listed = True
         if key != site:
             continue
         identity = (clock, heading, kind, speed)
@@ -139,7 +145,7 @@ def volumes(body, site, day):
         seen.add(identity)
         periods[heading].add(clock)
         classes[heading][kind] += int(volume)
-    if not seen:
+    if listed and not seen:
         raise Invalid(f"site {site} has no observations for {day}")
     return [dict(heading=heading, vehicles=sum(counts.values()), observed_quarter_hours=len(periods[heading]),
                  vehicles_by_class=counts) for heading, counts in sorted(classes.items())]
@@ -157,25 +163,31 @@ def lookup(args):
     today = datetime.now(ZoneInfo("Australia/Melbourne")).date()
     info = fetch(PACKAGE)
     sites, stamp = directory(info, today)
-    if args.command == "sites":
-        query = plain(args.search) if args.search is not None else None
-        rows = [v for k, v in sites.items() if query is None or (args.search or "").strip() == k or query in plain(v["description"])]
+    found = selected = None
+    if args.command == "sites" or not sites:
+        search = args.search if args.command == "sites" else None
+        query = plain(search) if search is not None else None
+        rows = [v for k, v in sites.items() if query is None or (search or "").strip() == k or query in plain(v["description"])]
         if (sites and not rows) or query == "":
             raise Invalid("give a listed site ID or part of a description")
         meta = provenance(SITES, OWNER, licence="CC BY 4.0", latest_data=stamp)
     else:
         if args.site not in sites:
             raise Invalid("unknown site, check sites")
-        body, selected, url, updated = archive(info, day, today)
-        rows = volumes(body, args.site, selected)
+        found = archive(info, day, today)
+        body, selected, url, updated = found or (None, None, PACKAGE, None)
+        rows = volumes(body, args.site, selected) if found else []
         meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=selected)
         meta.update(**sites[args.site], archive_updated=updated, site_source=SITES, site_updated=stamp)
     meta.update(total=len(rows), listed_sites=len(sites), paging_complete=True, partial=True, warning=WARNING)
     if not sites:
         meta["warning"] += " No sites listed in the directory. Traffic coverage is unknown."
+    elif not rows:
+        meta["warning"] += (" The daily file lists no observations. Traffic is unknown." if found else
+                            " No monthly archives are listed. Traffic is unknown.")
     if (today - date.fromisoformat(stamp)).days > 180:
         meta["warning"] += " Site directory over 180 days old."
-    if args.command == "counts" and not day and (today - date.fromisoformat(selected)).days > 14:
+    if selected and not day and (today - date.fromisoformat(selected)).days > 14:
         meta["warning"] += " Latest daily file over 14 days old. More recent counts unknown."
     return result_envelope(rows, meta)
 
@@ -198,10 +210,10 @@ def main(argv=None):
             print(json.dumps(data, ensure_ascii=False))
         else:
             m = data["meta"]
-            print(OWNER, "| CC BY 4.0 |", m["latest_data"], "| retrieved", m["retrieved_at"], m["source_url"])
+            print(OWNER, "| CC BY 4.0 |", m.get("latest_data", "date unknown"), "| retrieved", m["retrieved_at"], m["source_url"])
             print(m["warning"])
             if "site" in m:
-                print(m["site"], m["description"] or "unknown", "| headings", m["total"], "| archive updated", m["archive_updated"])
+                print(m["site"], m["description"] or "unknown", "| headings", m["total"], "| archive updated", m["archive_updated"] or "unknown")
                 print("Site directory", m["site_updated"], SITES)
                 for r in data["results"]:
                     print(r["heading"], r["vehicles"], "vehicles across", r["observed_quarter_hours"],
@@ -217,7 +229,7 @@ def main(argv=None):
         code, message = 3, "missing Australia/Melbourne time zone"
     except nzfetch.FetchError as exc:
         code, message, retry = 4 if isinstance(exc, nzfetch.Blocked) else 5, f"network error: {exc}", exc.retry_after
-    except (ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFile, RuntimeError, zlib.error, EOFError) as exc:
+    except (ValueError, KeyError, TypeError, AttributeError, csv.Error, zipfile.BadZipFile, RuntimeError, zlib.error, EOFError) as exc:
         code, message = 6, f"cannot verify telemetry: {exc}"
     if "--json" in argv:
         print(json.dumps(error_envelope(code, message, provenance(PACKAGE, OWNER), retry_after=retry)))

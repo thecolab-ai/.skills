@@ -24,7 +24,8 @@ reported omissions including missing speed bands and duplicate labels.
 No matches with omissions means coverage unknown. An undetectably removed
 standalone offence may go unnoticed as no upstream total is published.
 
-Exit 2 indicates invalid input, 3 missing time zone data, 4 blocked or rate
-limited, 5 network failure, 6 changed structure, date or missing context.
+Exit 2 indicates invalid input or no match in a fully read summary. No match
+with unread rows exits 6. Other exits are 3 missing time zone
+data, 4 blocked or rate limited, 5 network failure, 6 changed structure, date or missing context.
 
 My Licence’s robots.txt excludes search, media, scripts and hazard perception test paths from crawling. This lookup reads the summary page.

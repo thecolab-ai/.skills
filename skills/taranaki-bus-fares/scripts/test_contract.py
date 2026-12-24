@@ -38,7 +38,7 @@ def check_fixture():
     for old in ("</html>", "Youth 5-18", "$1.50", "Bookings are required", "Cash only", "103", "Pātea",
                 'colspan="2"', "SuperGold</h4>", "</accordion-item>", "Zones Travelled", "</td>"):
         assert invoke(PAGE.replace(old, "", 1))[0] == 6, old
-    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE.replace("$4.00", "$4.50", 1)):
+    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE + "<a class='next' href='/2'>&rarr;</a>", PAGE.replace("$4.00", "$4.50", 1)):
         assert invoke(bad)[0] == 6
     assert invoke(cli.nzfetch.Blocked("challenge"))[0] == 4
     code, data = invoke(cli.nzfetch.RateLimited("HTTP 429", retry_after="30"))

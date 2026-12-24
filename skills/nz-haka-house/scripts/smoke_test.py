@@ -34,6 +34,7 @@ def check_fixture():
         assert cli.url_for("queenstown-lakefront").endswith("/faqs-queenstown-lakeside/")
         assert cli.url_for("auckland-city").endswith("/auckland-city-faq/")
         for broken in ("", SAMPLE[:-15], SAMPLE * 2, SAMPLE + '<a rel="next">',
+                       SAMPLE.replace("</html>", "<a class='next' href='?page=2'>More</a></html>"),
                        SAMPLE.replace("2026", "2999"), SAMPLE.replace("modified_time", "missing"),
                        SAMPLE.replace("elementor-tab-content-1634", "missing", 1),
                        SAMPLE.replace("PARKING", "changed"), SAMPLE.replace("Test 3<br />A &amp; B", "")):

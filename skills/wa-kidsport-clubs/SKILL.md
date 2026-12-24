@@ -43,8 +43,9 @@ python3 scripts/cli.py Perth --page 2 --json
   source total. Follow `next_page` until null for all matches. The last page
   sets `paging_complete` even if you started in the middle. Results can change
   between pages. Include skipped positions and reasons if partial.
-- Exit 2 indicates bad input, no name match or page beyond the search. Try a
-  shorter name without punctuation. Exit 4 means blocked, 5 unavailable and 6
+- A verified search with no name match exits 0 with empty results. Try a
+  shorter name without punctuation. Exit 2 indicates bad input or a page
+  beyond the search. Exit 4 means blocked, 5 unavailable and 6
   changed response, inconsistent or capped counts, or no verified rows.
 
 ## Reuse

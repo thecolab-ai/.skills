@@ -46,10 +46,12 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=200_000)
+    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=200_000, same_page=True)
     if not isinstance(data, dict) or data.get("message") != "Data returned":
         raise ValueError("Unrecognised MLA response")
     total, rows, notice = data.get("total number rows"), data.get("data"), data.get("Disclaimer")
+    if data.get("error") or data.get("errors"):
+        raise ValueError("MLA reported an error")
     if (type(total) is not int or total < 0 or not isinstance(rows, list) or
             not isinstance(notice, str) or not notice.strip()):
         raise ValueError("Unverified count, data or terms")
@@ -58,7 +60,7 @@ def fetch(url):
 
 def directory():
     total, rows, notice = fetch(DIRECTORY)
-    if not total or len(rows) != total:
+    if len(rows) != total:
         raise ValueError("Incomplete saleyard directory")
     labels, counts, skipped = {}, Counter(), []
     for pos, row in enumerate(rows, 1):
@@ -77,7 +79,7 @@ def directory():
         if count > 1:
             labels.pop(code, None)
             skipped.append("Ambiguous directory code " + code)
-    if not labels:
+    if rows and not labels:
         raise ValueError("No verifiable saleyards")
     return labels, skipped, notice
 
@@ -156,7 +158,8 @@ def lookup(argv, today=None):
         if term:
             yards = [code for code, (name, _) in labels.items()
                      if term == code.casefold() or plain(term) == plain(name)]
-            if not yards:
+            # An empty directory cannot name the yard. The report decides whether anything is listed.
+            if not yards and (labels or problems):
                 if problems:
                     raise ValueError("No verified match in incomplete saleyard directory")
                 raise Invalid("Use one exact published saleyard name or code")
@@ -169,6 +172,8 @@ def lookup(argv, today=None):
                     start=start.isoformat(), end=end.isoformat(), total=len(raw), returned=len(results),
                     skipped_count=len(skipped), skipped=skipped, directory_issues=problems, partial=partial)
         if not raw:
+            if problems:
+                raise ValueError("No yardings listed, but the saleyard directory is only partly readable")
             meta["note"] = "No yardings listed for the requested period. Actual yardings are unknown. " + NOTE
             return result_envelope([], meta)
         if not results:

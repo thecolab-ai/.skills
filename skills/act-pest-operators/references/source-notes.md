@@ -11,7 +11,9 @@ are requested. A separate Socrata count and maximum timestamp verify the
 bounded download. User search terms stay local. The fixture replaces
 business names and numbers in three real rows.
 
-Invalid filters and no match exit 2, access limits 4, network failures 5
+Invalid filters, or no match in a populated list, exit 2. A verified empty
+list exits 0 with no results and a note that authorisation is unknown.
+Access limits exit 4, network failures 5
 and unverifiable data 6. A duplicate number withholds both entries. A
 damaged record is identified by its one-based position in source order.
 No match on a partial list leaves the result unknown.

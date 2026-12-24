@@ -16,7 +16,7 @@ def fixture():
 
 def main():
     fixture()
-    print("[PASS] split contracts and separate charges")
+    print("[PASS] fixture split contracts and separate charges")
     doc = cli.lookup(["college-hall"])
     if "error" in doc:
         skip = doc["error"]["code"] in (4, 5)
@@ -24,7 +24,7 @@ def main():
         return 0 if skip else 1
     assert {r["weeks"] for r in doc["results"]} == {18, 37, 50}
     assert doc["meta"]["additional_charges"] and not doc["meta"]["partial"]
-    print("[PASS] College Hall", doc["meta"]["total"])
+    print("[PASS] live College Hall", doc["meta"]["total"])
     return 0
 
 

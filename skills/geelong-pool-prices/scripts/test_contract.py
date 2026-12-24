@@ -27,7 +27,9 @@ def check():
     for before, after in [("Leisurelink", "BASC"), ("Wednesday", "Thursday"), ("$6.02", "$6"),
                           ("$5.01", ""), ("</html>", ""), ("alert-warning", "new"),
                           ("</table>", "<td>extra</td></table>"), ("Swim Concession", "Swim Adult"),
-                          ("Free", "<s>Free</s>"), ("</html>", "Load more</html>")]:
+                          ("Free", "<s>Free</s>"), ("</html>", "Load more</html>"),
+                          ("</html>", "<link href='?p=2' rel=next></html>"),
+                          ("</html>", '<a href="?p=2">Next</a></html>')]:
         reject(PAGE.replace(before, after))
     for row in SAMPLE["table"][2:]:
         reject(PAGE.replace(row, ""))

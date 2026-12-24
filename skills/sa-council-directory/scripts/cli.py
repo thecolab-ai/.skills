@@ -152,10 +152,10 @@ def main(argv=None):
     url = URL
     try:
         kind, term = arguments(argv)
-        page = nzfetch.fetch_text(URL, timeout=15, allowed_hosts=[HOST], max_bytes=1_000_000)
+        page = nzfetch.fetch_text(URL, timeout=15, allowed_hosts=[HOST], max_bytes=1_000_000, same_page=True)
         url, issued, old = resource(page, kind)
         time.sleep(20)  # LGA robots.txt crawl delay
-        raw, _, _ = nzfetch.fetch_bytes(url, timeout=20, allowed_hosts=[HOST], max_bytes=2_000_000)
+        raw, _, _ = nzfetch.fetch_bytes(url, timeout=20, allowed_hosts=[HOST], max_bytes=2_000_000, same_page=True)
         rows = select(workbook(raw, kind), kind, term)
     except (InvalidInput, nzfetch.FetchError, ValueError, TypeError, KeyError, AttributeError, ArithmeticError,
             IndexError, ET.ParseError, zipfile.BadZipFile, OSError, RuntimeError) as exc:

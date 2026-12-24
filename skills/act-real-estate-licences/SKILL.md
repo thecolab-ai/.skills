@@ -46,7 +46,8 @@ and class. Missing classes and unusable dates are null.
 
 Report every matching row. Even identical-looking rows can occur. Counts
 refer to rows for this number. Never infer identity, current licence status
-or authority to practise from these dates. No match leaves status unknown.
+or authority to practise from these dates. A verified zero-row
+lookup exits 0 with no results and leaves status unknown.
 The lookup flags updates older than seven days and rejects incomplete results.
 
 Credit Access Canberra under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -45,8 +45,9 @@ python3 scripts/cli.py shoe swansea-sandal-rose-gold --json
   counts, holds or dispatch guarantees. Fit and width are the retailer's
   labels. Missing labels and promotions are unknown.
 - Include the source URL and UTC retrieval time. No price or availability
-  update time is published. Invalid or unmatched searches exit 2, access
-  blocks 4, network failures 5 and unverifiable listings 6.
+  update time is published. A search with no suggestions exits 0
+  with no results. That does not show the shop lacks an item. Invalid input
+  or a product without a size selector exits 2, access blocks 4, network failures 5 and unverifiable listings 6.
 
 © Merchant 1948. The [terms](https://www.merchant1948.co.nz/pages/terms-conditions)
 cover promotions, loyalty and reviews. No open licence for product data or

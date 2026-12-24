@@ -45,7 +45,8 @@ def check_fixtures():
                      ("$67.50", "$67.501"), ("$138", ""), ("$8", "tbc"),
                      ("<tr>", ""), ("</html>", ""), ("</td>", ""), ("survey information' means", ""),
                      ("Thu 2 Jul", "Fri 3 Jul"), ("2026", "2099"), ("2026", "2006"),
-                     ("</html>", '<a rel="next"></a></html>')):
+                     ("</html>", '<a rel="next"></a></html>'),
+                     ("</html>", "<a class='next' href='?start=9'>&gt;</a></html>")):
         assert old in PAGE
         check(6, page=PAGE.replace(old, new))
     assert "no response body" in check(5, page="")["message"]

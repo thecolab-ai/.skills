@@ -10,14 +10,15 @@ import cli
 NOW = datetime(2026, 12, 23, 16, tzinfo=timezone.utc)
 
 
-def offline(*args, change=None):
+def offline(*args, change=None, total=None):
     rows = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.json").read_text())
-    columns = [dict(fieldName=k, cachedContents={"non_null": str(sum(k in r for r in rows)),
-                    "null": str(sum(k not in r for r in rows))}) for k in cli.FIELDS]
+    # The metadata totals lag a daily update, so they must not decide the answer.
+    columns = [dict(fieldName=k, cachedContents={"non_null": "999", "null": "0"}) for k in cli.FIELDS]
+    count = [{"count": str(len(rows) if total is None else total)}]
     view = dict(id=cli.DATASET, attribution="Access Canberra", columns=columns, rowsUpdatedAt=1798038268)
     if change:
         change(view, rows)
-    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"):
+    with patch.object(cli, "fetch", side_effect=[view, rows, count]), patch.object(cli.time, "sleep"):
         return cli.lookup(args, NOW)
 
 

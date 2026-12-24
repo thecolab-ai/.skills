@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "parks.tas.gov.au"
@@ -57,7 +58,7 @@ def visible_text(text):
 def verify(page, title, *, listing=False):
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     if (plain(visible_text(heading)) != plain(title) or "</html>" not in page or (not listing and "\ufffd" in page)
-            or re.search(r'rel=["\x27]next|class="pagination|>\s*Load more', page, re.I)):
+            or empty_page.next_page(page) or re.search(r'class="pagination|>\s*Load more', page, re.I)):
         raise ValueError("Wrong, incomplete or paged listing")
     date, = re.findall(r"Last modified (\d+/\d+/\d{4} \d+:\d\d [AP]M)", page)
     modified = datetime.strptime(date, "%d/%m/%Y %I:%M %p")
@@ -190,8 +191,17 @@ def details(page, name):
     return info
 
 
-def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=25, max_bytes=1500000)
+OPTIONS = dict(allowed_hosts={HOST}, timeout=25, max_bytes=1500000)
+
+
+def fetch_stay(url):
+    """The directory's /Pages/ links redirect, so check the address reached is the page's own."""
+    body, _, final = nzfetch.fetch_bytes(url, **OPTIONS)
+    page = body.decode("utf-8", "replace")
+    canonical, = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
+    if final != url and final != unescape(canonical).replace(HOST + ":443/", HOST + "/"):
+        raise ValueError("The stay link led to a different page")
+    return page
 
 
 def lookup(argv):
@@ -205,7 +215,7 @@ def lookup(argv):
         term = plain(args.query or "")
         if args.query is not None and not term:
             raise Invalid("Enter nonblank search text")
-        rows, skipped, modified = directory(fetch(INDEX))
+        rows, skipped, modified = directory(nzfetch.fetch_text(INDEX, **OPTIONS, same_page=True))
         selected = [r for r in rows if term in plain(r["name"]) or term in plain(r["park"] or "")]
         if not selected:
             if skipped:
@@ -218,7 +228,7 @@ def lookup(argv):
             if len(selected) != 1:
                 raise Invalid("Specify one stay name. Matches include " + ", ".join(r["name"] for r in selected[:6]))
             url = selected[0]["url"]
-            selected[0].update(details(fetch(url), selected[0]["name"]))
+            selected[0].update(details(fetch_stay(url), selected[0]["name"]))
         meta = provenance(url, OWNER, licence=CREDIT, latest_data=selected[0].get("modified", modified))
         meta.update(directory_url=INDEX, directory_modified=modified, total=len(rows) + len(skipped),
                     returned=len(selected), paging_complete=True, partial=bool(skipped), skipped=skipped,

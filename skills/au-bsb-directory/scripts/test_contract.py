@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 from smoke_test import check_fixtures
 
 
@@ -41,6 +41,13 @@ def check():
     assert list(result["results"][0]["listed_streams"]) == list("PEHN")
     assert invoke(["000-003"], raw, 0)["results"][0]["owner_code"] == "T&C"
     invoke(["000004"], raw, 2)
+    lines = raw.splitlines(keepends=True)
+    zero = lines[0] + lines[-1].replace(b"): 3", b"): 0")
+    empty = invoke(args, zero, 0)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0 and "exists is unknown" in empty["meta"]["notice"]
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, args, "exists is unknown")
+    invoke(args, lines[0] + lines[-1], 6)
     for invalid in ("1", "000 001", "000-00A", "0000010"):
         invoke([invalid], None, 2)
     assert "35 days" in invoke(args, raw.replace(b"01 Dec 2026", b"01 Oct 2026"), 0)["meta"]["notice"]

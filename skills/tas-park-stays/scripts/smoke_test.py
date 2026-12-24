@@ -23,7 +23,7 @@ def fixture():
 
 if __name__ == "__main__":
     fixture()
-    print("[PASS] reduced fee table")
+    print("[PASS] fixture reduced fee table")
     data = cli.lookup(["Waldheim", "--details"])
     if "error" in data and data["error"]["code"] in (4, 5):
         print("[SKIP]", data["error"]["message"])
@@ -32,4 +32,4 @@ if __name__ == "__main__":
         row, = data["results"]
         assert row["fees"] and row["bookings"] and row["modified"]
         assert not data["meta"]["partial"]
-        print("[PASS]", row["name"], "from", data["meta"]["total"], "listings")
+        print("[PASS] live", row["name"], "from", data["meta"]["total"], "listings")

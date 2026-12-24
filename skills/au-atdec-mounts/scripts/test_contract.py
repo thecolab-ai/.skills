@@ -27,6 +27,9 @@ def checks():
     assert error["type"] == "invalid_input" and "Page 10 is out of range" in error["message"]
     doc = invoke("desk", page=empty.replace("?page=10", ""))
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for bad in ("<link rel='next' href='/desk-mounts/?page=2'>", "<a href='/desk-mounts/?page=2'>Next</a>",
+                "<p>Unable to load products</p>", "</ul>", "<article>"):
+        invoke("desk", page=empty.replace("?page=10", "").replace("</body>", bad + "</body>"), expected=6)
     invoke("desk", "--page", "10", page=empty.replace("data-no-products-notification", ""), expected=6)
     notice = empty[empty.index("<p data-no-products"):empty.index("</body>")]
     for wrapper in ("<!--{}-->", "<div hidden>{}</div>"):
@@ -35,6 +38,8 @@ def checks():
     final = final.replace('page-number="1"', 'page-number="2"').replace('products="107"', 'products="4"')
     meta = invoke("desk", "--page", "2", page=final)["meta"]
     assert meta["paging_finished"] and meta["next_page"] is None
+    for link in ("<link rel='next' href='/desk-mounts/?page=3'>", "<a href='/desk-mounts/?page=3'>Next</a>"):
+        invoke("desk", "--page", "2", page=final.replace("</html>", link + "</html>"), expected=6)
     price = PAGE[PAGE.index("<span data"):PAGE.index("</span>") + len("</span>")]
     for wrapper in ("<!--{}-->", "<div hidden>{}</div>", '<div style="display: none;">{}</div>'):
         hidden = wrapper.format(price)

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 from smoke_test import PAGE, ITEM, check_fixture
 
 
@@ -47,6 +47,17 @@ def check_cli():
     run(search, 6, PAGE.replace("</html>", '<a rel="next"></a></html>'))
     for rel in ("rel=next", "rel='next'", 'REL = "alternate NEXT"'):
         run(search, 6, PAGE.replace("</html>", f'<link {rel} href="?page=2"></html>'))
+    for link in ("<a class='next' href='?page=2'>2</a>", '<a href="?page=2"><span>Next</span></a>'):
+        run(search, 6, PAGE.replace("</html>", link + "</html>"))
+    blank = (f'<html><link rel="canonical" href="{cli.INDEX}"><main><ul><li class="no-product">'
+             'No products were found matching your selection.</li></ul></main></html>')
+    empty = run(search, 0, blank)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "No used cameras listed")
+    for old, new in (("<li ", "<li hidden "), ("No products were", "Products were"), ("</ul>", ""),
+                     ("</li>", " Unable to load products.</li>"), ("</html>", "<a rel=next href='?page=2'>2</a></html>")):
+        run(search, 6, blank.replace(old, new))
     for label in ("<del>In Stock</del>", "<span hidden>In Stock</span>"):
         run(item, 6, ITEM.replace(">In Stock<", f">{label}<"))
     assert run(item, 0, ITEM)["results"][0]["warranty"] == "30 Days"

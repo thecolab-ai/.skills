@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Check wave observations, station selection and access boundaries."""
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -54,6 +56,20 @@ def hostile():
     for bad in ("blocked", TEXT.replace("Tp (s)", "Tp (ms)"), TEXT.replace("31023", "99999"),
                 TEXT.replace("2026-", "2034-")):
         assert read(payload=bad)["error"]["code"] == 6
+    header = TEXT.splitlines()[0]
+    quiet = read(payload=header + "\n")
+    assert quiet["results"] == [] and "error" not in quiet and "Conditions unknown" in quiet["meta"]["warning"]
+    assert read(payload=header[:-4])["error"]["code"] == read(payload=header)["error"]["code"] == 6
+    assert read(payload=header + "\n99999,bad\n")["error"]["code"] == 6
+    nobody = read(directory=[])
+    assert nobody["results"] == [] and "error" not in nobody and "Conditions unknown" in nobody["meta"]["warning"]
+    assert read(directory=[None])["error"]["code"] == 6
+    assert read("No such place", directory=[None, *INDEX])["error"]["code"] == 6
+    for payload, listed in ((header + "\n", INDEX), (TEXT, [])):
+        with patch.object(cli.nzfetch, "fetch_json", return_value=listed), \
+                patch.object(cli.nzfetch, "fetch_text", return_value=payload), redirect_stdout(io.StringIO()) as out:
+            assert cli.main(["Tasman"]) == 0
+        assert "Conditions unknown" in out.getvalue()
     duplicate = read(payload=TEXT+TEXT.splitlines()[1])
     assert duplicate["meta"]["skipped"] == [2, 4] and duplicate["meta"]["returned"] == 1
     assert read(directory=cli.nzfetch.Blocked("403"))["error"]["code"] == 4

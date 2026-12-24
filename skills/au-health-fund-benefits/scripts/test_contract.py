@@ -121,6 +121,8 @@ if __name__ == "__main__":
         clock.now.return_value = datetime(2029, 1, 1)
         result = cli.run(["membership", "--state", "ACT", "--fund", "hcf"])
         assert result["results"] and "570 days" in result["meta"]["scope"]
+        with patch.object(cli.nzfetch, "fetch_text", return_value=sample["link"] + "<a class='next' href='/2'>2</a>"):
+            assert cli.run(["membership", "--state", "ACT", "--fund", "hcf"])["error"]["code"] == 6
     import cli
     assert cli.plain("Hawke’s  Bay – Türkiye") == cli.plain("Hawkes Bay-Turkiye") == "hawkes bay turkiye"
     raise SystemExit(main())

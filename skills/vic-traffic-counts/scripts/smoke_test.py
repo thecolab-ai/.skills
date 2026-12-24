@@ -4,7 +4,7 @@ import csv
 import io
 import json
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -54,6 +54,24 @@ def exercise_fixtures():
     empty = run(0, ["sites"], directory=dict(sites, total=0, records=[]))
     assert empty["results"] == [] and "Traffic coverage is unknown" in empty["meta"]["warning"]
     run(6, ["sites"], directory=dict(sites, total=1, records=[]))
+    assert run(0, directory=dict(sites, total=0, records=[]))["results"] == []
+    quiet = run(0, sample=rows[:1])
+    assert quiet["results"] == [] and "Traffic is unknown" in quiet["meta"]["warning"]
+    december = info["resources"][1]
+    link, december["url"] = december["url"], None
+    run(6)
+    december["url"] = link
+    info["num_resources"] = 3
+    run(6)
+    del info["num_resources"]
+    only = dict(info, resources=info["resources"][:1], num_resources=1)
+    for reply, code in ((dict(success=True, result=only), 0),
+                        (dict(success=True, result=dict(only, num_resources=None)), 6),
+                        (dict(success=True, result=info, error="Service unavailable"), 6)):
+        with patch.object(cli.nzfetch, "fetch_json", side_effect=[reply, dict(success=True, result=sites)]), \
+                redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+            assert cli.main(counts) == code
+        assert code or "No monthly archives are listed" in out.getvalue()
     run(6, corrupt=True)
 
     run(4, error=cli.nzfetch.Blocked("403"))

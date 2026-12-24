@@ -11,6 +11,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.doc.govt.nz"
@@ -54,8 +55,9 @@ def amount(label):
 
 
 def parse(page, year):
+    empty_page.no_next_page(page)
     body = re.sub(r"(?is)<(script|style).*?</\1>", "", page)
-    if "</html>" not in body or "\ufffd" in body or re.search(r'rel="next"|[?&]page=', body):
+    if "</html>" not in body or "\ufffd" in body or re.search(r"[?&]page=", body):
         raise ValueError("Incomplete or paged report")
     table, = re.findall(r"<table\b[^>]*>(.*?)</table>", body, re.S)
     caption, = re.findall(r"<caption>(.*?)</caption>", table)
@@ -104,7 +106,7 @@ def lookup(argv):
         if any(v is not None and not plain(v.strip()) for v in (args.search, args.region)):
             raise InputError("Supply nonblank filters")
         region, term = [plain((v or "").strip()) for v in (args.region, args.search)]
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=700_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=700_000, same_page=True)
         awards = parse(page, args.year)
         rows = [r for r in awards if (not region or plain(r["region"]) == region)
                 and any(term in plain(r[k]) for k in ("project", "applicant"))]

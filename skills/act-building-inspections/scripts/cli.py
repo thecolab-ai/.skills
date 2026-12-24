@@ -52,7 +52,7 @@ def fold(s):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000, same_page=True)
 
 
 def metadata(view, dataset, now):

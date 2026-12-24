@@ -85,7 +85,7 @@ def request(argv):
         query = plain(parser.parse_args(argv).query)
         if not query:
             raise Invalid("Enter part of a product title")
-        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, max_bytes=2000000, timeout=12)
+        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, max_bytes=2000000, timeout=12, same_page=True)
         rows, products, total = parse(data, query)
         meta = provenance(URL, OWNER, licence="All rights reserved. " + ROOT + "/policies/terms-of-service")
         meta.update(products_in_feed=products, total_variants=total, returned=len(rows), paging_complete=True,

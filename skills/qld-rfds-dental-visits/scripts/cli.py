@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Royal Flying Doctor Service of Australia"
@@ -61,8 +62,9 @@ def visit(line, heading):
 
 
 def parse(page):
-    if (page.count(INTRO) != 1 or page.count(END) != 1 or "</html>" not in page or 'rel="next"' in page):
+    if page.count(INTRO) != 1 or page.count(END) != 1 or "</html>" not in page:
         raise ValueError("Missing or incomplete dental schedule")
+    empty_page.no_next_page(page)
     section = page.split(INTRO)[1].split(END)[0]
     lists = re.split(r"<ul\b[^>]*>(.*?)</ul>", section, flags=re.S)
     if len(lists) < 3 or text(lists[-1]):
@@ -84,6 +86,11 @@ def parse(page):
         rows.extend(visit(text(entry), heading) for entry in entries)
     if len({(r["town"], r["year"], r["start_day"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate visit")
+    if not rows:
+        shown = empty_page.visible(page)
+        if INTRO not in shown or END not in shown:
+            raise ValueError("The empty schedule is not shown on the page")
+        empty_page.no_failure(page)
     return rows
 
 
@@ -97,7 +104,7 @@ def main(argv=None):
         args = parser.parse_args(argv)
         if args.town is not None and not plain(args.town):
             raise InputError("Provide a town name")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.flyingdoctor.org.au"}, timeout=12, max_bytes=600_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.flyingdoctor.org.au"}, timeout=12, max_bytes=600_000, same_page=True)
         rows = parse(page)
         listed = len(rows)
         if args.town:

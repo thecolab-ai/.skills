@@ -20,7 +20,8 @@ def main():
                  PAGE.replace(code, "TEST/2024/005"), PAGE.replace("test-2024", "test-2019"),
                  PAGE.replace("AUD", "USD"), PAGE.replace("123,456", "0"),
                  PAGE.replace("Budget", "Spent"), PAGE.replace("Mar 2027", "May 2027"),
-                 PAGE.replace("123,456", "<del>123,456</del>"), PAGE.replace("2026-03-19", "2021-03-19")):
+                 PAGE.replace("123,456", "<del>123,456</del>"), PAGE.replace("2026-03-19", "2021-03-19"),
+                 PAGE.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
         invoke(code, page=page, code=6)
     for page in (PAGE.replace("<h1>", "<h1><del>Old</del> New "),
                  PAGE.replace("</a></div></div>", '</a></div><div class="field__item">Second Institute</div></div>')):

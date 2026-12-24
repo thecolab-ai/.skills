@@ -107,7 +107,7 @@ def lookup(argv):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,219}-[a-z0-9]+", slug):
             raise InputError("Use the full Heathcotes product URL without query parameters, or its slug.")
         url += slug
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=12, max_bytes=3_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=12, max_bytes=3_000_000, same_page=True)
         row = parse(page, url, nztime.now().date())
         return result_envelope([row], dict(meta(), updated_at=None, total=1, returned=1, paging_complete=True,
                                note="Undated online listing only. No branch stock or delivery guarantee."))

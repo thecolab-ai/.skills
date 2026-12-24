@@ -11,6 +11,7 @@ from html import unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from nztime import NZ
 
@@ -42,8 +43,9 @@ def text(fragment):
 
 
 def cards(page, names):
-    if "</html>" not in page or re.search(r"""rel\s*=\s*['"]?next\b""", page, re.I):
-        raise ValueError("Incomplete or paginated page")
+    if "</html>" not in page:
+        raise ValueError("Incomplete page")
+    empty_page.no_next_page(page)
     parts = page.split('<div class="main-pricing-content">')[1:]
     if len(parts) != len(names):
         raise ValueError("Changed plan count")
@@ -108,7 +110,7 @@ def lookup(argv):
     meta["hyper_url"] = HYPER
     try:
         args = parser.parse_args(argv)
-        pages = [nzfetch.fetch_text(url, timeout=15, max_bytes=300_000, allowed_hosts={"voyager.nz"})
+        pages = [nzfetch.fetch_text(url, timeout=15, max_bytes=300_000, allowed_hosts={"voyager.nz"}, same_page=True)
                  for url in (SOURCE_URL, HYPER)]
         rows = parse(*pages)
         today = datetime.now(NZ).date().isoformat()

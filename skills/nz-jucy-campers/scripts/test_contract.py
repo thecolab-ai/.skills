@@ -22,6 +22,7 @@ if __name__ == "__main__":
         run(PAGE, 6, bad)
     for bad in ("", PAGE[:-10], PAGE * 2, PAGE.replace("2</span>", "3</span>"),
                 PAGE.replace("/nz/en/campervans", "/au/en/campervans"), PAGE + "<a rel='next'/>",
+                PAGE.replace("</html>", "<a class='next' href='/nz/en/campervans/2'>&rarr;</a></html>"),
                 PAGE.replace("FilteredFleetTypeCardsBlock", "Other"), PAGE.replace("role=", "item=")):
         run(bad, 6)
     for old, new in (("Sleeps 3", "Sleeps 4"), ("Sleeps 3", ""), ("Shower", "Fridge�"),

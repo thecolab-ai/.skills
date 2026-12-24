@@ -49,7 +49,8 @@ def main():
                      ("Airlie Beach to Hamilton Island", "Hamilton Island to Airlie Beach"),
                      ("9:29am", "8:44am"), ("10:02am", "10:62am"),
                      ("Advance bookings", ""), ("Daydream Island Escapes", ""),
-                     ("<html>", '<html><a rel="next">')):
+                     ("<html>", '<html><a rel="next">'),
+                     ("</html>", '<a href="/two"><span>Next</span></a></html>')):
         assert old in page
         probe(6, page.replace(old, new, 1))
     probe(4, page, failure=cli.nzfetch.Blocked("403"))

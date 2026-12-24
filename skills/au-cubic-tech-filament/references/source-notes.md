@@ -18,7 +18,9 @@ store can have gaps. Positions reported for skipped items refer to the
 response order. The store supplies no separate variant total. Paging
 completion refers to products. All 330 variant timestamps matched the retrieval second, so no change date is reported.
 
-Exit 2 covers invalid input or no match, 4 blocked or limited access,
+A collection count of zero with an empty feed, no next link and no loading
+problem exits 0 with no results. Exit 2 covers invalid input or no match in a
+listed collection, 4 blocked or limited access,
 5 network failure and 6 changed or unverifiable data, including a miss
 in a partial collection. No account, checkout or cache is used.
 

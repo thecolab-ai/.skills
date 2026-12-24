@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -39,13 +40,10 @@ def plain(text):
 
 def totals(html):
     match = re.search(r"In Queensland there are ([0-9,]+) state schools and ([0-9,]+) "
-                      r"independent and catholic schools\.", " ".join(html.split()), re.I)
+                      r"independent and catholic schools\.", empty_page.visible(html), re.I)
     if not match:
         raise ValueError("directory totals unavailable")
-    counts = {sector: int(value.replace(",", "")) for sector, value in zip(FEEDS, match.groups())}
-    if not all(counts.values()):
-        raise ValueError("empty directory totals")
-    return counts
+    return {sector: int(value.replace(",", "")) for sector, value in zip(FEEDS, match.groups())}
 
 
 def required(value):
@@ -56,8 +54,8 @@ def required(value):
 
 def parse_feed(payload, sector, expected):
     if (payload["type"] != "FeatureCollection" or not isinstance(payload["features"], list)
-            or any(k in payload for k in ("next", "links", "offset"))):
-        raise ValueError("unexpected or paged school collection")
+            or any(k in payload for k in ("next", "links", "offset", "error", "errors"))):
+        raise ValueError("unexpected, failed or paged school collection")
     schools = []
     for feature in payload["features"]:
         props, geometry = feature["properties"], feature["geometry"]
@@ -108,11 +106,12 @@ def search(args):
     if not 1 <= args.limit <= 2000:
         raise InputError("--limit must be 1 to 2000")
     options = dict(allowed_hosts={"schoolsdirectory.eq.edu.au"}, timeout=12, max_bytes=2_000_000)
-    counts = totals(nzfetch.fetch_text(HOME, **options))
+    home = nzfetch.fetch_text(HOME, **options, same_page=True)
+    counts = totals(home)
     feeds = {args.sector: FEEDS[args.sector]} if args.sector else FEEDS
     schools = []
     for sector, url in feeds.items():
-        schools.extend(parse_feed(nzfetch.fetch_json(url, **options), sector, counts[sector]))
+        schools.extend(parse_feed(nzfetch.fetch_json(url, **options, same_page=True), sector, counts[sector]))
     if len({s["code"] for s in schools}) != len(schools):
         raise ValueError("duplicate school code")
     matches = []
@@ -130,13 +129,17 @@ def search(args):
             if not (west <= school["longitude"] <= east and south <= school["latitude"] <= north):
                 continue
         matches.append(school)
-    if not matches:
+    if not schools:
+        empty_page.check(home)
+    elif not matches:
         raise InputError("no matching directory school for the specified filters")
     matches.sort(key=lambda s: (s["school"].casefold(), s["code"]))
     kept = matches[:args.limit]
     meta = provenance(HOME, PUBLISHER, licence="CC BY 4.0 with exclusions")
     meta.update(feeds=feeds, directory_totals=counts, source_schools=len(schools), matched=len(matches),
                 returned=len(kept), complete=len(matches) == len(kept), caveat=CAVEAT)
+    if not schools:
+        meta["caveat"] += " The directory lists no schools. Whether a school exists is unknown."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": s,
                                   "geometry": {"type": "Point", "coordinates": [s["longitude"], s["latitude"]]}}
@@ -148,7 +151,7 @@ def display(payload):
     meta = payload["meta"]
     print(f"{PUBLISHER} | {meta['returned']} of {meta['matched']} matching schools")
     print(f"{HOME} (retrieved {meta['retrieved_at']})")
-    print(CAVEAT)
+    print(meta["caveat"])
     for school in payload["results"]:
         print(f"\n{school['school']} ({school['code']}) | {school['sector']} | {school['centre_type']}")
         print(school["school_type"], "|", school["year_levels"])

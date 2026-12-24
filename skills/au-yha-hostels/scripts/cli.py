@@ -14,6 +14,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 BASE = "https://www.yha.com.au"
@@ -140,6 +141,7 @@ def listings(body, state):
     page(body, INDEX + state.lower() + "/", "Explore " + STATES[state] + " with YHA")
     require(not re.search(r'''rel=["']next|load more|show more|pagination''', body, re.I),
             "unexpected paging on state page")
+    empty_page.no_next_page(body)
     parts = re.split(r'(?=<div\b[^>]*class="hostelListingTile )', body)[1:]
     require(parts and len(parts) >= max(body.count('data-partial="HostelListingTile"'),
                                         body.count('class="hostelListingTile-detailsBtn ')), "cannot account for all listing cards")
@@ -194,7 +196,7 @@ def details(body, row):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={"www.yha.com.au"}, max_bytes=2000000, timeout=25)
+    return nzfetch.fetch_text(url, allowed_hosts={"www.yha.com.au"}, max_bytes=2000000, timeout=25, same_page=True)
 
 
 def lookup(argv):

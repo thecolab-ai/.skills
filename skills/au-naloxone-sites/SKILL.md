@@ -48,8 +48,9 @@ The JSON `meta` contains the layer URL, UTC retrieval time, data edit time
 (`latest_data`), national count, match count, paging and skipped records.
 An edit time says nothing about when an individual site last confirmed details.
 Report any staleness warning and partial coverage. A missing match leaves
-availability unknown. Exit 2 means invalid input or no match, 4 blocked,
-5 unavailable and 6 unverifiable data.
+availability unknown. Exit 2 means invalid input or no match in a populated
+directory, 4 blocked, 5 unavailable and 6 unverifiable data. A verified empty
+directory exits 0 with no results.
 
 Adapted from the Australian Government Department of Health, Disability and
 Ageing [Take Home Naloxone Program data](https://www.arcgis.com/home/item.html?id=c50545cc094c44e8b8b08ce985631260)

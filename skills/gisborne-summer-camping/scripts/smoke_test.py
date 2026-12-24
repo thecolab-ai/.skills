@@ -12,4 +12,4 @@ if __name__ == "__main__":
     assert m["total"] == m["returned"] == len(doc["results"]) > 0
     assert m["paging_complete"] and not m["partial"], m
     assert all(r["site"] and r["camping_label"] for r in doc["results"])
-    print("PASS", m["total"], "sites", m["latest_data"])
+    print("[PASS] live", m["total"], "sites", m["latest_data"])

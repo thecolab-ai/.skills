@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX, LIST, PAGE = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text(encoding="utf-8"))
@@ -51,6 +51,13 @@ def check_fixtures():
     check(2, ["search", "unknown"])
     check(2, ["search", "canterbury", "absent"], INDEX, LIST)
     check(2, [*SEARCH, "--page", "2"])
+    blank = LIST[:LIST.index("<url>")] + "</urlset>"
+    assert check(0, SEARCH, INDEX, blank) == []
+    with patch.object(cli, "fetch", side_effect=[INDEX, blank]), patch.object(cli.time, "sleep"):
+        assert_empty_text(cli.main, SEARCH, "No packages in this regional sitemap")
+    for bad in (blank.replace("</urlset>", "Unable to load</urlset>"), blank.replace("</urlset>", ""),
+                blank.replace("sitemaps.org", "example.org"), "<urlset/>"):
+        check(6, SEARCH, INDEX, bad)
     for url in (URL + "?x", URL + "/..", URL.replace("www.", "other.")):
         check(2, ["show", url])
     check(6, SHOW, PAGE, redirect=True)

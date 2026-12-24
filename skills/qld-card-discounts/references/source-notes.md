@@ -24,8 +24,12 @@ Filtering is local, with no pagination. The portal also lists older formats.
   and spelling differences are preserved. Website strings are unverified.
   Phone numbers and coordinates are omitted. Coordinates can be missing
   or inconsistent with the address.
-- Bad input or no match exits 2, blocked or rate-limited 4, unavailable 5,
+- A checksum-verified file with a header and no entries exits 0 with no results.
+  Bad input or no match in a populated file exits 2, blocked or rate-limited 4, unavailable 5,
   invalid or incomplete data 6. No readable matches with skipped rows is
   inconclusive and exits 6. JSON errors have empty results.
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
+
+The portal redirects each download to its file store under the same resource ID and
+file name. Any other destination exits 6.

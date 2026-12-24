@@ -113,8 +113,10 @@ def lookup(argv):
             if page < 1 or not re.fullmatch(r"[\w][\w -]{0,99}", query):
                 raise InputError("Supply plain topic words and a positive page")
             url += "?" + urlencode({"page[number]": page, "page[size]": SIZE, "filter": query})
-        doc = nzfetch.fetch_json(url, allowed_hosts={"dataportal.arc.gov.au"}, timeout=16, max_bytes=1300000)
+        doc = nzfetch.fetch_json(url, allowed_hosts={"dataportal.arc.gov.au"}, timeout=16, max_bytes=1300000, same_page=True)
         meta = provenance(url, OWNER, licence="CC BY-NC-ND 4.0 with exclusions")
+        if doc.get("errors") or doc.get("error"):
+            raise ValueError("The source reports an error with its reply")
         if args.code is not None:
             rows = [grant(doc["data"], code)]
             meta.update(total=1, paging_complete=True)

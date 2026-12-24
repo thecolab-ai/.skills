@@ -25,5 +25,6 @@ The source supplies local timestamps without offsets. The CLI adds +10:00.
 
 Latest data is the root snapshot time. The ten-minute warning is a local
 freshness check with one minute of future clock tolerance. No caching.
-Exit 2 covers no matches or invalid input, 4 blocked requests, 5 network
+A board with no public flights exits 0 with no results. Flight status stays unknown.
+Exit 2 covers no matches on a populated board or invalid input, 4 blocked requests, 5 network
 errors and 6 unverifiable boards. The fixture uses invented flights.

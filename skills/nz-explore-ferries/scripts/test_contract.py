@@ -41,7 +41,8 @@ def checks():
                           ("3:00pm", ""), ("same-day", ""), ("$25", "$26"), ("<tr>", "<th>")):
         assert before in page
         check(page.replace(before, after, 1), 6, route)
-    for bad in ("", page[:-10], page + page, page.replace("</html>", '<a rel="next">Next</a></html>')):
+    for bad in ("", page[:-10], page + page, page.replace("</html>", '<a rel="next">Next</a></html>'),
+                page.replace("</html>", '<a href="?p=2">Next</a></html>')):
         check(bad, 6, route)
     ports = ("Paihia", "Russell", "Otehei Bay")
     times = "From September " + "".join(f"Departs {p}: 9am | 10:00am* | 2:00pm | 4:00pm | 5:00pm " for p in ports)

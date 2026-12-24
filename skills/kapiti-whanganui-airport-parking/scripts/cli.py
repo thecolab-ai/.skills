@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 class InputError(ValueError):
@@ -91,8 +92,9 @@ def whanganui(page):
 
 
 def parse(page, airport):
-    if "</html>" not in page or re.search(r'rel="next"|load more|\ufffd', page, re.I):
+    if "</html>" not in page or re.search(r'load more|\ufffd', page, re.I):
         raise ValueError("Missing or paged airport information")
+    empty_page.no_next_page(page)
     rows, payment, access = (kapiti if airport == "kapiti" else whanganui)(page)
     url, owner = SOURCES[airport]
     meta = provenance(url, owner, licence="© " + owner + ". No open licence identified.")
@@ -112,7 +114,7 @@ def main(argv=None):
         args = parser.parse_args(argv)
         url, owner = SOURCES[args.airport]
         page = nzfetch.fetch_text(url, allowed_hosts={"www.whanganuiairport.co.nz", "www.kapiticoastairport.co.nz"},
-                                  timeout=12, max_bytes=500000)
+                                  timeout=12, max_bytes=500000, same_page=True)
         data = parse(page, args.airport)
     except (ValueError, OverflowError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

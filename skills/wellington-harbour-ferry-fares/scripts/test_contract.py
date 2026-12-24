@@ -31,7 +31,8 @@ def checks():
     invoke(ISLAND, 0, "somes")
     for old, new in (("2026", "2029"), ("15 May 2026", ""), ("10 Trip", "5 Trip"),
                      ("$12.00", "n/a"), ("<td>Adult</td>", ""), ("Supergold", "Other"),
-                     ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>')):
+                     ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", "<a class='next' href='?start=9'>&gt;</a></html>")):
         assert old in SAMPLE
         invoke(SAMPLE.replace(old, new), 6, "days-bay")
     assert invoke(SAMPLE.replace("2026", "2024"), 0, "days-bay")["meta"]["latest_data"] == "2024-05-15"

@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "christchurchadventurepark.com"
@@ -47,10 +48,11 @@ def clean(value):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=12, max_bytes=800000)
+    page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=12, max_bytes=800000, same_page=True)
     if (re.findall(r'rel="canonical" href="([^"]+)"', page) != [url]
-            or "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next|load more""", page, re.I)):
+            or "</html>" not in page or "\ufffd" in page or re.search("load more", page, re.I)):
         raise ValueError("Incomplete, wrong or paged status board")
+    empty_page.no_next_page(page)
     return page
 
 

@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -60,8 +61,9 @@ def parse(page, route, today):
     island = route == "somes"
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)
     page = " ".join(page.split())
-    if page.count("</html>") != 1 or re.search(r"""rel=['"]next['"]|[?&]page=\d""", page, re.I):
+    if page.count("</html>") != 1 or re.search(r"[?&]page=\d", page, re.I):
         raise ValueError("Incomplete or paged fare information")
+    empty_page.no_next_page(page)
     marker = "<h3>Prices (including visitor fee)</h3>" if island else '<div id="tab-fares"'
     _, section = page.split(marker)
     raw, = re.findall(r"<table\b[^>]*>(.*?)</table>", section)
@@ -116,7 +118,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url += ROUTES[args.route]
-        page = nzfetch.fetch_text(url, allowed_hosts={"eastbywest.co.nz"}, timeout=12, max_bytes=700000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"eastbywest.co.nz"}, timeout=12, max_bytes=700000, same_page=True)
         data = parse(page, args.route, nztime.now().date())
     except (ValueError, OverflowError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

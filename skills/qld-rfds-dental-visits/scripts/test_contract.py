@@ -21,6 +21,14 @@ if __name__ == "__main__":
         code, data = invoke()
         assert code == 0 and data["results"] == []
         assert_empty_text(cli.main, [], "No visits listed")
+        empty = fetch.return_value
+        for bad in (empty.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>'),
+                    empty.replace(cli.INTRO, "<template>" + cli.INTRO + "</template>"),
+                    empty.replace("</html>", "<p>Schedule unavailable</p></html>")):
+            fetch.return_value = bad
+            assert bad != empty and invoke()[0] == 6
+        fetch.return_value = page.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')
+        assert invoke()[0] == 6
         fetch.return_value = page
         assert invoke("--town", "sámple–town")[0] == 0
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))

@@ -14,6 +14,7 @@ if __name__ == "__main__":
     assert "over a year" in run([s.replace("2026", "2024") for s in PAGES], 0)["meta"]["warning"]
     for i, original in enumerate(PAGES):
         for bad in ("", original[:-14], original * 2, original + '<a rel="next">',
+                    original + "<a class='next' href='/2/'>2</a>",
                     original.replace("2026", "2030")):
             pages = PAGES.copy()
             pages[i] = bad

@@ -32,7 +32,8 @@ def check():
         assert data["meta"]["returned"] == len(data["results"]) == data["meta"]["total"]
         old = invoke(page.replace("2026", "2024"), 0, water)
         assert "12 months old" in old["meta"]["note"]
-        for bad in ("", page[:-10], page.replace("<h1>", '<a rel="next"><h1>'),
+        for bad in ("", page[:-10], page.replace("</html>", '<a href="/two"><span>Next</span></a></html>'),
+                    page.replace("<h1>", '<a rel="next"><h1>'),
                     page.replace("2026", "2027"),
                     page.replace("Maximum", "Minimum", 1), page.replace("<h4 ", "<h4 hidden ", 1),
                     page.replace("Prohibited", "Unknown"), page.replace("<tr>", "<tr hidden>", 1)):

@@ -40,7 +40,8 @@ def main():
                      ("Example 1", "Example 8"), ("$3", "$0"), ("1.50", "1.5"),
                      ("<li class=", "<div class="), ("(Return)", "(One Way)"),
                      ("(Return)</h2>", "(Return) - residents only</h2>"),
-                     ("<html>", '<html><a rel="next">')):
+                     ("<html>", '<html><a rel="next">'),
+                     ("</html>", '<a href="/two"><span>Next</span></a></html>')):
         assert old in page
         probe(6, page.replace(old, new, 1))
     probe(4, page, failure=cli.nzfetch.Blocked("403"))

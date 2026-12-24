@@ -37,7 +37,7 @@ python3 skills/act-vet-premises/scripts/cli.py --name "Wildlife Centre" --json
 - Supply one full suburb, full premises number or part of the business name. Matching ignores case. A listed suburb can be outside Canberra and does not define a mobile service area.
 - Report all matching premises, including repeated registration numbers. `rows_with_number` counts them across the entire register. Preserve categories, conditions and radiation licence wording. Missing address or licence fields mean unknown.
 - Include the published expiry as a Canberra calendar date (Australia/Sydney), register update and retrieval times in UTC, source link and row counts. Use the [Board directory](https://www.cityservices.act.gov.au/pets-and-wildlife/veterinary-practitioners-board/vets-in-the-act) for context.
-- Invalid input or an unmatched search exits 2. Blocked requests and network failures exit 4 or 5. Incomplete or changed data exits 6. See [source notes](references/source-notes.md).
+- Invalid input, or an unmatched search of a populated register, exits 2. A verified empty register exits 0 with no results and registration unknown. Blocked requests and network failures exit 4 or 5. Incomplete or changed data exits 6. See [source notes](references/source-notes.md).
 
 © ACT Government (TCCS), [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) per [dataset metadata](https://www.data.act.gov.au/api/views/5g9m-zdfa.json). Rows are filtered and reformatted. Registration holder names are omitted.
 

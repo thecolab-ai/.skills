@@ -16,7 +16,8 @@ latest_data is data_processed. A client check rejects future timestamps
 and warns on layers processed more than 60 days ago. The fixture trims the City
 of Casey metadata and four Berwick records (CC BY 3, total adjusted).
 Run scripts/test_contract.py offline and scripts/smoke_test.py for a
-live check. Bad or unmatched input exits 2, access refusals 4, network
-failures 5 and changed responses 6.
+live check. Bad input exits 2, access refusals 4, network
+failures 5 and changed responses 6. A verified search that lists no
+area exits 0 with empty results and says the service is unknown.
 
 Robots.txt excludes /api/ from crawling, including this endpoint. Check that your use is allowed.

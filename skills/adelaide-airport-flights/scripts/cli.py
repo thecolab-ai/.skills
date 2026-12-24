@@ -118,7 +118,7 @@ def lookup(argv):
         url = (f"https://{HOST}/api/flight-information/filtered-flights?direction={direction}"
                f"&flightType={kind}&city=&airline=&timeframe={args.day}&searchTerms=")
         local = ZoneInfo("Australia/Adelaide")
-        items = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
+        items = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
         day = datetime.now(local).date() + timedelta(days=DAYS[args.day])
         rows = parse(items, direction, kind, day)
         matches = [r for r in rows if (not flight or r["flight"].upper() == flight)

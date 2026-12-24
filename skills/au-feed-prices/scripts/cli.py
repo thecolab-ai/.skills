@@ -181,12 +181,12 @@ def lookup(argv):
         filters = {k: plain(v) for k, v in vars(args).items() if k in ("region", "variety") and v is not None}
         if not all(filters.values()):
             raise Invalid("Enter nonblank filters")
-        page = nzfetch.fetch_text(url, allowed_hosts=HOSTS, timeout=15, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=HOSTS, timeout=15, max_bytes=1_000_000, same_page=True)
         day, url = edition(page, args.kind)
         age = (datetime.now(ZoneInfo("Australia/Melbourne")).date() - day).days
         if age < 0:
             raise ValueError("Future report date")
-        body, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=HOSTS, timeout=25, max_bytes=5_000_000)
+        body, _, _ = nzfetch.fetch_bytes(url, allowed_hosts=HOSTS, timeout=25, max_bytes=5_000_000, same_page=True)
         rows = parse(unpack(body, day, args.kind), args.kind)
         matches = [r for r in rows if all(v in plain(r[k]) for k, v in filters.items())]
         if not matches:

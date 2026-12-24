@@ -21,7 +21,7 @@ def archive(sample):
             text = io.StringIO()
             writer = csv.DictWriter(text, fieldnames=rows[0].keys())
             writer.writeheader()
-            writer.writerows(rows)
+            writer.writerows(row for row in rows if any(row.values()))
             feed.writestr(name + ".txt", text.getvalue())
     return raw.getvalue()
 

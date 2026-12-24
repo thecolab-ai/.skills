@@ -22,6 +22,7 @@ FILES = BASE + "/water-quality/datasource/"
 OWNER = "SA Water"
 PROFILE = ("Hardness - International", "pH", "Fluoride", "Calcium", "Magnesium",
            "Sodium", "Total dissolved solids", "Alkalinity")
+EMPTY_INDEX, EMPTY_PROFILES = [{"Towns_and_Suburbs": ""}], [{"Region_Name": ""}]
 NOTE = "Possible supply systems only. Boundaries may split a suburb. Averages cannot establish current tap safety."
 OPTIONS = dict(allowed_hosts=[HOST], timeout=15, max_bytes=4_000_000)
 
@@ -58,7 +59,7 @@ def sources(page):
 
 def rows(data, first, columns):
     # Both CSV conversions end in one empty record containing only the first key.
-    if not isinstance(data, list) or len(data) < 2 or data[-1] != {first: ""}:
+    if not isinstance(data, list) or not data or data[-1] != {first: ""}:
         raise ValueError("Empty or incomplete " + first + " export")
     for record in data[:-1]:
         if not isinstance(record, dict) or not all(
@@ -69,6 +70,8 @@ def rows(data, first, columns):
 
 
 def systems(data, query):
+    if data == EMPTY_INDEX:
+        return {}
     matches = {}
     for row in rows(data, "Towns_and_Suburbs", ["Towns_and_Suburbs", "Postcode", "System"]):
         suburb, postcode = row["Towns_and_Suburbs"].strip(), row["Postcode"].strip()
@@ -82,6 +85,10 @@ def systems(data, query):
 
 
 def profiles(data, matches, today):
+    if not matches or data == EMPTY_PROFILES:
+        if matches or data != EMPTY_PROFILES:
+            raise ValueError("Suburb and profile exports disagree")
+        return [], None
     values = {name: {} for name in matches}
     notes = {name: set() for name in matches}
     dates = set()
@@ -122,17 +129,20 @@ def run(argv):
         place = parser.parse_args(argv).place.strip()
         if not place or not (any(ch.isalpha() for ch in place) or re.fullmatch("[0-9]{4}", place)):
             raise Invalid("Enter a suburb name or four-digit postcode")
-        url, performance = sources(nzfetch.fetch_text(PAGE, **OPTIONS))
-        matches = systems(nzfetch.fetch_json(url, **OPTIONS), place)
+        url, performance = sources(nzfetch.fetch_text(PAGE, **OPTIONS, same_page=True))
+        matches = systems(nzfetch.fetch_json(url, **OPTIONS, same_page=True), place)
         index, url = url, performance
-        data = nzfetch.fetch_json(url, **OPTIONS)
+        data = nzfetch.fetch_json(url, **OPTIONS, same_page=True)
         today = datetime.now(ZoneInfo("Australia/Adelaide")).date()
         results, end = profiles(data, matches, today)
         missing = any(not v or v["average"] is None for r in results for v in r["measurements"].values())
         meta = provenance(url, OWNER, latest_data=end)
         meta.update(source_page=PAGE, index_url=index, total_systems=len(results), paging_complete=True,
-                    partial=missing, period="12 months ending " + end + " (Adelaide dates)", scope=NOTE)
-        if (today - datetime.fromisoformat(end).date()).days > 180:
+                    partial=missing, scope=NOTE,
+                    period=f"12 months ending {end} (Adelaide dates)" if end else "Reporting period unknown")
+        if not results:
+            meta["scope"] += " No suburbs or profiles are published. Supply system and water quality unknown."
+        elif (today - datetime.fromisoformat(end).date()).days > 180:
             meta["scope"] += " The reporting period ended over 180 days ago."
         return result_envelope(results, meta)
     except Invalid as exc:

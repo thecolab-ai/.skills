@@ -2,6 +2,7 @@
 """Offline directory consistency and query checks."""
 import io
 import json
+import re
 from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
@@ -9,7 +10,7 @@ from unittest.mock import patch
 
 import cli
 from smoke_test import NOW, fixture
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 
 
 def probe(expected, data, *args, failure=None):
@@ -24,6 +25,16 @@ def probe(expected, data, *args, failure=None):
     if code:
         assert result["error"]["code"] == code and result["results"] == []
     return result
+
+
+def empty_directory(page):
+    """The same page once every depot is gone: no cards, no records and a zero total."""
+    page = re.sub(r"<h4>.*?</address>", "", page)
+    for before, after in (("[3, 4]", "[]"), ('"pageCount": 18', '"pageCount": 21'),
+                          ('"total": 20', '"total": 21'), ("1, 25, 2]", "1, 25, 2, 0]")):
+        assert before in page
+        page = page.replace(before, after)
+    return page
 
 
 def main():
@@ -48,6 +59,18 @@ def main():
                           ("</html>", ""), ("</html>", '<a rel="next"></a></html>')):
         assert before in data
         probe(6, data.replace(before, after))
+    for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
+        probe(6, data.replace("</html>", link + "</html>"))
+    blank = empty_directory(data)
+    for args in ((), ("sample",), ("--state", "NSW")):
+        none = probe(0, blank, *args)
+        assert none["results"] == [] and none["meta"]["listed_rows"] == 0 and "latest_data" not in none["meta"]
+    with patch.object(cli.nzfetch, "fetch_text", return_value=blank):
+        assert_empty_text(cli.main, [], "lists no depots")
+    for before, after in (('"total": 21', '"total": 19'), ("</html>", "<p>Unable to load depots</p></html>"),
+                          ("</html>", "<div></html>"), ("</html>", "<address>1 Road</address></html>")):
+        assert before in blank
+        probe(6, blank.replace(before, after))
     probe(4, data, failure=cli.nzfetch.Blocked("403"))
     limited = probe(4, data, failure=cli.nzfetch.RateLimited("429", retry_after="60"))
     assert limited["error"]["retry_after"] == "60"

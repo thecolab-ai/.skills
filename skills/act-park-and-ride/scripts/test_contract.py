@@ -29,6 +29,14 @@ if __name__ == "__main__":
     fixtures()
     import re
     empty = check(0, page=re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0"))
+    blank = re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0")
+    for old, new in (("There are 0 Park and Ride locations", "<p hidden>There are 0 Park and Ride locations</p>"),
+                     ("There are 0 Park and Ride locations", "<!-- There are 0 Park and Ride locations -->"),
+                     ("</ul>", "Locations unavailable</ul>"), ("</ul>", "</ul></tr>"),
+                     ("</ul>", "</ul><ol><li>Beta: Example Street</li></ol>"),
+                     ("</html>", "<a href='?page=2' rel='next'>More</a></html>")):
+        assert old in blank
+        check(6, page=blank.replace(old, new, 1))
     assert empty["results"] == [] and "No locations listed" in empty["meta"]["warning"]
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):
@@ -46,6 +54,7 @@ if __name__ == "__main__":
                      ("first come", "last come"), ("Alpha: ", ""), ("2383555", "other"),
                      ("</html>", '<a rel="next">Next</a></html>')):
         check(6, page=SAMPLE.replace(old, new, 1))
+    check(6, page=SAMPLE.replace("</html>", "<a class='next' href='?page=2'>2</a></html>"))
     check(6, page=SAMPLE[:-10])
     check(6, page="")
     assert "home connection" in check(4, failure=cli.nzfetch.Blocked("403"))["error"]["message"]

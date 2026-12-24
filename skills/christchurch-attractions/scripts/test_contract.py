@@ -35,7 +35,9 @@ def checks():
     invoke(6, key="punting")
     invoke(6, "")
     for old, new in (("25 Dec", "24 Dec"), ("Adult", "Paying"), ("NZ$12", ""), ("NZ$6", "NZ$6+"),
-                     ("</html>", ""), ("</html>", '<a rel="next">more</a></html>'), ("final tram", ""),
+                     ("</html>", ""), ("</html>", '<a rel="next">more</a></html>'),
+                     ("</html>", "<a rel='next' href='?page=2'>more</a></html>"),
+                     ("</html>", '<a href="?page=2">Next page</a></html>'), ("final tram", ""),
                      ("supervise", ""), ("8am-6pm", ""), ("May-Sep", "May"), ("*Child age", "")):
         invoke(6, SAMPLE.replace(old, new))
     invoke(4, cli.nzfetch.Blocked("403"))

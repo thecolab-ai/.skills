@@ -16,6 +16,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -53,8 +54,9 @@ def release(page, today):
     title = "Monthly authorised deposit-taking institution statistics "
     links = re.findall(r'<a href="(/system/files/\d{4}-\d{2}/' + title.replace(" ", "%20")
                        + r'([A-Za-z]+)%20(20\d\d)(?:_\d+)?\.xlsx)"[^>]*>(.*?)</a>', page, re.S)
-    if len(links) != 1 or "</html>" not in page or 'rel="next"' in page:
+    if len(links) != 1 or "</html>" not in page:
         raise ValueError("Missing or ambiguous monthly APRA download")
+    empty_page.no_next_page(page)
     path, month, year, tile = links[0]
     label = month + " " + year
     if f">{title}{label}</span>" not in tile:
@@ -171,9 +173,9 @@ def lookup(argv):
         if not query:
             raise InputError("Supply an institution name")
         today = datetime.now(ZoneInfo("Australia/Sydney")).date()
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000, same_page=True)
         url, period, published, following = release(page, today)
-        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
+        raw, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
         rows = parse(raw, period)
         matches = [r for r in rows if query in plain(r["institution"])]
         if not matches:

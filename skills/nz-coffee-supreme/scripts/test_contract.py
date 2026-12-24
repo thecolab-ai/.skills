@@ -3,11 +3,12 @@
 from contextlib import redirect_stdout
 import io
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import audit_skill
+from contract_test import assert_empty_text, audit_skill
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,6 +47,18 @@ def check_fixtures():
                      ('"requires_selling_plan":false', '"requires_selling_plan":true'),
                      ("window.productData", "window.changed"), ('"price":2850', '"price":null')):
         run(code=6, page=source.replace(old, new, 1))
+    run(code=6, page=source.replace("</html>", '<a href="?p=2">Next</a></html>'))
+    # Recognised products, none of them a bag sold by grind and weight.
+    others = re.sub(r"<(input|option)\b[^>]*data-variant-name[^>]*>", "", source).replace(
+        '["Grind","Weight"]', '["Size"]').replace('["Grind", "Weight"]', '["Size"]')
+    with patch.object(cli.nzfetch, "fetch_text", return_value=others):
+        for args in ([], ["--coffee", "blend"]):
+            answer = cli.lookup(args)
+            assert answer["results"] == [] and "error" not in answer, answer
+            assert "stock are unknown" in answer["meta"]["note"]
+        assert_empty_text(cli.main, [], "Other sizes and stock are unknown")
+    run(code=6, page=others.replace("</main>", "<p>Unable to load results</p></main>"))
+    run(code=6, page=re.sub("(<main[^>]*>).*(</main>)", r"\1\2", source, flags=re.S))
     run(code=6, page="")
     run(code=4, page=cli.nzfetch.Blocked("challenge"))
     run(code=5, page=cli.nzfetch.FetchError("timeout"))

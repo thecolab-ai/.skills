@@ -36,5 +36,5 @@ if __name__ == "__main__":
     else:
         assert data["meta"]["total"] >= len(data["results"]) > 0
         assert all(r["year_completed"] for r in data["results"])
-        print("[PASS] export records, completed records, processing time",
+        print("[PASS] live export records, completed records, processing time",
               *(data["meta"][k] for k in ("source_rows", "total", "latest_data")))

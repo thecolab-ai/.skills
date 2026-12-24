@@ -46,6 +46,12 @@ def checks():
     from contract_test import assert_empty_text
     with patch.object(cli.nzfetch, "fetch_json", side_effect=[DIR, report()]):
         assert_empty_text(cli.main, ["Sheep"], "Actual yardings are unknown")
+    nothing = report()
+    for args in ((), ("--saleyard", "POW")):
+        assert run(*args, directory=nothing, pages=[nothing])["results"] == []
+        run(*args, directory=nothing, code=6)  # the report names yards the directory lacks
+    run(pages=[dict(nothing, error={"message": "Service unavailable"})], code=6)
+    run(directory=dict(DIR, data=[None, *DIR["data"][1:]]), pages=[nothing], code=6)
     assert cli.lookup(["goat"], TODAY)["error"]["code"] == 2
     for change in [dict(result_date="2026-12-16"), dict(category_desc="Lamb"), dict(state_id="NSW"),
                    dict(saleyard_id=[]), dict(tranx_type_id=""), dict(head_count=True), dict(head_count=-1),

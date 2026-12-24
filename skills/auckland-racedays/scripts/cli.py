@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -36,10 +37,11 @@ def clean(s):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts=["www.aucklandracing.co.nz"], timeout=14, max_bytes=1500000)
+    page = nzfetch.fetch_text(url, allowed_hosts=["www.aucklandracing.co.nz"], timeout=14, max_bytes=1500000, same_page=True)
     if (re.findall(r'rel="canonical" href="([^"]+)"', page) != [url] or "</html>" not in page
-            or "\ufffd" in page or re.search(r"""rel=['"]next|page-numbers|load more""", page, re.I)):
+            or "\ufffd" in page or re.search("page-numbers|load more", page, re.I)):
         raise ValueError("Incomplete, wrong or paged race day listing")
+    empty_page.no_next_page(page)
     return page
 
 

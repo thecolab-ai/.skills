@@ -74,6 +74,8 @@ def parse_table(text, kind, requested, today):
     if selected not in observations:
         raise InputError(f"No {table} row for {selected}. Last row {latest}.")
     yields = observations[selected]
+    if not any(yields) and not requested:
+        raise ValueError(f"No yields in the final {table} row {selected}")
     if not any(yields):
         raise InputError(f"No yields published in {table} row {selected}.")
     results = [dict(series_id=ids[i], maturity_years=n, indexed=i == 4, yield_percent_pa=yields[i])
@@ -102,7 +104,7 @@ def lookup(argv):
                     raise ValueError
             except ValueError:
                 raise InputError("Expected YYYY-MM-DD for daily or YYYY-MM for monthly")
-        text = nzfetch.fetch_text(url, timeout=12, max_bytes=1_000_000, allowed_hosts={"www.rba.gov.au"})
+        text = nzfetch.fetch_text(url, timeout=12, max_bytes=1_000_000, allowed_hosts={"www.rba.gov.au"}, same_page=True)
         rows, notes = parse_table(text, args.frequency, args.period, datetime.now(ZoneInfo("Australia/Sydney")).date())
         return result_envelope(rows, {**provenance(url, PUBLISHER, licence=TERMS), **notes})
     except InputError as exc:

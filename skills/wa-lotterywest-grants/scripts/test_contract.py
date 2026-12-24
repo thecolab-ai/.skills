@@ -19,7 +19,8 @@ def main():
     assert invoke("--search", "Women's long-term cafe", pages=sample)["meta"]["returned"] == 1
     assert invoke("--search", "hall")["meta"]["returned"] == 2
     assert invoke("--region", "pilbara", "--search", "art project")["meta"]["returned"] == 1
-    assert not invoke("--search", "unknown example xyz")["results"]
+    invoke("--search", "unknown example xyz", expected=2)
+    invoke("--region", "Pilbara", "--search", "unknown example xyz", expected=2)
     for invalid in (["--region", "pil"], ["--search", " "], ["--page", "0"]):
         invoke(*invalid, expected=2)
     a, b = PAGES
@@ -29,6 +30,7 @@ def main():
     page = dict(a, data=[], totalCount=0, totalPages=0, hasNextPage=False)
     empty = invoke(pages=[page])
     assert empty["results"] == [] and "No grants listed" in empty["meta"]["notice"]
+    assert invoke("--search", "hall", "--region", "Pilbara", pages=[page])["results"] == []
     from contract_test import assert_empty_text
     with patch.object(cli, "SIZE", 2), patch.object(cli.nzfetch, "fetch_json", return_value=page):
         assert_empty_text(cli.main, [], "No grants listed")
@@ -39,6 +41,8 @@ def main():
         result = invoke(pages=broken)
         assert result["meta"]["partial"] and result["meta"]["skipped_rows"] == [1]
         assert len(result["results"]) == 2 and "Example Arts Club" not in json.dumps(result)
+        invoke("--search", "unknown example xyz", pages=broken, expected=6)
+        invoke("--region", "Nowhere", pages=broken, expected=6)
     for page in broken:
         for record in page["data"]:
             del record["purpose"]

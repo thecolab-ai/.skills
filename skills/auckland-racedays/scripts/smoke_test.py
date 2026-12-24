@@ -41,6 +41,10 @@ def fixtures():
                     sample.replace("js-event-item", "other", 1), sample + '<a rel="next">Next</a>'):
             fetch.return_value = bad
             assert run()[0] == 6
+        for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>',
+                     '<a href="?page=2" aria-label="Next page">&gt;</a>'):
+            fetch.return_value = sample + link
+            assert run()[0] == 6
         fetch.return_value = sample
         dt.now.return_value.date.return_value = date(2027, 1, 18)
         assert run()[0] == 6

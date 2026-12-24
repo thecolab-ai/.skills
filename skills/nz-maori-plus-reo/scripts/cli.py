@@ -12,6 +12,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "Whakaata Māori"
@@ -59,10 +60,11 @@ def parse(page, category, now):
     if canonical != expected or "</html>" not in page or "\ufffd" in page:
         raise ValueError("Unexpected or truncated category")
     markup = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
-    if (f">{category}</h2>" not in markup or re.search(r'rel="next"|load more|show more', markup, re.I)):
+    if (f">{category}</h2>" not in markup or re.search(r"load more|show more", markup, re.I)):
         raise ValueError("Changed or paginated category")
+    empty_page.no_next_page(page)
     links = re.findall(r'<a href="(/show/[^"]+)"><picture>', markup)
-    if not links or len(links) != markup.count("<picture>"):
+    if len(links) != markup.count("<picture>"):
         raise ValueError("Incomplete show links")
 
     # The poster anchors have no title text. Read the matching public
@@ -74,6 +76,9 @@ def parse(page, category, now):
     shows, _ = json.JSONDecoder().raw_decode(stream.split('"shows":', 1)[1])
     if not isinstance(shows, list) or len(shows) != len(links):
         raise ValueError("Show count mismatch")
+    if not shows:
+        empty_page.check(page, notice=category)
+        return [], []
     rows, skipped, seen = [], [], set()
     for path, show in zip(links, shows):
         if not isinstance(show, dict) or path != "/show/" + show["slug"]:
@@ -109,19 +114,21 @@ def lookup(argv):
             raise Invalid("Empty title filter")
         category = CATEGORIES[args.category]
         url += category.lower().replace(" ", "-")
-        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=1500000)
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=1500000, same_page=True)
         if final != url:
             raise ValueError("Unexpected category redirect")
         rows, skipped = parse(raw.decode("utf-8"), category, datetime.now(timezone.utc))
         matches = [r for r in rows if not args.query or fold(args.query) in fold(r["title"])]
         meta = provenance(url, OWNER, licence="Māori Television Service. Personal non-commercial use only.",
-                          latest_data=max((r["catalogue_published"] for r in rows), key=stamp))
+                          latest_data=max((r["catalogue_published"] for r in rows), key=stamp, default=None))
         notice = f" Partial list. Skipped {len(skipped)}: " + ", ".join(skipped) if skipped else ""
         meta.update(total=len(rows) + len(skipped), returned=len(matches), category=category,
                     paging_complete=True, partial=bool(skipped), skipped_count=len(skipped),
                     skipped=skipped, warning=WARNING + notice)
-        if not matches:
-            return error_envelope(2, "No matching verified title on this page." + notice, meta)
+        if not rows:
+            meta["warning"] += " No shows listed in this category. Other programmes are unknown."
+        elif not matches:
+            return error_envelope(6 if skipped else 2, "No matching verified title on this page." + notice, meta)
         return result_envelope(matches, meta)
     except Invalid as exc:
         code, message = 2, str(exc)

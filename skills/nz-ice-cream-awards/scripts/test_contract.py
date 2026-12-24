@@ -43,7 +43,8 @@ def check_fixtures():
     for old, new in (("2026", "2025"), ("</html>", ""), ("Gold Medals", "Silver Medals"),
                      ("79 gold", "78 gold"), ("Test Creamery, Mint", ""), ("Silver Medal", "New"),
                      ("Test Supreme Champion", "Test Champion"), ("No bronze medals awarded", "Winner"),
-                     ("</html>", '<a rel="next">Next</a></html>')):
+                     ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", '<a href="/two"><span>Next</span></a></html>')):
         run(code=6, page=source.replace(old, new, 1))
     run(code=6, page="")
     run(code=4, page=cli.nzfetch.Blocked("challenge"))

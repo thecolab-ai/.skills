@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 URL = "https://dunedinrailwaystation.co.nz/plan-your-visit/fares-and-tickets/"
@@ -55,8 +56,9 @@ def column(section, train, heading, labels):
 
 
 def parse(page):
-    if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next['"]""", page, re.I):
-        raise ValueError("Incomplete or paginated fare page")
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete fare page")
+    empty_page.no_next_page(page)
     _, body = page.split("Find the right fare for your journey</h2>")
     body, _ = body.split("Booking your tickets</h2>")
     sections = re.split(r"<h2\b[^>]*>([^<]+)</h2>", body)
@@ -85,7 +87,7 @@ def parse(page):
 
 
 def lookup(train=None, group=None):
-    text = nzfetch.fetch_text(URL, allowed_hosts={"dunedinrailwaystation.co.nz"}, timeout=12, max_bytes=500_000)
+    text = nzfetch.fetch_text(URL, allowed_hosts={"dunedinrailwaystation.co.nz"}, timeout=12, max_bytes=500_000, same_page=True)
     rows, condition = parse(text)
     matches = [r for r in rows if (not train or r["train"] == TRAINS[train]) and (not group or r["group"] == group)]
     if not matches:

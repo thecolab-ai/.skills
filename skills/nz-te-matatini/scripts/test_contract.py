@@ -57,8 +57,13 @@ def main():
     invoke(6, PAGE, index=F["index"].replace("2000-2009", "2010-2019"))
     for bad in ("", PAGE[:-8], PAGE.replace("2007", "2005"), PAGE.replace("HAKA :", "POI :"),
                 PAGE.replace("QUALIFYING", "NEXT"), PAGE.replace(F["overall"], ""),
-                PAGE.replace("WHAKAEKE", "WHAKAA"), PAGE + '<a rel="next">'):
+                PAGE.replace("WHAKAEKE", "WHAKAA"), PAGE + '<a rel="next">',
+                PAGE + '<a href="/two"><span>Next</span></a>'):
         invoke(6, bad)
+    # Decade tiles on the archive are not paging. A real next page is.
+    invoke(0, PAGE, index=F["index"].replace("</html>", f'<a href="{cli.PATH}2000-2009/">See more</a></html>'))
+    invoke(6, PAGE, index=F["index"].replace("</html>", '<a href="?p=2">Next page</a></html>'))
+    invoke(6, PAGE, index=F["index"].replace("</html>", f'<a href="{cli.PATH}?p=2">Next page</a></html>'))
     invoke(4, cli.nzfetch.Blocked("403"))
     invoke(5, cli.nzfetch.FetchError("unavailable"))
     limited = invoke(4, cli.nzfetch.RateLimited("HTTP 429", retry_after="120"))

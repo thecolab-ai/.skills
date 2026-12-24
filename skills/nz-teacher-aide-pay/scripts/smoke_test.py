@@ -21,7 +21,7 @@ def fixture():
 
 def main():
     fixture()
-    print("[PASS] split digits")
+    print("[PASS] fixture split digits")
     doc = cli.lookup([])
     if "error" in doc:
         skip = doc["error"]["code"] in (4, 5)
@@ -29,7 +29,7 @@ def main():
         return 0 if skip else 1
     assert len(doc["results"]) == 18
     assert all(len(r["hourly_nzd"]) == 3 for r in doc["results"])
-    print("[PASS] 18 steps, both tables agree")
+    print("[PASS] live 18 steps, both tables agree")
     return 0
 
 

@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "cubictech.com.au"
@@ -56,6 +57,9 @@ def collection_total(page, url):
             re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) == ["AUD"],
             "Australian dollar storefront not confirmed")
     count, = re.findall(r'"product_count":\s*(\d+)\s*,', page)
+    if int(count) == 0:
+        empty_page.no_next_page(page)
+        empty_page.no_failure(page)
     require(0 <= int(count) <= 250, "Empty collection or additional pages required")
     return int(count)
 
@@ -86,6 +90,7 @@ def offer(product, variant, options, now):
 
 def parse(data, total, now):
     products = data["products"]
+    require(not {"error", "errors"} & set(data), "Feed reports an error")
     require(isinstance(products, list) and len(products) == total, "Feed and collection counts disagree")
     ids = Counter(key(p, "id") for p in products)
     handles = Counter(p["handle"] for p in products if isinstance(p, dict) and isinstance(p.get("handle"), str))
@@ -135,10 +140,10 @@ def lookup(argv):
         if args.search is not None and not term:
             raise Invalid("Enter a product, option or SKU")
         url = ROOT + "/collections/" + COLLECTIONS[args.material]
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000, same_page=True)
         total = collection_total(page, url)
         feed = url + "/products.json?limit=250&page=1"
-        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000)
+        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True)
         rows, skipped = parse(data, total, datetime.now(timezone.utc))
         results = [r for r in rows if term in plain(r["product"]) or term in plain(r["option"])
                    or (args.search or "").strip().casefold() in (r["sku"] or "").casefold()]

@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -85,8 +86,9 @@ def parse(page, section, now):
     page = " ".join(page.split())
     if now.year > 2027:
         raise ValueError("2027 season has ended")
-    if page.count("</html>") != 1 or re.search(r"""rel=['"]next['"]|[?&]page=\d""", page, re.I):
+    if page.count("</html>") != 1 or re.search(r"[?&]page=\d", page, re.I):
         raise ValueError("Incomplete or paged listing")
+    empty_page.no_next_page(page)
     title, = re.findall(r"<title>(.*?)</title>", page)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page)
     if "2027" not in title or OWNER not in title:
@@ -107,7 +109,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url = ROOT + SOURCES[args.section]
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.centrepoint.co.nz"}, timeout=12, max_bytes=800000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.centrepoint.co.nz"}, timeout=12, max_bytes=800000, same_page=True)
         data = parse(page, args.section, nztime.now())
     except (ValueError, OverflowError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

@@ -39,9 +39,13 @@ class Parser(argparse.ArgumentParser):
 
 
 def parse(total, rows, now):
-    if not isinstance(rows, list) or not 0 < len(rows) <= 5000 or total["count"] != str(len(rows)):
-        raise ValueError("Empty, truncated or oversized table")
-    stamp = total["max_updated_at"]
+    if not isinstance(rows, list) or len(rows) > 5000 or total["count"] != str(len(rows)):
+        raise ValueError("Truncated or oversized table")
+    stamp = total.get("max_updated_at")
+    if not rows:
+        if stamp is not None:
+            raise ValueError("Inconsistent source update")
+        return {}
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if updated.tzinfo is None or updated > now or max(r[":updated_at"] for r in rows) != stamp:
         raise ValueError("Inconsistent source update")
@@ -74,7 +78,7 @@ def parse(total, rows, now):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
 
 
 def lookup(argv):
@@ -92,6 +96,13 @@ def lookup(argv):
         rows = fetch(URL)
         now = datetime.now(ZoneInfo(TZ))
         reports = parse(total, rows, now)
+        meta.update(timezone=TZ, portal_update=total.get("max_updated_at"),
+                    retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                    total=len(rows), paging_complete=True)
+        if not reports:
+            meta.update(latest_data=None, report_month=None, stale=False, returned=0,
+                        note="No activity rows published. Surgery counts, queue size and wait times are unknown.")
+            return result_envelope([], meta)
         latest = max(reports)
         period = datetime.strptime(args.month, "%Y-%m").date() if args.month else latest
         if period not in reports:
@@ -100,9 +111,7 @@ def lookup(argv):
                   if not args.location or LOCATIONS[args.location] == loc for record in group.values()]
         lag = (now.year - latest.year) * 12 + now.month - latest.month
         meta.update(latest_data=latest.strftime("%Y-%m"), report_month=period.strftime("%Y-%m"),
-                    timezone=TZ, portal_update=total["max_updated_at"], stale=lag > 3,
-                    retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-                    total=len(rows), returned=len(result), paging_complete=True,
+                    stale=lag > 3, returned=len(result),
                     note=("Latest period over three calendar months behind. " if lag > 3 else "") +
                          "Historical counts. ACT and All are totals. Queue size and wait times unknown.")
         return result_envelope(result, meta)
@@ -126,9 +135,9 @@ def main(argv=None):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(f"{m['report_month']} {TZ} | latest {m['latest_data']} | {m['note']}")
+        print(f"{m['report_month'] or 'No month listed'} {TZ} | latest {m['latest_data'] or 'unknown'} | {m['note']}")
         print(f"{m['returned']}/{m['total']} rows | {m['licence']} | {URL}")
-        print(f"Portal updated {m['portal_update']} | retrieved {m['retrieved_at']}")
+        print(f"Portal updated {m['portal_update'] or 'unknown'} | retrieved {m['retrieved_at']}")
         for r in data["results"]:
             print(r["location"], r["measure"], r["clinical_urgency_category"],
                   "| month", r["monthly_outcome"], "|", r["financial_year"], "YTD",

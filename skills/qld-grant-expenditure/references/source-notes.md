@@ -22,3 +22,6 @@ The [data dictionary](https://www.data.qld.gov.au/dataset/b102c881-2c7f-484a-a8b
 describes the scope, assistance types and annual cash accounting basis.
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
+
+A search with no hits exits 0 with a zero `total`, on any page. A page past the end of
+a populated search exits 2.

@@ -12,6 +12,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "Storylines Children's Literature Charitable Trust of New Zealand"
@@ -67,8 +68,9 @@ def book(widget, category, label, honour):
 
 def parse(page, year):
     modified, = set(re.findall(r'"dateModified":"([^"]+)"', page))
-    if not datetime.fromisoformat(modified).tzinfo or "</html>" not in page or 'rel="next"' in page:
-        raise ValueError("Incomplete, paged or undated list")
+    if not datetime.fromisoformat(modified).tzinfo or "</html>" not in page:
+        raise ValueError("Incomplete or undated list")
+    empty_page.no_next_page(page)
     heading, = re.findall(r'<h1[^>]*>(.*?)</h1>', page, re.S)
     if clean(heading) != f"Storylines Notable Book Lists {year}":
         raise ValueError("Wrong list year")
@@ -111,7 +113,7 @@ def lookup(argv):
         if args.query is not None and not fold(args.query).strip():
             raise Invalid("Empty search")
         url += f"storylines-notable-book-lists-{args.year}/"
-        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.storylines.org.nz"}, timeout=14, max_bytes=1500000)
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.storylines.org.nz"}, timeout=14, max_bytes=1500000, same_page=True)
         if final != url:
             raise ValueError("Unexpected list redirect")
         modified, rows = parse(raw.decode("utf-8"), args.year)

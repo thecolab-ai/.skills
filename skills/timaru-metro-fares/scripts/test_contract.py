@@ -31,7 +31,7 @@ def hostile():
     for service in cli.SERVICES:
         page = fixture(service)
         invoke(service, page)
-        for old, new in (("</html>", ""), ("<td>", "<td rowspan='2'>"), ("$", ""), ("<main>", "<main>2027"),
+        for old, new in (("</html>", ""), ("</html>", "<a class='next' href='/fares/2'>2</a></html>"), ("<td>", "<td rowspan='2'>"), ("$", ""), ("<main>", "<main>2027"),
                          ("</main>", '<a rel="next">Next</a></main>'), ("<th>", "<td>")):
             invoke(service, page.replace(old, new, 1), 6)
     page = fixture("temuka")

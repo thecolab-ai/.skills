@@ -47,6 +47,13 @@ def check_fixtures():
         feed.side_effect = AssertionError("no report expected")
         unpatrolled = run(*args)["results"][0]
         assert not unpatrolled["towers"] and "not patrolled" in unpatrolled["notice"]
+        for body in ("Example is not patrolled. Unable to load patrol data.",
+                     "<script>x = '>Example is not patrolled.<'</script>"):
+            fetch.side_effect = [index, page.split("<h2>")[0] + f"<h2>Swimming</h2>{body}<h2>More</h2></html>"]
+            run(*args, expected=6)
+        for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
+            fetch.side_effect = [index.replace("</html>", link + "</html>")]
+            run("beaches", expected=6)
         print("[PASS] fixture missing reports, conflicting totals, surveillance and unpatrolled sites")
         for bad in ("", page[:-10], page.replace("Tower 2A", "Tower 1"), page.replace("Swimming", "Towers"),
                     page.replace("<strong>", ""), page.replace("two patrol", "several patrol")):

@@ -45,7 +45,8 @@ def checks():
                           ("<button>", "<button>Load more")):
         assert before in page
         check(page.replace(before, after, 1), 6, "Shellfish")
-    for bad in ("", page[:-10], page + page, page.replace("</html>", '<a rel="next">Next</a></html>')):
+    for bad in ("", page[:-10], page + page, page.replace("</html>", '<a rel="next">Next</a></html>'),
+                page.replace("</html>", "<a class='next' href='/buy-fish-and-seafood/2'>&rarr;</a></html>")):
         check(bad, 6)
     check(cli.nzfetch.Blocked("403"), 4)
     check(cli.nzfetch.FetchError("timeout"), 5)

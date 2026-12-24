@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -62,8 +63,9 @@ def parse(data, island, current):
     headings = re.findall(r'<h1 class="h1-heading">([^<]+)</h1>', data)
     dates = re.findall(r'<h2 class="h2-heading color-swap">([^<]+)</h2>', data)
     if (headings != [island.title() + " Island"] or len(dates) != 1
-            or "</html>" not in data or "\ufffd" in data or 'rel="next"' in data):
+            or "</html>" not in data or "\ufffd" in data):
         raise ValueError("Wrong island or incomplete Wonky Box contents page")
+    empty_page.no_next_page(data)
     label = clean(dates[0])
     delta = check_date(label, current)
     warning = WARNING
@@ -106,7 +108,7 @@ def parse(data, island, current):
 
 def fetch(island):
     data = nzfetch.fetch_text(f"{ROOT}/{island}-island", timeout=12, max_bytes=600_000,
-                              allowed_hosts={"www.wonkybox.nz"})
+                              allowed_hosts={"www.wonkybox.nz"}, same_page=True)
     return parse(data, island, today())
 
 

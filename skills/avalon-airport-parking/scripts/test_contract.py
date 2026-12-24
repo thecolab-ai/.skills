@@ -16,7 +16,8 @@ def checks():
         fetch.assert_not_called()
         assert call("--option", "absent")[0] == 2
         assert call("--option", " Terminal ")[1]["meta"]["returned"] == 2
-        for bad in ("", PAGE[:-8], PAGE + '<a rel="next">', PAGE.replace("Length of Stay", "Time"),
+        for bad in ("", PAGE[:-8], PAGE + '<a rel="next">',
+                    PAGE + "<link href='/parking/2/' rel=next>", PAGE + '<a href="/parking/2/"><b>Next</b></a>', PAGE.replace("Length of Stay", "Time"),
                     PAGE.replace("2026-", "2099-"), PAGE.replace("Online Saver", "Terminal Pre-Book"),
                     PAGE.replace("</tr>", "", 1), PAGE.replace("</tbody>", "")):
             fetch.return_value = bad

@@ -15,7 +15,8 @@ JSON reports total source groups and returned groups. Paging completeness covers
 Results are always partial due to suppression. Invalid and repeated groups are excluded and listed by
 position and reason in skipped. Rely only on the returned rows.
 
-Invalid filter or no published match exits 2, missing time zone 3, blocked or rate limited 4,
+Invalid filter, or no match in a populated snapshot, exits 2. A verified empty snapshot exits 0 with
+no results and a note that vehicle counts are unknown. A missing time zone exits 3, blocked or rate limited 4,
 network failure 5, unverifiable table or no verifiable match in damaged data 6.
 
 The ACT data portal’s robots.txt asks for one second between requests.

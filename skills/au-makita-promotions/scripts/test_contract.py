@@ -25,7 +25,8 @@ def hostile_checks():
             assert run()[0] == 6, key
         for bad in (PAGE.replace("15/02/2027", "31/02/2027"), PAGE.replace("15/02/2027", "01/01/2027"),
                     PAGE.replace("DK0114G209", "DK0248G201"), PAGE.replace("/images/", "/private/"),
-                    PAGE.replace("support/202609a", "support/202610a"), PAGE + '<a rel="next">', ""):
+                    PAGE.replace("support/202609a", "support/202610a"), PAGE + '<a rel="next">', "",
+                    PAGE.replace("</html>", '<a href="/two"><span>Next</span></a></html>')):
             fetch.return_value = bad
             assert run()[0] == 6
         for wrong in ("dateModified", "2025-01-14", '"Article"', "mainEntityOfPage", cli.ROOT):

@@ -12,8 +12,9 @@ import sys
 from provenance import provenance, error_envelope, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nztime
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
+import nztime  # noqa: E402
 
 HOST = "christchurchadventurepark.com"
 BASE = f"https://{HOST}"
@@ -55,10 +56,11 @@ def visible_text(fragment):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=700_000, timeout=14)
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=700_000, timeout=14, same_page=True)
     if (re.findall(r'<link rel="canonical" href="([^"]+)"', page) != [url]
-            or "</html>" not in page or re.search(r"""rel=["']?next\b|class="[^"]*pagination""", page, re.I)):
+            or "</html>" not in page or re.search(r"""class="[^"]*pagination""", page, re.I)):
         raise ValueError("Incomplete, paged or unexpected source")
+    empty_page.no_next_page(page)
     return page
 
 

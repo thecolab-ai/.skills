@@ -78,6 +78,12 @@ when the final bounded attempt ends in HTTP 429 and exposes the raw upstream `Re
 `retry_after` (`None` when absent). Preserve that value in structured output so a caller can decide
 when to schedule a later request; do not turn rate limiting into an empty result.
 
+**An empty answer needs proof.** Pass `same_page=True` so a redirect to a different site, path or query
+raises instead of being read as an answer. Before an HTML page is reported as empty, run
+`empty_page.check(page, notice=..., query=...)` from the same `lib/` folder: it refuses hidden notices, loading
+failures, damaged markup, other searches and unread next pages. Use `empty_page.no_next_page(page)` when a
+populated page is presented as the whole list.
+
 **Pick the right entry point — it decides challenge handling for you:**
 
 - `fetch_text(url, ...)` for HTML / XML / RSS / CSV / any text. It **never** mis-reads a real page

@@ -19,5 +19,6 @@ supplies current fields here. No investigator records are returned.
 No publication timestamp is supplied, so latest_data is null. The fixtures
 use trimmed response structures with substitute values. scripts/test_contract.py
 runs offline. scripts/smoke_test.py also checks one record live. Errors
-return empty results and exit 2 for invalid searches and rejected
+return empty results. A verified search with zero grants exits 0 with a note.
+Exit 2 is for invalid searches, pages beyond the last and rejected
 codes, 4 blocked or rate limited, 5 fetch failure and 6 changed data.

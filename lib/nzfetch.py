@@ -256,6 +256,14 @@ class UnexpectedReply(FetchError):
     """
 
 
+class WrongPage(ValueError):
+    """With ``same_page``: a redirect answered with something other than what was asked for.
+
+    A ``ValueError``, like any other reply whose content cannot be trusted: the source was
+    reached and did not block, but reading its reply would answer a different question.
+    """
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 
@@ -618,6 +626,26 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
         return following
 
 
+def _is_same_page(url: str, final_url: str) -> bool:
+    """Whether *final_url* still identifies *url*: site, path and every query value sent.
+
+    ``www.``, http to https, a trailing slash, letter case in the path and extra query
+    values may differ. The fragment is never sent, so it does not count.
+    """
+
+    def parts(value: str) -> tuple[str, str, list[tuple[str, str]]]:
+        parsed = urllib.parse.urlsplit(value)
+        path = urllib.parse.unquote(parsed.path).rstrip("/").casefold()
+        query = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        return (parsed.hostname or "").lower().removeprefix("www."), path, query
+
+    host, path, query = parts(url)
+    final_host, final_path, final_query = parts(final_url)
+    names = {name for name, _ in query}
+    kept = [pair for pair in final_query if pair[0] in names]
+    return (host, path, sorted(query)) == (final_host, final_path, sorted(kept))
+
+
 def proxy_url() -> str:
     """The configured rotating-proxy URL, or "" for direct. A SECRET — read from
     the env only, never returned to logs by callers."""
@@ -719,6 +747,7 @@ def fetch_bytes(
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
     is_challenge: Callable[[str], bool] | None = None,
+    same_page: bool = False,
     _wait: _Wait | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
@@ -757,6 +786,10 @@ def fetch_bytes(
     - ``is_challenge`` — optional extra test of a successful reply's decoded text.
       True means a block page the built-in fingerprints miss; it is then retried
       through the proxy and reported like any other challenge.
+    - ``same_page`` — ``True`` raises ``WrongPage`` when a redirect answers from another
+      site or path, or loses or changes a query value. Use it wherever the reply itself
+      does not prove which question it answers: a search that redirects to a blank form
+      would otherwise read as no results.
     - ``max_bytes`` — optional positive per-call cap for both wire/compressed and
       decoded bytes. It can only tighten, never relax, the global safety ceilings.
 
@@ -933,6 +966,8 @@ def fetch_bytes(
             last_status = None
             last_was_block = True
             continue  # rotate and retry
+        if same_page and not _is_same_page(url, final_url):
+            raise WrongPage(f"{url} was answered by a different page: {final_url[:300]}")
         return body, content_type, final_url
     retry_after = wait.left()
     if last_status == 429:

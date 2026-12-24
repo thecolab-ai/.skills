@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -39,8 +40,9 @@ def one(pattern, text):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15)
-    require(page.count("</html>") == 1 and not re.search(r"""rel\s*=\s*['"]?next""", page, re.I))
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True)
+    require(page.count("</html>") == 1)
+    empty_page.no_next_page(page)
     require(one(r'<link rel="canonical" href="([^"]+)"', page) == url)
     return page
 

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "City of Karratha"
@@ -66,6 +67,8 @@ def flights(table, action, today):
         seen.add(key)
         results.append(dict(flight=flight, **{port.lower(): city}, date_dd_mm=day, scheduled=scheduled,
                             estimated=estimate or None, flight_status=state or None, gate=gate or None))
+    if not results and clean(table) != " ".join(headers).strip():
+        raise ValueError(f"Unexpected text in the empty {action} board")
     return results
 
 
@@ -73,6 +76,7 @@ def parse(page, today):
     if ("</html>" not in page or "\ufffd" in page or page.count("<table") != 2 or page.count("</table>") != 2
             or re.search(r"""rel=['"]next|pager__item|[?&]page=\d""", page, re.I)):
         raise ValueError("Changed, incomplete or paged homepage")
+    empty_page.no_next_page(page)
     incoming, outgoing = re.findall(r"<table>(.*?)</table>", page, re.S)
     return {"arrivals": flights(incoming, "arrivals", today), "departures": flights(outgoing, "departures", today)}
 
@@ -88,10 +92,12 @@ def run(argv):
         number = args.flight.replace(" ", "").upper()
         if not re.fullmatch(FLIGHT, number):
             raise Invalid("Enter a flight number such as QF1216")
-    page = nzfetch.fetch_text(URL, allowed_hosts={"airport.karratha.wa.gov.au"}, timeout=14, max_bytes=600_000)
+    page = nzfetch.fetch_text(URL, allowed_hosts={"airport.karratha.wa.gov.au"}, timeout=14, max_bytes=600_000, same_page=True)
     now = datetime.now(ZoneInfo(ZONE))
     board = parse(page, now.date())[args.direction]
     rows = [r for r in board if not number or r["flight"].replace(" ", "") == number]
+    if not board:
+        empty_page.check(page)
     if board and not rows:
         raise Invalid("No matching flight on this board. Operation unknown.")
     meta = provenance(URL, OWNER, retrieved_at=now.isoformat())

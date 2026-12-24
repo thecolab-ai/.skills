@@ -40,7 +40,9 @@ if __name__ == "__main__":
                 "Opal Card", "Adult", "June", "</html>"):
         check(6, "city", page=SAMPLE.replace(old, "", 1))
     for old, new in (("19.00", "16.90"), ("21.64", "21.60"), ("Off Peak", "Peak"), ("2026", "2999"),
-                     ("June", "June 2026 as at July"), ("</html>", '<a rel="next">Next</a></html>')):
+                     ("June", "June 2026 as at July"), ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", "<a rel='next' href='?page=2'>More</a></html>"),
+                     ("</html>", '<a href="?page=2" aria-label="Next page">2</a></html>')):
         check(6, "city", page=SAMPLE.replace(old, new, 1))
     check(6, "transfer", page=TRANSFER.replace("$10.20", "$10.20 $15.00"))
     check(6, "transfer", page=TRANSFER.replace("International", "Central"))

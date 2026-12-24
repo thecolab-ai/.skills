@@ -84,6 +84,10 @@ def check_fallback():
     doc = check(page, 0, args)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
     assert "National fallback results excluded" in doc["meta"]["note"]
+    for bad in (page.replace(alert, f"<!--{alert}-->"), page.replace(alert, f"<div hidden>{alert}</div>"),
+                page.replace(alert, alert + "<p>Unable to load listings.</p>"), page.replace(alert, alert + "</tr>")):
+        check(bad, 6, args)
+    check(PAGE.replace("</html>", "<a class='next' href='?page=3'>&gt;</a></html>"), 6)
     check(page.replace("found in Nelson", "found in Other"), 6, args)
     check(page.replace("Sorry.", "Warning."), 6, args)
 

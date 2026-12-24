@@ -53,7 +53,7 @@ def plain(text):
 
 def download(meta):
     resource_id = "04a51e04-b9aa-4517-b26b-b7f4d40b024c"
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"})
+    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -78,7 +78,11 @@ def download(meta):
         meta["warnings"].append("Stale gas and electricity rebate amounts in this snapshot. "
                                 "Use the Queensland electricity and gas rebates page for rates.")
     time.sleep(10)
-    body, _, _ = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.data.qld.gov.au"})
+    # The portal answers from its file store, under the same resource ID and file name.
+    store = re.escape(HOST) + r"/[a-z0-9-]+/resources/" + re.escape(resource_id + "/" + url[len(prefix):])
+    if final != url and not re.fullmatch(store, final.partition("?")[0]):
+        raise ValueError("Download redirected to another file")
     # Check the publisher's file checksum before filtering, including line endings.
     if hashlib.md5(body, usedforsecurity=False).hexdigest() != resource["hash"]:
         raise ValueError("Download changed or incomplete")
@@ -122,6 +126,9 @@ def select(body, args, meta):
     meta.update(total=len(raw), returned=len(rows), paging_complete=True, scope=NOTICE,
                 partial=bool(skipped or empty), skipped_count=len(skipped) + len(empty),
                 skipped_rows=skipped, empty_service_ids=empty)
+    if not raw:
+        meta["scope"] += " No entries listed in this directory. Current concessions unknown."
+        return result_envelope([], meta)
     if len(raw) == meta["skipped_count"]:
         raise ValueError("No verifiable concession listings")
     if not rows:
@@ -165,7 +172,7 @@ def main(argv):
     else:
         print(PUBLISHER, m["licence"], SOURCE_URL)
         print("Snapshot", m["latest_data"], "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"], "CSV rows. Full file read.", NOTICE)
+        print(m["returned"], "of", m["total"], "CSV rows. Full file read.", m["scope"])
         for warning in m["warnings"]:
             print(warning)
         if m["partial"]:

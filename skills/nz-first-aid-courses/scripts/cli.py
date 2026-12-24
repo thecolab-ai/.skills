@@ -10,6 +10,7 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -19,6 +20,7 @@ URL = f"https://{HOST}/book-course/"
 OWNER = "New Zealand Red Cross"
 NOTE = ("Published timetable only. Spaces, changes, update date and coverage beyond these rows "
         "are unknown. Listed duration may exclude online learning.")
+NONE_LISTED = "Sorry but there are no results for the given date."
 
 
 class Invalid(Exception):
@@ -44,6 +46,7 @@ def one(pattern, text):
 def options(page):
     if "</html>" not in page or "Book a first aid course" not in page:
         raise ValueError("Missing or incomplete course page")
+    empty_page.no_next_page(page)
     rows = []
     for kind in ("region", "course"):
         body, = re.findall(fr'<select [^>]*id="id_{kind}"[^>]*>(.*?)</select>', page, re.S)
@@ -96,9 +99,11 @@ def listings(page, region, course, choices, meta):
     if not re.fullmatch(r"\$\d+\.\d\d", fee):
         raise ValueError("Unrecognised cost")
     duration = one("<strong>Duration:</strong>(.*?)</li>", header)
-    if (not blocks or len(blocks) != page.count("<table") or len(blocks) != page.count("</table>")
-            or re.search(r'[?&]page=|rel="next"', page)):
+    if (len(blocks) != page.count("<table") or len(blocks) != page.count("</table>")
+            or re.search(r"[?&]page=", page)):
         raise ValueError("Unexpected tables or pagination")
+    if not blocks:
+        empty_page.check(page, notice=NONE_LISTED)
     rows = []
     for block in blocks:
         venue = one(r"^(.*?)</h3>", block)
@@ -111,6 +116,8 @@ def listings(page, region, course, choices, meta):
         rows.extend(dict(venue=venue, address=address, **session(item)) for item in items)
     if len(rows) != page.count('class="course-date"'):
         raise ValueError("Missing course dates")
+    if blocks and not rows:
+        empty_page.check(page)
     rows.sort(key=lambda r: r["start"])
     today = datetime.now(NZ).date().isoformat()
     for row in rows:
@@ -140,7 +147,7 @@ def run(argv):
             if not all(re.fullmatch("[A-Za-z0-9-]{1,100}", s or "") for s in (args.region, args.course)):
                 raise Invalid("Use --options or supply --region and --course codes")
             url += "?" + urlencode(dict(course=args.course, region=args.region))
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=3000000, timeout=16)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=3000000, timeout=16, same_page=True)
         page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
         meta = provenance(url, OWNER)
         rows = options(page)

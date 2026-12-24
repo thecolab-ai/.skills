@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -62,11 +63,18 @@ def cards(page):
     grid = one_grid(page)
     total = int(one(r"data-pager-status>Showing [^<]+ of ([0-9]+) products</p>", grid))
     items = re.findall(r"<product-card [^>]+>(.*?)</product-card>", grid, re.S)
+    # The pager only reveals cards already in the page, which are counted against the total below.
+    pager = "".join(re.findall(r"<nav class=collection-pager\b.*?</nav>", grid, re.S)[:1])
+    path = one(r"<link rel=canonical href=([^ >]+)>", page).removeprefix(BASE)
+    if empty_page.next_page(pager) not in (None, path + "?pagination=2"):
+        raise ValueError("unexpected next page")
+    empty_page.no_next_page(page.replace(pager, "", 1))
     if len(items) != total or grid.count("<product-card ") != total:
         raise ValueError("collection count mismatch or incomplete grid")
     if total == 0:
         if "data-pager-status>Showing 0 – 0 of 0 products</p>" not in grid:
             raise ValueError("inconsistent empty category")
+        empty_page.check(page, notice="Showing 0 – 0 of 0 products")
         return []
     rows = []
     for item in items:
@@ -144,7 +152,7 @@ def lookup(argv):
             if not PATH.fullmatch(path):
                 raise InputError("pass a one- or two-part product path returned by category")
         url = ROOT + path + "/"
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=10, max_bytes=6_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=10, max_bytes=6_000_000, same_page=True)
         if "</html>" not in page or f"<link rel=canonical href={url}>" not in page:
             raise ValueError("incomplete page or different canonical URL")
         info = dict(meta(), updated_at=None, paging_complete=True)

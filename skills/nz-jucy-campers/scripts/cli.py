@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.jucy.com"
@@ -163,10 +164,12 @@ def lookup(argv):
         return error_envelope(2, str(exc), provenance(URL, OWNER))
     url = INDEX
     try:
-        stamp, old = edit_date(nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15))
+        stamp, old = edit_date(nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True))
         url = URL
         fleet = Fleet()
-        fleet.feed(nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15))
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True)
+        empty_page.no_next_page(page)
+        fleet.feed(page)
         fleet.close()
         rows, skipped = fleet.rows()
     except nzfetch.FetchError as exc:

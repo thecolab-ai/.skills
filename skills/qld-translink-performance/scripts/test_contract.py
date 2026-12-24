@@ -11,11 +11,11 @@ from contract_test import audit_skill
 from smoke_test import FILES, fixtures
 
 
-def check(code, report, *argv, body=None, failure=None, minimum=1):
+def check(code, report, *argv, body=None, failure=None, minimum=1, final=None):
     out = io.StringIO()
+    reply = ((FILES.get(report, "") if body is None else body).encode(), "text/csv", final or cli.URLS.get(report))
     with patch.dict(cli.MIN_MONTHS, {report: minimum}), redirect_stdout(out), \
-         patch.object(cli.nzfetch, "fetch_text", return_value=FILES.get(report) if body is None else body,
-                      side_effect=failure):
+         patch.object(cli.nzfetch, "fetch_bytes", return_value=reply, side_effect=failure):
         assert cli.main([report, *argv, "--json"]) == code, out.getvalue()[:360]
     data = json.loads(out.getvalue())
     assert data["meta"]["retrieved_at"].endswith("Z")
@@ -51,6 +51,13 @@ if __name__ == "__main__":
                 FILES["bus"].replace("0.91", "1.91"), FILES["bus"] + "Jul-2026,0.2\n",
                 FILES["bus"] + "Sep-2026,0.8\n"):
         check(6, "bus", body=bad)
+    # The portal redirects a download to its file store. Any other destination is refused.
+    name = cli.URLS["bus"].removeprefix(cli.BASE).replace("/download/", "/") + "?ETag=1"
+    check(0, "bus", final="https://www.data.qld.gov.au/ckan-opendata-attachments-prod/resources/" + name)
+    for final in ("https://www.data.qld.gov.au/", "https://example.org/store/resources/" + name,
+                  "https://www.data.qld.gov.au/store/resources/other" + name):
+        check(6, "bus", final=final)
+    check(6, "bus", body=FILES["bus"].splitlines()[0] + "\n")
     check(4, "seq", failure=cli.nzfetch.Blocked("403"))
     check(5, "train", failure=cli.nzfetch.FetchError("timeout"))
     limited = check(4, "tram", failure=cli.nzfetch.RateLimited("HTTP 429", retry_after="50"))

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def check_fixtures():
     sample = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text(encoding="utf-8"))
 
-    def run(*args, expected=0, failure=None, change=None, truncate=False):
+    def run(*args, expected=0, failure=None, change=None, truncate=False, final=None):
         key = "venues" if args[0] == "companion" else "offers"
         resource = sample[key]["resource"].copy()
         stream = io.StringIO(newline="")
@@ -25,7 +25,7 @@ def check_fixtures():
         resource.update(hash=hashlib.md5(body, usedforsecurity=False).hexdigest())
         resource.update(change or {})
         dataset = dict(id=cli.PACKAGE, license_title=cli.LICENCE, resources=[resource])
-        payload = (body[:-20] if truncate else body, "application/csv", resource["url"])
+        payload = (body[:-20] if truncate else body, "application/csv", final or resource["url"])
         with patch.object(cli.nzfetch, "fetch_json", return_value=dict(success=True, result=dataset)), \
                 patch.object(cli.nzfetch, "fetch_bytes", side_effect=[failure or payload]):
             result = cli.lookup(list(args))
@@ -53,6 +53,12 @@ def check_fixtures():
     run("carer", change={"url": "https://example.org/other.csv"}, expected=6)
     run("carer", expected=4, failure=cli.nzfetch.Blocked("403"))
     run("seniors", expected=5, failure=cli.nzfetch.FetchError("unavailable"))
+    # The portal redirects a download to its file store. Any other destination is refused.
+    resource = sample["venues"]["resource"]
+    name = resource["id"] + "/" + resource["url"].rpartition("/")[2] + "?ETag=1"
+    run("companion", final=cli.HOST + "/ckan-opendata-attachments-prod/resources/" + name)
+    for final in (cli.HOST + "/", cli.HOST + "/store/resources/other" + name, "https://example.org/a/resources/" + name):
+        run("companion", final=final, expected=6)
     error = run("companion", expected=4, failure=cli.nzfetch.RateLimited("429", retry_after="40"))
     assert error["error"]["retry_after"] == "40"
     rows = sample["offers"]["rows"]

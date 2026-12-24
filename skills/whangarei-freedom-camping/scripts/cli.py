@@ -10,6 +10,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import provenance, result_envelope, error_envelope
 
@@ -83,6 +84,7 @@ def parse(page):
             and not re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=""", page, re.I))
     body, = re.findall(r"<h2>About the Camping in Public Places bylaw</h2>(.*?)"
                        r"<h2>Public and commercial campgrounds</h2>", page, re.S)
+    empty_page.no_next_page(page)
     body = body.replace('<i aria-hidden="true"></i>', "")
     scope, panels = body.split("<h2>Camping map</h2>")
     require("Council controlled" in text(scope) and "Department of Conservation" in text(scope))
@@ -115,6 +117,8 @@ def parse(page):
         other = re.sub(r"<p\b.*?</p>", "", raw, flags=re.S)
         require(not text(other) and not BLOCKED.search(other) and "<a " not in other)
         groups[HEADINGS[-1] + " - " + label] = entries
+    if not all(groups.values()):
+        empty_page.check(page)
     rows, skipped = [], []
     for section, blocks in groups.items():
         parsed = []
@@ -144,7 +148,7 @@ def lookup(argv):
         term = fold(args.place or "")
         if args.place is not None and not any(c.isalnum() for c in term):
             raise Invalid("Supply location text")
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=850000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=850000, same_page=True)
         rows, detail = parse(page)
         selected = [r for r in rows if term in fold(r["location"])]
         meta = provenance(URL, OWNER, licence=TERMS)
@@ -157,6 +161,9 @@ def lookup(argv):
             meta["warning"] += " No sites listed in the Council sections. This does not establish camping permission."
         elif any(not count for count in detail["section_counts"].values()):
             meta["warning"] += " Some sections list no sites. This does not establish camping permission."
+        if detail["total"] and not selected:
+            message = "No match in the readable entries, and some could not be read" if detail["partial"] else "No listed location matches"
+            return error_envelope(6 if detail["partial"] else 2, message + ". Camping permission unknown.", meta)
         return result_envelope(selected, meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5

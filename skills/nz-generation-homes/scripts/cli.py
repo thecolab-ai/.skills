@@ -53,7 +53,7 @@ def stamp(raw):
 
 
 def fetch(url):
-    data, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=2_000_000)
+    data, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=18, max_bytes=2_000_000, same_page=True)
     if final != url:
         raise ValueError("Package or sitemap redirected.")
     return data.decode("utf-8")
@@ -73,7 +73,8 @@ def child(page, region):
 
 def listing(page, region):
     root = ET.fromstring(page)
-    if root.tag.split("}")[-1] != "urlset" or not len(root) or len(root) >= 50000:
+    if (root.tag.removeprefix("{http://") != "www.sitemaps.org/schemas/sitemap/0.9}urlset" or len(root) >= 50000
+            or not len(root) and (root.text or "").strip()):
         raise ValueError("Missing or potentially capped package sitemap.")
     rows, seen = [], set()
     for item in root:
@@ -151,7 +152,7 @@ def run(argv):
             all_rows = listing(fetch(url), args.region)
             rows = [r for r in all_rows if all(t in plain(r["slug"]) for t in terms)]
             meta.update(listed=len(all_rows), scope="This regional package sitemap only")
-            if not rows:
+            if all_rows and not rows:
                 raise Invalid("No matching URL words. Package availability unknown.")
         else:
             url = args.url
@@ -159,8 +160,9 @@ def run(argv):
                 raise Invalid("Use the exact HTTPS package URL from search.")
             meta.update(source_url=url)
             rows = [details(fetch(url), url)]
-        newest = max(stamp(r["modified"]) for r in rows).isoformat()
-        meta.update(provenance(url, OWNER, latest_data=newest), note=NOTE, total=len(rows), paging_complete=True)
+        newest = max((stamp(r["modified"]) for r in rows), default=None)
+        note = NOTE if rows else "No packages in this regional sitemap. Package availability unknown. " + NOTE
+        meta.update(provenance(url, OWNER, latest_data=newest and newest.isoformat()), note=note, total=len(rows), paging_complete=True)
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)
@@ -183,7 +185,7 @@ def main(argv):
     else:
         meta = out["meta"]
         print(OWNER, meta["source_url"], "retrieved", meta["retrieved_at"])
-        print(meta["total"], "matches of", meta.get("listed", 1), NOTE)
+        print(meta["total"], "matches of", meta.get("listed", 1), meta["note"])
         for row in out["results"]:
             print(" | ".join(f"{key} {value}" for key, value in row.items()))
     return error["code"] if error else 0

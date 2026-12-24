@@ -42,16 +42,16 @@ def fixtures():
             "11 Mar - 21 Mar 2027", '<span class="past-label">Past Event</span>12 Nov 2016')
         fetch.return_value = reply(redirected_html, redirected_url)
         code, data = run("--show", "fromthepit-2023-music-photography-exhibition")
-        assert code == 0 and data["meta"]["source_url"] == redirected_url
-        assert data["meta"]["requested_url"] == cli.SHOW + "fromthepit-2023-music-photography-exhibition"
-        assert data["results"][0]["date_label"] == "Past Event 12 Nov 2016"
+        assert code == 6 and not data["results"], "another show answered"
+        code, data = run("--show", "nzmm24-fromthepit")
+        assert code == 0 and data["results"][0]["date_label"] == "Past Event 12 Nov 2016"
         fetch.return_value = reply(sample, cli.BASE)
         assert run(*query)[0] == 6
         fetch.return_value = reply(sample.replace("03-11T19:00:00+13", "04-04T17:00:00+12"))
         assert run(*query)[0] == 0
         fetch.return_value = reply(sample.split("<script")[0] + sample.split("</script>")[1])
         assert run(*query)[1]["results"][0]["performances"] is None
-        for bad in ("", sample[:-9], sample.replace("price", "cost"), sample.replace("+13", "+12"),
+        for bad in ("", sample[:-9], sample.replace("</html>", '<a href="?p=2">Next</a></html>'), sample.replace("price", "cost"), sample.replace("+13", "+12"),
                     sample.replace("startDate", "date"), sample.replace("cirque-empire", "other", 1)):
             fetch.return_value = reply(bad)
             assert run(*query)[0] == 6

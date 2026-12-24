@@ -14,7 +14,8 @@ Latest data is the table update. Individual records can be much older. A local
 download. Unreadable records and duplicate IDs are withheld and identified in skipped.
 Total counts source rows, returned counts matching verified assets.
 
-Invalid filters and no match exit 2, blocked or throttled 4, network failure 5,
+Invalid filters, or no match in a populated inventory, exit 2. A verified empty
+inventory exits 0 with no results and a note that condition is unknown. Blocked or throttled 4, network failure 5,
 changed table, incomplete download or no verifiable match in damaged data 6.
 
 The ACT data portal’s robots.txt asks for one second between requests.

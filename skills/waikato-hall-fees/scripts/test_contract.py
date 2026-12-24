@@ -40,7 +40,7 @@ def checks():
     unrelated = PAGE.replace("<section>", "<div hidden><div></div></div><section>", 1)
     assert invoke(0, page=unrelated)["results"] == full["results"]
     invoke(6, page="")
-    for link in ("<a rel=next>Next</a>", '<link rel = "alternate NEXT">', "<a REL='Next'>more</a>"):
+    for link in ("<a rel=next>Next</a>", '<a href="?p=2">Next</a>', '<link rel = "alternate NEXT">', "<a REL='Next'>more</a>"):
         invoke(6, page=PAGE.replace("</html>", link + "</html>"))
     for damaged in ("", "TBC", "<s>$200</s>", "&#xfffd;200", "<span style='visibility:collapse'>$200</span>"):
         page = PAGE.replace("$200", damaged)

@@ -23,7 +23,7 @@ def check_fixture():
     assert len(rows) == 3 and rows[0]["destination"] is None
     assert rows[-1]["local_date"] == "2027-01-05"
     assert rows[1]["movement"] == "Shift" and rows[1]["in_port"] == "Yes"
-    print("[PASS] year boundary, shift and missing destination")
+    print("[PASS] fixture year boundary, shift and missing destination")
 
 
 def main():
@@ -38,7 +38,7 @@ def main():
         return 1
     assert data["results"] and len(data["results"]) == data["meta"]["board_total"]
     assert all(r["board_time"] and r["vessel"] for r in data["results"])
-    print("[PASS] Newcastle board entries", len(data["results"]))
+    print("[PASS] live Newcastle board entries", len(data["results"]))
     return 0
 
 

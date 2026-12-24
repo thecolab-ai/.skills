@@ -37,14 +37,18 @@ def checks():
     assert full["meta"]["parsed"] == 3 and full["meta"]["paging_complete"]
     selected = invoke(SAMPLE, 0, "--qualification", "PATH")
     assert selected["meta"]["latest_data"] == "2026" and selected["meta"]["returned"] == 1
-    assert invoke(SAMPLE, 0, "--qualification", "none")["results"] == []
+    assert "unknown" in invoke(SAMPLE, 2, "--qualification", "none")["error"]["message"]
+    # A row or section that cannot be read might be the match.
+    for old, new in (("$5,200", "TBC"), ('id="Pre"', 'id="Other"')):
+        invoke(SAMPLE.replace(old, new), 6, "--qualification", "none")
     assert invoke(SAMPLE, 0, year=2027)["meta"]["partial"]
     international = SAMPLE.replace("domestic", "international")
     assert invoke(international, 0, group="international")["results"][0]["source_url"].endswith("students/#Pre")
     invoke(None, 2, group="other")
     invoke(None, 2, "--qualification", " ")
     for page in ("", SAMPLE[:-10], international, SAMPLE.replace("GST", "other"),
-                 SAMPLE.replace("</html>", '<a rel="next">Next</a></html>')):
+                 SAMPLE.replace("</html>", '<a rel="next">Next</a></html>'),
+                 SAMPLE.replace("</html>", "<a class='next' href='/study/2'>&rarr;</a></html>")):
         invoke(page, 6)
     for page in (SAMPLE.replace("2026", "2025", 1), SAMPLE.replace("Length of study", "Total"),
                  SAMPLE.replace("$1,200", "pending"), SAMPLE.replace("$1,200", "$1,2"),

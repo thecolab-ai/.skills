@@ -34,7 +34,7 @@ def main():
     assert m["next_page"] == 2 and not m["paging_complete"] and m["returned"] == 50
     m = invoke("--page", "2", page=response(rows, 52, page=2))["meta"]
     assert m["paging_complete"] and m["total"] == 52 and m["next_page"] is None
-    for page in (None, {}, dict(PAGE, keyword="Different"), dict(PAGE, page=2), response([], 5),
+    for page in (None, {}, dict(response([], 0), error="unavailable"), dict(PAGE, keyword="Different"), dict(PAGE, page=2), response([], 5),
                  response(rows, 2, more=True), response(rows, 5000), response([a, a], 2)):
         invoke(page=page, code=6)
     for bad in (None, {}, dict(a, KidSport="Pending"), dict(a, Status="Inactive"),

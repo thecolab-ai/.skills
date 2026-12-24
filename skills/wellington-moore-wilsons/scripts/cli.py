@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Moore Wilson's"
@@ -44,7 +45,7 @@ def clean(fragment):
 
 
 def directory():
-    root = ET.fromstring(nzfetch.fetch_text(INDEX, **HTTP))
+    root = ET.fromstring(nzfetch.fetch_text(INDEX, **HTTP, same_page=True))
     maps = [x.text for x in root.findall(f"{NS}sitemap/{NS}loc")
             if x.text and "/collections/" in x.text]
     if (root.tag.split("}")[-1] != "sitemapindex" or not 1 <= len(maps) <= 10 or
@@ -52,7 +53,7 @@ def directory():
         raise ValueError("Unexpected collection sitemap index")
     listings, skipped = {}, []
     for url in maps:
-        tree = ET.fromstring(nzfetch.fetch_text(url, **HTTP))
+        tree = ET.fromstring(nzfetch.fetch_text(url, **HTTP, same_page=True))
         if tree.tag.split("}")[-1] != "urlset" or not tree.findall(NS + "url"):
             raise ValueError("Missing collection URLs")
         for i, entry in enumerate(tree.findall(NS + "url"), 1):
@@ -87,10 +88,13 @@ def parse_page(page, collection):
         following = BASE + html.unescape(links[0])
         if not re.fullmatch(re.escape(collection) + r"\?direction=next&cursor=[A-Za-z0-9%._~-]+", following):
             raise ValueError("Unexpected collection continuation")
+    else:
+        empty_page.no_next_page(page)
     cards = re.split(r'<div class="_productItemContainer_[^"]*">', body)[1:]
     if not cards:
         if following or not re.search(r"Oldest</option></select>(?:</div>\s*)+$", body) or "/products/" in body:
             raise ValueError("Unrecognised collection layout")
+        empty_page.check(page, region=re.split(r"(?=<main\b)", page[:title.start()])[-1] + page[title.start():title.end()] + body + "</main>")
     if len(cards) != body.count('_productCard_'):
         raise ValueError("Product card boundaries changed")
     products, skipped = [], []
@@ -112,7 +116,7 @@ def prices(item, pages):
     rows, skipped, visited, seen = [], [], [], set()
     name = None
     while url and len(visited) < pages:
-        current, products, bad, following = parse_page(nzfetch.fetch_text(url, **HTTP), item["url"])
+        current, products, bad, following = parse_page(nzfetch.fetch_text(url, **HTTP, same_page=True), item["url"])
         if name and (name != current or not (products or bad)):
             raise ValueError("Collection changed or disappeared during pagination")
         name = current
@@ -132,6 +136,8 @@ def prices(item, pages):
     meta = provenance(item["url"], OWNER)
     meta.update(collection=name, collection_lastmod=item["lastmod"], pages=len(visited),
                 paging_complete=url is None, next_url=url, skipped=skipped, total_seen=len(rows) + len(skipped))
+    if not rows:
+        meta["note"] = "No products listed in this collection. Stock and prices are unknown."
     return rows, meta
 
 
@@ -145,6 +151,8 @@ def render(rows, meta):
         for row in rows:
             print(row["handle"], row["lastmod"] or "unknown", row["url"], sep=" | ")
     print(f"{len(rows)} returned, {meta['total_seen']} seen across {meta['pages']} pages")
+    if meta.get("note"):
+        print(meta["note"])
     if meta["partial"]:
         print("Partial results", *meta["skipped"], sep="\n")
     if meta.get("next_url"):
@@ -172,6 +180,10 @@ def main(argv=None):
             rows = [v for k, v in items.items() if all(w in plain(k) for w in words)]
             meta = provenance(INDEX, OWNER)
             meta.update(pages=count, paging_complete=True, total_seen=len(items) + len(skipped), skipped=skipped)
+            if not rows:
+                if skipped:
+                    raise ValueError(f"No match, but {len(skipped)} sitemap entries could not be read")
+                raise InputError("No collection handle contains all of those words")
         else:
             if args.handle not in items:
                 if skipped:

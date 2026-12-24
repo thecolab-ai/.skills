@@ -34,7 +34,7 @@ python3 scripts/cli.py buy --search "Fulham Gardens" --json
 ```
 
 - Pick one service from `park-ride`, `parking`, `accessible-parking`, `bike-cage`, `bike-locker`, `toilet`, `buy` or `recharge`. The last two select metroCARD retailers. Parking labels are distinct. A car park listing alone does not establish a Park 'n' Ride facility.
-- Optional filters combine case-insensitive text in the name or address and a WGS84 box in west,south,east,north degrees. GeoJSON has longitude first. Omit filters for all listings with that service. No verified match or invalid input exits 2.
+- Optional filters combine case-insensitive text in the name or address and a WGS84 box in west,south,east,north degrees. GeoJSON has longitude first. Omit filters for all listings with that service. No match or invalid input exits 2. No match with unreadable recharge labels among the filtered listings exits 6. A verified empty finder exits 0.
 - Give name, address, categories, source URL and UTC retrieval time. The index is undated. Availability, opening hours, accessible bay counts and current services are unknown. Preserve warnings and `unverified_labels`. Report `partial` and `unverified_matches` when malformed recharge labels prevent confirmation. These totals count listings, including shared locations.
 - [robots.txt](https://search.adelaidemetro.com.au/robots.txt) disallows automated access to this path; check that your use is allowed. The site can refuse cloud connections. Run from a home connection if blocked. Stop on rate limits.
 

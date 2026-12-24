@@ -60,6 +60,8 @@ def cents(value):
 
 def suggestions(data):
     products = data["resources"]["results"]["products"]
+    if data.get("error") or data.get("errors"):
+        raise ValueError("Search reported an error")
     if not isinstance(products, list) or len(products) > LIMIT:
         raise ValueError("Changed suggestion list")
     rows = []
@@ -173,7 +175,7 @@ def lookup(argv):
             if args.size is not None and not plain(args.size):
                 raise Invalid("Supply the full size name")
             url = PRODUCT + args.handle + ".js"
-        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15)
+        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True)
         if args.action == "suggest":
             rows, skipped = suggestions(data)
             info = dict(meta(), total=None, returned=len(rows), paging_complete=False,
@@ -181,7 +183,7 @@ def lookup(argv):
         else:
             ajax = url
             url = PRODUCT + args.handle + ".json"
-            check = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15)
+            check = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True)
             rows, updated, skipped = variants(data, check["product"], args.handle)
             stamp = datetime.fromisoformat(updated.replace("Z", "+00:00"))
             if stamp.tzinfo is None:
@@ -204,7 +206,7 @@ def lookup(argv):
                 info["note"] += " Partial. Feed over 30 days old. Current prices and availability unknown."
         info.update(partial=bool(skipped or info.get("stale")), skipped_count=len(skipped), skipped=skipped)
         if not rows:
-            info["note"] += " No suggestions listed for these keywords."
+            info["note"] += " No suggestions listed for these keywords. Whether the shop sells a match is unknown."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

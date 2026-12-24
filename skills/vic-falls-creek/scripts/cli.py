@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.skifalls.com.au"
@@ -82,8 +83,9 @@ def parse(page, kind, now):
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or "<!--" in page or "Lifts & Terrain | Falls Creek Ski Resort" not in page
             or not re.search(rf'<a href="#{tab}" role="tab"[^>]*>{title}</a>', page)
-            or re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=|>\s*Load more\b""", page, re.I)):
+            or re.search(r"[?&]page=|>\s*Load more\b", page, re.I)):
         raise ValueError("Wrong, paged or truncated resort report")
+    empty_page.no_next_page(page)
     block, = re.findall(rf'(<div role="tabpanel"[^>]* id="{tab}">.*?)(?=<div role="tabpanel"|</html>)', page, re.S)
     intro = block.split("<table", 1)[0]
     verify(intro)
@@ -155,13 +157,15 @@ def lookup(argv):
         if args.name is not None and not term:
             raise Invalid("Supply nonblank name text")
         zone = ZoneInfo(ZONE)
-        source = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000)
+        source = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000, same_page=True)
         rows, info = parse(source, args.kind, datetime.now(zone))
         selected = [r for r in rows if term in plain(r["name"])]
         meta = provenance(URL, OWNER, licence="© " + OWNER)
         meta.update(**info, returned=len(selected))
         if not selected:
-            return error_envelope(6 if info["partial"] else 2, "No match in readable rows.", meta)
+            # A stale date does not hide rows. Skipped rows and missing terrain levels do.
+            unread = info["skipped"] or any("absent" in warning for warning in info["warnings"])
+            return error_envelope(6 if unread else 2, "No match in readable rows.", meta)
         return result_envelope(selected, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), provenance(URL, OWNER))

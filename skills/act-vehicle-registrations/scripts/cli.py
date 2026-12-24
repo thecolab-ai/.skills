@@ -81,9 +81,9 @@ def lookup(args):
     if any(v is not None and not plain(v) for v in (args.type, args.fuel)):
         raise Invalid("blank filters are invalid")
     opts = dict(allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000)
-    view = nzfetch.fetch_json(f"https://{HOST}/api/views/{DATASET}.json", **opts)
+    view = nzfetch.fetch_json(f"https://{HOST}/api/views/{DATASET}.json", **opts, same_page=True)
     time.sleep(1)  # ACT portal crawl delay
-    data = nzfetch.fetch_json(f"https://{HOST}/resource/{DATASET}.json?$limit=10000&$order=:id", **opts)
+    data = nzfetch.fetch_json(f"https://{HOST}/resource/{DATASET}.json?$limit=10000&$order=:id", **opts, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     values, latest, updated = parse(view, data, today)
     stale = (latest is not None and (today - latest).days > 62) or (today - date.fromisoformat(updated[:10])).days > 63

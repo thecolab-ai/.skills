@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 
@@ -122,7 +123,7 @@ def sea(body, tables):
 
 
 def lookup(mode, page, today):
-    if "</html>" not in page or "\ufffd" in page or 'rel="next"' in page:
+    if "</html>" not in page or "\ufffd" in page or empty_page.next_page(page):
         raise ValueError("Incomplete or unexpected page")
     tables = re.findall(r"<table(.*?)</table>", page, re.S)
     if page.count("<table") != len(tables):
@@ -148,7 +149,7 @@ def main(argv=None):
         source = args.schedule
         host, path, owner = SOURCES[source]
         url = f"https://{host}{path}"
-        page = nzfetch.fetch_text(url, allowed_hosts=[host], timeout=12, max_bytes=500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[host], timeout=12, max_bytes=500_000, same_page=True)
         entries, extra = lookup(source, page, datetime.now(ZoneInfo("Australia/Hobart")).date())
     except (ValueError, nzfetch.FetchError) as exc:
         code = 6

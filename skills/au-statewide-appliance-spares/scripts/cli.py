@@ -142,7 +142,7 @@ def lookup(argv):
         if not re.fullmatch(r"(?=.{3,220}$)[a-z0-9]+(?:-[a-z0-9]+)+", slug):
             raise Invalid("Supply the exact Statewide product URL or hyphenated slug")
         url += slug
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000, same_page=True)
         row, unknown = parse(page, url)
         meta = provenance(url, OWNER, licence="Copyright Statewide Appliance Spares. All rights reserved.")
         meta.update(latest_data=None, total=1, returned=1, paging_complete=True,

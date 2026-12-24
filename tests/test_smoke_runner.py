@@ -47,6 +47,22 @@ metadata:
                 self.assertNotIn(value, " ".join(result["skips"]))
             self.assertIn("***", result["log"])
 
+    def test_rate_limited_smokes_get_one_quiet_second_try(self) -> None:
+        def result(skill, status, log, live=0):
+            return {"skill": skill, "status": status, "log": log, "live_assertions": live}
+
+        limited = result("shop", "gated", "[SKIP] network error: x rate-limited after 1 attempt(s)")
+        others = [result("ok", "pass", "[PASS] live", 1), result("down", "gated", "[SKIP] HTTP 503"),
+                  result("partly", "gated", "rate-limited", 2), result("bad", "fail", "rate-limited")]
+        again = result("shop", "pass", "[PASS] live", 1)
+        with mock.patch.object(run_smoke_tests, "run_in_lane", return_value=again) as run, \
+             mock.patch.object(run_smoke_tests.time, "sleep") as pause:
+            self.assertEqual(run_smoke_tests.retry_rate_limited(others, 9), others)
+            pause.assert_not_called()
+            self.assertEqual(run_smoke_tests.retry_rate_limited([limited, *others], 9), [again, *others])
+        pause.assert_called_once_with(run_smoke_tests.RATE_LIMIT_PAUSE)
+        run.assert_called_once_with(ROOT / "skills" / "shop", 9)
+
     def test_network_error_cannot_mask_a_fixture_parser_failure(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = self.make_skill(

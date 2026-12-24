@@ -37,6 +37,7 @@ def check():
     for args in [("--search", " "), ("--search", "bogus"), ("--page", "2")]:
         query(*args, code=2)
     for page in ("", PAGE[:-9], PAGE.replace("10–17", "10–18"), PAGE + '<a rel="next">', PAGE + PAGE,
+                 PAGE + "<a href='?p=2' class='next'>2</a>", PAGE + '<a href="?p=2"><span>Next</span></a>',
                  PAGE.replace("</tr>", "", 1), PAGE.replace("Under 10s ride free", "Changed")):
         query(page=page, code=6)
     with patch.object(cli.nztime, "now") as clock:

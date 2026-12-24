@@ -11,7 +11,8 @@ if __name__ == "__main__":
     fixture()
     for arg in ("combo", "shuttle", "--page", "--limit", "--js"):
         run(args=[arg], expected=2)
-    for page in ("", IND[:-10], IND * 2, IND + "<a rel='next'>", FAMILY):
+    for page in ("", IND[:-10], IND * 2, IND + "<a rel='next'>", IND.replace("</html>", "<a href='?p=2'>Next</a></html>"),
+                 FAMILY):
         run(ind=page, expected=6)
     for token in ("New Zealand", "forfeited"):
         run(terms=TERMS.replace(token, f"<del>{token}</del>"), expected=6)

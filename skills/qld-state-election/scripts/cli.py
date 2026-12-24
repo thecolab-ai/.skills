@@ -130,7 +130,7 @@ def run(argv):
 
     def fetch(url):
         urls.append(url)
-        return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=300_000)
+        return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=300_000, same_page=True)
 
     try:
         stub = key(parser.parse_args(argv).district)

@@ -13,6 +13,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -51,10 +52,11 @@ def clean(text):
 
 
 def fetch(url, now):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000)
-    if ("\ufffd" in page or not page.rstrip().endswith("</html>") or 'rel="next"' in page
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    if ("\ufffd" in page or not page.rstrip().endswith("</html>")
             or re.findall('<meta property="og:url" content="([^"]+)"', page) != [url]):
         raise ValueError("Wrong or incomplete library page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta name="last_modified" content="([^"]+)"', page)
     modified = datetime.strptime(stamp, "%d %b %Y").date()
     if modified > now.date():

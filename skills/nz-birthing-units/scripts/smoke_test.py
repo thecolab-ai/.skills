@@ -24,7 +24,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and all(row["url"].startswith(cli.BASE) for row in result["results"])
-    print("[PASS] Wairarapa facilities", result["meta"]["total"])
+    print("[PASS] live Wairarapa facilities", result["meta"]["total"])
     return 0
 
 

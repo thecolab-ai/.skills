@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from contract_test import assert_empty_text  # noqa: E402
 
 
 def offline(responses, *args, period="2026-11-01"):
@@ -42,6 +43,11 @@ def check_fixtures():
     empty = offline([coverage, [zero], []])
     assert empty["results"] == [] and "error" not in empty
     assert offline([coverage, [zero], rows])["error"]["code"] == 6
+    none = offline([[zero], [zero], []])
+    with patch.object(cli, "lookup", return_value=none):
+        assert_empty_text(cli.main, [], "are unknown")
+    assert none["results"] == [] and "error" not in none and "are unknown" in none["meta"]["note"]
+    assert offline([[zero], summary, rows])["error"]["code"] == 6
     short = [dict(coverage[0], last_day=rows[0]["last_day"])]
     limited = offline([short, summary, rows], "--match", "mobile", period="2026-11")["meta"]
     assert limited["partial"] and len(limited["warnings"]) == 2

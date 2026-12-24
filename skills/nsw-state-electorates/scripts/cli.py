@@ -41,7 +41,7 @@ def point(value):
 
 def query(params, **options):
     url = URL + "/query?" + urlencode({**params, **options})
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000)
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000, same_page=True)
     if not isinstance(data, dict) or "error" in data:
         raise ValueError("ArcGIS did not return district data")
     return data
@@ -118,7 +118,7 @@ def read(params, spatial):
     if not rows:
         if ids or records or not complete:
             return error_envelope(6, "No verifiable district records", meta)
-        meta["notice"] = "The source lists no NSW state district intersecting this location."
+        meta["notice"] = "The source lists no NSW state district intersecting this location. Coverage and district unknown."
     return (geojson_envelope if spatial else result_envelope)(rows, meta)
 
 

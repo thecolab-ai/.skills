@@ -20,7 +20,8 @@ no independent variant count, update schedule or order-slot information.
 The fixture uses sample names and identifiers, two portion labels and price
 facts with simulated availability. No catalogue descriptions are bundled.
 
-Exit 2 indicates invalid input or no match, 4 blocked or rate limited, 5 a
-network failure and 6 unverifiable data or no match in a partial collection.
+Exit 2 indicates invalid input or no match in a collection with products.
+A collection page showing 0 of 0 products with an empty feed exits 0. Exit 4 blocked or rate limited, 5 a
+network failure, and 6 changed or unverifiable data or no match in a partial collection.
 
 All variant timestamps matched retrieval to the second on the live feed. Treat them as feed metadata only. Missing or invalid timestamps are null.

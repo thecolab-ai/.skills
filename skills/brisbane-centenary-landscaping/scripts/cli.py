@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://centenarylandscaping.com.au/product-category/"
@@ -120,6 +121,9 @@ def parse(page, url, category):
                 "Pagination disagrees with total")
     else:
         require(not links and not bounds, "Unexpected paging controls")
+        empty_page.no_next_page(page)
+    if not total:
+        empty_page.check(page, notice="0 products")
     # Additional loops after the catalogue can contain articles rather than products.
     blocks = [b for b in listing.split('data-elementor-type="loop-item"')[1:]
               if "type-product" in b.partition(">")[0].split()]
@@ -160,7 +164,7 @@ def main(argv):
         if args.page != 1:
             raise InputError("Only the first page is supported")
         url += PATHS[args.category]
-        page = nzfetch.fetch_text(url, allowed_hosts={"centenarylandscaping.com.au"}, timeout=14, max_bytes=2_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"centenarylandscaping.com.au"}, timeout=14, max_bytes=2_500_000, same_page=True)
         rows, info = parse(page, url, args.category)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

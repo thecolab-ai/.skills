@@ -70,7 +70,7 @@ def endpoint(where=None, grouped=False):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=2_000_000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=2_000_000, same_page=True)
 
 
 def day(value):
@@ -161,6 +161,18 @@ def lookup(argv):
                     timezone="Australia/Sydney", camera=args.camera, state=args.state, match=args.match)
         today = datetime.now(ZoneInfo("Australia/Sydney")).date()
         coverage, = fetch(meta["coverage_url"])
+        zero = {"records": "0", "priced": "0", "counted": "0"}
+        if coverage == zero:
+            time.sleep(1)
+            summary = fetch(meta["totals_url"])
+            time.sleep(1)
+            if summary != [zero] or fetch(url) != []:
+                raise ValueError("Zero source coverage disagrees with selected records")
+            meta.update(latest_data=None, retrieved_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                        total=0, returned=0, paging_complete=True, partial=False, skipped=[], skipped_count=0,
+                        warnings=[], matched_totals=totals([]),
+                        note=NOTE + " The source lists no records at all. Infringements are unknown.")
+            return result_envelope([], meta)
         earliest, latest = day(coverage["first_day"]), day(coverage["last_day"])
         if not earliest <= latest <= today:
             raise ValueError("Invalid source coverage")
@@ -168,7 +180,7 @@ def lookup(argv):
             raise Invalid(f"Published offence dates run from {earliest} to {latest}")
         time.sleep(1)
         summary, = fetch(meta["totals_url"])
-        empty = summary == {"records": "0", "priced": "0", "counted": "0"}
+        empty = summary == zero
         time.sleep(1)
         rows = fetch(url)
         if empty and rows != []:
@@ -222,7 +234,7 @@ def main(argv):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(m["licence"], m["source_url"], "latest offence", m["latest_data"], "retrieved", m["retrieved_at"])
+        print(m["licence"], m["source_url"], "latest offence", m["latest_data"] or "unknown", "retrieved", m["retrieved_at"])
         print(m["period"], "camera", m["camera"] or "all", "registration", m["state"] or "all", m["note"])
         if m["partial"]:
             print("Partial.", *m["warnings"], "Skipped", m["skipped"])

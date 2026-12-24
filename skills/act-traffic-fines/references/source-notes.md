@@ -14,6 +14,6 @@ Unknown amounts, skipped groups, a month outside full coverage or a latest offen
 The 45-day threshold is a local freshness check. Skipped groups have source positions and reasons.
 Total and returned counts refer to groups before and after text filtering. Retrieval time is UTC.
 
-Invalid inputs and no matches exit 2, missing time zone 3, blocked or rate limited 4, network failure 5 and unverifiable totals or format 6.
+Invalid inputs, periods outside published coverage and an offence text matching none of the returned groups exit 2. When the source itself verifies zero records for the period, camera and state, or in its whole table, the CLI exits 0 with no results and a note that coverage may be incomplete. A missing time zone exits 3, blocked or rate limited 4, network failure 5 and unverifiable totals or format 6.
 
 The ACT data portal’s robots.txt asks for one second between requests.

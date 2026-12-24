@@ -23,7 +23,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and all("Pacific" in row["types"] for row in result["results"])
-    print("[PASS] Pacific listings", result["meta"]["total"])
+    print("[PASS] live Pacific listings", result["meta"]["total"])
     return 0
 
 

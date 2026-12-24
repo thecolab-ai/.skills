@@ -21,5 +21,7 @@ partial coverage. No match means no verified record for those filters.
 The fixture selects fields from both 2025 exports and an unlocated 2002
 seat record. Credit City of Melbourne CLUE, CC BY 4.0. Use
 scripts/test_contract.py offline and scripts/smoke_test.py live.
-Exit 2 indicates invalid input or no match, 3 missing time zone, 4 blocked
-or rate limited, 5 network failure and 6 changed or incomplete data.
+A year with no listed rows exits 0 with empty results. Exit 2 indicates
+invalid input or no match in a populated year, 3 missing time zone, 4 blocked
+or rate limited, 5 network failure and 6 changed or incomplete data, or no
+match when some rows could not be read or located.

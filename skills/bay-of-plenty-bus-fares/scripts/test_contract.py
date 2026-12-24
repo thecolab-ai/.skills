@@ -40,7 +40,8 @@ def check_fixture():
         assert invoke(PAGE, *args)[0] == 2
     for old in ("</html>", "Youth", "$5.00", "Cash", "after 9am", "2027", "</accordion-item>", "</td><td>"):
         assert invoke(PAGE.replace(old, "", 1))[0] == 6, old
-    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE.replace("$5.00", "5.00")):
+    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE + "<link href='?p=2' rel=next>",
+                PAGE + '<a href="?p=2"><span>Next</span></a>', PAGE.replace("$5.00", "5.00")):
         assert invoke(bad)[0] == 6
     matrix = ("<tr><td></td><td>A</td><td>B</td></tr><tr><td>A</td><td>-</td><td>$1</td></tr>"
               "<tr><td>B</td><td>$1</td><td>N/A</td></tr>")

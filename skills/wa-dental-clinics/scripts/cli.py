@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.dental.wa.gov.au"
@@ -41,8 +42,9 @@ def clean(text):
 
 def parse(page, service, place, count):
     if ("<title>Find a Clinic | " + OWNER + "</title>" not in page or "</html>" not in page
-            or "\ufffd" in page or re.search(r"""rel=['"]next|[?&]page=""", page)):
+            or "\ufffd" in page or re.search("[?&]page=", page)):
         raise ValueError("Incomplete or unexpected clinic page")
+    empty_page.no_next_page(page)
     code = SERVICES[service]
     (selected,) = re.findall(r'<input [^>]*name="service"[^>]*value="(\w+)"[^>]* checked>', page)
     (echo,) = re.findall(r'name="suburb" value="([^"]*)"', page)
@@ -50,7 +52,8 @@ def parse(page, service, place, count):
     if selected != code or html.unescape(echo).casefold() != place.casefold() or int(size) != count:
         raise ValueError("Finder returned different filters")
     cards = CARD.findall(page)
-    if not cards and "No matching clinics found" in page and "Unknown suburb or postcode" in page:
+    if not cards and "Unknown suburb or postcode" in page:
+        empty_page.check(page, notice="No matching clinics found Unknown suburb or postcode", query=place)
         raise Invalid("Unknown WA suburb or postcode. Use the full suburb name or four digits.")
     if (len(cards) != count or page.count('class="title-clin"') != count
             or page.count("Clinic-Information?") != 2 * count or len({c[1] for c in cards}) != count):
@@ -82,7 +85,7 @@ def run(argv):
         if not re.fullmatch(r"6[0-9]{3}|[A-Za-z][A-Za-z .'-]{0,69}", args.place):
             raise Invalid("Expected a WA suburb name or a postcode starting with 6")
         url += "?" + urlencode(dict(service=SERVICES[args.service], suburb=args.place, n=args.count))
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=200_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=200_000, same_page=True)
         rows = parse(page, args.service, args.place, args.count)
         info = meta()
         info.update(latest_data=None, place=args.place, service=args.service, returned=len(rows),

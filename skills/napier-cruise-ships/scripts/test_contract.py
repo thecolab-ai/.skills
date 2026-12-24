@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import run_contract_test
+from contract_test import assert_empty_text, run_contract_test
 
 SKILL = Path(__file__).resolve().parents[1]
 PAGE = (SKILL / "tests/fixtures/cruise.html").read_text(encoding="utf-8")
@@ -29,9 +29,21 @@ def check_fixture():
     start = '<div class="divtable-body asd tablefortabs clear">'
     before, body = PAGE.split(start)
     empty_page = before + start + '\n<div class="not-data"' + body.split('<div class="not-data"')[1]
+    # The page always carries this box. Hidden, it says nothing about the list.
+    assert invoke(empty_page)[0] == 6
+    empty_page = empty_page.replace(' style="display: none;"', "")
     code, empty = invoke(empty_page)
     assert code == 0 and empty["results"] == []
     assert "No cruise calls listed" in empty["meta"]["note"]
+    with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
+        assert_empty_text(cli.main, [], "No cruise calls listed")
+    for wrap in ("<!--{}-->", "<template>{}</template>", "<span hidden>{}</span>"):
+        assert invoke(empty_page.replace("No Data Found", wrap.format("No Data Found")))[0] == 6
+    for extra in ("<p>Unable to load schedule</p>", "<tr><td>", "<p>Try later</p>"):
+        assert invoke(empty_page.replace(start, start + extra))[0] == 6
+    for extra in ("<a class='next' href='?p=2'>2</a>", "<p>Schedule unavailable</p>"):
+        assert invoke(empty_page.replace("</html>", extra + "</html>"))[0] == 6
+    assert invoke(PAGE.replace("</html>", "<a class='next' href='?p=2'>2</a></html>"))[0] == 6
     code, data = invoke(PAGE, "--vessel", "sea", "--date", "2099-01-01")
     assert code == 0 and data["meta"]["total"] == 1 and data["meta"]["page_updated"] is None
     row, = data["results"]
@@ -60,6 +72,7 @@ def check_fixture():
     code, data = invoke(PAGE[:end] + conflict + other + PAGE[end:])
     assert code == 0 and [r["vessel"] for r in data["results"]] == ["Silver"]
     assert "[1, 2]" in data["meta"]["note"]
+    assert invoke(PAGE[:end] + conflict + other + PAGE[end:], "--vessel", "sea")[0] == 6
     assert invoke(PAGE[:end] + conflict + PAGE[end:])[0] == 6
     for bad in ("", PAGE[:-10], PAGE.replace("2099", "2009"), PAGE.replace("8:30", "17:00"),
                 PAGE.replace("row-1", "row-2"), PAGE.replace("Thu 01-Jan |", "Fri 31-Dec |"),

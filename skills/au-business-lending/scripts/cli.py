@@ -142,7 +142,7 @@ def lookup(args):
                 if term in plain(industry) and (not args.size or size == args.size)]
     if not selected:
         raise Invalid("No matching industry. Omit --industry to list all.")
-    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     published, obs, skipped = parse(text, today)
     latest = next(reversed(obs))

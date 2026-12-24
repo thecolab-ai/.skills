@@ -49,7 +49,7 @@ def plain(text):
 
 
 def fetch(url):
-    obj = nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000)
+    obj = nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000, same_page=True)
     if not isinstance(obj, dict) or "error" in obj or obj.get("exceededTransferLimit"):
         raise ValueError("ArcGIS error or incomplete response")
     return obj
@@ -154,8 +154,11 @@ def read(argv):
                         if w <= x <= e and s <= y <= n]
         if not count:
             meta["warning"] = (meta.get("warning", "") + " No bridge restrictions listed. Crossing permission unknown.").strip()
+        elif not features and skipped:
+            raise ValueError("No match, and unreadable bridge points could match. Crossing permission unknown. "
+                             + meta["warning"])
         elif not features:
-            raise Invalid("No matches among readable bridge points. Crossing permission unknown. "
+            raise Invalid("No matching bridge points. Crossing permission unknown. "
                           + meta.get("warning", ""))
         meta["returned"] = len(features)
         if args.format == "geojson":

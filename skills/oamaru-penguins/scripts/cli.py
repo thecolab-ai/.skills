@@ -34,7 +34,7 @@ def clean(fragment):
 
 
 def fetch(url):
-    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15)
+    page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True)
     require(page.count("</html>") == 1 and not re.search(r"""rel\s*=\s*['"]?next""", page, re.I))
     require(re.findall(r'<link rel="canonical" href="([^"]+)"', page) == [url])
     return re.sub(r"<(svg)\b.*?</\1>", "", page, flags=re.S | re.I)

@@ -26,7 +26,8 @@ def fixtures():
 
 
 def main():
-    fixtures()
+    with patch.object(cli.time, "sleep"):
+        fixtures()
     print("[PASS] fixture first preference council, status and need")
     data = cli.lookup(["--json"])
     if "error" in data:

@@ -67,10 +67,25 @@ def hostile():
     for args in (("--id", "invalid"), ("--name", " "), ("--name", "A", "--limit", "0")):
         assert query(PAGE, args)["error"]["code"] == 2
     footer = '<div id="footer"></div></html>'
-    assert detail("No provider was found with the given provider ID." + footer)["error"]["code"] == 2
-    empty = "<h1>Education Organisations</h1>There are no providers found using those search criteria."
-    doc = query(empty + footer)
+    missing = ("<h1>Organisations >> NZQA - </h1><p>No provider was found with the given provider ID.</p>"
+               "<h2>Statutory Actions</h2>" + footer)
+    doc = detail(missing)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0 and "no provider under this detail ID" in doc["meta"]["note"]
+    empty = "<h1>Education Organisations</h1><p>There are no providers found using those search criteria.</p>" + footer
+    doc = query(empty)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    next_link = "<a rel='next' href='/providers/results.do?page=2'>2</a>"
+    for reply, page in ((detail, missing), (query, empty)):
+        for before, after in (("<p>", "<!--<p>"), ("<p>", "<p hidden>"), ("<p>", "<script>"),
+                              ("<p>", "<p>Unable to load results. "), ("</h1>", "</h1></div>"), ("</h1>", "</h1><div>"),
+                              ("</html>", next_link + "</html>"), ("</html>", "")):
+            bad = page.replace(before, after, 1)
+            bad += {"<!--<p>": "-->", "<script>": "</script>"}.get(after, "")
+            assert reply(bad)["error"]["code"] == 6, (after, bad)
+    assert detail(missing.replace("NZQA - ", "NZQA - Example School"))["error"]["code"] == 6
+    assert query(PAGE.replace("</html>", next_link + "</html>"))["error"]["code"] == 6
+    # A row that cannot be read might be the match, so its absence is not confirmed.
+    assert query(PAGE.replace("providerId=", "broken=", 1), ("--name", "Nobody"))["error"]["code"] == 6
     for exc, code in ((cli.nzfetch.Blocked("block"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                       (cli.nzfetch.RateLimited("429", retry_after="30"), 4)):
         result = query(exc)

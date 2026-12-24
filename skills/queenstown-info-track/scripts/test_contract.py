@@ -16,7 +16,8 @@ def checks():
     check(today="2027-05-01")
     old = check("--from", "Glénorchy", "--to", "Dart", today="2027-05-02")
     assert old["results"] and "Expired" in old["meta"]["note"]
-    for page in ("", PAGE[:-8], PAGE + '<a rel="next">', PAGE.replace("vehicle change", "other"),
+    for page in ("", PAGE[:-8], PAGE + '<a rel="next">', PAGE + '<a href="/two"><span>Next</span></a>',
+                 PAGE.replace("vehicle change", "other"),
                  PAGE.replace("NZD", "AUD"), PAGE.replace("Service 2", "Fare")):
         check(page=page, code=6)
     for old, new in (("09:30", "09:65"), ("09:30", "07:30"), ("$70/50", ""), ("$70/50", "$70"),

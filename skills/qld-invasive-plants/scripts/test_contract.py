@@ -32,7 +32,8 @@ def checks():
     run(2, "no such plant")
     first = PAGES[0]
     for bad in ["", first[:-8], first.replace("2026", "2099"), first.replace("scientific", "species"),
-                first.replace("sch.1A", "other"), first + '<a rel="next">Next</a>', PAGES[2]]:
+                first.replace("sch.1A", "other"), first + '<a rel="next">Next</a>',
+                first + "<a class='next' href='?start=9'>&gt;</a>", PAGES[2]]:
         run(6, pages=[bad])
     for bad in [first.replace("scientific", "species", 1), first.replace("/prohibited/", "/other/", 1)]:
         pages = [bad, *PAGES[1:]]

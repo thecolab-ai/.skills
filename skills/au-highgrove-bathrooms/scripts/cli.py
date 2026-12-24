@@ -65,6 +65,7 @@ def label(item, key):
 def suggestions(data, limit):
     products = data["resources"]["results"]["products"]
     require(isinstance(products, list) and len(products) <= limit, "Unexpected suggestion list")
+    require(not data.get("error") and not data.get("errors"), "The search reports an error")
     rows = []
     for product in products:
         handle = label(product, "handle")
@@ -158,9 +159,9 @@ def main(argv):
         args, url = request(argv)
         options = dict(timeout=10, allowed_hosts={HOST}, max_bytes=6_000_000)
         if args.command == "search":
-            rows, info = suggestions(nzfetch.fetch_json(url, **options), args.limit)
+            rows, info = suggestions(nzfetch.fetch_json(url, **options, same_page=True), args.limit)
         else:
-            page = nzfetch.fetch_text(url, **options)
+            page = nzfetch.fetch_text(url, **options, same_page=True)
             rows, info = product(page, url)
         doc = result_envelope(rows, dict(metadata(), **info, returned=len(rows)))
         code = 0

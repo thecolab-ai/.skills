@@ -7,4 +7,4 @@ if __name__ == "__main__":
     if "error" in data:
         raise SystemExit(data["error"]["message"])
     assert data["meta"]["total"] == len(data["results"]) > 0
-    print("[PASS] hospitals", data["meta"]["total"], data["meta"]["latest_data"])
+    print("[PASS] live hospitals", data["meta"]["total"], data["meta"]["latest_data"])

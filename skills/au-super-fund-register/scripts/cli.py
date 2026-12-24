@@ -16,6 +16,7 @@ import zlib
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 ROOT = "https://www.apra.gov.au"
@@ -88,6 +89,7 @@ def discover(page, today):
     if ("</html>" not in page or "MySuper" not in path or not path.endswith(label.replace(" ", "%20") + ".xlsx")
             or (today - stamp).days < -1):
         raise ValueError("Incomplete, conflicting or future APRA register date")
+    empty_page.no_next_page(page)
     return ROOT + path, stamp
 
 
@@ -166,10 +168,10 @@ def run(argv):
     url = SOURCE
     try:
         args = parse(argv)
-        page = nzfetch.fetch_text(url, **OPTS)
+        page = nzfetch.fetch_text(url, **OPTS, same_page=True)
         today = datetime.now(timezone.utc).date()
         url, updated = discover(page, today)
-        rows, licences, products = records(nzfetch.fetch_bytes(url, **OPTS)[0])
+        rows, licences, products = records(nzfetch.fetch_bytes(url, **OPTS, same_page=True)[0])
         hits = [r for r in rows if (not args.name or args.name in plain(r["fund_name"]))
                 and (not args.abn or r["fund_abn"] == args.abn)
                 and (not args.registration or r["registration"] == args.registration)]

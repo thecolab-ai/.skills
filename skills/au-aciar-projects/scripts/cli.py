@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 HOST = "www.aciar.gov.au"
 ROOT = "https://" + HOST + "/project"
@@ -53,8 +54,9 @@ def month(page, label):
 
 
 def parse(page, url, code, today):
-    if "</html>" not in page or re.search(r"""rel=['"]next|class="pagination""", page):
+    if "</html>" not in page or re.search(r'class="pagination', page):
         raise ValueError("Incomplete or paginated project")
+    empty_page.no_next_page(page)
     if one(page, r'<link rel="canonical" href="([^"]+)"', "project URL").lower() != url:
         raise ValueError("Unexpected project URL")
     heading, = re.findall(r"<h1>(.*?)</h1>", page, re.S)
@@ -111,7 +113,7 @@ def lookup(argv, today=None):
             raise Invalid("Expected an ACIAR code like CROP/2025/106")
         code = args.code.upper().replace("-", "/")
         url += "/" + code.lower().replace("/", "-")
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=650_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=650_000, same_page=True)
         row, updated = parse(page, url, code, today or datetime.now(ZoneInfo(ZONE)).date())
         meta = provenance(url, OWNER, licence=RIGHTS, latest_data=updated)
         meta.update(total=1, returned=1, paging_complete=True, timezone=ZONE, currency="AUD", note=NOTE)

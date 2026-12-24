@@ -17,4 +17,4 @@ for command in ("tauranga", "rotorua", "eastern"):
     data = json.loads(probe.stdout)
     assert len(data["results"]) == data["meta"]["total"] > 0
     assert data["meta"]["paging_complete"]
-    print("[PASS]", command, data["meta"]["total"], "rows")
+    print("[PASS] live", command, data["meta"]["total"], "rows")

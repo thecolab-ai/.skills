@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 from provenance import error_envelope, provenance, result_envelope
@@ -79,6 +80,8 @@ def page_rows(text, page, last):
         expected.extend([(str(page + 1), "next"), (str(last), "last")])
     if int(active) != page + 1 or controls != expected or pager.count("Go to ") != len(expected):
         raise ValueError("Missing or inconsistent page controls")
+    # The pager is read above. No other link may carry the directory on.
+    empty_page.no_next_page(text.replace(pager, ""))
     blocks = re.findall(r'<li class="views-row">(.*?)</article></li>', text, re.S)
     if (not 1 <= len(blocks) <= SIZE or (page < last and len(blocks) != SIZE)
             or len(blocks) != text.count('<li class="views-row">')
@@ -93,7 +96,7 @@ def directory():
     page = 0
     while last is None or page <= last:
         url = SOURCE_URL + "?items_per_page=50" + (f"&page={page}" if page else "")
-        text = nzfetch.fetch_text(url, timeout=15, max_bytes=300_000, allowed_hosts={"www.energy.gov.au"})
+        text = nzfetch.fetch_text(url, timeout=15, max_bytes=300_000, allowed_hosts={"www.energy.gov.au"}, same_page=True)
         rows, last = page_rows(text, page, last)
         records.extend(rows)
         page += 1

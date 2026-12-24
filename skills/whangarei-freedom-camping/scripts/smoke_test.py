@@ -42,13 +42,19 @@ def fixtures(place="WAHI"):
     assert matches == [rows[0], rows[2], rows[4]]
     assert matches[2]["section"] == "No camping areas - Coastal" and matches[2]["location"].endswith("(overflow)")
     assert matches[2]["plan_url"] == matches[1]["plan_url"]
-    assert run(args=["--place", "absent"])["meta"]["match"] == "no match"
+    assert run(args=["--place", "absent"], code=2)["meta"]["match"] == "no match"
+    # An empty list counts only when the page holding it is whole and reports no fault.
+    for extra in ("<p>Camping locations could not be loaded.</p>", "<div>", '<a href="/two"><span>Next</span></a>'):
+        run(empty_page.replace("<h2>No camping areas</h2>", extra + "<h2>No camping areas</h2>"), code=6)
+    run(PAGE.replace("</html>", '<a href="/two"><span>Next</span></a></html>'), code=6)
     run(args=["--place", "  "], code=2)
     for before, after in [("Summer only", "<del>Summer only</del>"), ("3 nights", "6 spaces"),
                           ("<tr><td>", "<tr hidden><td>"), ("one.pdf", "../one.pdf"),
                           ("<p><a href=", '<p style="display:none"><a href='), ("<td>2", '<td rowspan="2">2')]:
         bad = run(PAGE.replace(before, after, 1))
         assert bad["meta"]["skipped_count"] == 1 and bad["meta"]["partial"] and len(bad["results"]) == 5
+        missed = run(PAGE.replace(before, after, 1), ["--place", "absent"], code=6)
+        assert missed["meta"]["match"] == "unknown" and "permission unknown" in missed["error"]["message"]
     for bad in ["", PAGE[:-9], PAGE.replace("Number of spaces", "Fee"), PAGE.replace("a tent.", "a vehicle."),
                 PAGE.replace("2017", "unknown"), PAGE.replace("<table ", "<table hidden ", 1),
                 PAGE.replace("<h3>Coastal", "<div hidden><h3>Coastal"), PAGE.replace("No camping areas", "Places"),
@@ -63,4 +69,4 @@ if __name__ == "__main__":
     fixtures()
     data = cli.lookup([])
     assert data["results"], data.get("error")
-    print("[PASS] Council rows", data["meta"]["total"], "skipped", data["meta"]["skipped_count"])
+    print("[PASS] live Council rows", data["meta"]["total"], "skipped", data["meta"]["skipped_count"])

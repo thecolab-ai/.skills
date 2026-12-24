@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -67,8 +68,9 @@ def fare(item):
 
 
 def parse(page, tour, today):
-    if "</html>" not in page or "\ufffd" in page or re.search(r'rel="next"|pagination', page):
+    if "</html>" not in page or "\ufffd" in page or "pagination" in page:
         raise ValueError("Incomplete or paged listing")
+    empty_page.no_next_page(page)
     canonical, = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
     if canonical != ROOT + TOURS[tour] + "/":
         raise ValueError("Redirected or mismatched tour")
@@ -127,7 +129,7 @@ def terms(page, tour):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={"www.hobbitontours.com"}, timeout=15, max_bytes=1_000_000)
+    return nzfetch.fetch_text(url, allowed_hosts={"www.hobbitontours.com"}, timeout=15, max_bytes=1_000_000, same_page=True)
 
 
 def main(argv=None):

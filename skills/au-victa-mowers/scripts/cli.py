@@ -12,6 +12,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.victa.com.au"
@@ -61,6 +62,8 @@ def listing(page, n):
     next_page = n + 1 if b < total else None
     require(re.findall(r'href="([^"]+)" rel="next"', nav) ==
             ([f"{PATH}?page={next_page}"] if next_page else []), "Missing or changed next link")
+    if not next_page:
+        empty_page.no_next_page(page)
     cards = grid.split('<div class="tease tease--product">')[1:]
     require(len(cards) == b - a + 1, "Incomplete mower grid")
     links = Counter(re.findall(r'<div class="h5 tease__title">\s*<a href="([^"]+)"', grid))
@@ -154,9 +157,13 @@ def lookup(argv):
             raise Invalid("Use a page from 1 to 999")
         elif args.page > 1:
             url += f"?page={args.page}"
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=800000, timeout=15)
+        # Victa redirects an unknown mower to the catalogue and a page past the end to the last page.
+        # The checks below recognise both and report no match. Any other redirect is refused.
+        raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, max_bytes=800000, timeout=15, expect_json=False)
+        page = raw.decode("utf-8", "replace")
         require("</html>" in page, "Truncated Victa response")
         rows, info = mower(page, args.mower) if args.mower else listing(page, args.page)
+        require(final == url, "Redirected to a different page")
         meta = provenance(url, "Victa Australia", licence="© Roy Gripske and Sons Pty Ltd")
         return result_envelope(rows, dict(meta, **info, returned=len(rows), latest_data=None, note=NOTE))
     except Invalid as exc:

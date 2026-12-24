@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Southern Ports Authority"
@@ -89,15 +90,18 @@ def call(row):
 
 def schedule(now):
     opts = dict(allowed_hosts={"www.southernports.com.au"}, timeout=15, max_bytes=1_000_000)
-    page = nzfetch.fetch_text(PAGE, **opts)
+    page = nzfetch.fetch_text(PAGE, **opts, same_page=True)
     raw, = re.findall(r'inject-react="ShippingSchedule" data-props="([^"]+)"', page)
     props = json.loads(html.unescape(raw))
-    data = nzfetch.fetch_json(API, **opts)
+    data = nzfetch.fetch_json(API, **opts, same_page=True)
     if ("</html>" not in page or props["dataUrl"] != "/api/shipping-schedule"
             or props["selectedPort"] or set(data) != {"generatedAt", "vessels"}
             or not isinstance(data["vessels"], list)
             or data["vessels"] != props["vessels"]):
         raise ValueError("Incomplete or changing schedule. Website and feed must match")
+    empty_page.no_next_page(page)
+    if not data["vessels"]:
+        empty_page.check(page)
     rows = [call(item) for item in data["vessels"]]
     keys = {(r["vessel_id"], r["port"], r["eta"]) for r in rows}
     if len(keys) != len(rows):

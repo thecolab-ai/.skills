@@ -35,6 +35,7 @@ def checks():
     empty = invoke([dict(SAMPLE, totalCount=0, vessels=SAMPLE["vessels"][:0])], 0, "in-port")
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     assert "No vessels listed" in empty["meta"]["warning"]
+    invoke([dict(totalCount=0, vessels=[], error="Service unavailable")], 6, "in-port")
     first = dict(SAMPLE, totalCount=2)
     second = deepcopy(first)
     second["vessels"][0]["vesselName"] = "Example Two"

@@ -46,7 +46,9 @@ python3 skills/avalon-airport-flights/scripts/cli.py departures --flight JQ49
 - Include the URL, UTC retrieval time, `scheduled_dates` and warning.
   `board_total` counts the direction and `total` the matches on one unpaged
   view. The window is partial. An absent flight has unknown status.
-- Exit 2 means invalid input or no match, 3 missing time zone data, 4 blocked
+- An intact board with no flights in a direction exits 0 with no results. Flight
+  status is then unknown. Exit 2 means invalid input or no match on a listed
+  board, 3 missing time zone data, 4 blocked
   or rate limited, 5 network failure and 6 unavailable or changed schedule.
 
 [Avalon Airport Pty Ltd](https://avalonairport.com.au/flights/flight-schedule/)

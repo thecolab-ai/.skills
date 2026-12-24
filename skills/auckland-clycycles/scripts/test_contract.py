@@ -36,7 +36,9 @@ def check_cli():
     for old, new in ((" (per brake)", ""), ("from $", "$"), ("E-Bikes", "Bikes"),
                      ("Everything in Basic", "Special"), ("extra labour", "time"),
                      ("not include parts", "include parts"), ("<li>Example check</li>", ""),
-                     ("Electrical", "Extra"), ("</html>", ""), ("<html>", '<a rel="next">')):
+                     ("Electrical", "Extra"), ("</html>", ""), ("<html>", '<a rel="next">'),
+                     ("</html>", "<link href='/servicing?page=2' rel=next></html>"),
+                     ("</html>", '<a href="/servicing?page=2"><span>Next</span></a></html>')):
         run(["labour"], 6, PAGE.replace(old, new))
     run(["services"], 6, "")
     run(["labour"], 5, cli.nzfetch.FetchError("down"))

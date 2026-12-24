@@ -57,5 +57,8 @@ def check_fixtures():
 if __name__ == "__main__":
     check_fixtures()
     result = cli.run(["membership", "--fund", "Medibank", "--state", "VIC"])
-    assert "error" not in result, result.get("error")
-    print("PASS", result["meta"]["latest_data"], result["results"])
+    if result.get("error", {}).get("code") in (4, 5):
+        print("[SKIP] live", result["error"]["message"])
+    else:
+        assert "error" not in result, result.get("error")
+        print("[PASS] live", result["meta"]["latest_data"], result["results"])

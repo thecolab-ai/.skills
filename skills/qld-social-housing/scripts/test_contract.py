@@ -34,6 +34,8 @@ def main():
     empty["query"]["records"].clear()
     result = invoke(0, empty)
     assert result["results"] == [] and "No applications listed" in result["meta"]["note"]
+    faulty = [json.dumps(dict(json.loads(r), error="x")) for r in responses(empty)]
+    assert invoke(6, failure=faulty)["results"] == []
     data = invoke(0)
     assert data["meta"]["paging_complete"] and data["meta"]["matched_applications"] == 7744
     assert data["meta"]["matched_people_on_applications"] == 11843

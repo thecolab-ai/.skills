@@ -47,7 +47,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=4_000_000)
+    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=4_000_000, same_page=True)
 
 
 def label(value, field):

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://parks.tas.gov.au/explore-our-parks/know-before-you-go/park-passes-and-entry-fees"
@@ -74,7 +75,7 @@ def price_rows(table, key):
 
 
 def parse(page, now):
-    if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next['"]""", page):
+    if "</html>" not in page or "\ufffd" in page or empty_page.next_page(page):
         raise ValueError("Incomplete or paginated pass list")
     stamp, = re.findall(r"<p>Last modified ([^<]+)", page)
     modified = datetime.strptime(stamp.strip(), "%d/%m/%Y %I:%M %p").replace(tzinfo=ZoneInfo(ZONE))
@@ -107,7 +108,7 @@ def lookup(argv):
     meta = provenance(URL, OWNER, licence=CREDIT)
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={"parks.tas.gov.au"}, timeout=20, max_bytes=700000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"parks.tas.gov.au"}, timeout=20, max_bytes=700000, same_page=True)
         meta = provenance(URL, OWNER, licence=CREDIT)
         now = datetime.now(timezone.utc)
         modified, child, concession, tables = parse(page, now)

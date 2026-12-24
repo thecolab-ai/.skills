@@ -37,7 +37,8 @@ def check():
     invoke(2, "--query", "")
     invoke(2, "--page", "2")
     for bad in ("", page[:-10], page.replace("With Service", "Sale"), page.replace("NZD", "AUD"),
-                page.replace("Excl. all Parts", "Other"), '<a rel="next">Next</a>' + page):
+                page.replace("Excl. all Parts", "Other"), '<a rel="next">Next</a>' + page,
+                "<link href='?p=2' rel=next>" + page, '<a href="?p=2"><span>Next</span></a>' + page):
         invoke(6, source=bad)
     for old, new, count in (("$89", "FREE", 9), ("$120/hr", "$120 per", 9),
                             ("$80", "&#xfffd;", 9), ("$15", "$15-$20", 9),

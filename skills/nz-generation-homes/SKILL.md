@@ -44,6 +44,8 @@ Regions are `northland`, `auckland-north`, `auckland-south`,
 
 - `listed` counts public sitemap links and `total` the matches. URL words
   may be generic. A missing match does not establish that no packages exist.
+  An empty regional sitemap exits 0 with no results, a search that matches
+  nothing in a listed region exits 2.
 - `show` reads one public listing with two matching dollar prices. Keep the
   package name, subdivision, lot, advertised NZD price and labels together.
   Areas are square metres. This does not verify availability, inclusions,

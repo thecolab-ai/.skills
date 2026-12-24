@@ -11,7 +11,15 @@
     },
     {
       "fieldName": "occupation",
-      "dataTypeName": "text"
+      "dataTypeName": "text",
+      "cachedContents": {
+        "non_null": "32231",
+        "null": "0",
+        "top": [
+          {"item": "Builder", "count": "20"},
+          {"item": "Electrician", "count": "19"}
+        ]
+      }
     },
     {
       "fieldName": "description",

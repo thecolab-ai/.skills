@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "coffeesupreme.com"
@@ -19,6 +20,8 @@ BASE = "https://" + HOST
 SOURCE = BASE + "/collections/coffee"
 NOTE = ("NZD per bag, one-time price. Product publication date only, price update unknown. "
         "Online variant flag only. No cafe stock, shipping or subscription discounts.")
+
+NONE_LISTED = " No bags with both Grind and Weight options are listed. Other sizes and stock are unknown."
 
 
 def plain(text):
@@ -43,8 +46,9 @@ def parse(page):
             re.findall(r'Shopify\.currency = (.*?);', page) != ['{"active":"NZD","rate":"1.0"}']):
         raise ValueError("Incomplete page or unexpected currency")
     main, = re.findall(r'<main\b[^>]*>(.*?)</main>', page, re.S)
-    if re.search(r'rel=["\x27]next|[?&]page=|>\s*Load more', page, re.I):
+    if re.search(r'[?&]page=|>\s*Load more', page, re.I):
         raise ValueError("Unexpected pagination")
+    empty_page.no_next_page(page)
     links = set(re.findall(r'href="/products/([^"]+)"', main))
     labels = {}
     for text, value in re.findall(r'data-variant-name="([^"]*)"[^>]*value="(\d+)"', main):
@@ -87,14 +91,16 @@ def parse(page):
                              published_at=product["published_at"], url=f"{BASE}/products/{handle}?variant={vid}"))
         if min(prices) != product["price_min"] or max(prices) != product["price_max"]:
             raise ValueError("Variant prices disagree with product range")
-    if not rows or links != seen or any(re.search(r" / \d+(?:\.\d+)?k?g$", s)
+    if not seen or links != seen or any(re.search(r" / \d+(?:\.\d+)?k?g$", s)
                                         for i, s in labels.items() if i not in used):
         raise ValueError("Incomplete or changed collection")
+    if not rows:
+        empty_page.check(page, region=main)
     return rows
 
 
 def fetch():
-    return parse(nzfetch.fetch_text(SOURCE, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000))
+    return parse(nzfetch.fetch_text(SOURCE, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000, same_page=True))
 
 
 def lookup(argv):
@@ -119,10 +125,11 @@ def lookup(argv):
         all_rows = fetch()
         rows = [r for r in all_rows if all(term in plain(r[k]) if k == "coffee"
                                            else term == plain(r[k]) for k, term in filters.items())]
-        if not rows:
+        if all_rows and not rows:
             raise InputError("No matching coffee bag. Check product, grind and weight.")
         return result_envelope(rows, dict(meta(), total=len(rows), listed=len(all_rows), paging_complete=True,
-                                          latest_data=None, currency="NZD", note=NOTE))
+                                          latest_data=None, currency="NZD",
+                                          note=NOTE if all_rows else NOTE + NONE_LISTED))
     except InputError as exc:
         return error_envelope(2, str(exc), meta())
     except nzfetch.FetchError as exc:
@@ -141,7 +148,7 @@ def main(argv):
     else:
         info = data["meta"]
         print(f"Coffee Supreme NZ | {info['total']} of {info['listed']} Grind / Weight variants")
-        print(NOTE)
+        print(info["note"])
         for row in data["results"]:
             print(row["coffee"], row["grind"], row["weight"], "NZD " + row["price_nzd"],
                   "available=" + str(row["available"]), "published " + row["published_at"], row["url"], sep=" | ")

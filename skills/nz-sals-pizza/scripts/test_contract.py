@@ -43,7 +43,9 @@ def check_fixtures():
     run([" "], 2)
     for old, new in (("2026-", "2099-"), ("14\"", "16\""), ("icon--half", "icon--whole"),
                      ("Cupped Pepperoni", "Cheese"), ("Double Pepperoni</h4>", "Cheese</h4>"),
-                     (">29<", "><"), (">42<", ">POA<"), ("</li>", ""), ("</html>", "")):
+                     (">29<", "><"), (">42<", ">POA<"), ("</li>", ""), ("</html>", ""),
+                     ("</html>", "<a rel='next' href='/menu/page/2/'>More</a></html>"),
+                     ("</html>", '<a href="/menu/page/2/">Next</a></html>')):
         run([], 6, sample.replace(old, new, 1))
     run([], 6, "<html></html>")
     run([], 4, cli.nzfetch.Blocked("challenge"))

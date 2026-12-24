@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.ple.com.au/products/"
@@ -66,7 +67,8 @@ def branches(page):
 
 def parse(text, code):
     require("</html>" in text and "\ufffd" not in text, "Incomplete PLE page")
-    if "404 The page you requested could not be found!" in plain(text):
+    empty_page.no_next_page(text)
+    if "404 The page you requested could not be found!" in empty_page.visible(text):
         raise InputError("Product code not found (PLE error page)")
     item = json.loads(one(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', text))
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
@@ -119,7 +121,7 @@ def main(argv):
             raise InputError("Supply the six-digit PLE code")
         number = match.group(1)
         url += number
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.ple.com.au"}, timeout=12, max_bytes=4_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.ple.com.au"}, timeout=12, max_bytes=4_000_000, same_page=True)
         rows, info = parse(page, number)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0

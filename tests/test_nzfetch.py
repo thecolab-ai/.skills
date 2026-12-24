@@ -971,6 +971,25 @@ class NzfetchTests(unittest.TestCase):
         self.assertNotIn("user:secret", message)
         self.assertNotIn("proxy.test", message)
 
+    def test_same_page_refuses_an_answer_to_a_different_question(self):
+        asked = "https://www.example.test/find?name=kea&page=2"
+        for final in ("https://www.example.test/find", "https://www.example.test/find?name=tui&page=2",
+                      "https://www.example.test/find?name=kea&page=2&page=3",
+                      "https://www.example.test/?name=kea&page=2", "https://other.test/find?name=kea&page=2"):
+            with self.subTest(final=final), mock.patch.object(
+                    urllib.request, "urlopen", side_effect=lambda *_a, **_k: FakeResponse(b"{}", final_url=final)):
+                for fetch in (nzfetch.fetch_text, nzfetch.fetch_json, nzfetch.fetch_bytes):
+                    with self.assertRaisesRegex(nzfetch.WrongPage, "different page"):
+                        fetch(asked, same_page=True)
+                self.assertEqual(nzfetch.fetch_text(asked), "{}")
+
+    def test_same_page_accepts_the_page_asked_for(self):
+        asked = "http://www.example.test/Find%20it?name=a%20b&empty="
+        for final in (asked, "https://example.test/find it/?empty=&name=a+b&lang=en"):
+            with self.subTest(final=final), mock.patch.object(
+                    urllib.request, "urlopen", return_value=FakeResponse(final_url=final)):
+                self.assertEqual(nzfetch.fetch_text(asked, same_page=True), "ok")
+
     @mock.patch("nzfetch.urllib.request.build_opener")
     def test_allowlist_rejects_initial_undeclared_host_before_network(
         self, build_opener

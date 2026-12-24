@@ -11,6 +11,6 @@ The ACT asset registers use handover records and field audits. Each lookup check
 
 JSON includes the full register count, returned count and paging completeness. GeoJSON returns point features with the same metadata. The portal row update timestamp supplies latest_data and is flagged stale after 90 days. Each last_edited_date belongs to the individual asset.
 
-Invalid filters and no matches exit 2, access limits 4, network failure 5 and unverifiable tables 6.
+Invalid filters, or no matches in a populated register, exit 2. A verified empty register exits 0 with no results and a note that access and condition are unknown. Access limits exit 4, network failure 5 and unverifiable tables 6.
 
 The ACT data portal’s robots.txt asks for one second between requests.

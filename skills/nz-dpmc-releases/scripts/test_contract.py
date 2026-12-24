@@ -47,17 +47,23 @@ def check_fixture():
         empty_page = empty_page.replace(row, "", 1)
     verified = invoke(empty_page, 0, *ARGS)
     assert verified["results"] == [] and "No responses listed" in verified["meta"]["note"]
+    for old, new in (("</main>", "<p>The table could not be loaded.</p></main>"), ("</main>", "<div></main>"),
+                     ("<main>", "<main hidden><p>Unavailable"), ("</html>", ""),
+                     ("</main>", '<a href="/two"><span>Next</span></a></main>')):
+        assert old in empty_page
+        invoke(empty_page.replace(old, new, 1), 6, *ARGS)
     empty = invoke(page, 2, *ARGS, "--query", "OIA-0000/00-9999")
     assert "2026-08" in empty["error"]["message"] and not empty["meta"]["partial"]
     assert empty["results"] == [] and empty["meta"]["matches"] == 0
     for bad in (page.replace("4 Aug", "4 Jul"), page.replace("/sites/", "//example.invalid/", 1)):
-        missing = invoke(bad, 2, *ARGS, "--query", first["reference"])
+        missing = invoke(bad, 6, *ARGS, "--query", first["reference"])
         assert missing["meta"]["partial"] and missing["meta"]["skipped_count"] == 1
         partial = invoke(bad, 0, *ARGS)
         assert partial["meta"]["partial"] and partial["results"] == [second]
         assert partial["meta"]["skipped"][0]["reference"] == first["reference"]
     for change in (("Title", "Summary"), ("</table>", ""), ("August", "May"),
-                   ("26 November 2026", "26 November 2024"), ("</main>", 'rel="next"</main>')):
+                   ("26 November 2026", "26 November 2024"), ("</main>", 'rel="next"</main>'),
+                   ("</main>", '<a href="/two"><span>Next</span></a></main>')):
         invoke(page.replace(*change), 6, *ARGS)
     for args in (["month", "2026-13"], ["month", "2999-01"], [*ARGS, "--query", " "], ["bad"]):
         invoke(page, 2, *args)

@@ -10,12 +10,15 @@ days for average overnight stays. See the [performance dashboard](https://www.ac
 for methodology and the [ACT Health reporting convention for length of stay](https://www.act.gov.au/__data/assets/pdf_file/0004/2382880/QPR-Q1-19-20.pdf#page=26).
 The CLI preserves the government's averages and territory totals.
 
-Each download is checked against the row count and latest update. An empty,
-oversized or truncated table fails. Skips across either table and missing
+Each download is checked against the row count and latest update. An oversized
+or truncated table fails. A verified empty table is named in the note and its
+figures are unknown. Verified rows from the other table are still returned.
+If both are empty the CLI exits 0 with no results. Skips across either table and missing
 series in the selected month trigger partial results. A duplicate key
 withholds both values. The fixture contains the August 2026 ACT totals.
 
-Exit 2 indicates invalid or unavailable filters, 3 missing time zone data,
-4 blocking or rate limits, 5 network failure and 6 unverifiable source data.
+Exit 2 indicates invalid filters or a month missing from populated tables, 3 missing time zone data,
+4 blocking or rate limits, 5 network failure and 6 unverifiable source data, including a missing month
+when some rows have no readable month.
 
 The ACT data portal’s robots.txt asks for one second between requests.

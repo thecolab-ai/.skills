@@ -60,7 +60,8 @@ class Checks(unittest.TestCase):
                          ('data-slide-number="1"', 'data-slide-number="0"'),
                          ('23/12/2026', '25/12/2026'),
                          ('trail-ul__trail-li', 'new'), ('trial-slider__heading', 'other'),
-                         ('<html>', '<a rel="next">'), ('</html>', '')]:
+                         ('<html>', '<a rel="next">'), ('</html>', ''),
+                         ('</html>', '<a aria-label="Next page" href="?page=2">&gt;</a></html>')]:
             self.ask(page=PAGE.replace(old, new, 1), code=6)
         self.ask(page="", code=6)
 

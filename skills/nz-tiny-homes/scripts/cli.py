@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Site Scope Ltd t/a Modspace"
@@ -39,8 +40,9 @@ def parse(page):
     if (not page.rstrip().endswith("</html>") or "\ufffd" in page or
             "<h1>Transportable home prices</h1>" not in page or
             "finished home, including GST" not in page or
-            re.search(r'rel=["\x27]next|[?&]page=|Load more', page, re.I)):
+            re.search(r'[?&]page=|Load more', page, re.I)):
         raise ValueError("Missing or incomplete pricing page.")
+    empty_page.no_next_page(page)
     section, = re.findall(r'<h2>Our homes and prices</h2>(.*?)</section>', page, re.S)
     groups = re.findall(r"<h3>(\d+) bedroom</h3>\s*<ul>(.*?)</ul>", section, re.S)
     if [int(g[0]) for g in groups] != list(SIZES):
@@ -85,7 +87,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.beds and args.sqm and args.sqm not in SIZES[args.beds]:
             raise Invalid("No such combination in the supported size list.")
-        page = nzfetch.fetch_text(BASE, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(BASE, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         rows, items, estimate = parse(page)
         selected = [r for r in rows if (not args.beds or r["bedrooms"] == args.beds)
                     and (not args.sqm or r["floor_area_sqm"] == args.sqm)]

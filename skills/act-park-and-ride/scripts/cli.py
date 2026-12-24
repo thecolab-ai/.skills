@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "Transport Canberra, ACT Government"
 HOST = "www.transport.act.gov.au"
@@ -66,9 +67,11 @@ def location(item, district):
 
 
 def parse(page, args, meta):
+    source = page
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
-    if "</html>" not in page or "\ufffd" in page or 'rel="next"' in page:
-        raise ValueError("Incomplete or paginated Park and Ride page")
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete Park and Ride page")
+    empty_page.no_next_page(source)
     raw = one(r'<meta name="dcterms.date" content="([^"]+)"', page)
     stamp = datetime.strptime(raw, "%d-%m-%Y").date()
     today = datetime.now(ZoneInfo(ZONE)).date()
@@ -84,6 +87,10 @@ def parse(page, args, meta):
     groups = re.findall(pattern, listing, re.S)
     if (count and not groups) or len(groups) != listing.count("uikit-accordion__body-wrapper"):
         raise ValueError("Incomplete district listing")
+    if not count:
+        empty_page.check(source, notice="There are 0 Park and Ride locations")
+        if re.search(r"<li[\s>]", listing.replace("<li></li>", "")):
+            raise ValueError("Zero count above a page that lists locations")
     rows = []
     districts = set()
     for control, heading, key, block in groups:
@@ -119,7 +126,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.search == "":
             raise InputError("Enter text to search for")
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
         return parse(page, args, provenance(URL, OWNER, licence=LICENCE))
     except InputError as exc:
         code, message = 2, str(exc)

@@ -49,7 +49,7 @@ def require(condition, message):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=2_000_000)
+    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=2_000_000, same_page=True)
 
 
 def sitemap(xml, tag, child):
@@ -180,6 +180,8 @@ def main(argv):
         args = parser.parse_args(argv)
         if args.command == "search":
             rows, info = search(args.value)
+            if not rows and info["partial"]:
+                raise ValueError("Cannot rule out a match. " + info["note"])
             if not rows:
                 raise InputError("No matching branch links. Try part of a name. " + info["note"])
         else:

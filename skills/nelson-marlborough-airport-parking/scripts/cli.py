@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SOURCES = {
@@ -71,8 +72,9 @@ def parse(page, airport):
     blocks = re.split(r"<table\b[^>]*>(.*?)</table>", page, flags=re.S)
     count = 2 if airport == "nelson" else 1
     if (page.count("</html>") != 1 or "\ufffd" in page or page.count("<table") != count
-            or len(blocks) != count * 2 + 1 or re.search(r"""rel=['"]next['"]|[?&]page=\d""", page, re.I)):
+            or len(blocks) != count * 2 + 1 or re.search(r"[?&]page=\d", page, re.I)):
         raise ValueError("Truncated or changed parking page")
+    empty_page.no_next_page(page)
     rows = []
     for index in range(count):
         before, table = blocks[index*2:index*2+2]
@@ -107,7 +109,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         owner, url = SOURCES[args.airport]
-        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=12, max_bytes=1000000)
+        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=12, max_bytes=1000000, same_page=True)
         data = parse(page, args.airport)
     except (ValueError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

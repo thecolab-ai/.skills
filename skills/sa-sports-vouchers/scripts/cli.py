@@ -56,6 +56,8 @@ def identifier(row):
 def parse(data):
     if not isinstance(data, dict):
         raise ValueError("Expected the public provider directory")
+    if data.get("error") or data.get("errors"):
+        raise ValueError("The provider directory reports an error")
     total = data.get("@odata.count")
     records = data.get("value")
     if (type(total) is not int or total < 0 or not isinstance(records, list) or len(records) != total
@@ -98,7 +100,7 @@ def lookup(argv):
         if all(v is None for v in filters) or any(v is not None and not plain(v) for v in filters):
             raise Invalid("Supply at least one nonblank --name, --location or --activity")
         name, place, activity = [plain(v) for v in filters]
-        data = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000)
+        data = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000, same_page=True)
         rows, skipped = parse(data)
         results = []
         unknown_place = unknown_activity = 0

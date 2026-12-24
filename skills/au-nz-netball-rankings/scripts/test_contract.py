@@ -32,6 +32,8 @@ def checks():
         for old, new in [("Rating", "Other"), ("</table>", ""), ("Points:", ""),
                          ("<table", '<table data-paging="true"'), ("GMT", "BST")]:
             assert query(page=PAGE.replace(old, new))["error"]["code"] == 6
+        for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
+            assert query(page=PAGE + link)["error"]["code"] == 6
         assert query(now=NOW.replace(year=2025))["error"]["code"] == 6
         assert "120 days" in query("Éxample-B", now=NOW.replace(year=2027))["meta"]["warning"]
         for old, new in [("1,210", "12,10"), ("15", ""), ("121</td>", "<del>121</del></td>"),

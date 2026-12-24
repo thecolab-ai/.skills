@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Exercise split supply, partial records and live lookup."""
+import io
 import json
+from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
@@ -36,10 +38,22 @@ def check_fixtures():
         with patch.object(cli.nzfetch, "fetch_text", return_value=page), patch.object(cli.nzfetch, "fetch_json", side_effect=[source]):
             result = cli.run(["Unknown"])
             assert result["error"]["code"] == code and not result["results"]
+    none, nothing = [{"Towns_and_Suburbs": ""}], [{"Region_Name": ""}]
+    for suburbs, profile, code in ((none, nothing, 0), (none, data, 6), (index, nothing, 6), (none, [], 6)):
+        with patch.object(cli.nzfetch, "fetch_text", return_value=page), \
+                patch.object(cli.nzfetch, "fetch_json", side_effect=[suburbs, profile] * 2):
+            result = cli.run(["Aldinga Beach"])
+            assert result.get("error", {}).get("code", 0) == code and not result["results"], result
+            if not code:
+                assert result["meta"]["paging_complete"] and "water quality unknown" in result["meta"]["scope"]
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    assert cli.main(["Aldinga Beach"]) == 0
+                assert "water quality unknown" in out.getvalue()
 
 
 if __name__ == "__main__":
     check_fixtures()
     live = cli.run(["Coffin Bay"])
     assert live["results"] and live["results"][0]["system"] == "Coffin Bay", live
-    print("PASS", live["meta"]["latest_data"], live["results"][0]["measurements"]["pH"])
+    print("[PASS] live", live["meta"]["latest_data"], live["results"][0]["measurements"]["pH"])

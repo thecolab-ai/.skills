@@ -55,7 +55,7 @@ def fetch():
     while page <= pages:
         params = dict(limit=SIZE, maxPage=page, page=page, pageSize=SIZE, slug="grant-recipients")
         data = nzfetch.fetch_json(API + "?" + urlencode(params), allowed_hosts={HOST},
-                                  timeout=15, max_bytes=1_500_000)
+                                  timeout=15, max_bytes=1_500_000, same_page=True)
         if page == 1:
             total = data["totalCount"]
             verify(type(total) is int and 0 <= total <= SIZE * 10)
@@ -113,7 +113,7 @@ def lookup(argv, today=None):
         verify(valid or not records)
         dates = [r["date"] for r in valid]
         regions = sorted({part.strip() for r in valid for part in r["location"].split(",")})
-        if valid and region and region not in {plain(r) for r in regions}:
+        if valid and not skipped and region and region not in {plain(r) for r in regions}:
             raise Invalid("No verified region with this name. Readable labels include " + ", ".join(regions))
         selected = [r for r in valid if (not region or region in [plain(p) for p in r["location"].split(",")])
                     and (term in plain(r["organisation"]) or term in plain(r["purpose"]))]
@@ -127,6 +127,10 @@ def lookup(argv, today=None):
         meta.update(earliest_data=min(dates, default=None), timezone="Australia/Perth", currency="AUD",
                     total=len(records), returned=len(selected), pages=pages, paging_complete=True,
                     partial=bool(skipped), skipped_count=len(skipped), skipped_rows=skipped, notice=notice)
+        if records and not selected:
+            if skipped:
+                return error_envelope(6, "No match in the readable grants. Some rows could not be read.", meta)
+            raise Invalid("No matching grant in the published table. Grants outside this table are unknown.")
         return result_envelope(selected, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)

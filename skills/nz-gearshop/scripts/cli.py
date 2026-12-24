@@ -51,6 +51,8 @@ def cents(value):
 
 def suggestions(data):
     products = data["resources"]["results"]["products"]
+    if data.get("error") or data.get("errors"):
+        raise ValueError("Search reported an error")
     if not isinstance(products, list) or len(products) > LIMIT:
         raise ValueError("Changed suggestion list")
     rows = []
@@ -134,7 +136,7 @@ def lookup(argv):
             if not HANDLE.fullmatch(args.handle):
                 raise Invalid("Use the product handle from suggest")
             url = PRODUCT + args.handle + ".js"
-        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15)
+        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True)
         if args.action == "suggest":
             rows = suggestions(data)
             info = dict(meta(), total=None, returned=len(rows), paging_complete=False,
@@ -144,7 +146,7 @@ def lookup(argv):
             info = dict(meta(), total=len(rows), returned=len(rows), paging_complete=True,
                         product_published_at=published, note=NOTE)
         if not rows:
-            info["note"] += " No suggestions listed for these keywords."
+            info["note"] += " No suggestions listed for these keywords. Whether the shop sells a match is unknown."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

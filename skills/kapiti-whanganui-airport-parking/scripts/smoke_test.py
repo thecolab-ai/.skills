@@ -20,7 +20,7 @@ def check_fixture():
     assert long["typical_hours"]["Saturday"] == "7:00am - 12:00pm"
 if __name__ == "__main__":
     check_fixture()
-    print("[PASS] Airport rates fixtures")
+    print("[PASS] fixture Airport rates fixtures")
     run = subprocess.run([sys.executable, cli.__file__, "kapiti", "--json"],
                          capture_output=True, text=True, timeout=40)
     data = json.loads(run.stdout)
@@ -31,4 +31,4 @@ if __name__ == "__main__":
         raise SystemExit(run.returncode)
     else:
         assert data["meta"]["total"] == len(data["results"]) == 2
-        print("[PASS] Airport rates", data["meta"]["total"])
+        print("[PASS] live Airport rates", data["meta"]["total"])

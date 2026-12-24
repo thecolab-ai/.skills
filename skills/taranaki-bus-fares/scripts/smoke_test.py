@@ -15,4 +15,4 @@ else:
     data = json.loads(probe.stdout)
     assert len(data["results"]) == data["meta"]["total"] == 13
     assert len(data["meta"]["concessions"]) == 7
-    print("[PASS] 4 standard zones and 9 examples, including route 103")
+    print("[PASS] live 4 standard zones and 9 examples, including route 103")

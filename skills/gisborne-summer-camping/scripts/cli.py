@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -53,8 +54,9 @@ def section(page, component, required):
 
 
 def parse(page, today):
-    if "</html>" not in page or "\ufffd" in page or re.search(r'rel=["\x27]next', page):
+    if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete or paginated camping directory")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta name="dcterms.modified"\s+content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if modified.tzinfo is None or modified.date() > today:
@@ -103,7 +105,7 @@ def lookup(argv):
         term = plain(args.site or "")
         if args.site is not None and not term:
             raise Invalid("Supply text or omit --site")
-        page = nzfetch.fetch_text(SOURCE, allowed_hosts={"www.gdc.govt.nz"}, timeout=15, max_bytes=1500000)
+        page = nzfetch.fetch_text(SOURCE, allowed_hosts={"www.gdc.govt.nz"}, timeout=15, max_bytes=1500000, same_page=True)
         today = nztime.now().date()
         rows, skipped, stamp, details = parse(page, today)
         matches = [r for r in rows if term in plain(r["site"])]

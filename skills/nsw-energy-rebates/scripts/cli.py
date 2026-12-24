@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 BASE = "https://www.energy.nsw.gov.au/households/grants-rebates"
 OWNER = "NSW Department of Climate Change, Energy, the Environment and Water"
@@ -66,8 +67,9 @@ def check_amount(program, amount):
 
 
 def parse(page, program, current):
-    if "</html>" not in page or "\ufffd" in page or re.search(r'rel=["\x27]next', page, re.I):
-        raise ValueError("Incomplete or paginated page")
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete page")
+    empty_page.no_next_page(page)
     _, title, items = PROGRAMS[program]
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
     main = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", main, flags=re.S)
@@ -127,7 +129,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url += "/" + PROGRAMS[args.program][0] + "-rebate"
-        page = nzfetch.fetch_text(url, timeout=15, max_bytes=900_000, allowed_hosts={"www.energy.nsw.gov.au"})
+        page = nzfetch.fetch_text(url, timeout=15, max_bytes=900_000, allowed_hosts={"www.energy.nsw.gov.au"}, same_page=True)
         current = today()
         stamp, row = parse(page, args.program, current)
     except InputError as exc:

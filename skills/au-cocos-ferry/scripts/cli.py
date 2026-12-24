@@ -11,6 +11,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "cocoskeelingislands.com.au"
@@ -73,6 +74,7 @@ def parse(page, day):
     if ("</html>" not in page or "\ufffd" in page or
             re.search(r"""rel=['"]next|page-numbers|load more""", page, re.I)):
         raise ValueError("Incomplete or paged timetable")
+    empty_page.no_next_page(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     now = datetime.now(timezone.utc)
@@ -95,13 +97,15 @@ def parse(page, day):
     warnings = [WARNING]
     if now - stamp > timedelta(days=365):
         warnings.append("Page revision is over a year old. Timetable may be stale.")
-    if not selected:
-        warnings.append(f"No readable web rows for {day}. Service unknown.")
     meta = provenance(URL, OWNER, latest_data=modified, licence="© Cocos Keeling Islands")
     meta.update(latest_data_kind="web page modification", timezone="Indian/Cocos (UTC+06:30)",
                 fares=fares, bus_and_holiday_notes=notes, download_url=pdf, warnings=warnings,
                 paging_complete=True, total_rows=len(rows) + len(skipped), returned_rows=len(selected),
                 partial=bool(skipped), skipped_count=len(skipped), skipped_rows=skipped)
+    if not selected:
+        unread = any(day in item for item in skipped)
+        message = f"Unreadable web rows for {day}" if unread else f"No web rows listed for {day}"
+        return error_envelope(6 if unread else 2, f"{message}. Service unknown. Check the PDF {pdf}", meta)
     return result_envelope(selected, meta)
 
 
@@ -111,7 +115,7 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000, same_page=True)
         return parse(page, args.day)
     except Invalid as exc:
         return error_envelope(2, str(exc), provenance(URL, OWNER))

@@ -11,6 +11,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 OWNER = "Te Matatini"
@@ -49,7 +50,7 @@ def fold(value):
 
 
 def get(url):
-    raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=16, max_bytes=700000)
+    raw, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=16, max_bytes=700000, same_page=True)
     text = raw.decode("utf-8")
     if final != url or "</html>" not in text or 'rel="next"' in text:
         raise ValueError("Incomplete, redirected or paginated festival page")
@@ -60,6 +61,8 @@ def archive(page):
     heading, = re.findall(r"<h1>(.*?)</h1>", page, re.S)
     if clean(heading) != "Previous and Future Festivals":
         raise ValueError("Unexpected archive title")
+    # The decade tiles read "View more", but the menu on this page already links every year.
+    empty_page.no_next_page(re.sub(r'<a\b[^>]*\bhref="' + PATH + r'[^"?]*"[^>]*>', "<a>", page))
     items = {}
     paths = re.findall(r'href="(' + PATH + r'[^"]+-festival/)"', page)
     for path in paths:
@@ -84,6 +87,7 @@ def paragraphs(body):
 
 
 def parse(text, year):
+    empty_page.no_next_page(text)
     title, = re.findall(r"<h1>(.*?)</h1>", text, re.S)
     if not clean(title).startswith(year + " "):
         raise ValueError("Festival year mismatch")

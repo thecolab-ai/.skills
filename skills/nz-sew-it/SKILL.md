@@ -44,7 +44,9 @@ python3 scripts/cli.py product janome-8004d-overlocker --json
 - Report the returned and total option counts and name any skipped rows
   when partial. Coverage is limited to the options in this product page.
   A **Default** option has no further selection label.
-- Exit 2 means invalid input or no match, 4 blocked, 5 fetch failure and
+- `suggest` with no suggestions exits 0 with no results. It does not show
+  that the shop has no such product.
+- Exit 2 means invalid input, an unknown product or no matching option, 4 blocked, 5 fetch failure and
   6 no verifiable listing, including enquiry-only prices.
 
 © Sew It. No open licence identified. The [terms and conditions](https://www.sewit.co.nz/pages/terms-and-conditions)

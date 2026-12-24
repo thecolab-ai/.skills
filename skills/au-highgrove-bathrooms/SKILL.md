@@ -47,7 +47,8 @@ python3 skills/au-highgrove-bathrooms/scripts/cli.py product jasper-wall-hung-va
 - Both commands accept `--json`. Include the source URL and UTC retrieval
   time. There is no verified update date. Product `complete` covers the one
   displayed table and is false for blank cells.
-- Invalid input or no match exits 2, access blocks 4, network failures 5
+- A verified empty suggestion list exits 0. Invalid input or an unknown
+  handle exits 2, access blocks 4, network failures 5
   and unverifiable listings 6. Observe `retry_after` when supplied.
 
 [Highgrove's terms](https://www.highgrovebathrooms.com.au/policies/terms-of-service)

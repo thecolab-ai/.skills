@@ -39,6 +39,12 @@ def main():
     assert probe(0, without_departures, "arrivals")["results"]
     empty = probe(0, without_departures, "departures")
     assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
+    for extra in ("<tr><td colspan='6'>Unable to load</td></tr>", "Schedule unavailable", "<div>Schedule"):
+        head, tail = without_departures.rsplit("</tbody>", 1)
+        probe(6, head + extra + "</tbody>" + tail, "departures")
+    for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
+        probe(6, without_departures.replace("</html>", link + "</html>"), "departures")
+        probe(6, data.replace("</html>", link + "</html>"))
     old = probe(0, data.replace("31-Dec", "30-Dec").replace("01-Jan", "31-Dec"))
     assert "precede today" in old["meta"]["warning"]
     found = probe(0, data, "arrivals", "--flight", "zz10")

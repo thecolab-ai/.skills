@@ -14,6 +14,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 URL = "https://avalonairport.com.au/parking/"
@@ -47,8 +48,9 @@ def parse(page, query, meta):
     page = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if (f'rel="canonical" href="{URL}"' not in page or "</html>" not in page
             or not re.search(r"<h[23]\b[^>]*>\s*Parking Rates\s*</h[23]>", page)
-            or re.search(r"""rel=['"]next|pagination|load more""", page, re.I)):
+            or re.search("pagination|load more", page, re.I)):
         raise ValueError("Unexpected, incomplete or paged document")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     now = datetime.now(timezone.utc)
@@ -147,7 +149,7 @@ def main(argv):
         query = plain((args.option or ""))
         if args.option is not None and not query:
             raise Invalid("Provide a parking option or omit --option")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"avalonairport.com.au"}, timeout=15, max_bytes=500000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"avalonairport.com.au"}, timeout=15, max_bytes=500000, same_page=True)
         meta = provenance(URL, OWNER)
         data = parse(page, query, meta)
     except Invalid as exc:

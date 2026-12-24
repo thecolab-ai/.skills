@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
@@ -66,7 +67,7 @@ def parse(page):
         raise ValueError("future fare page")
     source = page["content"]["rendered"]
     body, = re.findall(r'<main class="mif-pricing">(.*?)</main>', source, re.S)
-    if (source.count("<table") != 3 or 'rel="next"' in source
+    if (source.count("<table") != 3 or empty_page.next_page(source)
             or "available to verified Magnetic Island residents." not in text(body)
             or "Single walk-on fares are the same for all passengers." not in text(body)
             or "A MultiPass is valid for 10 walk-on trips." not in text(body)):
@@ -87,7 +88,7 @@ def parse(page):
 
 
 def search(args):
-    page = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=12, max_bytes=150000)
+    page = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=12, max_bytes=150000, same_page=True)
     rows, updated = parse(page)
     matches = [r for r in rows if not args.kind or r["kind"] == args.kind]
     meta = provenance(URL, PUBLISHER, latest_data=updated, licence="Copyright Magnetic Island Ferries")

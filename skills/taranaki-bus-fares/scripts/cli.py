@@ -14,6 +14,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 SOURCE_URL = "https://www.tepahi.govt.nz/bus-fares-and-bee-card/bus-fares-and-concessions/"
@@ -106,8 +107,9 @@ def conditions(page):
 
 
 def parse(page, zone, example):
-    if "</html>" not in page or re.search(r'pagination|rel="next"', page):
+    if "</html>" not in page or "pagination" in page:
         raise ValueError("truncated or paginated fare page")
+    empty_page.no_next_page(page)
     before, _, after = page.partition("Example bus journeys")
     section, _, faq = after.partition("Concessions")
     main_table, = elements("table", before)
@@ -169,7 +171,7 @@ def main(argv=None):
         args = parser.parse_args(argv)
         if args.example is not None and not plain(args.example):
             raise InputError("Empty example filter")
-        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.tepahi.govt.nz"}, timeout=12)
+        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.tepahi.govt.nz"}, timeout=12, same_page=True)
         data = parse(page, args.zones, args.example)
     except (ValueError, nzfetch.FetchError) as exc:
         if isinstance(exc, nzfetch.Blocked):

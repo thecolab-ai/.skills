@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Manly Fast Ferry"
@@ -69,7 +70,8 @@ def grid(table, days):
 
 
 def parse(page, location, days, today):
-    if ("</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I)
+    empty_page.no_next_page(page)
+    if ("</html>" not in page or "\ufffd" in page
             or page.count(">Timetable<span") != 1 or page.count(">Fares Info<span") != 1):
         raise ValueError("Missing or incomplete timetable page")
     body = page.split(">Timetable<span")[1].split(">Fares Info<span")[0]
@@ -116,7 +118,7 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.myfastferry.com.au"}, timeout=14, max_bytes=600_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.myfastferry.com.au"}, timeout=14, max_bytes=600_000, same_page=True)
         now = datetime.now(ZoneInfo("Australia/Sydney"))
         rows = parse(page, PORTS[args.wharf], DAYS[args.days], now.date())
     except (ValueError, ZoneInfoNotFoundError, nzfetch.FetchError) as exc:

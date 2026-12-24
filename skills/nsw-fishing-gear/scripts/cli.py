@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "www.dpird.nsw.gov.au"
@@ -116,6 +117,7 @@ def parse(page, water, today):
     if ("</html>" not in page or "<!--" in page or page.count(heading) != 1
             or re.search(r"""rel\s*=\s*['"]?next\b""", page, re.I)):
         raise ValueError("Unexpected or incomplete page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta name="Dateline" content="([^"]+)"', page)
     date = datetime.strptime(stamp, "%B %Y")
     months = (today.year - date.year) * 12 + today.month - date.month
@@ -163,7 +165,7 @@ def lookup(argv):
     try:
         args = parser.parse_args(argv)
         url = BASE + args.water
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000, same_page=True)
         rows, fields = parse(page, args.water, datetime.now(ZoneInfo("Australia/Sydney")).date())
         meta = provenance(url, OWNER, licence=CREDIT)
         meta.update(fields)

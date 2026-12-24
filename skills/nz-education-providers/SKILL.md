@@ -51,8 +51,11 @@ python3 scripts/cli.py --id 29405001
 - Preserve first registration dates as printed, including two-digit years.
   These are NZ calendar dates. NZQA provides no register update timestamp.
   Freshness is unknown. Include the source URL and UTC retrieval time.
-- Exit 2 covers invalid or unmatched queries, 4 blocked or limited,
-  5 unavailable and 6 changed or incomplete pages. Stop on a block.
+- A name with no match in the fully read register, or invalid input, exits 2.
+  An empty register, or an ID that NZQA says has no provider, exits 0 with
+  no results. That does not show whether an organisation is registered.
+- Exit 4 means blocked or limited, 5 unavailable and 6 changed or incomplete
+  pages, including unreadable rows when nothing else matched. Stop on a block.
 
 [NZQA copyright](https://www2.nzqa.govt.nz/about-this-site/copyright/)
 applies. Attribute NZQA under CC BY 4.0 with the stated exceptions.

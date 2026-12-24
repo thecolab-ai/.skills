@@ -43,7 +43,7 @@ def plain(text):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"})
+    data = nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"}, same_page=True)
     if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
         raise ValueError("Unexpected or truncated ArcGIS response")
     return data
@@ -72,8 +72,9 @@ def read_layer(layer):
     index, expected = LAYERS[layer]
     query = f"{ROOT}/{index}/query?where=1%3D1&"
     ids = fetch(query + "returnIdsOnly=true&f=json")
-    keys = ids.get("objectIds")
-    if (ids.get("objectIdFieldName") != "objectid" or not isinstance(keys, list) or not keys
+    # The service answers an empty layer with a null ID list.
+    keys = [] if ids.get("objectIds", "") is None else ids.get("objectIds")
+    if (ids.get("objectIdFieldName") != "objectid" or not isinstance(keys, list)
             or not all(type(k) is int for k in keys) or len(keys) != len(set(keys))):
         raise ValueError(f"Missing or duplicate IDs in {layer}")
     data = fetch(query + "outFields=*&outSR=4326&orderByFields=objectid&f=json")
@@ -96,9 +97,9 @@ def read_layer(layer):
             records.append(point(feature, attrs, expected))
         except ValueError as exc:
             skipped.append(dict(layer=layer, objectid=attrs["objectid"], name=clean(attrs.get("name")), reason=str(exc)))
-    if not records or seen != set(keys) or len(sources) != 1:
+    if seen != set(keys) or (keys and (not records or len(sources) != 1)):
         raise ValueError(f"Incomplete, changed or mixed {layer} layer")
-    return records, skipped, sources.pop()
+    return records, skipped, sources
 
 
 def matches(record, args):
@@ -123,21 +124,25 @@ def lookup(args):
         rows, errors, source = read_layer(layer)
         records.extend(rows)
         skipped.extend(errors)
-        citations.add(source)
-    if len(citations) != 1:
+        citations |= source
+    if len(citations) > 1:
         raise ValueError("Inconsistent map editions")
-    citation = citations.pop()
-    year = citation.split(",")[0].split()[-1]
-    age = current_year() - int(year)
+    citation = citations.pop() if citations else None
+    year = citation.split(",")[0].split()[-1] if citation else None
+    age = current_year() - int(year) if year else 0
     if age < 0:
         raise ValueError(f"Future map edition {year}")
     selected = [r for r in records if matches(r, args)]
-    if not selected:
-        raise Invalid(f"No matching verified mine points in {year} selection. Skipped {len(skipped)}.")
+    if not selected and skipped:
+        raise ValueError(f"No match, but {len(skipped)} mapped sites could not be read")
+    if not selected and records:
+        raise Invalid(f"No matching mine points in the {year} map")
     meta = provenance(ROOT, OWNER, licence=LICENCE, latest_data=year)
     meta.update(total=len(records)+len(skipped), returned=len(selected), skipped_count=len(skipped),
                 skipped=skipped, partial=bool(skipped), paging_complete=True, layers=layers,
                 citation=citation, crs="WGS84", warning=WARNING)
+    if not records:
+        meta["warning"] += " No mine points listed in the selected map layers. Mines on the ground are unknown."
     if age > 2:
         meta["warning"] += " Map edition over two years old."
     return result_envelope(selected, meta)
@@ -182,7 +187,7 @@ def main(argv=None):
     elif args.json or "--format" in argv or "--format=json" in argv:
         print(json.dumps(data))
     else:
-        print(meta["citation"], "|", meta["returned"], "of", meta["total"], "mapped sites")
+        print(meta["citation"] or "Map edition unknown", "|", meta["returned"], "of", meta["total"], "mapped sites")
         print(meta["warning"])
         if meta["partial"]:
             print("Partial, skipped", meta["skipped_count"], meta["skipped"])

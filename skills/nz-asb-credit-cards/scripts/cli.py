@@ -10,6 +10,7 @@ from html import unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -54,7 +55,7 @@ WITHDRAWN = re.compile(
 
 
 def parse(page):
-    if ("</html>" not in page or 'rel="next"' in page or "\ufffd" in page
+    if ("</html>" not in page or empty_page.next_page(page) or "\ufffd" in page
             or "Credit criteria, rates and fees apply and are subject to change." not in page
             or "Cash advance and service fees may apply." not in page):
         raise ValueError("Incomplete or changed ASB comparison")
@@ -114,7 +115,7 @@ def lookup(argv):
     meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
     try:
         parser.parse_args(argv)
-        page = nzfetch.fetch_text(SOURCE_URL, timeout=15, max_bytes=500_000, allowed_hosts={"www.asb.co.nz"})
+        page = nzfetch.fetch_text(SOURCE_URL, timeout=15, max_bytes=500_000, allowed_hosts={"www.asb.co.nz"}, same_page=True)
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         rows = parse(page)
         meta.update(latest_data=None, total=len(CARDS), returned=len(rows), paging_complete=True,

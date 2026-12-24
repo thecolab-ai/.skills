@@ -45,6 +45,7 @@ def checks():
         partial = run(0, page=PAGE.replace(before, after, 1))
         assert partial["meta"]["partial"] and partial["meta"]["skipped_count"] == 1
         assert partial["meta"]["skipped"][0].startswith("Sml / ") and len(partial["results"]) == 3
+        run(6, "--store", "Nowhere", page=PAGE.replace(before, after, 1))
     bad = PAGE.replace('"branchAvailability":', '"missing":', 1)
     assert run(0, page=bad)["meta"]["skipped"] == ["Sml"]
     run(6, page="")

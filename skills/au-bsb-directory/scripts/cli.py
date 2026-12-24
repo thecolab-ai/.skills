@@ -32,12 +32,12 @@ class Parser(argparse.ArgumentParser):
 
 def parse(text, code, today):
     lines = text.splitlines()
-    if len(lines) < 3 or any(len(line) != 111 or not line.isprintable() for line in lines):
+    if len(lines) < 2 or any(len(line) != 111 or not line.isprintable() for line in lines):
         raise ValueError("Incomplete fixed-width BSB file")
     header = re.fullmatch(r"HEADER RECORD +Effective Date: (.{11}) +File Created At: (.{20}) +Report Number: ([0-9]+) *",
                           lines[0])
     trailer = re.fullmatch(r"TRAILER RECORD +Total number of records \(except header and trailer\): "
-                           r"([1-9][0-9]{0,2}(?:,[0-9]{3})*) *", lines[-1])
+                           r"(0|[1-9][0-9]{0,2}(?:,[0-9]{3})*) *", lines[-1])
     if not header or not trailer or int(trailer[1].replace(",", "")) != len(lines) - 2:
         raise ValueError("Missing or inconsistent BSB header or record count")
     effective = datetime.strptime(header[1], "%d %b %Y").date()
@@ -61,13 +61,16 @@ def parse(text, code, today):
             result = dict(bsb=bsb, owner_code=owner, bsb_name=label, address_or_reference=address,
                           locality=locality, state=state, postcode=postcode,
                           listed_streams={x: STREAMS[x] for x in flags if x != " "})
-    if result is None:
+    if seen and result is None:
         raise InputError(f"BSB absent from the directory effective {effective}. Payment details unknown.")
     notice = NOTE
     if (today - effective).days > 35:
         notice += " Directory over 35 days old. Current listing unknown."
-    return [result], dict(latest_data=effective.isoformat(), report_number=header[3],
-                          created_zone_unknown=created.isoformat(), total=len(seen), returned=1,
+    if not seen:
+        notice += " The directory lists no BSBs. Whether this BSB exists is unknown."
+    results = [result] if result else []
+    return results, dict(latest_data=effective.isoformat(), report_number=header[3],
+                          created_zone_unknown=created.isoformat(), total=len(seen), returned=len(results),
                           complete_file=True, notice=notice)
 
 
@@ -80,7 +83,7 @@ def lookup(argv):
         if not re.fullmatch(r"[0-9]{3}-?[0-9]{3}", args.bsb):
             raise InputError("Supply a BSB as six digits or XXX-XXX")
         code = args.bsb[:3] + "-" + args.bsb[-3:]
-        raw, _, _ = nzfetch.fetch_bytes(BASE, timeout=15, max_bytes=4_000_000, allowed_hosts={HOST})
+        raw, _, _ = nzfetch.fetch_bytes(BASE, timeout=15, max_bytes=4_000_000, allowed_hosts={HOST}, same_page=True)
         rows, notes = parse(raw.decode("utf-8-sig"), code, datetime.now(ZoneInfo("Australia/Sydney")).date())
         return result_envelope(rows, {**provenance(BASE, OWNER, licence=TERMS), **notes})
     except InputError as exc:
@@ -104,10 +107,10 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         info = data["meta"]
-        row = data["results"][0]
-        print("AusPayNet | report {report_number} | effective {latest_data} | 1 of {total} BSBs".format(**info))
-        print("{bsb} | {owner_code} | {bsb_name} | {address_or_reference} | {locality} {state} {postcode}".format(**row))
-        print("Listed streams", ", ".join(f"{key} ({label})" for key, label in row["listed_streams"].items()))
+        print("AusPayNet | report {report_number} | effective {latest_data} | {returned} of {total} BSBs".format(**info))
+        for row in data["results"]:
+            print("{bsb} | {owner_code} | {bsb_name} | {address_or_reference} | {locality} {state} {postcode}".format(**row))
+            print("Listed streams", ", ".join(f"{key} ({label})" for key, label in row["listed_streams"].items()))
         print(info["notice"])
         print("{source_url} | retrieved {retrieved_at}".format(**info))
     return data.get("error", {}).get("code", 0)

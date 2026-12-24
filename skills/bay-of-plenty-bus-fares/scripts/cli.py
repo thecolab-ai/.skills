@@ -14,6 +14,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 BASE = "https://www.baybus.co.nz/fares-and-bee-card/fares/"
@@ -151,8 +152,9 @@ def panel(body, service, category):
 
 
 def parse(page, args):
-    if "</html>" not in page or re.search(r'pagination|rel="next"|\ufffd', page):
+    if "</html>" not in page or re.search(r'pagination|\ufffd', page):
         raise ValueError("Incomplete or paginated Baybus page")
+    empty_page.no_next_page(page)
     sections = elements("section", page)
     if sum(s.count("<table") for s in sections) != page.count("<table"):
         raise ValueError("Unrecognised tables outside fare sections")
@@ -206,7 +208,7 @@ def main(argv=None):
         if args.service is not None and not normalized(args.service):
             raise InputError("Missing service name")
         url = BASE + REGIONS[args.region] + "-fares"
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.baybus.co.nz"}, timeout=12)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.baybus.co.nz"}, timeout=12, same_page=True)
         rows, total, excluded, notice = parse(page, args)
         meta = provenance(url, PUBLISHER, licence=LICENCE)
         meta.update(total=total, returned=len(rows), paging_complete=True, partial=True,

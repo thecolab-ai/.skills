@@ -49,9 +49,9 @@ def plain(text):
 
 def request(action, **params):
     url = ROOT + "/api/3/action/" + action + "?" + urlencode(params)
-    page = nzfetch.fetch_text(url, allowed_hosts={"www.data.qld.gov.au"}, timeout=15, max_bytes=800_000)
+    page = nzfetch.fetch_text(url, allowed_hosts={"www.data.qld.gov.au"}, timeout=15, max_bytes=800_000, same_page=True)
     data = json.loads(page)
-    if not isinstance(data, dict) or data["success"] is not True or not isinstance(data["result"], dict):
+    if not isinstance(data, dict) or data["success"] is not True or "error" in data or not isinstance(data["result"], dict):
         raise ValueError(f"unverified {action} response")
     return data["result"]
 

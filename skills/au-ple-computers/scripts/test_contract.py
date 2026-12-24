@@ -30,6 +30,11 @@ def hostile_checks():
             assert run("681265")[0] == 6, key
         fetch.return_value = "<html>404 The page you requested could not be found!</html>"
         assert run("000000")[0] == 2
+        fetch.return_value = PAGE.replace("</html>", "<a class='next page-numbers' href='?p=2'>2</a></html>")
+        assert run("681265")[0] == 6
+        hidden = "<script>'404 The page you requested could not be found!'</script></html>"
+        fetch.return_value = PAGE.replace("</html>", hidden)
+        assert run("681265")[0] == 0
         fetch.return_value = ""
         assert run("681265")[0] == 6
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")

@@ -18,7 +18,9 @@ cadence assumed. Version 1734 supplied the trimmed Belair fixture.
 Most trips mark the terminal call as pickup type 0. Exclude the highest
 stop sequence of each trip even when that flag allows boarding.
 
-Unknown stops, dates outside coverage and unmatched pickups return code 2.
+Unknown stops and dates outside coverage return code 2. A known stop with no
+scheduled pickups that day returns no results and code 0. An unreadable stop
+record that could match the request returns 6.
 Missing time zone data returns 3. Access blocks and transport failures return
 4 and 5 respectively. Expired archives, unsupported frequency schedules and
 invalid tables return 6.

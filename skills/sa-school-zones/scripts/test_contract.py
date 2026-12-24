@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import cli
 from smoke_test import ARGS, DATA, LAYER, ROOT, check, fixture
-from contract_test import run_contract_test
+from contract_test import assert_empty_text, run_contract_test
 
 
 def tests():
@@ -25,6 +25,8 @@ def tests():
     empty = fixture(data=dict(DATA, features=[]), count=0)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     assert "error" not in empty and "Local school unknown" in empty["meta"]["notice"]
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Local school unknown")
     for bad in (None, {}, {"school": " "}, {"org_num": []}, {"schoolzone": "N"}, {"is_visible_fas": 0}):
         data = deepcopy(DATA)
         if bad:

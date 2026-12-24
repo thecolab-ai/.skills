@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Island Connections Bruny Island"
@@ -46,8 +47,9 @@ def clean(s):
 
 
 def parse(page, selected, today):
-    if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I):
-        raise ValueError("Incomplete or paginated page")
+    if "</html>" not in page or "\ufffd" in page:
+        raise ValueError("Incomplete page")
+    empty_page.no_next_page(page)
     text = clean(page)
     required = ("Key dates 28 September 2026",
                 "December 2026 – April 2027", "Visitor Regular fare only",
@@ -97,7 +99,7 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.islandconnections.com.au"}, timeout=14, max_bytes=500_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.islandconnections.com.au"}, timeout=14, max_bytes=500_000, same_page=True)
         now = datetime.now(timezone.utc)
         rows = parse(page, args.table, now.astimezone(ZoneInfo("Australia/Hobart")).date())
     except (ValueError, ZoneInfoNotFoundError, nzfetch.FetchError) as exc:

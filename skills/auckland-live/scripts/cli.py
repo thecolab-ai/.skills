@@ -13,6 +13,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -43,7 +44,7 @@ class Parser(argparse.ArgumentParser):
 
 def fetch(url):
     body, _, final = nzfetch.fetch_bytes(
-        url, allowed_hosts=[HOST], timeout=15, max_bytes=4_000_000, expect_json=False)
+        url, allowed_hosts=[HOST], timeout=15, max_bytes=4_000_000, expect_json=False, same_page=True)
     return body.decode("utf-8", "replace"), final
 
 
@@ -83,6 +84,7 @@ def details(page, url):
             or page.count('class="hero-information"') != 1):
         raise ValueError("Missing or incomplete Auckland Live show page")
     hero = page.split('class="hero-information">', 1)[1].split("</div>", 1)[0]
+    empty_page.no_next_page(page)
     title, = re.findall(r'<h1 class="heading">(.*?)</h1>', hero, re.S)
     show = dict(title=clean(title), url=url)
     for field in ("date", "price", "location"):
@@ -127,19 +129,15 @@ def main(argv=None):
         else:
             if not re.fullmatch(SLUG, args.show):
                 raise Invalid("Use an exact show slug")
-            requested = SHOW + args.show
-            url = requested
-            page, final_url = fetch(requested)
-            if not final_url.startswith(SHOW) or not re.fullmatch(SLUG, final_url[len(SHOW):]):
-                raise ValueError("Redirected outside Auckland Live show pages")
-            url = final_url
+            url = SHOW + args.show
+            page, final_url = fetch(url)
+            if final_url.rstrip("/") != url:
+                raise ValueError("Redirected to a different page")
             row = details(page, url)
             rows = [row]
             note = ("Advertised NZD prices only. Performance list may be incomplete. "
                     "Ticket availability, fees and changes unknown.")
             meta = provenance(url, "Auckland Live", latest_data=row["date_label"])
-            if url != requested:
-                meta["requested_url"] = requested
             meta.update(time_zone="Pacific/Auckland", performances_listed=(
                 len(row["performances"]) if row["performances"] else None))
         meta.update(matches=len(rows), partial=True, warning=note, paging_complete=True, updated_at=None)

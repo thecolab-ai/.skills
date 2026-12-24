@@ -21,7 +21,9 @@ Melbourne region, and HTTP(S) links when present. The CLI never opens
 venue websites. The fixture trims two City of Melbourne records under
 the same licence. Smoke testing reads the live export.
 
-Exit 2 indicates invalid input or no match, 4 blocked or rate limited,
-5 network failure and 6 changed or incomplete source data.
+An empty directory exits 0 with empty results. Exit 2 indicates invalid
+input or no match in a fully read directory, 4 blocked or rate limited,
+5 network failure and 6 changed or incomplete source data, or no match
+when some records could not be read.
 
 City of Melbourne robots.txt disallows /api/ including these requests. Check permission before use.

@@ -123,7 +123,7 @@ def main(argv=None):
         term = plain(args.place) if args.place is not None else ""
         if args.place is not None and not term:
             raise InputError("Supply a non-empty place")
-        text = nzfetch.fetch_text(API, allowed_hosts={"www.epa.sa.gov.au"}, timeout=20, max_bytes=500000)
+        text = nzfetch.fetch_text(API, allowed_hosts={"www.epa.sa.gov.au"}, timeout=20, max_bytes=500000, same_page=True)
         now = datetime.now(timezone.utc)
         local, link, rows = parse(text, now)
         found = [r for r in rows if term in plain(r["site"]) or term in plain(r["region"])]

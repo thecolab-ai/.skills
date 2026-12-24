@@ -35,8 +35,8 @@ def main():
     geo = check(["--bbox", "176,-40,177,-39", "--format", "geojson"])
     pt, = geo["features"]
     assert pt["geometry"] == {"type": "Point", "coordinates": [176.25, -39.01]}
-    empty = check(["--bbox", "170,-46,171,-45", "--format=geojson"])
-    assert not empty["features"] and "unknown" in empty["meta"]["notice"]
+    missed = check(["--bbox", "170,-46,171,-45", "--format=geojson"], 2)
+    assert "availability unknown" in missed["error"]["message"]
     for bad in ([], ["--query", "nowhere"], ["--service", "lpg"], ["--bbox", "1,nan,3,4"]):
         check([*bad, "--json"], 2)
     query = [*args, "--json"]
@@ -44,7 +44,8 @@ def main():
     for old, new in (("</html>", ""), ("GoClear", "Unknown"), ("sample-0", "sample-1"),
                      ("174.25", "null"), ("174.25", "200"), ('"EV": "0"', '"EV": 0'),
                      ('"OPENINGSOON"', '"OPENING"'), (";</script>", ";"),
-                     ("</html>", '<link rel="next"></html>')):
+                     ("</html>", '<link rel="next"></html>'),
+                     ("</html>", '<a href="/two"><span>Next</span></a></html>')):
         assert old in SAMPLE
         check(query, 6, SAMPLE.replace(old, new, 1))
     check(query, 4, cli.nzfetch.Blocked("403"))

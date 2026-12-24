@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 OWNER = "Comedy Republic"
 HOST = "www.comedyrepublic.com.au"
@@ -94,8 +95,9 @@ def performance(card, day):
 def parse(page, current):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
-    if "</html>" not in page or re.search(r"""rel=["']next|pagination|load more""", page, re.I):
+    if "</html>" not in page or re.search(r"pagination|load more", page, re.I):
         raise ValueError("Truncated or paginated calendar")
+    empty_page.no_next_page(page)
     stamp = one(r'aria-current="date"[^>]*data-wo-date="([^"]+)"', page)
     if date.fromisoformat(stamp) > current:
         raise ValueError(f"Future calendar day {stamp}")
@@ -134,6 +136,8 @@ def parse(page, current):
                 skipped.append(name)
     if total != body.count("<article") or total < page.count("wo-row__title") or (total and not rows):
         raise ValueError("Incomplete or unrecognised show listing")
+    if not total:
+        empty_page.check(page)
     counts = Counter(row["url"] for row in rows)
     skipped.extend("Duplicate " + r["url"] for r in rows if counts[r["url"]] > 1)
     rows = [r for r in rows if counts[r["url"]] == 1]
@@ -158,7 +162,7 @@ def lookup(argv):
     except ValueError as exc:
         return error_envelope(2, str(exc), meta)
     try:
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=16, max_bytes=2000000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=16, max_bytes=2000000, same_page=True)
         current = today()
         rows, skipped, stamp = parse(page, current)
     except nzfetch.FetchError as exc:
@@ -175,6 +179,8 @@ def lookup(argv):
                 skipped=skipped, skipped_count=len(skipped), partial=bool(skipped))
     if not rows:
         meta["notice"] += " No sessions listed in the calendar. Show availability unknown."
+    elif not matches and skipped:
+        return error_envelope(6, "No verified match. Unreadable sessions could match.", meta)
     elif not matches:
         return error_envelope(2, "No matching verified session. Other shows or dates may exist.", meta)
     return result_envelope(matches, meta)

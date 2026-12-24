@@ -77,7 +77,9 @@ def fixtures():
         for bad in ("", source[:-10],
                     source.replace("Current rates", "Previous rates", 1), source.replace("Service fee", "Other"),
                     source.replace("33</td>", "31</td>"),
-                    source.replace("</html>", '<a rel="next"></html>')):
+                    source.replace("</html>", '<a rel="next"></html>'),
+                    source.replace("</html>", "<link rel='next' href='?page=2'></html>"),
+                    source.replace("</html>", '<a href="?page=2">Next</a></html>')):
             fetch.return_value = bad
             assert run()[0] == 6
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")

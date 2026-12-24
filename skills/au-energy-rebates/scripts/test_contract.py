@@ -47,6 +47,9 @@ def fixtures():
                 LAST.replace("Go to previous page", "Go back"), LAST.replace("ZapCat home electrification program", ""),
                 LAST.replace("zapcat-home-electrification-program", "australasian-recycling-label")):
         run(6, "WA", pages=[FIRST, bad])
+    for link in ("<a class='next page-numbers' href='?page=2'>3</a>", "<link href='?page=2' rel=next>"):
+        run(6, "WA", pages=[FIRST, LAST.replace("</html>", link + "</html>")])
+    run(6, "WA", pages=[FIRST.replace("<html>", "<html><link rel='next' href='?page=5'>")])
     run(6, "WA", pages=[FIRST.replace('class="views-row"', 'class="moved"', 1)])
     run(4, "WA", pages=[cli.nzfetch.Blocked("403")])
     run(5, "WA", pages=[FIRST, cli.nzfetch.FetchError("timeout")])

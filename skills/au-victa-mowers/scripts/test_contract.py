@@ -13,6 +13,18 @@ def checks():
     for args in (["--page", "0"], ["--mower", "../unknown"], ["--mower", ""], ["--page", "1", *ARGS]):
         invoke(args=args, expected=2)
     invoke(LIST, ARGS, 2)
+    # Victa answers an unknown mower with the catalogue, and a page past the end with the last page.
+    invoke(LIST, ["--mower", "unknown-mower"], 2, final=cli.BASE)
+    card = LIST.rindex('<div class="tease tease--product">')
+    last = (LIST[:card] + LIST[LIST.index("</div>\n<div class=\"pagination\">"):]).replace("result 1 to 2", "result 5 to 5")
+    last = last.replace('<li class="active">', "<li>").replace(
+        '<li><a href="/products/lawn-mowers?page=3"', '<li class="active"><a href="/products/lawn-mowers?page=3"')
+    last = last.replace('<li><a href="/products/lawn-mowers?page=2" rel="next" data-turbo-frame="_top">&raquo;</a></li>', "")
+    assert invoke(last, ["--page", "3"])["meta"]["paging_complete"]
+    invoke(last, ["--page", "9"], 2, final=cli.BASE + "?page=3")
+    invoke(last.replace("</html>", "<link href='?page=4' rel=next></html>"), ["--page", "3"], 6)
+    for args, page in ((ARGS, MOWER), ([], LIST), (["--page", "3"], last)):
+        invoke(page, args, 6, final=cli.ROOT + "/")
     invoke(LIST, ["--page", "2"], 6)
     for broken in ("", LIST[:-12], LIST.replace("of 5", "of 7"), LIST.replace('rel="next"', 'rel="other"'),
                    LIST.replace("tease--product", "changed", 1)):

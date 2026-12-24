@@ -36,6 +36,7 @@ def checks():
     run(2, "search", " ")
     run(2, "shoe", "../bad")
     run(6, *search, search={})
+    run(6, *search, search={"resources": {"results": {"products": []}}, "error": "Service unavailable"})
     run(6, *shoe, page="")
     for old, new in (("NZD", "AUD"), ("80.00", "100.00"), ("</html>", ""), ("disabled", "enabled"),
                      ("OutOfStock", "InStock"), ("Sample Boot - 37", "Sample Boot - 36"),

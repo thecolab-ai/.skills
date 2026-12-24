@@ -12,6 +12,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -93,6 +94,7 @@ def listing(row, today):
 def search(body, number, surname, today):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete register page")
+    empty_page.no_next_page(body)
     table, = re.findall(r'<table id="PRTable"[^>]*>(.*?)</table>', body, re.S)
     headers = [text(h) for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
     script, = re.findall(r"\$\('#PRTable'\)\.DataTable\(\{(.*?)</script>", body, re.S)
@@ -133,7 +135,7 @@ def run(argv):
                 raise Invalid("Supply the registration number in NN-NNNNN format")
         elif not any(c.isalpha() for c in surname):
             raise Invalid("Supply an exact surname")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"psychologistsboard.org.nz"}, max_bytes=8_000_000, timeout=20)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"psychologistsboard.org.nz"}, max_bytes=8_000_000, timeout=20, same_page=True)
         today = nztime.now().date()
         rows = search(page, args.number, surname, today)
         info = provenance(URL, OWNER)

@@ -12,12 +12,13 @@ SLUG = "victa-18-vantage-steel-base-push-mower-1120044"
 ARGS = ("--mower", SLUG)
 
 
-def invoke(page=LIST, args=(), expected=0):
-    with patch.object(cli.nzfetch, "fetch_text") as fetch:
+def invoke(page=LIST, args=(), expected=0, final=None):
+    def fetch(url, **kwargs):
         if isinstance(page, Exception):
-            fetch.side_effect = page
-        else:
-            fetch.return_value = page
+            raise page
+        return page.encode(), "text/html", final or url
+
+    with patch.object(cli.nzfetch, "fetch_bytes", fetch):
         doc = cli.lookup(list(args))
     assert doc.get("error", {}).get("code", 0) == expected, doc
     assert doc["meta"]["source_url"].startswith(cli.BASE) and doc["meta"]["retrieved_at"].endswith("Z")

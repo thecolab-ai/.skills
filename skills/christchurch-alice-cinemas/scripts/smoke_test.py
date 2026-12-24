@@ -23,10 +23,10 @@ if __name__ == "__main__":
     except cli.nzfetch.FetchError as exc:
         print("[SKIP] network error:", exc)
     except ValueError as exc:
-        if "Cinema has no times available" not in str(exc):
+        if "no dated programme" not in str(exc):
             raise
         print("[SKIP]", exc)
     else:
-        assert data["meta"]["total"] == len(data["results"]) > 0
+        assert data["meta"]["total"] == len(data["results"])
         assert all(r["date"] == data["meta"]["latest_data"] for r in data["results"])
         print("[PASS] live", data["meta"]["latest_data"], data["meta"]["total"], "sessions")

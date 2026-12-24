@@ -1,5 +1,5 @@
 [
-  {"name":"vehicle-registration-new-and-transfers-test","private":false,"license_id":"CC-BY-4.0","resources":[
+  {"name":"vehicle-registration-new-and-transfers-test","private":false,"license_id":"CC-BY-4.0","num_resources": 2, "resources":[
     {"name":"Vehicle Registration New and Transferred Vehicle Details - 2026 - File 1","id":"f91b225c-f5ac-4a17-9d54-2142ae3fd229","datastore_active":true},
     {"name":"Vehicle Registration New and Transferred Vehicle Details - 2026 - File 2","id":"929c91ce-b341-4733-b8f7-e1dbb85de6d7","datastore_active":true}
   ]},

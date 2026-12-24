@@ -22,7 +22,9 @@ Availability is the variant available flag. Refresh cadence unknown.
 
 
 The fixture uses trimmed feed fields with synthetic names and values.
-JSON uses scripts/provenance.py. Exit 2 for invalid input or no match,
+JSON uses scripts/provenance.py. An empty collection succeeds
+with no results and a note. Exit 2 for invalid input or no match among
+listed products,
 4 for access or rate limits, 5 for outage, 6 for unverifiable data
 including a search with no match in a partial response.
 

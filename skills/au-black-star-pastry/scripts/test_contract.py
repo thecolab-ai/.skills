@@ -35,7 +35,14 @@ def checks():
     assert result["results"][0]["price_aud"] == "45.00" and not result["results"][0]["available"]
     for token in ("</html>", "AUD", '"AU"', "ProductCountDesktop", "/collections/cakes"):
         run(6, "cakes", page=PAGE.replace(token, "changed"))
-    empty = run(0, "cakes", page=PAGE.replace("Showing 2 of 2", "Showing 0 of 0"), feed={"products": []})
+    none = PAGE.replace("Showing 2 of 2", "Showing 0 of 0")
+    empty = run(0, "cakes", page=none, feed={"products": []})
+    for bad in (none.replace("</html>", "<a class='next' href='?page=2'>2</a></html>"),
+                none.replace("</html>", "<p>Unable to load products</p></html>"),
+                none.replace("<span id", "<!--<span id").replace("</span>", "</span>-->"),
+                none.replace("</html>", "<table><tr></html>")):
+        run(6, "cakes", page=bad, feed={"products": []})
+    run(6, "cakes", page=none, feed={"products": [], "errors": ["Service unavailable"]})
     assert empty["results"] == [] and empty["meta"]["total_products"] == 0
     from contract_test import assert_empty_text
     with patch.object(cli, "lookup", return_value=empty):

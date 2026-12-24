@@ -31,12 +31,31 @@ def checks():
     assert data["meta"]["filter_label"].endswith("Inspection Only")
     assert data["meta"]["source_url"].endswith("?Area=Example&Systems=SI009")
     filtered = AREA + ["--system", "SI007"]
-    form = "<html>" + LIST[LIST.index('<div id="iqp-search-form"'):]
+    intro = '<div id="content"><p>Use the form below to search our IQP register.</p>'
+    form = "<html>" + intro + LIST[LIST.index('<div id="iqp-search-form"'):].replace(
+        "</html>", '<input type="text" name="IqpNumber" value="990001"></div></html>')
     blank_table = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", LIST, count=1, flags=re.S)
     for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table)):
         empty = check(0, args, page)
         assert empty["results"] == [] and "Registration unknown" in empty["meta"]["note"]
     check(6, AREA, blank_table.replace("IQP&nbsp;#", "No."))
+    nexts = ("<a class='next' href='?start=20'>&rarr;</a>", '<a href="?start=20"><span>Next</span></a>')
+    for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table), (AREA, LIST), (NUMBER, RECORD)):
+        for link in nexts:
+            check(6, args, page.replace("</html>", link + "</html>"))
+    for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table)):
+        for bad in ("<p>Register unavailable</p>", "</tr>", "<div>"):
+            check(6, args, page.replace('<div id="iqp-search-form">', bad + '<div id="iqp-search-form">'))
+    for bad in ("<p>990001 Example, A</p>", "<!--", "<p hidden>"):
+        check(6, NUMBER, form.replace("<p>Use", bad + "Use") if bad != "<p>990001 Example, A</p>" else
+              form.replace("<p>Use", bad + "<p>Use"))
+    check(6, NUMBER, form.replace('value="990001"', 'value=""'))
+    check(6, NUMBER, form.replace('value="990001"', 'value="990002"'))
+    with patch.object(cli.nzfetch, "fetch_text", return_value=form) as fetch, redirect_stdout(io.StringIO()):
+        cli.main(NUMBER)
+        assert fetch.call_args.kwargs["same_page"] is True
+        fetch.side_effect = cli.nzfetch.WrongPage("query dropped")
+        assert cli.main([*NUMBER, "--json"]) == 6
     check(6, AREA, form)
     check(6, filtered, LIST.replace("iqp-results", "new-results"))
     check(6, filtered, form.replace("</html>", ""))

@@ -38,7 +38,7 @@ Choose one filter. Trading name fragments and exact suburbs ignore case and repe
 
 - Report the trading name, number, licence type and code, locality as printed, issue and expiry dates and any past date warning. Dates follow Canberra local time (Australia/Sydney). `past_expiry_date` only compares the listed expiry with the retrieval day. The list retains elapsed dates and does not establish current validity, renewal, venue operation, trading hours or permission to serve alcohol.
 - Give matched rows, distinct matching numbers, total rows, missing suburb count for the whole register, source link, latest portal row update and retrieval time (both UTC). JSON metadata includes `paging_complete`. This skill omits licensees, street addresses and licence conditions.
-- Invalid input or no match exits 2. Missing zone data exits 3, blocked or unavailable source 4 or 5, inconsistent or incomplete data 6. See [source notes](references/source-notes.md).
+- Invalid input, or no match in a populated register, exits 2. A verified empty register exits 0 with no results and current authority unknown. Missing zone data exits 3, blocked or unavailable source 4 or 5, inconsistent or incomplete data 6. See [source notes](references/source-notes.md).
 
 Credit ACT Government, City and Environment, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data are filtered and dates reformatted. The past date marker is added locally.
 

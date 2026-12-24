@@ -74,8 +74,15 @@ def main():
     for args in ([], ["unknown"], ["--point", "-33", "151"],
                  ["--point", "nan", "-28"], POINT + BOX, ["--bbox", "151,-32,151,-33"]):
         invoke(2, args=args)
-    invoke(2, index=dict(IDS, objectIds=None))
-    invoke(2, index=dict(IDS, objectIds=[]))
+    for ids in (None, []):
+        for args in (POINT, BOX):
+            empty = invoke(0, args, dict(features=[]), dict(IDS, objectIds=ids))
+            assert empty["features" if args is BOX else "results"] == [] and empty["meta"]["total"] == 0
+            assert "zone unknown" in empty["meta"]["warning"]
+        invoke(6, index=dict(IDS, objectIds=ids))
+        invoke(6, data=dict(features=None), index=dict(IDS, objectIds=ids))
+        invoke(6, index=dict(IDS, objectIds=ids, exceededTransferLimit=True))
+        invoke(6, index=dict(IDS, objectIds=ids, error={"code": 500}))
     invoke(2, index=dict(IDS, objectIds=list(range(1, 52))))
     invoke(6, index=dict(IDS, objectIds=[32416, 111]))
     invoke(6, index=dict(IDS, objectIds=[644]))

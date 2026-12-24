@@ -15,6 +15,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -107,10 +108,11 @@ def call(row):
 
 def parse(page):
     start = '<div class="divtable-head clear">'
-    if (page.count(start) != 1 or "</html>" not in page or 'rel="next"' in page
+    if (page.count(start) != 1 or "</html>" not in page
             or "passengers being ready to disembark" not in page):
         raise ValueError("missing, paged or changed Napier cruise schedule")
-    header, _, body = page.partition(start)[2].partition('<div class="divtable-body asd tablefortabs clear">')
+    empty_page.no_next_page(page)
+    header, opening, body = page.partition(start)[2].partition('<div class="divtable-body asd tablefortabs clear">')
     table, end, _ = body.partition('<div class="not-data"')
     if not end or " ".join(re.sub("<[^>]+>", " ", header).split()) != HEADER or 'pagination' in body:
         raise ValueError("incomplete or changed cruise table")
@@ -119,6 +121,13 @@ def parse(page):
     parser.close()
     if parser.depth or len(parser.rows) != page.count('class="visitdetailslink"'):
         raise ValueError("empty or incomplete cruise schedule")
+    if not parser.rows:
+        # The "No Data Found" box is always in the page, hidden unless the list is empty.
+        box = re.match(r'[^<]*<div class="not-data"[^>]*>[^<]*</div>\s*</div>', body)
+        if not box:
+            raise ValueError("unexpected content in the empty cruise table")
+        empty_page.check(page, region=start + header + opening + box[0], notice="No Data Found")
+        empty_page.no_failure(page)
     groups, skipped = {}, []
     for index, row in enumerate(parser.rows, 1):
         try:
@@ -159,14 +168,16 @@ def main(argv=None):
                 raise InputError("expected date YYYY-MM-DD") from None
         if args.vessel is not None and not plain(args.vessel):
             raise InputError("empty vessel name")
-        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.napierport.co.nz"}, timeout=12)
+        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.napierport.co.nz"}, timeout=12, same_page=True)
         calls, skipped = parse(page)
         total = len(calls) + len(skipped)
         warning = f"Skipped {len(skipped)} unreadable, duplicate or conflicting call rows {skipped}. Coverage partial. " if skipped else ""
         matches = [c for c in calls if (not args.date or c["disembarkation_eta"][:10] == args.date)
                    and (not args.vessel or plain(args.vessel) in plain(c["vessel"]))]
+        if calls and not matches and skipped:
+            raise ValueError(warning + "No match among the readable calls.")
         if calls and not matches:
-            raise InputError(warning + f"No match among {len(calls)} readable calls. Unlisted calls unknown.")
+            raise InputError(f"No match among {len(calls)} readable calls. Unlisted calls unknown.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(terms_url=TERMS, total=total, partial=bool(skipped), returned=len(matches), paging_complete=True,
                     page_updated=None, time_zone="Pacific/Auckland (assumed port local)",

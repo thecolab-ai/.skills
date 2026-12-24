@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -59,8 +60,9 @@ def table_rows(body, hours, labels):
 
 
 def parse(page):
-    if "</html>" not in page or "�" in page or 'rel="next"' in page:
+    if "</html>" not in page or "�" in page:
         raise ValueError("Incomplete fee page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if modified.tzinfo is None or modified > datetime.now(timezone.utc):
@@ -95,7 +97,7 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=700000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=700000, same_page=True)
         stamp, rows, notes = parse(page)
         selected = [r for r in rows if not args.service or args.service == r["service"]]
         unknown = [dict(service=r["service"], label=r["label"], hours=h) for r in selected

@@ -28,6 +28,14 @@ def check():
     page = re.sub(r"<a .*?</a>", "", BODY).replace("2<!--", "0<!--")
     empty = invoke(0, ["--region", "Northland"], body=page)
     assert empty["results"] == [] and "No facilities listed" in empty["meta"]["notice"]
+    for old, new in (("</section>", "<p>Unable to load facility results</p></section>"),
+                     ("Search Results</p>", "Search Results</p><p>Service unavailable</p>"),
+                     ("</section>", "<div></section>"), ("</html>", ""), ("</html>", "<a class='next page-numbers' href='?p=2'>2</a></html>"),
+                     ("</html>", '<a href="?p=2">Next</a></html>')):
+        assert old in page
+        invoke(6, ["--region", "Northland"], body=page.replace(old, new, 1))
+        if "p=2" in new:
+            invoke(6, ["--region", "Northland"], body=BODY.replace(old, new, 1))
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):
         assert_empty_text(cli.main, [], "Current maternity service availability is unknown")
@@ -43,7 +51,7 @@ def check():
                      ("kaitaia-hospital", "whangarei-hospital")):
         invoke(6, args, BODY.replace(old, new))
     invoke(6, args, "")
-    for bad in ("", SELECTOR.replace("37", "17"), SELECTOR.replace("submitOnSelect", "unknown")):
+    for bad in ("", SELECTOR.replace("</html>", '<a href="?p=2">Next</a></html>'), SELECTOR.replace("37", "17"), SELECTOR.replace("submitOnSelect", "unknown")):
         with patch.object(cli.nzfetch, "fetch_text", return_value=bad):
             assert cli.run([])["error"]["code"] == 6
     invoke(4, error=cli.nzfetch.Blocked("refused"))

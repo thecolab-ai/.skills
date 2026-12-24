@@ -12,6 +12,7 @@ from html import unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -106,7 +107,7 @@ def site(panel, warnings):
 
 def parse(page, warnings=None):
     panels = page.split("<span class='heading-title'>")[1:]
-    if ("</html>" not in page or 'rel="next"' in page or "\ufffd" in page or not panels
+    if ("</html>" not in page or empty_page.next_page(page) or "\ufffd" in page or not panels
             or page.count("<b>Location:") != len(panels) or "via video conferencing" not in page
             or "This service requires an appointment in advance." not in page):
         raise ValueError("Incomplete or changed ASB regional hub directory")
@@ -130,7 +131,7 @@ def lookup(argv):
     meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(SOURCE_URL, timeout=15, max_bytes=500_000, allowed_hosts={"www.asb.co.nz"})
+        page = nzfetch.fetch_text(SOURCE_URL, timeout=15, max_bytes=500_000, allowed_hosts={"www.asb.co.nz"}, same_page=True)
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         warnings = []
         rows = parse(page, warnings)

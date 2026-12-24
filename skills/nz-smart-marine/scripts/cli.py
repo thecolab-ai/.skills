@@ -120,10 +120,12 @@ def lookup(argv):
         if not PRODUCT.fullmatch(args.url) or (args.store is not None and not plain(args.store)):
             raise Invalid("Supply the full Smart Marine product URL without query parameters and a nonblank store if filtering")
         url = args.url
-        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000)
+        page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000, same_page=True)
         rows, info = parse(page, url)
         if args.store:
             rows = [r for r in rows if plain(r["store"]) == plain(label(args.store))]
+            if not rows and info["partial"]:
+                raise ValueError("no verified match for this branch and some store labels are unreadable")
             if not rows:
                 raise Invalid("No verified match for this branch. Stock unknown. Omit --store to see listed branches.")
         return result_envelope(rows, dict(meta(), **info, returned=len(rows)))

@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 class InputError(ValueError):
@@ -48,7 +49,8 @@ def url_for(hostel):
 
 
 def parse(page, url):
-    if (page.count("</html>") != 1 or re.search(r'rel=["\x27]next|class="pagination"|\ufffd', page, re.I)):
+    if (page.count("</html>") != 1 or empty_page.next_page(page)
+            or re.search(r'class="pagination"|\ufffd', page, re.I)):
         raise ValueError("Incomplete or paged FAQ")
     canonical, = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
@@ -91,7 +93,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url = url_for(args.hostel)
-        page = nzfetch.fetch_text(url, timeout=14, allowed_hosts={"hakahouse.com"})
+        page = nzfetch.fetch_text(url, timeout=14, allowed_hosts={"hakahouse.com"}, same_page=True)
         rows, stamp = parse(page, url)
     except InputError as exc:
         code, message, retry = 2, str(exc), None

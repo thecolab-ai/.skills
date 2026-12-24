@@ -18,7 +18,8 @@ applications. The query checks for missing or nonpositive person counts.
 No individual records are returned.
 
 Warn on registers over 185 days old. Reject future dates, missing notes, new
-categories and incomplete totals. Unknown council exits 2, access refusals
+categories and incomplete totals. A verified zero count exits 0 with no results. A council missing
+from a populated register exits 2, access refusals
 4, connection faults 5 and changed or inconsistent data 6. The register
 notes warn of changes to systems and coding in 2019–20.
 

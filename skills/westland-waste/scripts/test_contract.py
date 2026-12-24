@@ -36,7 +36,8 @@ def checks():
     invoke("hours", expected=6, page="")
     invoke("fees", expected=6, page=PRICES, now=datetime(2026, 7, 1))
     for old, new in (("Summer Hours", "Winter Hours"), ("Haast Landfill", "Other"), ("Sundays:", "daily"),
-                     ("</html>", ""), ("</html>", '<a rel="next">more</a></html>'), ("temporary", ""),
+                     ("</html>", ""), ("</html>", '<a rel="next">more</a></html>'),
+                     ("</html>", "<a class='next' href='/2'>&rarr;</a></html>"), ("temporary", ""),
                      ("public holidays", "holidays"), ("4.30pm", "4.90pm"), ("What is not accepted?", "")):
         invoke("hours", expected=6, page=SAMPLE.replace(old, new))
     for old, new in (("GST", "other"), ("$10.10", ""), ("$1.10", "10+"), ("Hokitika test glass", ""),

@@ -43,6 +43,8 @@ def check_fixtures():
                         ("--year", "2023"), ("--category", "missing")):
         run([flag, value], 2)
     for old, new in (("2026", "2025"), ("<th>Baker", "<th>Bakery"), ("</html>", ""),
+                     ("</html>", "<link href='?p=2' rel=next></html>"),
+                     ("</html>", '<a href="?p=2"><span>Next</span></a></html>'),
                      (" Test Bakery ", " Other "), ("Silver Award", "Gold Award"),
                      ("&bull; Steak", ""), ("</tr>", ""), ("</table>", "")):
         run([], 6, sample.replace(old, new, 1))

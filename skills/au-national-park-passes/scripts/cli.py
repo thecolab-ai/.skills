@@ -11,6 +11,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Parks Australia"
@@ -121,8 +122,9 @@ def conditions(park, main):
 
 def parse(page, park, now):
     if (f'rel="canonical" href="{URLS[park]}"' not in page or "</html>" not in page
-            or "\ufffd" in page or re.search(r'rel=["\x27]next|>\s*Load more', page, re.I)):
+            or "\ufffd" in page or re.search(r">\s*Load more", page, re.I)):
         raise ValueError("Wrong, incomplete or paged pass information")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'"dateModified":"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if not modified.tzinfo or modified > now or modified.date().isoformat() < VERIFIED[park]:
@@ -143,7 +145,7 @@ def lookup(argv):
     try:
         park = parser.parse_args(argv).park
         url = URLS[park]
-        page = nzfetch.fetch_text(url, allowed_hosts={park + ".gov.au"}, timeout=15, max_bytes=2000000)
+        page = nzfetch.fetch_text(url, allowed_hosts={park + ".gov.au"}, timeout=15, max_bytes=2000000, same_page=True)
         rows, stamp, rules, notices = parse(page, park, datetime.now(timezone.utc))
         readable = [r for r in rows if r["charge"] is not None]
         skipped = [r["applies_to"] + " / " + (r["period"] or "discount") for r in rows if r["charge"] is None]

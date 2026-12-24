@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Avalon Airport Pty Ltd"
@@ -52,8 +53,9 @@ def nearby(label, today):
 
 def parse(page, today):
     if ("</html>" not in page or page.count("<table") != 2 or page.count("</table>") != 2
-            or re.search(r"""rel=['"]next|jet-filters-pagination|jet-listing-grid__load-more""", page, re.I)):
+            or re.search(r"""jet-filters-pagination|jet-listing-grid__load-more""", page, re.I)):
         raise ValueError("Incomplete or paged schedule")
+    empty_page.no_next_page(page)
     # The site keeps a disabled outage alert in both tabs.
     hidden = {"elementor-hidden-" + device for device in ("mobile", "tablet", "desktop")}
     widgets = re.findall(r'<div class="([^"]*elementor-widget-(?:alert|jet-dynamic-table))"', page)
@@ -76,6 +78,11 @@ def parse(page, today):
         if (not rows or len(rows) != table.count("<tr") or len(rows) != table.count("</tr>")
                 or cells(rows[0], "th") != ["Airline", "Flight Number", heading, "Scheduled", "Actual", "Status"]):
             raise ValueError("Empty or changed flight board")
+        # Words between the rows, such as an outage message, would otherwise be lost.
+        if empty_page.visible(re.sub(r"<tr\b[^>]*>.*?</tr>", "", table, flags=re.S)):
+            raise ValueError("Unread text in flight board")
+        if len(rows) == 1:
+            empty_page.whole(table)
         flights = []
         dates = set()
         seen = set()
@@ -106,7 +113,7 @@ def run(argv):
     args = parser.parse_args(argv)
     zone = ZoneInfo(ZONE)
     page = nzfetch.fetch_text(URL, timeout=15, max_bytes=1_000_000, headers={"Accept-Encoding": "identity"},
-                              allowed_hosts={"avalonairport.com.au"})
+                              allowed_hosts={"avalonairport.com.au"}, same_page=True)
     now = datetime.now(timezone.utc)
     today = now.astimezone(zone).date()
     flights = parse(page, today)[args.direction]

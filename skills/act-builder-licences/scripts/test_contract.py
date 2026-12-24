@@ -39,6 +39,9 @@ def main():
     invoke(2, number="12'3")
     assert "Licence status unknown" in invoke(0, rows=[], count="0")["meta"]["warning"]
     invoke(6, count="0")
+    # A renamed occupation makes every filtered count zero without anyone leaving the register.
+    renamed = json.loads(json.dumps(VIEW).replace('"Builder"', '"Building Practitioner"'))
+    invoke(6, view=renamed, rows=[], count="0")
     assert "days old" in invoke(0, view=dict(VIEW, rowsUpdatedAt=1797000000))["meta"]["warning"]
     for value in (1999999999, "date"):
         invoke(6, view=dict(VIEW, rowsUpdatedAt=value))

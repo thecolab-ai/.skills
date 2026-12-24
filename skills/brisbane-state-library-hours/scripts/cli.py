@@ -14,6 +14,7 @@ import unicodedata
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.slq.qld.gov.au"
@@ -118,6 +119,7 @@ def parse(page):
     if (f'href="{URL}" rel="canonical"' not in page or "</html>" not in page or "<!--" in page
             or re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=|>\s*Load more\b""", page, re.I)):
         raise ValueError("Unexpected, incomplete or paged hours report")
+    empty_page.no_next_page(page)
     (prefix, body), = re.findall(r"(<main\b.*?>)Regular opening hours</h2>(.*?)</main>", page, re.S)
     groups = re.findall(r"<h([24])>(.*?)</h\1>\s*<table class=\"table\"><tbody>(.*?)</tbody></table>", body, re.S)
     if not groups or len(groups) != page.count("<table") or len(groups) != page.count("</table>"):
@@ -187,7 +189,7 @@ def lookup(argv):
         term = fold(args.space or "")
         if args.space is not None and not term:
             raise Invalid("Supply nonblank space text")
-        source = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000)
+        source = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=1500000, same_page=True)
         rows, info = parse(source)
         selected = [r for r in rows if term in fold(r["space"])]
         meta = provenance(URL, OWNER, licence=LICENCE)

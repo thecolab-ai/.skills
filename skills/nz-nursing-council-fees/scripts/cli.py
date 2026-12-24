@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -58,8 +59,9 @@ def table_rows(table, section, skipped):
 
 
 def schedule(page):
-    if "</html>" not in page or "�" in page or 'rel="next"' in page:
+    if "</html>" not in page or "�" in page:
         raise ValueError("Incomplete fee page")
+    empty_page.no_next_page(page)
     nav, = re.findall(r'<nav class="jump-links" aria-label="Fees page navigation">(.*?)</nav>', page, re.S)
     keys = re.findall(r'href="#([a-z-]+)"', nav)
     blocks = re.findall(r'<h[12](?: id="([a-z-]+)")?>(.*?)</h[12]>\s*<table class="feestable">(.*?)</table>',
@@ -90,7 +92,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if any(s is not None and not plain(s) for s in (args.section, args.service)):
             raise Invalid("Supply non-blank search text")
-        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=600000)
+        page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=600000, same_page=True)
         rows, skipped, note, notice = schedule(page)
         section = plain(args.section)
         if section == "apc":

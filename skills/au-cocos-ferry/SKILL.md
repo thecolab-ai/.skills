@@ -43,7 +43,8 @@ source's spelling, including dots in times. Prices are one way in AUD
 Include the fares, bus and holiday notes and warnings from `meta`.
 The linked PDF has listed Saturday legs missing from the web tables.
 Return its link with results. This skill reads only the web tables.
-A missing day means no published web rows. Operation on any specific
+A day with no published web rows exits 2, and one with only unreadable
+rows exits 6. Neither means no service. Operation on any specific
 date is unknown. No live departures, arrival times, trip planning or booking.
 
 `latest_data` is the page modification timestamp. The service period is

@@ -98,7 +98,7 @@ def main(argv=None):
             url = ROOT + f"dailyFiles/OperationalDemandAndWithdrawal_{args.day}.json"
         if args.start is not None and (not start or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][05]", args.start)):
             raise InputError("Provide --day and a five-minute start HH:MM AWST")
-        rows = parse(nzfetch.fetch_text(url, **FETCH), start, now())
+        rows = parse(nzfetch.fetch_text(url, **FETCH, same_page=True), start, now())
         selected = [r for r in rows if not args.start or r["start"][11:16] == args.start]
     except InputError as exc:
         return fail(2, str(exc))

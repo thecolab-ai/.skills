@@ -50,6 +50,8 @@ python3 scripts/cli.py 2027-01-01 --through 2027-04-30 --page 2 --json
   malformed links are unknown. No result or registration is verified.
   Report UTC retrieval time and event dates. `latest_data` is the latest
   scheduled end date on this page. Updates and cancellations are unknown.
+- Dates with no events exit 0 with empty results and a notice. That is not
+  proof that no meet is on. A changed, partial or failed page exits 6.
 
 Credit [Australian Athletics](https://www.athletics.com.au/event-calendar/).
 The calendar footer states © Australian Athletics, all rights reserved.

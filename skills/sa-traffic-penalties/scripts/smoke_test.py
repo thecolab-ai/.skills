@@ -37,7 +37,8 @@ def exercise_fixtures():
     assert "Prescribed road" in meta["notes"]["trucks_and_buses"] and "Police" in meta["warning"]
     assert run(section="corporate")["results"][0]["expiation_fee_aud"] == 3600
     assert [r["expiation_fee_aud"] for r in run(query="MOBILE phone")["results"]] == [592, 606]
-    assert run(query="no match here")["meta"]["match"] == "no match"
+    missed = run(2, query="no match here")
+    assert missed["meta"]["match"] == "no match" and "penalty applies is unknown" in missed["error"]["message"]
     assert run(query="fog light")["results"][0]["demerit_points"] is None
     assert run(query="lateral")["results"][0]["category"] is None
     assert run(query="Category 2")["results"][0]["court_imposed"]
@@ -48,7 +49,7 @@ def exercise_fixtures():
     child, = run(query="more than one person", data=renamed)["results"]
     assert "passengers under 16" in child["offence"] and child["expiation_fee_aud"] == 547
     orphan = renamed.replace("passengers under 16", "passengers aged under 16")
-    assert run(query="more than one person", data=orphan)["meta"]["match"] == "unknown"
+    assert run(6, query="more than one person", data=orphan)["meta"]["match"] == "unknown"
     plate, = run(query="only one plate")["results"]
     assert "car" in plate["offence"] and "s75A" in plate["legislation"] and plate["demerit_points"] == "-"
     band = run(section="speeding")["results"][-1]
@@ -58,14 +59,15 @@ def exercise_fixtures():
         for replacement in [row.replace("<tr>", "<tr hidden>"), row * 2, row.replace("<td ", "<td hidden ", 1)]:
             m = run(data=page.replace(row, replacement))["meta"]
             assert m["returned"] == 24 and m["partial"] and m["skipped_count"] == 1, m
-    m = run(data=page.replace("606", "unknown"), query="44(1)")["meta"]
+    m = run(6, data=page.replace("606", "unknown"), query="44(1)")["meta"]
     assert m["match"] == "unknown" and "mobile phone" in m["skipped"][0]
     run(2, "unknown")
     run(2, query="")
     run(3)
     for bad in ("", page[:-8], page.replace("2026", "2024"), page.replace("2026", "2027"),
                 page.replace("Demerit points", "Other"), page.replace("</tr>", "", 2),
-                page.replace("Prescribed road", ""), page.replace("</html>", '<a rel="next">More</a></html>')):
+                page.replace("Prescribed road", ""), page.replace("</html>", '<a rel="next">More</a></html>'),
+                page.replace("</html>", '<a href="/two"><span>Next</span></a></html>')):
         run(6, data=bad)
     for value in ("$108", "1 July 2026", "fails to nominate", "Prescribed road", "** The penalty"):
         for tag in ("del", "span hidden"):
@@ -85,4 +87,4 @@ if __name__ == "__main__":
         print("[SKIP] network error", exc)
     else:
         assert {r["section"] for r in data["results"]} == set(cli.HEADERS)
-        print("[PASS]", len(data["results"]), "entries", data["meta"]["latest_data"], data["meta"]["skipped"])
+        print("[PASS] live", len(data["results"]), "entries", data["meta"]["latest_data"], data["meta"]["skipped"])

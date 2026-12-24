@@ -15,6 +15,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -67,6 +68,12 @@ def table_rows(section, board):
     if (len(lines) != table.count('class="shipname--name"')
             or any(table.count(t) != len(lines) + 1 for t in ("<tr", "</tr>"))):
         raise ValueError(f"Empty or incomplete {board} table. Schedule unknown")
+    # Outside the vessel rows the table may hold its headings only.
+    rest = table[table.index("<table"):table.index("</table>")]
+    for line in lines:
+        rest = rest.replace(line, "", 1)
+    if text(rest) != " ".join(columns):
+        raise ValueError(f"Unread text in the {board} table. Schedule unknown")
     rows, unknown = [], []
     for line in lines:
         cells = [text(c) or None for c in re.findall(r"<td\b[^>]*>(.*?)</td>", line, re.S)]
@@ -90,8 +97,9 @@ def table_rows(section, board):
 
 
 def parse(page, board, today):
-    if "</html>" not in page or re.search(r'rel="next"|class="[^"]*pagination|\ufffd', page, re.I):
+    if "</html>" not in page or re.search(r'class="[^"]*pagination|\ufffd', page, re.I):
         raise ValueError("Incomplete or paginated Eastland schedule")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<div class="shipping--last-updated[^"]*">\s*Last updated:\s*([^<]+)</div>', page)
     dates = re.findall(r"<h3>Vessels in Port today \((\d\d/\d\d/\d{4})\)</h3>", page)
     if len(dates) > 1:
@@ -115,6 +123,8 @@ def parse(page, board, today):
     if not section.startswith(f"<h3>{title}</h3>"):
         raise ValueError(f"Unexpected {board} heading")
     rows, unknown = table_rows(section, board)
+    if not rows:
+        empty_page.check(page)
     warnings = ["Published schedule only. Live position, availability and schedule horizon unknown.",
                 "Times DD/MM/YYYY HH:MM, Pacific/Auckland assumed. Blank cells unknown. Anchor icons omitted."]
     if unknown:
@@ -141,7 +151,7 @@ def main(argv=None):
         vessel = plain(args.vessel)
         if args.vessel is not None and not vessel:
             raise InputError("Supply a vessel name")
-        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"eastlandport.nz"}, timeout=15)
+        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"eastlandport.nz"}, timeout=15, same_page=True)
         items, info = parse(page, args.board, nztime.now().date())
         rows = [r for r in items if vessel in plain(r["Vessel Name"])]
         if items and not rows:

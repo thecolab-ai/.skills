@@ -56,7 +56,8 @@ def main():
     invoke(2, PAGE, "2025", "--page", "2")
     for bad in ("", PAGE[:-8], PAGE.replace("Notable Te Reo", "Unknown"), PAGE.replace("2025", "2024"),
                 PAGE.replace("<h4>", "<h5>"), PAGE.replace('"dateModified"', '"updated"'),
-                PAGE.replace(F["card"], "", 1), '<a rel="next">' + PAGE):
+                PAGE.replace(F["card"], "", 1), '<a rel="next">' + PAGE,
+                "<a class='next' href='?start=9'>&gt;</a>" + PAGE):
         invoke(6, bad, "2025")
     invoke(4, cli.nzfetch.Blocked("403"), "2025")
     invoke(5, cli.nzfetch.FetchError("unavailable"), "2025")

@@ -31,8 +31,10 @@ def check_source():
         result = fixture(rows=[bad, second])
         assert result["meta"]["partial"] and result["meta"]["skipped_positions"] == [1]
         assert result["results"][0]["venue_name"] == second["venue_name"]
+        assert fixture("--search", "zzqxv", rows=[bad, second])["error"]["code"] == 6
+    with patch.object(cli.nzfetch, "fetch_json", return_value=dict(INFO, error="unavailable")):
+        assert cli.read([])["error"]["code"] == 6
     from copy import deepcopy
-    from smoke_test import INFO
     info = deepcopy(INFO)
     info["metas"]["default"]["records_count"] = 0
     empty = fixture(rows=SAMPLE[:0], info=info)

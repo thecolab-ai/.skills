@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "civictheatrenewcastle.com.au"
@@ -66,11 +67,20 @@ def dates(value):
 
 def parse(page, today):
     if (page.count("</html>") != 1 or "\ufffd" in page or "Civic Theatre Newcastle" not in page
-            or ">All shows</h2>" not in page or page.count("event-listing__grid") != 1
-            or re.search(r"""infinite-scroll-pager|event-listing__more|href=['"]\?page=|rel=['"]next""", page)):
+            or re.search(r"""infinite-scroll-pager|event-listing__more|href=['"]\?page=""", page)):
         raise ValueError("Missing or incomplete calendar, or more pages available")
+    empty_page.no_next_page(page)
+    if "event-listing__grid" not in page and "show-card" not in page:
+        # An empty calendar replaces the grid with this notice.
+        notice, = re.findall(r'<div class="event-listing__empty[^"]*">([^<]*)</div>', page)
+        if not re.match(r"No shows\b", notice.strip()):
+            raise ValueError("Unrecognised empty calendar")
+        empty_page.check(page, notice=notice)
+        return []
+    if ">All shows</h2>" not in page or page.count("event-listing__grid") != 1:
+        raise ValueError("Missing or changed calendar")
     cards = re.findall(r'<article class="show-card .*?</article>', page, re.S)
-    if ((cards and not 12 < len(cards) < 120) or len(cards) != page.count('class="show-card ')
+    if (not 12 < len(cards) < 120 or len(cards) != page.count('class="show-card ')
             or len(cards) != page.count('href="/whats-on/')):
         raise ValueError("Unexpected cumulative calendar size")
     rows = []
@@ -105,7 +115,7 @@ def lookup(argv):
             raise InputError("Use YYYY-MM for --month")
         if any(v is not None and not plain(v) for v in (args.venue, args.title)):
             raise InputError("Supply a non-blank venue or title")
-        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
         meta = provenance(URL, "City of Newcastle", licence=LICENCE)
         today = datetime.now(ZoneInfo(ZONE)).date()
         rows = parse(page, today)

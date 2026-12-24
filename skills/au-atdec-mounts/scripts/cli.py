@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "atdec.com.au"
@@ -87,7 +88,7 @@ def one(pattern, text):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=20, max_bytes=800000)
+    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=20, max_bytes=800000, same_page=True)
 
 
 def card_data(card, pos):
@@ -106,6 +107,7 @@ def card_data(card, pos):
 
 
 def parse(text, url, page):
+    source = text
     catalogue = CatalogueHTML()
     catalogue.feed(text)
     catalogue.close()
@@ -116,9 +118,10 @@ def parse(text, url, page):
     if "data-total-products" not in text and 'class="productGrid"' not in text and re.search(
             r'<p data-no-products-notification\b[^>]*>\s*There are no products listed under this category\.\s*</p>',
             text):
+        empty_page.check(source, notice="There are no products listed under this category.")
+        require("<article" not in text, "Conflicting empty catalogue")
         if page > 1:
             raise Invalid(f"Page {page} is out of range for this category")
-        require(not re.search(r'<article\b|<link rel="next"', text), "Conflicting empty catalogue")
         meta = provenance(url, OWNER, licence="© Atdec Pty Ltd")
         meta.update(total=0, page=1, pages=0, on_page=0, returned=0, next_page=None,
                     paging_finished=True, partial=False, skipped_count=0, skipped=[], currency="AUD",
@@ -134,7 +137,8 @@ def parse(text, url, page):
     require(number == page and number <= pages, "Inconsistent page count")
     following = page + 1 if page < pages else None
     links = re.findall(r'<link rel="next" href="([^"]+)"', text)
-    require(links == ([url.split("?")[0] + f"?page={following}"] if following else []), "Inconsistent next link")
+    require(links == ([url.split("?")[0] + f"?page={following}"] if following else [])
+            and bool(empty_page.next_page(source)) == bool(following), "Inconsistent next link")
     grid = one(r'<ul class="productGrid">(.*?)</ul>', text)
     cards = re.findall(r'<li class="product">(.*?)</li>', grid, re.S)
     expected = min(PAGE_SIZE, total - (page - 1) * PAGE_SIZE)

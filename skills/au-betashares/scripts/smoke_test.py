@@ -43,7 +43,14 @@ def fixtures():
                 page.replace("0.60%", "-"), page.replace(">X123<", ">X987<"),
                 page.replace("Example X123", "Unknown", 1), page.replace("annualised", "changed"),
                 page.replace("</html>", '<a rel="next">Next</a></html>'),
+                page.replace("</html>", "<a class='next' href='?page=2'>More</a></html>"),
                 page.replace('data-shortcode=""', 'data-shortcode="X123"').replace("</th><td></td>", "</th><td>X123</td>")):
+        assert check(body=bad)[0] == 6
+    lines = page.splitlines()
+    empty = "\n".join(lines[:3] + lines[5:]).replace("(2)", "(0)")
+    code, data = check(body=empty)
+    assert code == 0 and data["results"] == [] and "unknown" in data["meta"]["note"]
+    for bad in (empty.replace("(0)", "(1)"), empty.replace("</table>", "</table><p>Unable to load funds</p>")):
         assert check(body=bad)[0] == 6
     assert check(failure=cli.nzfetch.Blocked("403"))[0] == 4
     assert check(failure=cli.nzfetch.FetchError("timeout"))[0] == 5

@@ -25,7 +25,7 @@ def main():
         return 0 if skip else 1
     assert {r["service"] for r in data["results"]} == {"urgent", "acc"}
     assert data["meta"]["notes"] and data["meta"]["returned"] == data["meta"]["total"]
-    print("[PASS] Both fee tables", data["meta"]["total"])
+    print("[PASS] live Both fee tables", data["meta"]["total"])
     return 0
 
 

@@ -17,4 +17,4 @@ for airport, total in (("napier", 10), ("gisborne", 8)):
     data = json.loads(probe.stdout)
     assert len(data["results"]) == data["meta"]["total"] == total
     assert data["meta"]["conditions"] and data["meta"]["currency"] == "NZD"
-    print("[PASS]", airport, total, "rows", data["results"][0], data["results"][-1])
+    print("[PASS] live", airport, total, "rows", data["results"][0], data["results"][-1])

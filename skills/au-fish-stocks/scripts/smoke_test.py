@@ -24,4 +24,4 @@ if __name__ == "__main__":
         print("[SKIP]", live["error"]["message"])
     else:
         assert live["results"] and live["meta"]["species"] == "Snapper", live
-        print("[PASS] fixture and live stocks", live["meta"]["returned"], "/", live["meta"]["total"])
+        print("[PASS] live stocks", live["meta"]["returned"], "/", live["meta"]["total"])

@@ -21,4 +21,4 @@ if __name__ == "__main__":
         print("[SKIP]" if skip else "[FAIL]", doc["error"]["message"])
         raise SystemExit(0 if skip else 1)
     assert not doc["meta"]["partial"] and doc["results"]
-    print("[PASS]", doc["meta"]["latest_data"], doc["meta"]["total"], "source rows")
+    print("[PASS] live", doc["meta"]["latest_data"], doc["meta"]["total"], "source rows")

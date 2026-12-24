@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "International Antarctic Centre"
@@ -47,9 +48,9 @@ def one(pattern, text):
 
 def verify(page, url):
     if (page.count("</html>") != 1 or (url != GENERAL and "\ufffd" in page)
-            or re.search(r"""rel=['"]next""", page, re.I)
             or one(r'<link rel="canonical" href="([^"]+)">', page) != url):
-        raise ValueError("Unexpected, paginated or incomplete page")
+        raise ValueError("Unexpected or incomplete page")
+    empty_page.no_next_page(page)
     stamp = one(r'property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if not modified.tzinfo or modified > datetime.now(timezone.utc):
@@ -131,7 +132,7 @@ def main(argv=None):
         code = 6
         edits, pages = {}, {}
         for url in (GENERAL, GUIDED, TERMS):
-            pages[url] = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=750000)
+            pages[url] = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=750000, same_page=True)
             edits[url] = verify(pages[url], url)
         url = GENERAL
         admission, skipped = general(pages[url])

@@ -14,7 +14,8 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 HOST = "misterminit.co"
 ROOT = "https://" + HOST
@@ -47,7 +48,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=12)
+    return nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=12, same_page=True)
 
 
 def entries(xml, root_tag, item_tag):
@@ -115,9 +116,10 @@ def hours(page):
 
 
 def branch(page, row):
-    if ("</html>" not in page or "\ufffd" in page or 'rel="next"' in page
+    if ("</html>" not in page or "\ufffd" in page
             or single(r'<link rel="canonical" href="([^"]+)"', page) != row["url"]):
         raise ValueError("Different or incomplete page")
+    empty_page.no_next_page(page)
     if 'class="sl-name"' not in page:
         raise Invalid("No branch record for this candidate. Try another handle.")
     name = clean(single(r'<h1 class="sl-name">([^<]+)</h1>', page))

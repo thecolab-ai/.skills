@@ -30,7 +30,9 @@ def check():
         assert result["meta"]["source_count"] == 2 and result["meta"]["returned"] == 1
         assert "Partial" in result["meta"]["warning"]
     miss = run(["50max-local", "--query", "missing"], damaged)
-    assert "Partial" in miss["error"]["message"]
+    assert miss["error"]["code"] == 6 and "Partial" in miss["error"]["message"]
+    outside = run(["50max-local", "--bbox", "174,-41,175,-40"], damaged)
+    assert outside["error"]["code"] == 6 and not outside["results"]
     damaged[3]["features"][0]["geometry"] = None
     assert run(LOCAL, damaged)["error"]["code"] == 6
     for name in ("stale", "missing", "extra", "removed", "empty", "wrong", "duplicate", "reordered", "late"):

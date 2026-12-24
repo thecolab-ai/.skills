@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 
@@ -44,10 +45,12 @@ def plain(text):
 
 
 def fetch(url):
-    return " ".join(nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=2000000, timeout=15).split())
+    return " ".join(nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=2000000, timeout=15, same_page=True).split())
 
 
 def options(page):
+    if not page.endswith("</html>"):
+        raise ValueError("incomplete page")
     select, = re.findall(r'<select name="Location"[^>]*>(.*?)</select>', page)
     locations = re.findall(r'<option value="([0-9]*)"([^>]*)>([^<]+)</option>', select)
     brands = re.findall(r'<input [^>]*name="Brands\[([0-9]+)\]"[^>]*value="\1"([^>]*)> '
@@ -92,8 +95,6 @@ def listing(card, region, brand):
 
 
 def parse(page, number, region, brand, location_id, brand_id):
-    if not page.endswith("</html>"):
-        raise ValueError("incomplete page")
     locations, brands = options(page)
     if ([key for key, attrs, _ in locations if "selected" in attrs] != [location_id]
             or [key for key, attrs, _ in brands if "checked" in attrs] != ([brand_id] if brand_id else [])):
@@ -112,6 +113,12 @@ def parse(page, number, region, brand, location_id, brand_id):
             or current != ([str(number)] if pages > 1 else [])
             or page.count('class="next link"') != int(more) or 'id="pagination"' not in page):
         raise ValueError("unverified page, navigation or card count")
+    if (empty_page.next_page(page) is not None) != more:
+        raise ValueError("next page link disagrees with the result count")
+    if not total:
+        # The filter form above the results has untidy markup, so check from the count to the page links.
+        shown, = re.findall(r'(<div\b[^>]*\bid="results-meta">.*?<div\b[^>]*\bid="pagination">.*?</div>)', page)
+        empty_page.check(page, region=shown, notice="No results found")
     rows, skipped = [], []
     counts = Counter(BASE + path for card in cards for path in re.findall(LINK, card))
     for pos, card in enumerate(cards, 1):
@@ -162,7 +169,6 @@ def lookup(argv):
         if not total:
             meta["note"] = "No equipment listed. Availability is unknown."
             return result_envelope([], meta)
-            return error_envelope(2, "No matching listings", meta)
         if not rows:
             return error_envelope(6, "No verifiable listings on page", meta)
         return result_envelope(rows, meta)

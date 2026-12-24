@@ -21,7 +21,8 @@ Prices and ML are decimal strings preserving the displayed precision.
 A discrepancy with the footer may reflect rounding. In this case or
 when rows cannot be read, `meta.partial` is true. `meta.skipped` identifies
 unreadable rows by their one-based position and date where available.
-A missing table, stale season, or no verifiable trades is an error.
+A missing table, stale season, or no verifiable trades is an error. An
+empty table with zero season totals is a verified empty season (exit 0).
 
 scripts/provenance.py supplies the JSON envelope. Invalid inputs exit 2,
 blocks or rate limits 4, network failures 5 and source errors 6.

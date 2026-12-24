@@ -79,7 +79,8 @@ def check_fixtures():
     dup = run(page=PAGE[:start] + PAGE[start:end] + PAGE[start:])
     assert dup["results"] == [phone] and dup["meta"]["skipped_count"] == 2
     for bad in ("", PAGE[:-10], PAGE.replace("$5.00", ""), PAGE.replace("24 Months", "12 Months"),
-                PAGE.replace("RBI Wireless Broadband Plans", ""), PAGE + '<a rel="next">'):
+                PAGE.replace("RBI Wireless Broadband Plans", ""), PAGE + '<a rel="next">',
+                PAGE + "<link href='?p=2' rel=next>", PAGE + '<a href="?p=2"><span>Next</span></a>'):
         run(page=bad, code=6)
     run(page=cli.nzfetch.FetchError("timeout"), code=5)
     run(page=cli.nzfetch.Blocked("challenge"), code=4)

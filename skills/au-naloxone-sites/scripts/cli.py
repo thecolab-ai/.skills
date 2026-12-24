@@ -48,7 +48,7 @@ class Parser(argparse.ArgumentParser):
 
 def read(path="", **params):
     url = LAYER + path + "?" + urlencode(dict(params, f="json"))
-    body, _, final = nzfetch.fetch_bytes(url, timeout=15, max_bytes=2000000, allowed_hosts=[HOST])
+    body, _, final = nzfetch.fetch_bytes(url, timeout=15, max_bytes=2000000, allowed_hosts=[HOST], same_page=True)
     if final != url:
         raise ValueError("Unexpected directory redirect")
     data = json.loads(body)

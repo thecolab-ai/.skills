@@ -116,7 +116,7 @@ def breaks(text, month, today):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, timeout=12, max_bytes=1_000_000, allowed_hosts={"www.rba.gov.au"})
+    return nzfetch.fetch_text(url, timeout=12, max_bytes=1_000_000, allowed_hosts={"www.rba.gov.au"}, same_page=True)
 
 
 def lookup(argv):

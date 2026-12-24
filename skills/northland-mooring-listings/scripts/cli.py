@@ -12,6 +12,7 @@ import sys
 
 from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 SOURCE_URL = "https://www.nrc.govt.nz/maritime/moorings/moorings-for-sale-or-rent-listings/"
@@ -106,6 +107,10 @@ def parse_page(document, page, offset):
     if len(next_links) != 2 or not all((expected in link if expected else 'disabled"' in link and 'href=' not in link)
                                       for link in next_links):
         raise ValueError("Unexpected next page link")
+    if empty:
+        empty_page.check(document, notice="Showing 0 to 0 of 0")
+    elif end == total:
+        empty_page.no_next_page(document)
     return [parse_ad(url, block, page) for url, block in cards], total
 
 
@@ -113,7 +118,7 @@ def all_ads():
     results, seen, total = [], set(), None
     for page in range(1, 21):
         url = SOURCE_URL + (f"?&page={page}" if page > 1 else "")
-        data = nzfetch.fetch_text(url, allowed_hosts={"www.nrc.govt.nz"}, timeout=14)
+        data = nzfetch.fetch_text(url, allowed_hosts={"www.nrc.govt.nz"}, timeout=14, same_page=True)
         batch, count = parse_page(data, page, len(results))
         if total is not None and total != count:
             raise ValueError("Listing total changed while paging")

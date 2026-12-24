@@ -42,7 +42,7 @@ def check():
         assert partial["returned"] == 3 and partial["partial"] and "Example" in str(partial["warnings"])
     duplicate = BODY.replace("&quot;ID&quot;: 2", "&quot;ID&quot;: 1")
     assert invoke(0, body=duplicate)["meta"]["skipped"] == 2
-    for old, new in (("</html>", ""), ("2026", "2099"), ("-38.1", "38.1"), ("Filters", "groups"),
+    for old, new in (("</html>", ""), ("</html>", "<a rel='next' href='/2'>2</a></html>"), ("2026", "2099"), ("-38.1", "38.1"), ("Filters", "groups"),
                      ("Pacific", "Unknown"),
                      ("FeatureCollection", "Other"), ("geojson", "json"), ("175.8", "NaN")):
         invoke(6, body=BODY.replace(old, new))

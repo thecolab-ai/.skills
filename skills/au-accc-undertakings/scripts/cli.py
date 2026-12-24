@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Australian Competition and Consumer Commission"
@@ -87,7 +88,7 @@ def card(article):
     return dict(title=plain(heading), undertaking_date=dated(article) if has_date else None, entry_url=ROOT + path)
 
 
-def search(main, args):
+def search(document, main, args):
     main = re.sub(r"<!--.*?-->", "", main, flags=re.S)
     echo, = re.findall(r'<input [^>]*name="query" value="([^"]*)"', main)
     for name, value in FILTERS.items():
@@ -96,11 +97,11 @@ def search(main, args):
     if html.unescape(echo) != (args.query or ""):
         raise ValueError("query was not applied")
     cards = re.findall(r'<article class="accc-card\b.*?</article>', main, re.S)
-    empty = re.findall(r'<(?:div|p) class="view-empty">\s*(?:<p>)?\s*No public registers found\.'
-                       r'\s*(?:</p>)?\s*</(?:div|p)>', main)
+    empty = re.findall(r'<(?:div|p) class="view-empty">\s*(?:<p>)?\s*No public registers found\.', main)
     if empty:
+        empty_page.check(document, region=main, notice="No public registers found.", query=args.query)
         counts = re.findall(r'class="accc-search-performance">([^<]+)<', main)
-        if (len(empty) != 1 or "<article" in main or "accc-card__title" in main or "page-link" in main
+        if (len(empty) != 1 or cards or "accc-card__title" in main or "page-link" in main
                 or (counts != ["0 results, showing 0 to 0"] and "accc-search-performance" in main)):
             raise ValueError("conflicting register result count")
         if args.page != 1:
@@ -114,6 +115,8 @@ def search(main, args):
     if (start != SIZE * (page - 1) + 1 or end != min(total, page * SIZE) or end < start
             or end - start + 1 != len(cards) or main.count('class="accc-card__title"') != len(cards)):
         raise ValueError("page or entry counts disagree")
+    if end == total:
+        empty_page.no_next_page(document)
     rows = [card(article) for article in cards]
     if len({r["entry_url"] for r in rows}) != len(rows):
         raise ValueError("duplicate entry link")
@@ -176,14 +179,14 @@ def run(argv):
     url = SOURCE
     try:
         url, args = query(argv)
-        document = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000)
+        document = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
         if "</html>" not in document or "\ufffd" in document:
             raise ValueError("incomplete register")
         main, = re.findall(r"<main\b[^>]*>(.*?)</main>", document, re.S)
         if args.entry:
             rows, total, page = detail(document, main, url)
         else:
-            rows, total, page = search(main, args)
+            rows, total, page = search(document, main, args)
         pages = (total + SIZE - 1) // SIZE
         latest = max((r["undertaking_date"] for r in rows if r["undertaking_date"]), default=None)
         meta = provenance(url, OWNER, licence="CC BY 4.0 with exceptions", latest_data=latest)

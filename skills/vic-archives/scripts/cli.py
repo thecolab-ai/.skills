@@ -68,7 +68,7 @@ def record(doc):
 
 def parse(data, q, offset):
     header = data["responseHeader"]
-    if (header["status"] != 0 or header.get("partialResults", False) is not False
+    if (data.get("error") or data.get("errors") or header["status"] != 0 or header.get("partialResults", False) is not False
             or header["params"]["q"] != q):
         raise ValueError("Incomplete or unexpected search response")
     result = data["response"]
@@ -77,7 +77,7 @@ def parse(data, q, offset):
             or result.get("numFoundExact", True) is not True or not isinstance(docs, list)
             or len(docs) != min(SIZE, max(0, total - offset))):
         raise ValueError("Incorrect page, uncertain total or truncated search")
-    if offset and not docs:
+    if offset and total and not docs:
         raise Invalid(f"Page outside {total} matches")
     rows = [record(doc) for doc in docs]
     if len({r["pid"] for r in rows}) != len(rows):
@@ -99,7 +99,7 @@ def main(argv=None):
         q = query(args.phrase.strip())
         offset = (args.page - 1) * SIZE
         url = API + "?" + urlencode(dict(wt="json", q=q, fl=FIELDS, rows=SIZE, start=offset))
-        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000)
+        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True)
         total, rows = parse(data, q, offset)
     except (ValueError, KeyError, TypeError, AttributeError, nzfetch.FetchError) as exc:
         code = 6

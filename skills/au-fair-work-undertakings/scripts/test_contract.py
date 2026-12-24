@@ -44,6 +44,7 @@ def fixtures():
                      ("January 2026", "June 2025"), ("2025 to", "2024 to"), ("<h2>", "<h3>"),
                      ("</article>", ""), ("Date of undertaking", "Date"), ("</html>", ""),
                      ("test.pdf", "test.docx"), ("</a>", ""), ("</html>", '<a href="?page=2"></a></html>'),
+                     ("</html>", "<a rel='next' href='/more'>2</a></html>"),
                      (PARTS["joint"], PARTS["single"])):
         assert run(PAGE.replace(old, new, 1))["error"]["code"] == 6, old
     assert run("")["error"]["code"] == 6

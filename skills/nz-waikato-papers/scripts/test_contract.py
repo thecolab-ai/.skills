@@ -36,7 +36,7 @@ def check_paper():
     assert invoke(0, no_box)["results"][0]["additional_notes"] == []
     other = BODY.replace('<glossary-tooltip term="In-person"></glossary-tooltip>', "Unistart")
     assert invoke(0, other)["results"][0]["occurrences"][0]["delivery"] == "Unistart"
-    for bad in ("", BODY[:-10], BODY.replace("2026-11-11", "2099-11-11"), BODY.replace("2027/", "2026/"),
+    for bad in ("", BODY[:-10], BODY.replace("</html>", '<a href="?p=2">Next</a></html>'), BODY.replace("2026-11-11", "2099-11-11"), BODY.replace("2027/", "2026/"),
                 BODY.replace("2027-03-01", "2027-03-02"), BODY.replace("2027</span>", "2026</span>"),
                 BODY.replace("27A (HAM)", "27A (TGA)", 1), BODY.replace("Hamilton", "Auckland", 1),
                 BODY.replace("COMPX102", ""),

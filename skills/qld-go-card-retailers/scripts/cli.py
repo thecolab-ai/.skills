@@ -86,7 +86,7 @@ def run(argv):
         west, south, east, north = bounds
         url = BASE + "/".join(format(x, "f") for x in (north, south, east, west))
         url += f"/1/{SERVICES[args.service][0]}?_format=json"
-        rows = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        rows = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         data = parse(rows, bounds, args.service, provenance(url, OWNER, licence=LICENCE))
         if args.format == "geojson":
             features = []

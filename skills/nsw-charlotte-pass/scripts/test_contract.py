@@ -32,7 +32,9 @@ if __name__ == "__main__":
     assert row["runs"][0]["groomed_label"] == "❌" and row["runs"][0]["rating"] == "Beginner"
     for args in (["--run", "missing"], ["--lift", " "], ["--lift", "kosi", "--run", "lane"]):
         invoke(*args, expected=2)
-    for old, new in (("2026", "2099"), ("</html>", ""), ("Run Status", "Status"),
+    for old, new in (("2026", "2099"), ("</html>", ""),
+                     ("</html>", "<link href='?page=2' rel=next></html>"),
+                     ("</html>", "<a href='?page=2'>Next</a></html>"), ("Run Status", "Status"),
                      ("dvmd_tm_col_4", "dvmd_tm_col_5"), ("dvmd_tm_row_last", ""),
                      ("CLOSED<br>", "<br>"), ("Basin Poma:", "Carpet:"), ("et_pb_tab_1", "et_pb_tab_0")):
         assert old in DOC

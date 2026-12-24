@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -145,6 +146,7 @@ def parse(page, title, url):
     if ("</html>" not in page or "\ufffd" in page or re.search(r'rel=["\x27]next|[?&]page=', page, re.I)
             or single(r"<h1>(.*?)</h1>", page).strip() != title):
         raise ValueError("Unexpected page title or incomplete response.")
+    empty_page.no_next_page(page)
     date = single(r'<p class="content-lastupdated">\s*Last updated:\s*([^<]+)</p>', page)
     updated = datetime.strptime(date.strip(), "%d %B %Y").date()
     if updated > datetime.now(NZ).date() or (url != DISCLAIMER and updated.isoformat() < "2026-06-29"):
@@ -180,7 +182,7 @@ def parse(page, title, url):
 
 def read(url, title):
     body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={"www.tenancy.govt.nz"},
-                                        timeout=15, max_bytes=500_000)
+                                        timeout=15, max_bytes=500_000, same_page=True)
     if final != url:
         raise ValueError("Unexpected Tenancy Services redirect.")
     updated, rows = parse(body.decode("utf-8"), title, url)

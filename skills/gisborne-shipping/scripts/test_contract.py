@@ -36,6 +36,14 @@ def check_fixture():
     from contract_test import assert_empty_text
     with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
         assert_empty_text(cli.main, ["cruise"], "No vessels listed")
+    head, tail = empty_page.rsplit("</table>", 1)
+    for damaged in (head + "<tr><td>Schedule unavailable</td></tr></table>" + tail,
+                    head + "<tbody>Schedule unavailable</tbody></table>" + tail,
+                    head + "<caption>Silver Moon</caption></table>" + tail,
+                    head + "</table><p>Unable to load the schedule</p>" + tail,
+                    head + "</table><div>" + tail,
+                    empty_page.replace("</html>", "<a rel='next' href='?page=2'>More</a></html>")):
+        assert invoke(damaged, "cruise")[0] == 6, damaged[-300:]
     code, data = invoke(PAGE, "cruise")
     meta = data["meta"]
     assert code == 0 and meta["partial"] and meta["total"] == 2 and meta["paging_complete"]
@@ -66,7 +74,7 @@ def check_fixture():
     for old in ("</html>", "Silver Moon", "07:00 AM", "hide ship-item", "ETA",
                 "Passengers", "746</td>", "Cruise ship arrivals"):
         assert invoke(PAGE.replace(old, "", 1), "cruise")[0] == 6, old
-    for bad in ("", PAGE + '<a rel="next">Next</a>'):
+    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE.replace("</html>", "<link href='?p=2' rel=next></html>")):
         assert invoke(bad, "cruise")[0] == 6
     assert invoke(PAGE, "arrivals")[0] == 6
     assert invoke(cli.nzfetch.Blocked("challenge"), "inport")[0] == 4

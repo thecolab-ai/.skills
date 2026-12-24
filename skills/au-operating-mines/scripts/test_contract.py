@@ -60,6 +60,20 @@ def fixtures():
     partial = run(0, "--status", "operating", responses=[ids(first), broken])
     assert partial["meta"]["partial"] and partial["meta"]["skipped"][0]["name"] == "Anthill"
     assert partial["results"][0]["name"] == "Onslow"
+    run(6, "--status", "operating", "--name", "missing", responses=[ids(first), broken])
+    # The live service answers an empty layer with a null ID list and no features.
+    none = [dict(objectIdFieldName="objectid", objectIds=None), dict(first, features=[])]
+    empty = run(0, "--name", "missing", responses=none * 3)
+    assert empty["results"] == [] and empty["meta"]["citation"] is None
+    assert "No mine points listed" in empty["meta"]["warning"]
+    some = run(0, responses=[*none, ids(LAYERS[1]), LAYERS[1], ids(care), care])
+    assert some["meta"]["total"] == 4 and some["meta"]["latest_data"] == "2025"
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_json", side_effect=none * 3):
+        assert_empty_text(cli.main, [], "Mines on the ground are unknown")
+    run(6, "--status", "operating", responses=[none[0], first])
+    run(6, "--status", "operating", responses=[ids(first), none[1]])
+    run(6, "--status", "operating", responses=[dict(objectIdFieldName="objectid"), none[1]])
     assert "two years" in run(0, year=2028)["meta"]["warning"]
     run(6, year=2024)
     run(4, responses=[cli.nzfetch.Blocked("403")])

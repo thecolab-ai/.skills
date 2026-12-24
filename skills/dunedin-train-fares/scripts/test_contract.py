@@ -36,7 +36,8 @@ def checks():
                  SAMPLE.replace("FREE", "N/A"), SAMPLE.replace("$102", "$102.7"),
                  SAMPLE.replace("Infant: 0-2 years", "Infant"), SAMPLE.replace("Proof", "No proof"),
                  SAMPLE.replace("$19", ""), SAMPLE.replace("<p>Return", "<p>Other"),
-                 SAMPLE.replace("</html>", '<a rel="next">Next</a></html>')):
+                 SAMPLE.replace("</html>", '<a rel="next">Next</a></html>'),
+                 SAMPLE.replace("</html>", "<a class='next' href='?page=2'>&gt;</a></html>")):
         invoke(expected=6, page=page)
     invoke(expected=4, failure=cli.nzfetch.Blocked("403"))
     invoke(expected=5, failure=cli.nzfetch.FetchError("timeout"))

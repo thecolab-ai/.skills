@@ -20,6 +20,8 @@ the departure order. Times such as 14.30 mean 14:30. For a repeated vessel and
 passenger ETA, count identical calls once and omit the whole group if
 details conflict. List every skipped row number in the warning. Reject an entirely past schedule.
 
-Exit 2 means invalid input or no match. Exit 4 means blocked or rate
+Exit 2 means invalid input or no match in a published schedule. An empty
+schedule exits 0 only when its “No Data Found” box is visible. The page always
+contains that box, hidden while calls are listed. Exit 4 means blocked or rate
 limited, 5 a network error, and 6 unavailable or unexpected page content.
 The CLI ignores embedded popups and never requests ship images or exports.

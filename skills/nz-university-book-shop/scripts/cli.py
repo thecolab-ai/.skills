@@ -9,6 +9,7 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import provenance, result_envelope, error_envelope
 
@@ -59,7 +60,7 @@ def listing(block, ident, title, price, detail=False):
 
 
 def book(body, ident):
-    if 'Product not found!' in body:
+    if "Product not found!" in empty_page.visible(body):
         raise Invalid("No listing found for this product ID")
     if one(r'<input type="hidden" name="product_id" value="([0-9]+)"', body) != ident:
         raise ValueError("Unexpected product ID")
@@ -68,15 +69,18 @@ def book(body, ident):
     return [row], dict(total=1, paging_complete=True, skipped=[])
 
 
-def search(body, query, page):
-    body = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", body, flags=re.I | re.S)
+def search(whole, query, page):
+    body = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", whole, flags=re.I | re.S)
     heading = clean(one(r"<h1>(.*?)</h1>", body))
     if heading != "Search - " + query:
         raise ValueError("Unexpected search heading")
     blocks = body.split('<div class="product-thumb">')[1:]
-    empty = re.search(r"<p\b[^>]*>\s*There is no product that matches the search criteria\.\s*</p>", body)
-    if empty:
-        if blocks or re.search(r"product-thumb|product_id=|Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
+    if not blocks:
+        # The menus around the results have untidy markup, so check the results column when it is marked.
+        column = re.search(r'<div id="content".*?(?=<column\b|<footer\b|</html>)', whole, re.S)
+        empty_page.check(whole, region=column[0] if column else None, query=query,
+                         notice="There is no product that matches the search criteria.")
+        if re.search(r"product-thumb|product_id=|Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
             raise ValueError("Search count or cards disagree with empty notice")
         if page > 1:
             raise Invalid(f"No matches on page {page}")
@@ -90,6 +94,8 @@ def search(body, query, page):
     if not blocks or not (valid_range or zero_footer):
         raise ValueError("Unexpected search range or missing cards")
     mismatch = zero_footer or len(blocks) != last - first + 1
+    if page >= pages:
+        empty_page.no_next_page(whole)
     seen, skipped, rows = set(), [], []
     for pos, block in enumerate(blocks, first or 1):
         label = f"result #{pos}"
@@ -141,7 +147,7 @@ def lookup(argv):
             if not re.fullmatch(r"[1-9][0-9]{0,8}", args.product_id):
                 raise Invalid("Use the numeric product ID from search")
             url = PRODUCT + args.product_id
-        body = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=1_000_000)
+        body = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=1_000_000, same_page=True)
         if "</html>" not in body:
             raise ValueError("Incomplete page")
         rows, info = (search(body, query, args.page) if args.action == "search"

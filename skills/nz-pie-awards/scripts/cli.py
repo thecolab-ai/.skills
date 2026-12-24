@@ -11,6 +11,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 BASE = "https://pieawards.nz/winners/pie-awards/"
@@ -54,6 +55,7 @@ def parse(page, year):
             or f'<h1 class="winner-card-title">{title}</h1>' not in page
             or f"<h2>{title}s by Category</h2>" not in page):
         raise ValueError(f"Missing or incomplete {year} awards page")
+    empty_page.no_next_page(page)
 
     def winner(field):
         values = re.findall(f'<div class="winner-card-{field}">(.*?)</div>', page, re.S)
@@ -95,7 +97,7 @@ def parse(page, year):
 
 def fetch(year):
     page = nzfetch.fetch_text(BASE + year, timeout=15, max_bytes=500_000,
-                              allowed_hosts={"pieawards.nz"})
+                              allowed_hosts={"pieawards.nz"}, same_page=True)
     return parse(page, year)
 
 

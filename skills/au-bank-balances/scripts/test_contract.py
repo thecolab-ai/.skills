@@ -56,7 +56,8 @@ def check():
     invoke(raw, 2, "ZZZ missing")
     invoke(raw, 2, " ")
     for page in ("", PAGE + PAGE, PAGE.replace("2026", "2029"), PAGE.replace("_1.xlsx", "_1.csv"),
-                 PAGE.replace("November 2026 edition", "March 2023 edition"), PAGE + '<a rel="next">Next</a>'):
+                 PAGE.replace("November 2026 edition", "March 2023 edition"), PAGE + '<a rel="next">Next</a>',
+                 PAGE + "<link href='/statistics/2' rel=next>", PAGE + '<a href="/statistics/2">Next</a>'):
         invoke(raw, 6, page=page)
     invoke(raw[:100], 6)
     for old, new in [(b"$ million", b"$ billion"), (b"October 2026", b"October 2025"), (b"478824.1", b""),

@@ -50,7 +50,8 @@ def errors():
                    HTML.replace("10.10", "0.00"), HTML.replace("$6.10", ""),
                    HTML.replace("Category 1", "Category 0"), HTML.replace("Excludes", "Missing"),
                    HTML.replace(" - concession", ""), HTML.replace("</tr>", "", 1),
-                   HTML.replace("shuttle conditions", ""), HTML + '<a rel="next">Next</a>'):
+                   HTML.replace("shuttle conditions", ""), HTML + '<a rel="next">Next</a>',
+                   HTML.replace("</html>", "<a class='next' href='?page=2'>More</a></html>")):
         invoke(6, text=broken)
     invoke(4, failure=cli.nzfetch.Blocked("blocked"))
     invoke(5, failure=cli.nzfetch.FetchError("timeout"))

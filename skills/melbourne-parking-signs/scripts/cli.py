@@ -56,8 +56,11 @@ def arguments(argv):
 
 
 def get(path, **params):
-    return nzfetch.fetch_json(API + path + "?" + urlencode(params), allowed_hosts=[HOST],
-                              timeout=20, max_bytes=1_000_000)
+    data = nzfetch.fetch_json(API + path + "?" + urlencode(params), allowed_hosts=[HOST],
+                              timeout=20, max_bytes=1_000_000, same_page=True)
+    if isinstance(data, dict) and ("error" in data or "error_code" in data):
+        raise ValueError("the source reported an error")
+    return data
 
 
 def sources(now):
@@ -116,7 +119,7 @@ def lookup(data, args):
                                    for s in segments.get(number, [])):
             continue
         results.append(dict(zone=number, street_segments=segments.get(number), sign_plates=signs.get(number)))
-    if not results and (segments or signs):
+    if not results and (segments if args.street else segments or signs):
         raise InvalidInput("no recorded zone matched, check zone ID or full street name")
     return results
 

@@ -33,7 +33,10 @@ def run(args, code, *pages, index=INDEX, directory=DIRECTORY):
 def checks():
     check_fixture()
     assert run("collections sam", 0)["results"][0]["lastmod"] == "2025-11-03T02:12:44Z"
-    assert run("collections xyz", 0)["results"] == []
+    run("collections xyz", 2)
+    skipped = DIRECTORY.replace("</urlset>", "<url><loc>bad</loc></url></urlset>")
+    assert skipped != DIRECTORY
+    run("collections xyz", 6, directory=skipped)
     run("prices unknown", 2)
     run("prices sample --pages 0", 2)
     run("collections", 6, index="<broken")
@@ -44,11 +47,19 @@ def checks():
     assert data["results"][2]["page"] == 2 and not data["meta"]["partial"]
     meta = run(args + " --pages 1", 0, PAGE)["meta"]
     assert meta["partial"] and not meta["paging_complete"] and meta["next_url"]
+    run(args, 6, LAST + '<a class="next" href="/more">2</a>')
     data = run(args, 0, LAST.replace("NZ$25.00", "TBC"))
     assert len(data["results"]) == 1 and data["meta"]["partial"]
     assert "Second cup" in data["meta"]["skipped"][0]
-    empty = PAGE.split("</select>")[0] + "</select></div></main>"
-    assert run(args, 0, empty)["results"] == []
+    empty = PAGE.split("</select>")[0].replace("<main>", "<main><div>") + "</select></div></main></html>"
+    data = run(args, 0, empty)
+    assert data["results"] == [] and "No products listed" in data["meta"]["note"]
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_text", side_effect=[INDEX, DIRECTORY, empty]):
+        assert_empty_text(cli.main, args.split(), "Stock and prices are unknown")
+    for bad in (empty.replace("<h1", "<p>Products failed to load</p><h1"), empty.replace("<h1", "<div><h1"),
+                empty.replace("</html>", '<a class="next" href="/more">2</a></html>'), empty.replace("</html>", "")):
+        run(args, 6, bad)
     run(args, 6, PAGE, PAGE)
     for page in (PAGE.replace("sample?", "another?"), PAGE.replace("Load more", "Next"),
                  PAGE.split("</main>")[0], LAST.replace("_productPrices_", "_unknown_"),

@@ -29,7 +29,8 @@ def checks():
     assert invoke(SAMPLE, 0, "whanganui")["meta"]["latest_data"] is None
     assert "Undated" in invoke(KAPITI, 0, "kapiti")["meta"]["warning"]
     for a, b in (("after the last", "before the last"), ("$18", ""), ("24 hour", "12 hour"),
-                 ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>')):
+                 ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                 ("</html>", "<a rel='next' href='?p=2'>More</a></html>")):
         invoke(SAMPLE.replace(a, b), 6, "whanganui")
     for a, b in (("Sunday", "Saturday"), ("7:00am", "29:95am"), ("$10", "POA"),
                  ("Coins", "Cash"), ("prior arrangement", "payment"), ("$2", "$2 plus $1")):

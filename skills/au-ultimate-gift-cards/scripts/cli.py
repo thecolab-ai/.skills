@@ -13,7 +13,8 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 
 HOST = "www.ultimategiftcards.com.au"
 ROOT = "https://" + HOST
@@ -78,8 +79,9 @@ def retailer(block, cards):
 
 
 def directory(html, now):
-    if "</html>" not in html or "\ufffd" in html or re.search(r'rel="next"|load-more|pagination', html, re.I):
+    if "</html>" not in html or "\ufffd" in html or re.search(r'load-more|pagination', html, re.I):
         raise ValueError("Incomplete or paged directory")
+    empty_page.no_next_page(html)
     modified, = re.findall(r'property="article:modified_time" content="([^"]+)"', html)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     if not stamp.tzinfo or stamp > now:
@@ -114,7 +116,7 @@ def lookup(argv):
                 raise Invalid("Provide a public brand or card name")
         if not (args.card or args.retailer or args.method):
             raise Invalid("Provide a retailer, card name or method")
-        html = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=4_000_000)
+        html = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=4_000_000, same_page=True)
         info = provenance(URL, OWNER, licence=info["licence"])
         now = datetime.now(timezone.utc)
         rows, choices, modified = directory(html, now)

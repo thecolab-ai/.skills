@@ -62,6 +62,7 @@ def errors():
     bad["meta"].update({"total-size": 0, "total-pages": 0, "actual-page-size": 0, "requested-page-number": 1})
     empty = invoke(0, "--search", "rail", report=bad)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
+    invoke(6, "--search", "rail", report=dict(bad, errors=[{"title": "Search unavailable"}]))
     from contract_test import assert_empty_text
     with patch.object(cli, "lookup", return_value=empty):
         assert_empty_text(cli.main, [], "No matching grants listed")

@@ -31,6 +31,11 @@ def checks(_now):
     assert run(search, 0, SEARCH)["meta"]["total"] is None
     run(search, 0, '{"resources":{"results":{"products":[]}}}')
     run(search, 6, "{}")
+    for changed in ('{"resources":{"results":{"products":[]}},"error":{"message":"Service unavailable"}}',
+                    '{"resources":{"results":{"products":[],"next":"/search/suggest.json?page=2"}}}',
+                    '{"resources":{"errors":["down"],"results":{"products":[]}}}'):
+        run(search, 6, changed)
+    run(item, 6, PRODUCT.replace("</html>", "<a href='?page=2' class='next'>2</a></html>"))
     assert run(search, 0, SEARCH.replace("title", "unknown", 1))["meta"]["skipped"] == ["suggestion 1"]
     for args in (["suggest", " "], search + ["--page", "2"], ["product", "../wrong"],
                  item + ["--find", " "], item + ["--find", "unknown"]):

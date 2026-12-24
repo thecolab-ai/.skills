@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Ergon Energy Retail"
@@ -94,7 +95,8 @@ def economy(cells):
 
 
 def parse(page, today):
-    require("</html>" in page and 'rel="next"' not in page and "\ufffd" not in page)
+    require("</html>" in page and "\ufffd" not in page)
+    empty_page.no_next_page(page)
     tables = re.findall(r"<h3>Current rates from (\d+ [A-Za-z]+ \d{4})</h3>\s*"
                         r"(<table\b[^>]*>.*?</table>)", page, re.S)
     require(len(tables) == page.count("Current rates from") == 2 and tables[0][0] == tables[1][0])
@@ -139,7 +141,7 @@ def main(argv=None):
         return fail(2, str(exc))
 
     try:
-        page = nzfetch.fetch_text(URL, timeout=12, max_bytes=1_000_000, allowed_hosts=["www.ergon.com.au"])
+        page = nzfetch.fetch_text(URL, timeout=12, max_bytes=1_000_000, allowed_hosts=["www.ergon.com.au"], same_page=True)
         start, prices, skipped, warning = parse(page, datetime.now(AEST).date())
     except nzfetch.FetchError as exc:
         return fail(4 if isinstance(exc, nzfetch.Blocked) else 5, f"network error: {exc}", exc.retry_after)

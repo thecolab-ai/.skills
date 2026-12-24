@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "CouriersPlease"
@@ -21,6 +22,7 @@ STATES = {"New South Wales": "NSW", "Victoria": "VIC", "Queensland": "QLD",
           "Northern Territory": "NT", "Australian Capital Territory": "ACT"}
 NOTICE = ("Regular hours as listed, assumed depot local time. Records can be years old. "
           "Current and holiday hours and parcel collection eligibility unknown.")
+EMPTY = "The directory lists no depots at present. Service availability unknown. Contact CouriersPlease."
 
 
 class InputError(ValueError):
@@ -47,8 +49,9 @@ def clean(value):
 
 
 def parse(page, now):
-    if "</html>" not in page or re.search(r"""rel=['"]next""", page, re.I):
-        raise ValueError("Incomplete or paged directory")
+    if "</html>" not in page:
+        raise ValueError("Incomplete directory")
+    empty_page.no_next_page(page)
     raw, = re.findall(r'<script [^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
     values = json.loads(raw)
     if not isinstance(values, list):
@@ -64,13 +67,16 @@ def parse(page, now):
     group, = [v for v in values if isinstance(v, dict) and v.get("meta") == meta_index]
     refs = get(group["data"])
     pagination = get(values[meta_index]["pagination"])
-    if (not isinstance(refs, list) or not refs or get(pagination["page"]) != 1
-            or get(pagination["pageCount"]) != 1 or get(pagination["total"]) != len(refs)):
+    counts = [get(pagination[name]) for name in ("page", "pageCount", "total")]
+    if (not isinstance(refs, list) or any(type(n) is not int for n in counts) or counts[2] != len(refs)
+            or counts[0] != 1 or counts[1] not in ((1,) if refs else (0, 1))):
         raise ValueError("Incomplete depot listing")
     cards = re.findall(r'<a href="/help-centre/depot-locations/([^"]+)"[^>]*>([^<]+)</a></h4>'
                        r'<address[^>]*>(.*?)</address>', page, re.S)
     if len(cards) != len(refs) or page.count("<address") != len(refs):
         raise ValueError("Directory count mismatch")
+    if not refs:
+        empty_page.check(page)
     rows = {}
     for ref in refs:
         entry = get(ref)
@@ -108,17 +114,17 @@ def run(argv):
     term = plain(args.query)
     if args.query is not None and not term:
         raise InputError("Supply a non-empty search term")
-    page = nzfetch.fetch_text(URL, allowed_hosts={"www.couriersplease.com.au"}, timeout=14, max_bytes=1_000_000)
+    page = nzfetch.fetch_text(URL, allowed_hosts={"www.couriersplease.com.au"}, timeout=14, max_bytes=1_000_000, same_page=True)
     now = datetime.now(timezone.utc)
     records = parse(page, now)
     rows = [r for r in records if (not args.state or r["state"] == args.state)
             and (term in plain(r["name"]) or term in plain(r["address"]))]
-    if not rows:
+    if records and not rows:
         raise InputError("No matching depot listed. Service availability unknown.")
-    meta = provenance(URL, OWNER, latest_data=max(r["updated_at"] for r in rows)[:10],
+    meta = provenance(URL, OWNER, latest_data=max((r["updated_at"] for r in rows), default="")[:10] or None,
                       retrieved_at=now.isoformat())
     meta.update(total=len(rows), returned=len(rows), listed_rows=len(records),
-                paging_complete=True, warning=NOTICE)
+                paging_complete=True, warning=NOTICE if records else EMPTY)
     return result_envelope(rows, meta)
 
 
@@ -141,7 +147,7 @@ def main(argv=None):
     else:
         meta = payload["meta"]
         print(f"{OWNER} | {URL} | retrieved {meta['retrieved_at']}")
-        print(f"{meta['total']} matching depots of {meta['listed_rows']}, unpaged. {NOTICE}")
+        print(f"{meta['total']} matching depots of {meta['listed_rows']}, unpaged. {meta['warning']}")
         for row in payload["results"]:
             print(row["name"], "|", row["address"], "|", row["working_days"] or "days unknown",
                   "|", row["opening_hours"] or "hours unknown", "| updated", row["updated_at"], row["url"])

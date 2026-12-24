@@ -54,7 +54,12 @@ def fixtures():
         code, result = run(*query)
         assert code == 0 and result["results"][0]["street_segments"]
         assert result["results"][0]["sign_plates"] is None and "No sign plates listed" in result["meta"]["warning"]
-        for bad in ([{}], [catalogue(), []],
+        for item in empty["results"]:
+            item["metas"]["default"]["records_count"] = len(signs) if item["dataset_id"] == cli.SIGNS else 0
+        fetch.side_effect = [empty, [], signs]
+        code, result = run("--street", "Victoria Street")
+        assert code == 0 and result["results"] == [] and "No street segments listed" in result["meta"]["warning"]
+        for bad in ([dict(catalogue(), error="unavailable")], [{}], [catalogue(), []],
                     [catalogue(), streets, signs[1:]], [catalogue(), streets, [{}, *signs[1:]]],
                     [catalogue(), streets, [dict(signs[0], time_restrictions_start="25:15:00"), *signs[1:]]]):
             fetch.side_effect = bad

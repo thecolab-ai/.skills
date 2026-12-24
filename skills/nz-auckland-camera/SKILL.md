@@ -53,8 +53,10 @@ python3 scripts/cli.py item used-sony-a7-iv-mirrorless-camera-body-2
   Nested markup in the label fails verification.
   Stock can change. Page modification and offer expiry are
   publisher metadata, not price guarantees. Give the UTC retrieval time.
-- Listings can disappear. Invalid inputs and no matches (including item
-  HTTP 404 responses) exit 2, refusals
+- A category page that visibly says no products were found exits 0 with no
+  results. Stock elsewhere is unknown.
+- Listings can disappear. Invalid inputs and no matches in a listed category
+  (including item HTTP 404 responses) exit 2, refusals
   4, fetch failures 5 and changed or expired listings 6.
 
 ## Terms

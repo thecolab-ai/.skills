@@ -50,7 +50,8 @@ def checks():
     for page in ("", PAGE[:-10], PAGE.replace("g/kg", "kg"), PAGE.replace("2026", "2029"),
                  PAGE.replace("073897", ""), PAGE.replace("67</td>", "bad</td>"),
                  PAGE.replace("</td>", "", 1), PAGE.replace("* Not fully", "Not fully"),
-                 PAGE + '<a rel="next">', PAGE + PAGE):
+                 PAGE + '<a rel="next">',
+                 PAGE + "<link href='?page=2' rel=next>", PAGE + '<a href="?page=2">Next</a>', PAGE + PAGE):
         run(page=page, code=6)
     run(failure=cli.nzfetch.Blocked("403"), code=4)
     run(failure=cli.nzfetch.FetchError("timeout"), code=5)

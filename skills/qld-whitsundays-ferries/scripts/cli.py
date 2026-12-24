@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Cruise Whitsundays"
@@ -92,6 +93,7 @@ def parse(page, now):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=['"]next""", page)
             or page.count("<table") != page.count("</table>") or page.count("<table") != 2 * len(GROUPS)):
         raise ValueError("Unexpected or incomplete timetable page")
+    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if modified.utcoffset() is None or modified > now:
@@ -138,7 +140,7 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.cruisewhitsundays.com"}, timeout=16, max_bytes=600000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.cruisewhitsundays.com"}, timeout=16, max_bytes=600000, same_page=True)
         now = datetime.now(ZoneInfo("Australia/Brisbane"))
         tables, valid, stamp = parse(page, now)
     except (ValueError, ZoneInfoNotFoundError, nzfetch.FetchError) as exc:

@@ -146,7 +146,7 @@ def lookup(args):
     term = plain(args.industry)
     if args.industry is not None and not term:
         raise Invalid("Provide an industry or omit --industry")
-    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     published, ids, obs, skipped = parse(text, today)
     latest = max(obs)

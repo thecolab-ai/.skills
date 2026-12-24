@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "www.adelaidefestivalcentre.com.au"
@@ -60,8 +61,8 @@ def card(block):
                 end_date=str(end), access_labels=[html.unescape(label) for label in tags])
 
 
-def search(page, keyword, number):
-    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
+def search(source, keyword, number):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", source, flags=re.I | re.S)
     echoes = re.findall(r'<input[^>]*name="keywords"\s+value="([^"]*)"', page)
     if not echoes or any(html.unescape(value) != keyword for value in echoes):
         raise ValueError("Search not confirmed by website")
@@ -70,8 +71,9 @@ def search(page, keyword, number):
     empty = re.findall(r"<(p|div)\b[^>]*>\s*No results were found\.?\s*</\1>", page)
     if empty:
         if (len(empty) != 1 or "<article" in page or "card__heading" in page
-                or counts not in ([], [("0", "0", "0")]) or 'aria-label="Next"' in page):
+                or counts not in ([], [("0", "0", "0")])):
             raise ValueError("Conflicting show results")
+        empty_page.check(source, notice="No results were found", query=keyword or None)
         if number != 1:
             raise Invalid("No matching shows on this page")
         return [], dict(total=0, page=number, next_page=None, paging_complete=True)
@@ -80,7 +82,7 @@ def search(page, keyword, number):
     more = last < total
     if (first != (number - 1) * SIZE + 1 or last != min(number * SIZE, total)
             or not cards or last - first + 1 != len(cards) or page.count("<article") != len(cards)
-            or more != bool(re.search(r'<a\s+href="[^"]+"\s+aria-label="Next"', page))):
+            or more != bool(empty_page.next_page(source))):
         raise ValueError("Incomplete or unexpected result page")
     rows = [card(block) for block in cards]
     if len({r["slug"] for r in rows}) != len(rows):
@@ -141,7 +143,7 @@ def lookup(argv):
             if not re.fullmatch(r"[a-z0-9-]{1,180}", args.slug):
                 raise Invalid("Supply the show slug from search")
             url += "/" + args.slug
-        raw, _, final = nzfetch.fetch_bytes(url, timeout=15, max_bytes=2000000, allowed_hosts=[HOST])
+        raw, _, final = nzfetch.fetch_bytes(url, timeout=15, max_bytes=2000000, allowed_hosts=[HOST], same_page=True)
         page = raw.decode("utf-8")
         if url != final or "</html>" not in page:
             raise ValueError("Unexpected redirect or truncated page")

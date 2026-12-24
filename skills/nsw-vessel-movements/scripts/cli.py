@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.portauthoritynsw.com.au"
@@ -72,8 +73,9 @@ def schedule_time(label, now):
 def parse(page, source_url, now):
     if (f'<link rel="canonical" href="{source_url}"' not in page or "</html>" not in page
             or page.count("<table") != 1 or "\ufffd" in page
-            or re.search(r"""rel=['"]next|class=['"][^'"]*\bpager\b""", page)):
+            or re.search(r"""class=['"][^'"]*\bpager\b""", page)):
         raise ValueError("Missing, paged, incomplete or different port board")
+    empty_page.no_next_page(page)
     table, = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
     header, body = table.split("<tbody>")
     fields = [text(x) for x in re.findall(r"<th\b[^>]*>(.*?)</th>", header, re.S)]
@@ -81,6 +83,10 @@ def parse(page, source_url, now):
     if (fields != HEADERS or not body.rstrip().endswith("</tbody>") or len(lines) != body.count("<tr")
             or body.count("<td") != len(lines) * len(fields)):
         raise ValueError("Incomplete or changed movement table")
+    if not lines:
+        empty_page.check(page)
+        if text(body):
+            raise ValueError("Unrecognised text in an empty movement table")
     rows = []
     for line in lines:
         cells = [text(x) for x in re.findall(r"<td\b[^>]*>(.*?)</td>", line, re.S)]
@@ -122,7 +128,7 @@ def lookup(argv):
         if term == "":
             raise InputError("Supply a vessel name fragment")
         zone = ZoneInfo("Australia/Sydney")
-        page = nzfetch.fetch_text(source, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=16)
+        page = nzfetch.fetch_text(source, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=16, same_page=True)
         now = datetime.now(zone)
         day = date_filter(args.date, now.date())
         rows = parse(page, source, now)

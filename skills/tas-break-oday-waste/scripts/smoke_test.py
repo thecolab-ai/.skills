@@ -35,7 +35,8 @@ def check_fixture():
             assert "except" in row["hours"] and "remove the rim" in data["meta"]["station_notices"]
             assert invoke("--town", "Two")[1]["results"][0]["eftpos"] is True
             assert invoke("--town", "Not here")[0] == invoke("--town", " ")[0] == 2
-            for bad in ["", page[:-10], page + 'rel="next"', page.replace("NOT ACCEPTED", "Other"),
+            for bad in ["", page[:-10], page + 'rel="next"', page + '<a href="/two"><span>Next</span></a>',
+                        page.replace("NOT ACCEPTED", "Other"),
                         page.replace("2026", "2028"),
                         page.replace("<td>Six", "<td>Five"), page.replace("remove the rim", ""),
                         page.replace("are available", "are not available"), page.replace("Metal", "")]:

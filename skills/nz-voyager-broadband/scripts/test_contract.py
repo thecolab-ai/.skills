@@ -42,7 +42,8 @@ def check_fixture():
     invoke("--service", "business", expected=2)
     old = invoke(home=HOME.replace("2090", "2020"))
     assert "price change date reached" in old["meta"]["conditions"] and len(old["results"]) == 5
-    for page in ("", HOME[:-10], HOME + '<a rel="next">', HOME.replace("From $", "$"),
+    for page in ("", HOME[:-10], HOME + '<a rel="next">',
+                 HOME + "<a class='next' href='?page=2'>2</a>", HOME + '<a href="?page=2">Next page</a>', HOME.replace("From $", "$"),
                  HOME.replace("102", "110"),
                  HOME.replace("Up to 920/500 Mbps", ""), HOME.replace("Unlimited Data", "100GB"),
                  HOME.replace("Pricing starting from", "Conditions apply")):

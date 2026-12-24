@@ -15,10 +15,10 @@ NOW = datetime(2026, 12, 23, tzinfo=cli.AWST)
 
 
 def check_schedule():
-    def run(*args, feed=SAMPLE, mismatch=False, now=NOW, fault=None):
+    def run(*args, feed=SAMPLE, mismatch=False, now=NOW, fault=None, extra=""):
         props = {"selectedPort": "", "dataUrl": "/api/shipping-schedule",
                  "vessels": (SAMPLE if mismatch else feed)["vessels"]}
-        body = f'<html><div inject-react="ShippingSchedule" data-props="{html.escape(json.dumps(props))}"></div></html>'
+        body = f'<html><div inject-react="ShippingSchedule" data-props="{html.escape(json.dumps(props))}"></div>{extra}</html>'
         with patch.object(cli, "datetime", wraps=datetime) as clock, patch.object(
                 cli.nzfetch, "fetch_text", return_value=body), patch.object(
                 cli.nzfetch, "fetch_json", return_value=feed, side_effect=fault):
@@ -43,6 +43,9 @@ def check_schedule():
     empty = run(feed=dict(SAMPLE, vessels=SAMPLE["vessels"][:0]))
     assert "error" not in empty and empty["results"] == []
     assert empty["meta"]["latest_departed_etd"] is None and "No calls listed" in empty["meta"]["note"]
+    for extra in ("<a class='next' href='?page=2'>2</a>", "<p>Schedule unavailable</p>", "<table><tr>"):
+        assert run(feed=dict(SAMPLE, vessels=[]), extra=extra)["error"]["code"] == 6
+    assert run(extra="<a class='next' href='?page=2'>2</a>")["error"]["code"] == 6
     one = run(feed=dict(SAMPLE, vessels=SAMPLE["vessels"][:1]))
     assert len(one["results"]) == 1 and one["meta"]["latest_departed_etd"] is None
     for changes in ({"next": 2},

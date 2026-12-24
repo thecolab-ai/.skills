@@ -44,6 +44,9 @@ def check_index():
     assert row["page_changed"] == "2023-04-13T09:02:00"
     invoke([INDEX], 2, "Absent")
     invoke([INDEX.replace("/SG2301", "//other.invalid")], 6)
+    unread = "<tr><td>Absent</td>"
+    invoke([INDEX.replace("</table>", unread + "</table>")], 6, "Absent")
+    invoke([INDEX.replace("</html>", "<a class='next' href='?page=2'>&gt;</a></html>")], 6, "Absent")
     for old, new in (("Balmain", "Other"), ("<td>EXCLUDED", "<td>"),
                      ("ELECTED<br>", ""), ("51.80%", "52.80%"), ("20,240", "20,242"),
                      ("25 March 2023", "26 March 2023"), ("7,299", "7,200"),

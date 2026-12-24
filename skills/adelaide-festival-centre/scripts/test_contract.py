@@ -48,6 +48,13 @@ def main():
     with patch.object(cli, "lookup", return_value=data):
         assert_empty_text(cli.main, [], "No shows listed for this search")
     check(6, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), *args)
+    for link in ("<a rel='next' href='/p2'>2</a>", '<a aria-label="Next" href="/p2">2</a>',
+                 "<a href='/p2'><b>Next</b></a>"):
+        check(6, empty.replace("</html>", link + "</html>"), *args)
+        check(6, LIST.replace("</html>", link + "</html>"), *args)
+    for bad in ("<p>Unable to load shows</p>", "</div>", "<div>"):
+        check(6, empty.replace("</html>", bad + "</html>"), *args)
+    check(6, empty.replace("<p>", "<div hidden><p>").replace("</p>", "</p></div>"), *args)
     missing = LIST.split("<article>")[0]
     check(6, missing + '<!--<p>No results were found</p>--></html>', *args)
     check(6, missing + '<p>No results were found</p></html>', *args)

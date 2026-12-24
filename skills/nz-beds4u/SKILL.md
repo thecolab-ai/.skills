@@ -51,7 +51,8 @@ python3 scripts/cli.py variants lomax-econ --json
   days old partial and stale. Report those as historical listings only.
   Timestamps over five minutes ahead of retrieval are rejected. These
   are local checks. The store gives no update schedule.
-- Identify any skipped records when partial. Invalid input or no match
+- Identify any skipped records when partial. A search with no suggestions
+  succeeds with no results. Invalid input, an unknown handle or an unmatched `--size`
   exits 2, access limits 4, connection failures 5 and unverifiable feeds 6.
 
 The [terms](https://beds4u.co.nz/policies/terms-of-service) require written

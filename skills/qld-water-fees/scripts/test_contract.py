@@ -25,7 +25,7 @@ def check_fixtures():
 
     instant = datetime(2026, 6, 30, 14, tzinfo=timezone.utc)
 
-    def run(*args, expected=0, failure=None, change=None, truncate=False, split=False):
+    def run(*args, expected=0, failure=None, change=None, truncate=False, split=False, final=None):
         resource = sample["resource"].copy()
         stream = io.StringIO(newline="")
         csv.writer(stream).writerows(rows)
@@ -33,7 +33,7 @@ def check_fixtures():
         resource.update(hash=hashlib.md5(body, usedforsecurity=False).hexdigest())
         resource.update(change or {})
         dataset = dict(id=cli.PACKAGE, license_title=cli.LICENCE, resources=[resource] * (2 if split else 1))
-        payload = (body[:-20] if truncate else body, "application/csv", resource["url"])
+        payload = (body[:-20] if truncate else body, "application/csv", final or resource["url"])
         with patch.object(cli, "datetime", Clock), patch.object(cli.nzfetch, "fetch_json", return_value=dict(success=True, result=dataset)), \
                 patch.object(cli.nzfetch, "fetch_bytes", side_effect=[failure or payload]):
             result = cli.lookup(list(args))
@@ -68,6 +68,12 @@ def check_fixtures():
     run(change={"url": "https://example.org/other.csv"}, expected=6)
     run(expected=4, failure=cli.nzfetch.Blocked("403"))
     run(expected=5, failure=cli.nzfetch.FetchError("unavailable"))
+    # The portal redirects a download to its file store. Any other destination is refused.
+    resource = sample["resource"]
+    name = resource["id"] + "/" + resource["url"].rpartition("/")[2] + "?ETag=1"
+    run(final=cli.HOST + "/ckan-opendata-attachments-prod/resources/" + name)
+    for final in (cli.HOST + "/", cli.HOST + "/store/resources/other" + name, "https://example.org/a/resources/" + name):
+        run(final=final, expected=6)
     error = run(expected=4, failure=cli.nzfetch.RateLimited("429", retry_after="40"))
     assert error["error"]["retry_after"] == "40"
     rows[1][0] = "2357"
@@ -78,6 +84,14 @@ def check_fixtures():
     assert [r["data_row"] for r in result["meta"]["skipped_rows"]] == [1, 2, 3, 4]
     run("--product", "2357", expected=6)
     rows[0][0] = "Other"
+    run(expected=6)
+    rows[:] = [cli.FIELDS]
+    empty = run()
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Current charges unknown")
+    rows.append(["?"])
     run(expected=6)
     rows.clear()
     run(expected=6)

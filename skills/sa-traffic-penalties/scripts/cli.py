@@ -12,6 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -134,6 +135,7 @@ def entries(section, table, notes, skipped):
 
 def parse(page, today):
     require("Summary of offences and penalties" in page and "</html>" in page and "\ufffd" not in page and not re.search(r"""rel=['"]next""", page))
+    empty_page.no_next_page(page)
     summary = page.split("Summary of offences and penalties")[-1]
     summary, end, _ = summary.partition("Penalties for drink and drug driving")
     require(end and summary.count("<table") == summary.count("</table>") == 4)
@@ -176,7 +178,7 @@ def lookup(args):
     if not query and args.search is not None:
         raise Invalid("enter an offence or legislation reference")
     zone = ZoneInfo("Australia/Adelaide")
-    page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
+    page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
     date, notes, rows, skipped = parse(page, datetime.now(zone).date())
     selected = [r for r in rows if args.section in ("all", r["section"])
                 and any(query in plain((r[k] or "")) for k in ("category", "offence", "legislation"))]
@@ -184,6 +186,9 @@ def lookup(args):
     meta.update(total_parsed=len(rows), returned=len(selected), partial=bool(skipped), skipped_count=len(skipped),
                 skipped=skipped, notes=notes, paging_complete=True, warning=WARNING, currency="AUD",
                 match="matched" if selected else ("unknown" if skipped else "no match"))
+    if not selected:
+        message = "No match in the readable rows, and some rows could not be read" if skipped else "No listed offence matches"
+        return error_envelope(6 if skipped else 2, message + ". Whether a penalty applies is unknown.", meta)
     return result_envelope(selected, meta)
 
 

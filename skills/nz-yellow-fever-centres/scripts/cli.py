@@ -12,6 +12,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 
@@ -70,8 +71,9 @@ def centres(table, region, area, rows, skipped, *, withdrawn):
 
 
 def parse(page, today):
+    empty_page.no_next_page(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
-    if ("</html>" not in page or "<!--" in page or re.search(r"""rel\s*=\s*['"]?next|[?&]page=""", page, re.I)
+    if ("</html>" not in page or "<!--" in page or re.search(r"[?&]page=", page, re.I)
             or LIMIT.lower() not in page.lower()):
         raise ValueError("Incomplete directory or changed patient restrictions")
     (stamp, label), = re.findall(r'Last updated&nbsp;</span>\s*<time datetime="([^"]+)"[^>]*>(.*?)</time>', page, re.S)
@@ -131,7 +133,7 @@ def lookup(argv):
         term = plain(args.find.strip()) if args.find is not None else ""
         if args.find is not None and not term:
             raise Invalid("Enter a search term or omit --find for the directory")
-        page = nzfetch.fetch_text(URL, allowed_hosts={"www.healthnz.govt.nz"}, timeout=24, max_bytes=2000000)
+        page = nzfetch.fetch_text(URL, allowed_hosts={"www.healthnz.govt.nz"}, timeout=24, max_bytes=2000000, same_page=True)
         today = datetime.now(NZ).date()
         updated, rows, skipped = parse(page, today)
         results = [r for r in rows if any(term in plain(r.get(k, "")) for k in ("centre", "region", "address", "area"))]

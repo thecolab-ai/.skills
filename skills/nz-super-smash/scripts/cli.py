@@ -182,8 +182,8 @@ def main(argv=None):
         if any(s is not None and not plain(s) for s in (args.team, args.venue)):
             raise Invalid("Supply nonblank filters")
         label = {"elim": "ELIM FINALS", "grand": "GRAND FINALS"}.get(args.round, f"ROUND {args.round}")
-        url = source(nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=18, max_bytes=450000))
-        pdf, _, final = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], timeout=18, max_bytes=1800000)
+        url = source(nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=18, max_bytes=450000, same_page=True))
+        pdf, _, final = nzfetch.fetch_bytes(url, allowed_hosts=[HOST], timeout=18, max_bytes=1800000, same_page=True)
         require(final == url, "Schedule redirected")
         tables, modified = pdf_tables(pdf)
         listed = schedule(tables)

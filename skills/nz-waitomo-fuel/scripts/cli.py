@@ -11,6 +11,7 @@ import unicodedata
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://waitomogroup.co.nz/fuel-stop-finder"
@@ -75,6 +76,7 @@ def record(raw):
 def parse(page):
     require(page.rstrip().lower().endswith("</html>") and not re.search(r'rel="next"|[?&]page=', page),
             "Truncated or paginated fuel finder")
+    empty_page.no_next_page(page)
     labels = re.findall(r'<label for="([A-Z0-9]+)">([^<]+)</label>', page)
     for pair in (*SERVICES.values(), *TYPES.items()):
         require(labels.count(pair) == 1, f"Changed finder label for {pair[0]}")
@@ -111,15 +113,15 @@ def read(argv):
         if not (args.query or args.service or args.bbox):
             raise InputError("Choose --query, --service or --bbox")
         page = nzfetch.fetch_text(URL, allowed_hosts={"waitomogroup.co.nz", "www.waitomogroup.co.nz"},
-                                 timeout=12, max_bytes=1_000_000)
+                                 timeout=12, max_bytes=1_000_000, same_page=True)
         rows = parse(page)
         selected = [r for r in rows if matches(r, args)]
-        if not selected and args.query:
-            raise InputError("No matching location in this selection. Services unknown.")
+        if not selected:
+            raise InputError("No matching listing in this selection. Services and availability unknown.")
         meta = provenance(URL, OWNER, licence="Copyright Waitomo Group Limited")
         meta.update(total=len(rows), returned=len(selected), paging_complete=True, page_updated=None,
                     opening_soon_returned=sum(r["opening_soon"] for r in selected),
-                    notice=NOTICE if selected else NOTICE + " No matching listings. Availability unknown.")
+                    notice=NOTICE)
         if args.format == "geojson":
             return geojson_envelope([dict(type="Feature", properties=r,
                                           geometry=dict(type="Point", coordinates=[r["longitude"], r["latitude"]]))

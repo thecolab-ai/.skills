@@ -26,7 +26,7 @@ def main():
     assert data["meta"]["retrieved_at"] and data["results"]
     towers = data["results"][0]["towers"]
     assert towers and all(t["tower"] and t["location"] and t["schedule"] for t in towers)
-    print("[PASS] Surfers Paradise towers", len(towers), "reports", data["meta"]["reported"])
+    print("[PASS] live Surfers Paradise towers", len(towers), "reports", data["meta"]["reported"])
     return 0
 
 

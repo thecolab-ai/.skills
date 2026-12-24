@@ -51,6 +51,26 @@ def check_fixtures():
         for query in ("Maroon Outdoor", "Missing"):
             fetch.side_effect = [state, other]
             run("search", "--name", query, expected=2)
+        # Both sources agree that there are none, for the directory or for one sector.
+        none = "<html>" + home.replace("3 state", "0 state").replace("1 independent", "0 independent") + "</html>"
+        page.return_value = none
+        fetch.side_effect = [dict(state, features=[]), dict(other, features=[])] * 2
+        assert "unknown" in run(*args)["meta"]["caveat"].split("lists no schools")[1]
+        assert run(*args, "--format", "geojson")["features"] == []
+        page.return_value = none.replace("0 independent", "1 independent")
+        fetch.side_effect = [dict(state, features=[])]
+        assert run(*args, "--sector", "state")["results"] == []
+        fetch.side_effect = [dict(state, features=[]), other]
+        run("search", "--name", "Missing", expected=2)
+        page.return_value = none
+        fetch.side_effect = [dict(state, features=[], error="Service unavailable")]
+        run(*args, expected=6)
+        for bad in (none.replace("0 state", "3 state"), none.replace("<p>", "<!--").replace("</p>", "-->"),
+                    none.replace("</html>", "<p>Schools could not be loaded</p></html>")):
+            page.return_value = bad
+            fetch.side_effect = [dict(state, features=[]), dict(other, features=[])]
+            run(*args, expected=6)
+        page.return_value = home
         first, *rest = state["features"]
         no_year = {k: v for k, v in first["properties"].items() if k != "YearRange"}
         for bad in (dict(state, next="page2"), dict(state, features=[]), dict(state, features=rest),

@@ -46,7 +46,8 @@ python3 scripts/cli.py uniforms wollert-secondary-college --json
 - Items listed may be optional, unavailable or preorder only. Do not infer
   requirements, size, availability, shipping, discounts or checkout cost.
   Give the source URL and UTC retrieval time from `meta`. No source update date.
-- Invalid input or unknown school exits 2, access refusals 4, network
+- A school page that states no products succeeds with no results. This does
+  not show that the school has no uniform. Invalid input or unknown school exits 2, access refusals 4, network
   failures 5 and inconsistent listings or pages 6. Start with page 1 to
   check the page count. See [source notes](references/source-notes.md).
 

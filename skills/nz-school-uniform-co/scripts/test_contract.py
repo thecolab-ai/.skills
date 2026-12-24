@@ -41,7 +41,18 @@ def check_cli():
     empty = COLLECTION.replace(
         '<a href="/products/example-shirt">MORE INFO</a>', "Sorry, there are no products in this collection")
     assert run(SCHOOL, 0, empty, {"products": []})["results"] == []
+    app = "\n<script>var version = 1;</script>\n<!-- End App Snippet (v1.2.1) -->"
+    assert run(SCHOOL, 0, empty + app, {"products": []})["results"] == []
+    run(SCHOOL, 6, empty + "<p>Unable to load products</p>", {"products": []})
     run(SCHOOL, 6, empty)
+    notice = "Sorry, there are no products in this collection"
+    for old, new in ((notice, f"<!-- {notice} -->"), (notice, f"<template>{notice}</template>"),
+                     (notice, f"<span hidden>{notice}</span>"), (notice, ""), (notice, notice + "<div>"),
+                     (notice, notice + "<p>Unable to load products</p>"),
+                     ("</html>", "<a href='?p=2' class='next'>2</a></html>")):
+        assert old in empty
+        run(SCHOOL, 6, empty.replace(old, new), {"products": []})
+    run(SCHOOL, 6, COLLECTION.replace("</html>", '<a href="?p=2"><span>Next</span></a></html>'))
     run([], 6, shop=SHOP.replace("example-2", "example-1"))
     for bad in ("", PAGE, COLLECTION.replace("NZD", "AUD"), COLLECTION.replace("MORE INFO", ""),
                 COLLECTION.replace("shirt", "jacket"), COLLECTION.replace("</html>", ""),

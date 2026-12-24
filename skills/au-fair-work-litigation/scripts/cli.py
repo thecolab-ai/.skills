@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 OWNER = "Fair Work Ombudsman"
@@ -83,6 +84,7 @@ def parse(text, year, today):
     if (not text.rstrip().endswith("</html>") or f'<h1 class="page-title">{title}</h1>' not in text
             or re.search(r'rel="next"|[?&]page=|class="pager\b', text)):
         raise ValueError("unexpected annual page, pagination or incomplete response")
+    empty_page.no_next_page(text)
     stamp, = re.findall(r"Content last updated:\s*(\d{4}-\d{2}-\d{2})<br", text)
     updated = date.fromisoformat(stamp)
     if not date(year, 7, 1) <= updated <= today:
@@ -125,7 +127,7 @@ def run(argv, today=None):
         if args.search is not None and not query:
             raise InvalidInput("Supply nonblank search text")
         url += f"/{args.year}-{args.year+1}-litigation-outcomes"
-        text = nzfetch.fetch_text(url, allowed_hosts={"www.fairwork.gov.au"}, timeout=20, max_bytes=1500000)
+        text = nzfetch.fetch_text(url, allowed_hosts={"www.fairwork.gov.au"}, timeout=20, max_bytes=1500000, same_page=True)
         rows, info = parse(text, args.year, today)
         selected = [r for r in rows if any(query in plain((r[k] or ""))
                     for k in ("heading", "nature_of_proceedings", "decision"))]

@@ -13,6 +13,7 @@ from urllib.parse import urljoin, urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Australian Prudential Regulation Authority"
@@ -122,9 +123,9 @@ def fund(table):
 
 def parse(page, register):
     body, = parts("main", page)
-    if ("List of registered " + TITLES[register] not in clean(body) or "Footnotes" not in parts("h2", body)
-            or re.search(r'rel="next"|pager__item--next', body)):
-        raise ValueError("wrong, paginated or incomplete register")
+    if ("List of registered " + TITLES[register] not in clean(body) or "Footnotes" not in parts("h2", body)):
+        raise ValueError("wrong or incomplete register")
+    empty_page.no_next_page(page)
     updated, = re.findall(r"<strong>Updated: ([^<]+)</strong>", body)
     stamp = date(updated)
     if stamp > datetime.now(timezone.utc).date() + timedelta(days=1):
@@ -159,7 +160,7 @@ def run(argv):
             raise InvalidInput("Enter a registered name or part of one.")
         url = SOURCE + "/list-registered-" + TITLES[args.register].replace(" ", "-")
         meta["source_url"] = url
-        page = nzfetch.fetch_text(url, allowed_hosts={"www.apra.gov.au"}, timeout=15, max_bytes=1500000)
+        page = nzfetch.fetch_text(url, allowed_hosts={"www.apra.gov.au"}, timeout=15, max_bytes=1500000, same_page=True)
         updated, rows = parse(page, args.register)
         hits = [r for r in rows if term in plain(r["name"])]
         meta = provenance(url, OWNER, licence="CC BY 4.0 with exceptions", latest_data=updated)

@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Timaru District Council"
@@ -82,9 +83,19 @@ def check_rows(block, *, allow_empty=False):
     return rows
 
 
-def form_only(page):
+def form_only(page, number=None):
     return (not re.search(r"<table\b|iqp-(?:record|results)|\?IqpNumber=|<h2>IQP |Person Details", page, re.I)
-            and bool(areas(page) and choices(page)))
+            and bool(areas(page) and choices(page)) and nothing_listed(page, number))
+
+
+def nothing_listed(page, number=None):
+    """The register prints records above its form. With none, only the introduction is left there.
+
+    A number search is repeated in the form's number box. An area or system search is not repeated.
+    """
+    empty_page.check(page, query=number)
+    above, = re.findall(r'<div id="content"[^>]*>.*?(?=<div id="iqp-search-form")', page, re.S)
+    return empty_page.visible(above).removeprefix("Listen ") == "Use the form below to search our IQP register."
 
 
 def by_area(page, area, *, filtered=False):
@@ -122,6 +133,8 @@ def by_area(page, area, *, filtered=False):
                            company=clean(company) or None, system_codes=systems, record_url=BASE + link))
     if len({r["number"] for r in output}) != len(output) or page.count("?IqpNumber=") != len(output):
         raise ValueError("Repeated number or incomplete table")
+    if not output:
+        empty_page.check(page, notice="IQP Search Results")
     return output
 
 
@@ -171,13 +184,14 @@ def run(argv):
             if not re.fullmatch(r"[1-9][0-9]{0,8}", args.number):
                 raise Invalid("Expected an IQP number")
             url += "?IqpNumber=" + args.number
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=600000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=600000, same_page=True)
         if ('id="iqp-search-form"' not in page or "</html>" not in page or "\ufffd" in page
                 or re.search(r"[?&]page=\d", page, re.I)):
             raise ValueError("Incomplete, changed or paginated register response")
         register = RegisterPage()
         register.feed(page)
         register.close()
+        empty_page.no_next_page(page)
         label = None
         if args.areas:
             rows = [dict(area=a) for a in areas(page)]
@@ -192,11 +206,12 @@ def run(argv):
             if label and not all(label.split()[0] in r["system_codes"] for r in rows):
                 raise ValueError("Search returned different system codes")
         else:
-            rows = [] if form_only(page) else [by_number(page, args.number)]
+            rows = [] if form_only(page, args.number) else [by_number(page, args.number)]
         meta = provenance(url, OWNER, licence="Personal, informational and non-commercial use only")
         meta.update(latest_data=None, rows_on_page=len(rows), reported_total=None, returned=len(rows),
                     paging_complete=True, coverage="unknown", system_filter=args.system, filter_label=label, note=NOTE if rows else NOTE +
-                    " No IQP records listed for this search. Registration unknown.")
+                    " No IQP records listed for this search. The register shows no message for this, so check the "
+                    "number or area. Registration unknown.")
         return result_envelope(rows, meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5

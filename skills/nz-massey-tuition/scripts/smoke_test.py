@@ -28,6 +28,6 @@ if __name__ == "__main__":
                                           timeout=15, max_bytes=2000000)
             rows, info = cli.parse(page, group)
             assert any(r["length_of_study"] for r in rows) and any(not r["length_of_study"] for r in rows)
-            print("[PASS]", group, len(rows), info["fee_years"], info["warnings"], info["skipped"][:4])
+            print("[PASS] live", group, len(rows), info["fee_years"], info["warnings"], info["skipped"][:4])
         except cli.nzfetch.FetchError as exc:
             print(f"[SKIP] network error: {exc}")

@@ -142,7 +142,7 @@ def parse(text, today):
 def lookup(args):
     if args.quarter is not None and not re.fullmatch(r"[0-9]{4}-Q[1-4]", args.quarter):
         raise Invalid("Use YYYY-Q1 through YYYY-Q4")
-    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=500_000)
+    text = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=500_000, same_page=True)
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     published, obs, skipped = parse(text, today)
     latest = next(reversed(obs))

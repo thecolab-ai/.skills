@@ -78,6 +78,12 @@ def hostile():
     data = query(empty)
     assert "error" not in data and data["results"] == []
     assert query(empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))["error"]["code"] == 6
+    for extra in ("<a class='next page-numbers' href='/page/2/'>2</a>", "<link href='/page/2/' rel=next>",
+                  "<p>Unable to load decisions</p>", "<div><p>Unfinished"):
+        assert query(empty.replace("</html>", extra + "</html>"))["error"]["code"] == 6
+    assert query(empty.replace("<p>", "<p hidden>"))["error"]["code"] == 6
+    link = '<a href="/page/3/"><span>Next</span></a></html>'
+    assert query(PAGE.replace("</html>", link))["error"]["code"] == 6
     assert query(PAGE.replace("</html>", "<p>No results found.</p></html>"))["error"]["code"] == 6
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=data):

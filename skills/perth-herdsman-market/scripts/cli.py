@@ -127,7 +127,7 @@ def variant_price(variant):
 
 
 def details(item, row):
-    body = nzfetch.fetch_text(row["product_url"], allowed_hosts={HOST}, timeout=15, max_bytes=1_500_000)
+    body = nzfetch.fetch_text(row["product_url"], allowed_hosts={HOST}, timeout=15, max_bytes=1_500_000, same_page=True)
     if "\ufffd" in body:
         raise ValueError("Invalid product page encoding")
     title, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", body, re.S)
@@ -233,7 +233,7 @@ def run(argv):
         updated = None
         for page in range(1, 7):
             query = API + "?" + urlencode(dict(filters, page=page, per_page=25, orderby="id", order="asc"))
-            items = nzfetch.fetch_json(query, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000)
+            items = nzfetch.fetch_json(query, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000, same_page=True)
             if not isinstance(items, list) or len(items) > 25:
                 raise ValueError("Unexpected store response")
             if not items:
@@ -253,11 +253,10 @@ def run(argv):
                 break
         else:
             raise ValueError("Too many results to verify. Narrow the keyword.")
-        if not rows:
-            raise InputError("No matching online product. Try another keyword.")
         meta = provenance(url, OWNER, licence=TERMS, latest_data=updated)
-        issue = rows[0].get("variant_warning", "")
-        meta.update(partial=bool(issue), total=len(rows), returned=len(rows), paging_complete=True, currency="AUD",
+        issue = (rows[0].get("variant_warning", "") if rows else
+                 "No matching online product listed. In-store range unknown.")
+        meta.update(partial=bool(rows and issue), total=len(rows), returned=len(rows), paging_complete=True, currency="AUD",
                     product_page_modified=updated, price_updated_at=None, warning=(NOTICE + " " + issue).strip())
         return result_envelope(rows, meta)
     except InputError as exc:

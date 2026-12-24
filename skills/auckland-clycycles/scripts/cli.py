@@ -9,7 +9,8 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
+import empty_page  # noqa: E402
+import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
 HOST = "www.clycycles.co.nz"
@@ -81,8 +82,9 @@ def labour(fields):
 
 def parse(page):
     if (OWNER not in page or "Henderson" not in page or "</html>" not in page
-            or "\ufffd" in page or re.search(r"""rel=["']next""", page)):
-        raise ValueError("missing, changed or paged schedule")
+            or "\ufffd" in page):
+        raise ValueError("missing or changed schedule")
+    empty_page.no_next_page(page)
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
     fields = [(tag, clean(raw)) for tag, raw in re.findall(
         r"<(p|h[1-6]|li)\b[^>]*>(.*?)</\1>", page, re.S) if clean(raw)]
@@ -115,7 +117,7 @@ def lookup(argv):
         term = plain(args.repair)
         if args.repair is not None and (not term or args.menu != "labour"):
             raise InputError("Use --repair with labour and supply a nonempty repair name")
-        rates, notes = parse(nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=3_000_000))
+        rates, notes = parse(nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=20, max_bytes=3_000_000, same_page=True))
         rows = rates[args.menu]
         matches = [r for r in rows if term in plain(r["service"])]
         if not matches:

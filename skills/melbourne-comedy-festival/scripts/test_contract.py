@@ -18,7 +18,17 @@ if __name__ == "__main__":
         code, empty = invoke("--show", "example")
         if code != 3:
             assert code == 0 and empty["results"] == [] and "no voucher shows" in empty["meta"]["notice"]
+    for old_text, new_text in (("</html>", "<a rel='next' href='?p=2'>2</a></html>"),
+                               ("</main>", "</main><p>Unable to load shows. Please try again later.</p>"),
+                               ('<main class="main">', '<main class="main"><div>')):
+        assert old_text in empty_page
+        with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page.replace(old_text, new_text)):
+            assert invoke()[0] in (3, 6), new_text
+    unread = page.replace("View Available Dates", "View Dates", 1)
+    with patch.object(cli.nzfetch, "fetch_text", return_value=unread):
+        assert invoke("--search", "zzqxv")[0] in (3, 6)
     with patch.object(cli.nzfetch, "fetch_text", return_value=page):
+        assert invoke("--search", "zzqxv")[0] in (3, 2)
         code, old = invoke("--search", "Énsemble")
         if code != 3:
             assert code == 0 and "Past festival" in old["meta"]["notice"]

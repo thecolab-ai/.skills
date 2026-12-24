@@ -64,6 +64,16 @@ def checks():
     assert doc["results"] == [] and doc["meta"]["total"] == 0
     run(6, search, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))
     run(6, search, empty.replace("</html>", "Showing 1 to 1 of 1 (1 Pages)</html>"))
+    notice = "<p>There is no product that matches the search criteria.</p>"
+    link = '<a class="next" href="/more">2</a></html>'
+    for bad in (empty.replace(notice, f"<div hidden>{notice}</div>"), empty.replace("</html>", link),
+                empty.replace(notice, notice + "<p>Search unavailable</p>"), empty.replace(notice, notice + "<div>"),
+                PAGE.replace("</html>", link)):
+        run(6, search, bad)
+    # The live page has untidy menus beside the results. Only the results column has to be sound.
+    column = empty.replace("<h1>", '<html><div id="content"><h1>').replace("</html>", "</div><column></i></column></html>")
+    assert run(0, search, column)["results"] == []
+    run(6, search, column.replace("</div><column>", "<column>"))
     second = PAGE.replace("1 to 2 of 2 (1 Pages)", "16 to 17 of 17 (2 Pages)")
     assert run(0, search + ["--page", "2"], second)["meta"]["last"] == 17
     run(6, search, second)

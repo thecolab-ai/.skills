@@ -14,6 +14,7 @@ import sys
 
 from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 import nztime
 
@@ -103,8 +104,9 @@ def parse(page, query, meta):
         raise ValueError("Future page date")
     article, = re.findall(r'<article id="main-article".*?</article>', page, re.S)
     if (article.count("<table") != 1 or article.count("</table>") != 1
-            or re.search(r'load more|next page|rel="next"', article, re.I)):
+            or re.search(r'load more|next page', article, re.I)):
         raise ValueError("Check for paging or additional tables")
+    empty_page.no_next_page(article)
     before, body, after = re.split(r"</?tbody>", article)
     headers = [clean(c) for c in re.findall(r"<th\b[^>]*>(.*?)</th>", before, re.S)]
     if (headers != HEADERS or HIDDEN.search(before + after)
@@ -141,7 +143,7 @@ def lookup(argv):
         query = plain(args.name)
         if args.name is not None and not query:
             raise InputError("Supply a nonblank class")
-        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.lbp.govt.nz"})
+        page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"www.lbp.govt.nz"}, same_page=True)
         return parse(page, query, provenance(SOURCE_URL, PUBLISHER, licence=LICENCE))
     except InputError as exc:
         return error_envelope(2, str(exc), meta)

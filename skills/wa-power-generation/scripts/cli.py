@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "/public/market-data/wemde/facilityScada/"
@@ -22,6 +23,7 @@ AWST = timezone(timedelta(hours=8))
 
 
 def current_file(html, now):
+    empty_page.no_next_page(html)
     links = re.findall(r'<a\s+href="([^"]+)"', html, re.I)
     links = [link for link in links if link != ROOT]
     if len(links) != 1 or not html.rstrip().lower().endswith("</html>"):
@@ -104,8 +106,8 @@ def main(argv=None):
 
     try:
         args = parser.parse_args(argv)
-        url, start = current_file(nzfetch.fetch_text(INDEX, **FETCH), now())
-        body = nzfetch.fetch_text(url, max_bytes=5_000_000, allowed_hosts=FETCH["allowed_hosts"], timeout=20)
+        url, start = current_file(nzfetch.fetch_text(INDEX, **FETCH, same_page=True), now())
+        body = nzfetch.fetch_text(url, max_bytes=5_000_000, allowed_hosts=FETCH["allowed_hosts"], timeout=20, same_page=True)
         facilities, stamps = parse(body, start)
         if args.facility is not None and args.facility not in facilities:
             raise InputError("Unknown facility. Omit --facility to see the codes in this report.")

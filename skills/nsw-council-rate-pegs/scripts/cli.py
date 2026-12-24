@@ -127,7 +127,7 @@ def workbook(raw, year):
 
 def lookup(args):
     source = FILE + args.year + ".XLSX"
-    data, _, final = nzfetch.fetch_bytes(source, allowed_hosts=[HOST], timeout=15, max_bytes=500000)
+    data, _, final = nzfetch.fetch_bytes(source, allowed_hosts=[HOST], timeout=15, max_bytes=500000, same_page=True)
     if final != source:
         raise ValueError("unexpected workbook redirect")
     rows = workbook(data, args.year)

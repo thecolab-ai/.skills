@@ -11,6 +11,7 @@ import sys
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -66,6 +67,7 @@ def parse(page, council, today):
     match = re.search(r"<h1\b[^>]*oc-page-title[^>]*>(.*?)</h1>", page, re.S)
     require(match and text(match[1]) == title and page.count("</html>") == 1
             and not re.search(r"""rel\s*=\s*["']?next\b""", page, re.I))
+    empty_page.no_next_page(page)
     body = page[match.end():]
     tables = list(re.finditer(r"<table\b[^>]*>(.*?)</table>", body, re.S))
     require(tables and len(tables) == body.count("<table") == body.count("</table>"))
@@ -151,7 +153,7 @@ def lookup(argv):
     try:
         args = parser.parse_args(argv)
         owner, url = SOURCES[args.council]
-        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=15, max_bytes=1_500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=15, max_bytes=1_500_000, same_page=True)
         latest, fees, notes, partial, headings = parse(page, args.council, datetime.now(NZ).date())
         meta = provenance(url, owner, latest_data=latest, licence=f"© {owner}. Personal non-commercial use.")
         meta.update(currency="NZD", timezone="Pacific/Auckland", total=len(fees), paging_complete=True,

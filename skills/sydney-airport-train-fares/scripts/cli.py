@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "airportlink.com.au"
@@ -36,8 +37,9 @@ class Parser(argparse.ArgumentParser):
 
 
 def content(page):
-    if "</html>" not in page or re.search(r'pagination|rel="next"|load more|<strike|<s\b|<del\b', page, re.I):
+    if "</html>" not in page or re.search(r'pagination|load more|<strike|<s\b|<del\b', page, re.I):
         raise ValueError("Incomplete page or changed price format")
+    empty_page.no_next_page(page)
     page = re.sub(r"<(style|script)\b.*?</\1>", " ", page, flags=re.I | re.S)
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", page)).split())
 
@@ -116,7 +118,7 @@ def run(argv):
             url = TRANSFER
             if args.passenger or args.period:
                 raise InputError("Terminal transfer has no passenger or period breakdown")
-        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000)
+        page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
         meta = provenance(url, "AirportLink Pty Ltd", licence=LICENCE)
         meta.update(currency="AUD", time_zone=SYDNEY.key, paging_complete=True)
         text = content(page)

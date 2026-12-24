@@ -103,7 +103,7 @@ def run(argv):
             raise InputError("Supply non-empty filters")
         if args.year is not None and not re.fullmatch("[1-9][0-9]{3}", args.year):
             raise InputError("Expected YYYY")
-        payload = nzfetch.fetch_json(URL, timeout=10, allowed_hosts={"www.takeovers.govt.nz"}, max_bytes=2_000_000)
+        payload = nzfetch.fetch_json(URL, timeout=10, allowed_hosts={"www.takeovers.govt.nz"}, max_bytes=2_000_000, same_page=True)
         rows, skipped, types = parse(payload)
         meta.update(provenance(URL, "Takeovers Panel", latest_data=max((r["date"] for r in rows if r["date"]), default=None)))
         meta.update(register_url=REGISTER, notice=NOTICE, total=len(payload["Transactions"]),
@@ -123,6 +123,8 @@ def run(argv):
         meta["matched"] = len(rows)
         if not payload["Transactions"]:
             meta["notice"] += " No transactions listed. Current transaction status is unknown."
+        elif not rows and skipped:
+            raise ValueError(f"No match, but {len(skipped)} register rows could not be read")
         elif not rows:
             raise InputError("No matching entry among the readable register rows for these filters")
         return result_envelope(rows, meta)

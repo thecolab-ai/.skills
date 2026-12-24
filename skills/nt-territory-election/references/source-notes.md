@@ -8,9 +8,8 @@
 - Authentication: none
 - Last verified: 2026-12-23
 
-Read one division page. Daly and Katherine use the index's current-elections
-links because the archive aliases returned 403. Require the exact 2024 archive
-identifier in the metadata for every seat. No redirects to other hosts are allowed.
+Read one division page at its 2024 archive address. A redirect to any other page
+is refused. Require the exact 2024 archive identifier in the metadata for every seat.
 
 Reconcile first preferences with the summary, each movement with progressive
 votes, and each count with formal votes and the quota. The last count must agree

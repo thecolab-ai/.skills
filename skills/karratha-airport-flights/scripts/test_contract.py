@@ -38,6 +38,11 @@ def main():
     assert probe(0, without_departures, "arrivals")["results"]
     empty = probe(0, without_departures, "departures")
     assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
+    for bad in ("<table><p>Flights unavailable</p>", "<table><tr><td>", "<table></div>"):
+        probe(6, bad.join(without_departures.rsplit("<table>", 1)), "departures")
+    for extra in ("<p>Unable to load flights</p>", "<a class='next' href='/flights/2'>2</a>", "<div>"):
+        probe(6, without_departures.replace("</html>", extra + "</html>"), "departures")
+    probe(6, page.replace("</html>", "<a class='next' href='/flights/2'>2</a></html>"))
     flight = probe(0, page, "arrivals --flight xx101")["results"][0]
     assert flight["origin"] == "Town" and flight["flight_status"] == "DELAYED"
     assert probe(0, page.replace("31/12", "01/01"), "departures")["results"][0]["destination"] == "Town"

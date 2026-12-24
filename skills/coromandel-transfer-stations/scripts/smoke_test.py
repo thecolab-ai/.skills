@@ -13,4 +13,4 @@ if __name__ == "__main__":
     assert meta["cutoff"] and meta["holiday_closures"] and meta["summer"]
     for row in doc["results"]:
         print(row["address"], "weighbridge", row["weighbridge"], "after hours listed", row["after_hours_listed"])
-    print("PASS", meta["total"], "stations, regular schedule from", meta["latest_data"])
+    print("[PASS] live", meta["total"], "stations, regular schedule from", meta["latest_data"])
