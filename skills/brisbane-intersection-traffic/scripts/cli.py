@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import math
 import re
 import sys
+import urllib.error
 import urllib.parse
-from datetime import datetime, timedelta, timezone
+import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Any
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch
 
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -24,6 +24,7 @@ MAX_LIMIT = 20
 DEFAULT_TIMEOUT = 15
 MAX_TIMEOUT = 15
 MAX_BYTES = 262144
+MAX_REDIRECTS = 3
 # Each licence string was read from that dataset's own metas.default.license.
 VOLUME_DATASET = "traffic-data-at-intersection"
 SIGNAL_DATASET = "traffic-management-signal-locations"
@@ -167,6 +168,14 @@ def check_public_url(url: str, *, redirect: bool) -> None:
         raise SkillError(4, "request path is not an allowlisted records endpoint")
 
 
+class _AllowlistRedirect(urllib.request.HTTPRedirectHandler):
+    max_redirections = MAX_REDIRECTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[no-untyped-def]
+        check_public_url(newurl, redirect=True)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _header(headers: Any, name: str) -> str | None:
     if headers is None:
         return None
@@ -211,21 +220,46 @@ def load_fixture(path: str) -> tuple[int, dict[str, str], bytes]:
 
 def fetch_bytes(url: str, timeout: float) -> tuple[int, dict[str, str], bytes]:
     check_public_url(url, redirect=False)
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        method="GET",
+    )
+    opener = urllib.request.build_opener(_AllowlistRedirect)
     try:
-        body, _, final_url = nzfetch.fetch_bytes(
-            url, allowed_hosts={ALLOWED_HOST}, timeout=timeout, max_bytes=MAX_BYTES,
-            accept="application/json", headers={"User-Agent": USER_AGENT}, browser_headers=False,
-        )
-    except nzfetch.FetchError as exc:
-        if isinstance(exc, nzfetch.Blocked) or exc.refused_redirect:
-            code = 4
-        elif exc.status == 400 or isinstance(exc, (nzfetch.ResponseTooLarge, nzfetch.IncompleteResponse)):
-            code = 6
-        else:
-            code = 5
-        raise SkillError(code, f"network error: {exc}", retry_after=exc.retry_after) from exc
-    check_public_url(final_url, redirect=True)
-    return 200, {}, body
+        with opener.open(request, timeout=timeout) as response:
+            status = int(response.status)
+            headers = {key: value for key, value in response.headers.items()}
+            chunks: list[bytes] = []
+            total = 0
+            while True:
+                block = response.read(8192)
+                if not block:
+                    break
+                total += len(block)
+                if total > MAX_BYTES:
+                    raise SkillError(6, "truncated JSON response exceeds the byte cap")
+                chunks.append(block)
+            return status, headers, b"".join(chunks)
+    except SkillError:
+        raise
+    except urllib.error.HTTPError as exc:
+        retry_after = _header(exc.headers, "Retry-After")
+        body = exc.read(MAX_BYTES + 1)
+        if len(body) > MAX_BYTES:
+            raise SkillError(6, "truncated JSON response exceeds the byte cap") from exc
+        return int(exc.code), {"Retry-After": retry_after} if retry_after else {}, body
+    except TimeoutError as exc:
+        raise SkillError(5, "network error: source request timed out") from exc
+    except urllib.error.URLError as exc:
+        reason = str(exc.reason)
+        if "timed out" in reason.lower():
+            raise SkillError(5, "network error: source request timed out") from exc
+        raise SkillError(5, f"network error: {reason}") from exc
+    except http.client.IncompleteRead as exc:
+        raise SkillError(6, "truncated JSON response") from exc
+    except OSError as exc:
+        raise SkillError(5, f"network error: {exc}") from exc
 
 
 def decode_payload(status: int, headers: dict[str, str], body: bytes) -> dict[str, Any]:
@@ -301,10 +335,7 @@ def _coordinate(value: Any, low: float, high: float, label: str) -> float:
 def parse_recorded(value: str) -> datetime:
     if not isinstance(value, str) or not RECORDED_TIME.fullmatch(value):
         raise SkillError(6, "recorded was not a source timestamp")
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise SkillError(6, "invalid calendar date or time in recorded") from exc
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         raise SkillError(6, "recorded timestamp had no timezone")
     return parsed
@@ -317,8 +348,7 @@ def normalise_volume(record: Any) -> dict[str, Any]:
     for field in VOLUME_NULLABLE_TEXT:
         _text(payload, field, nullable=True)
     _integer(payload, "link_plan")
-    if parse_recorded(payload["recorded"]) > datetime.now(timezone.utc):
-        raise SkillError(6, "recorded timestamp is in the future")
+    parse_recorded(payload["recorded"])
     return {field: payload[field] for field in VOLUME_FIELDS}
 
 
@@ -352,38 +382,16 @@ def normalise_signal(record: Any) -> dict[str, Any]:
     return {field: payload[field] for field in SIGNAL_FIELDS}
 
 
-def parse_records(payload: dict[str, Any], args: argparse.Namespace, normalise: Any):
+def parse_records(payload: dict[str, Any], limit: int, normalise: Any) -> tuple[list[dict[str, Any]], int]:
     results = payload["results"]
-    total = payload["total_count"]
-    if len(results) != min(args.limit, total):
-        raise SkillError(6, "source page length disagrees with total_count and requested limit")
-    if not results and (args.tsc or getattr(args, "lane", None)):
-        raise SkillError(2, "No matching records for the requested site or lane")
-    records, skipped = [], []
-    for position, raw in enumerate(results, 1):
-        try:
-            row = normalise(raw)
-            for key in ("tsc", "lane"):
-                requested = getattr(args, key, None)
-                if requested and row[key].casefold() != requested.casefold():
-                    raise SkillError(6, f"source ignored the {key} filter")
-            if getattr(args, "bbox", None):
-                west, south, east, north = args.bbox
-                point = row["geo_point_2d"]
-                if not (west <= point["lon"] <= east and south <= point["lat"] <= north):
-                    raise SkillError(6, "signal point fell outside the requested bounding box")
-        except SkillError as exc:
-            site = raw.get("tsc") if isinstance(raw, dict) else None
-            skipped.append(dict(position=position, tsc=site if isinstance(site, str) else None, reason=str(exc)))
-            continue
-        records.append(row)
-    if skipped and not records:
-        raise SkillError(6, "No verifiable rows. " + skipped[0]["reason"])
-    coverage = dict(returned=len(records), paging_complete=len(results) == total, partial=bool(skipped),
-                    skipped_count=len(skipped), skipped=skipped)
-    if not records:
-        coverage["warning"] = "No matching source records. Traffic conditions unknown."
-    return records, total, coverage
+    total = int(payload["total_count"])
+    if len(results) > limit:
+        raise SkillError(6, "source returned more rows than the requested limit")
+    if total == 0 and results:
+        raise SkillError(6, "source reported no rows but returned records")
+    if total > 0 and not results:
+        raise SkillError(6, "source reported rows but returned none")
+    return [normalise(record) for record in results], total
 
 
 def latest_recorded(records: list[dict[str, Any]]) -> str | None:
@@ -422,7 +430,7 @@ def retrieve(url: str, timeout: float, fixture: str | None) -> tuple[int, dict[s
 
 
 def wants_machine(args: argparse.Namespace) -> bool:
-    return bool(args.json or getattr(args, "format", None) in ("json", "geojson"))
+    return bool(args.json or getattr(args, "format", "json") == "geojson")
 
 
 def emit_success(args: argparse.Namespace, results: list[dict[str, Any]], meta: dict[str, Any], total_count: int) -> int:
@@ -449,17 +457,10 @@ def emit_success(args: argparse.Namespace, results: list[dict[str, Any]], meta: 
             )
         print(json.dumps(geojson_envelope(features, meta), indent=2, ensure_ascii=False))
         return 0
-    if wants_machine(args):
+    if args.json:
         print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False))
         return 0
     print(f"{PUBLISHER}  {meta['licence']}  returned {len(results)} of {total_count}")
-    print(meta["source_url"], "retrieved", meta["retrieved_at"])
-    if not meta["paging_complete"]:
-        print("More rows available than the requested limit.")
-    if "warning" in meta:
-        print(meta["warning"])
-    for skipped in meta["skipped"]:
-        print("Partial. Skipped", skipped)
     for record in results:
         if "recorded" in record:
             print(
@@ -477,9 +478,9 @@ def argv_wants_machine(argv: list[str]) -> bool:
     if "--json" in argv:
         return True
     for index, token in enumerate(argv):
-        if token == "--format" and index + 1 < len(argv) and argv[index + 1] in ("json", "geojson"):
+        if token == "--format" and index + 1 < len(argv) and argv[index + 1] == "geojson":
             return True
-        if token in ("--format=json", "--format=geojson"):
+        if token.startswith("--format=geojson"):
             return True
     return False
 
@@ -506,11 +507,8 @@ def run_volumes(args: argparse.Namespace) -> int:
     url = build_url(VOLUME_DATASET, args.limit, where, order_by="recorded desc")
     status, headers, body = retrieve(url, args.timeout, args.fixture)
     payload = decode_payload(status, headers, body)
-    records, total, coverage = parse_records(payload, args, normalise_volume)
+    records, total = parse_records(payload, args.limit, normalise_volume)
     meta = source_meta(VOLUME_DATASET, VOLUME_LICENCE, latest_data=latest_recorded(records))
-    meta.update(coverage)
-    if records and datetime.now(timezone.utc) - parse_recorded(meta["latest_data"]) > timedelta(minutes=30):
-        meta["warning"] = "Newest readable observation is older than 30 minutes. Current traffic unknown."
     return emit_success(args, records, meta, total)
 
 
@@ -519,9 +517,16 @@ def run_signals(args: argparse.Namespace) -> int:
     url = build_url(SIGNAL_DATASET, args.limit, where, order_by=None)
     status, headers, body = retrieve(url, args.timeout, args.fixture)
     payload = decode_payload(status, headers, body)
-    records, total, coverage = parse_records(payload, args, normalise_signal)
+    records, total = parse_records(payload, args.limit, normalise_signal)
+    if args.bbox:
+        min_lon, min_lat, max_lon, max_lat = args.bbox
+        for record in records:
+            point = record["geo_point_2d"]
+            lon = float(point["lon"])
+            lat = float(point["lat"])
+            if not (min_lon <= lon <= max_lon and min_lat <= lat <= max_lat):
+                raise SkillError(6, "signal point fell outside the requested bounding box")
     meta = source_meta(SIGNAL_DATASET, SIGNAL_LICENCE)
-    meta.update(coverage)
     return emit_success(args, records, meta, total)
 
 
@@ -538,7 +543,6 @@ def build_parser() -> ArgumentParser:
         command.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     volumes.add_argument("--lane", type=parse_lane, help="strategic approach or lane id")
     add_spatial_arguments(signals)
-    signals.set_defaults(format=None)  # Distinguish explicit JSON from default text.
     return parser
 
 

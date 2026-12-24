@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 675,
+  "skill_count": 674,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -1404,7 +1404,7 @@
     },
     {
       "name": "au-energy-rating",
-      "description": "Look up Australian and New Zealand Energy Rating labelled appliance registrations from the Australian Government data.gov.au CKAN package. Search a product table by exact model number for published star and energy fields. Use for package metadata, resource names, the stated licence, and a short datastore preview of air conditioners, whitegoods, televisions, monitors, pool pumps, lamps or commercial ice-makers. Read-only, no API key, and it does not download the large CSV files.",
+      "description": "Look up Australian and New Zealand Energy Rating labelled appliance registrations from the Australian Government data.gov.au CKAN package. Use for package metadata, resource names, the stated licence, and a short datastore preview of air conditioners, whitegoods, televisions, monitors, pool pumps, lamps or commercial ice-makers. Read-only, no API key, and it does not download the large CSV files.",
       "path": "skills/au-energy-rating",
       "category": "public-data",
       "source_owner": "Australian Government Department of Climate Change, Energy, the Environment and Water",
@@ -1423,7 +1423,7 @@
       "allowed_domains": [
         "data.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-10-12",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2123,31 +2123,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.kathmandu.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-labour-force",
-      "description": "Australian ABS labour force by state and territory. Look up latest monthly employment, unemployment, underemployment, participation, employment-to-population ratios and changes on a trend or seasonally adjusted basis. NT and ACT trend only. No local or industry estimates.",
-      "path": "skills/au-labour-force",
-      "category": "statistics",
-      "source_owner": "Australian Bureau of Statistics",
-      "source_type": "official",
-      "source_url": "https://www.abs.gov.au/statistics/labour/employment-and-unemployment/labour-force-australia/latest-release",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.abs.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -4666,7 +4641,7 @@
       "allowed_domains": [
         "data.brisbane.qld.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-10-11",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

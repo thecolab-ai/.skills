@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 558,
+  "skill_count": 557,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -79,7 +79,6 @@
     "au-international-air-traffic",
     "au-job-vacancies",
     "au-jobseeker-rates",
-    "au-labour-force",
     "au-lending-rates",
     "au-living-cost-indexes",
     "au-lng-shipments",

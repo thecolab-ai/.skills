@@ -7,7 +7,9 @@ import io
 import json
 import subprocess
 import sys
-from unittest.mock import patch
+import threading
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import cli
@@ -52,8 +54,8 @@ def scripted_fetch(package: dict, preview: dict | None = None):
 
 def positive_record() -> None:
     payload = load("datastore-preview.json")
-    records, page = cli.parse_preview(payload, ACTIVE_ID, limit=1)
-    assert page["total"] == 2
+    records, total = cli.parse_preview(payload, limit=1)
+    assert total == 2
     assert len(records) == 1
     record = records[0]
     assert record["Brand"] == "Example Brand"
@@ -73,16 +75,13 @@ def positive_record() -> None:
 
 
 def empty_result() -> None:
-    data = load("datastore-preview.json")
-    data["result"].update(load("datastore-empty-success.json")["result"])
-    _, fetch = scripted_fetch(load("package-show.json"), data)
-    code, stdout, _ = run_main(["preview", ACTIVE_ID, "--limit", "1", "--json"], fetch)
-    assert code == 2 and not json.loads(stdout)["results"]
+    records, total = cli.parse_preview(load("datastore-empty-success.json"), limit=1)
+    assert records == [] and total == 0
 
 
 def success_false_invents_nothing() -> None:
     try:
-        cli.parse_preview(load("ckan-success-false.json"), ACTIVE_ID, limit=1)
+        cli.parse_preview(load("ckan-success-false.json"), limit=1)
     except cli.SkillError as exc:
         assert exc.code == 6
         assert "no rows were invented" in str(exc)
@@ -187,15 +186,34 @@ def preview_stays_on_action_api() -> None:
 
 
 def off_host_redirect() -> None:
-    response = (b"{}", "application/json", "https://off-allowlist.invalid/nope")
-    with patch.object(cli.nzfetch, "fetch_bytes", return_value=response) as fetch:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            self.send_response(302)
+            self.send_header("Location", "https://off-allowlist.invalid/nope")
+            self.end_headers()
+
+        def log_message(self, _format: str, *_args) -> None:
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/start"
+    try:
         try:
-            cli.fetch_json(cli.PACKAGE_URL)
+            cli._opener().open(url, timeout=2)
         except cli.SkillError as exc:
             assert exc.code == 7 and "allowlist" in str(exc)
-            assert fetch.call_args.kwargs["allowed_hosts"] == ["data.gov.au"]
             return
-        raise AssertionError("off-host redirect was accepted")
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            assert isinstance(reason, cli.SkillError)
+            assert reason.code == 7 and "allowlist" in str(reason)
+            return
+        raise AssertionError("off-host redirect was followed")
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def reject_off_allowlist_before_connect() -> None:
@@ -259,7 +277,7 @@ def live_probe() -> None:
 def main() -> int:
     checks = (
         ("fixture", "positive record preserves null, N/A and collapsed resource name", positive_record),
-        ("fixture", "empty datastore result reports no match", empty_result),
+        ("fixture", "empty datastore result stays empty", empty_result),
         ("fixture", "CKAN success false invents no rows", success_false_invents_nothing),
         ("fixture", "malformed payload is an error", malformed_payload),
         ("fixture", "HTTP 429 is blocked and keeps Retry-After", http_429),

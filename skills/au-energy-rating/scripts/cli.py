@@ -7,22 +7,18 @@ multi-megabyte CSV resources and it does not accept a caller-supplied URL.
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from datetime import datetime, timezone
-from pathlib import Path
+import http.client
 import json
 import re
 import sys
+import urllib.error
+import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
 from provenance import error_envelope, provenance, result_envelope
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch  # noqa: E402
-
-MODEL_FIELDS = ("Model_No", "Model No", "Model", "Model Number", "Model no")
 ALLOWED_HOST = "data.gov.au"
 PACKAGE_ID = "559708e5-480e-4f94-8429-c49571e82761"
 API_ROOT = "https://data.gov.au/data/api/3/action/"
@@ -38,6 +34,7 @@ USER_AGENT = (
 TIMEOUT_SECONDS = 15
 MAX_LIMIT = 20
 MAX_BYTES = 524288
+MAX_REDIRECTS = 3
 UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 )
@@ -58,6 +55,16 @@ class InputError(ValueError):
 class ArgumentParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         raise InputError(message)
+
+
+class AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow only HTTPS redirects that stay on data.gov.au."""
+
+    max_redirections = MAX_REDIRECTS
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
+        assert_allowed_url(newurl, redirect=True)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def assert_allowed_url(url: str, *, redirect: bool = False) -> None:
@@ -98,17 +105,10 @@ def clean_notes(value: str) -> str:
     return value.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
-def preview_url(resource_id: str, limit: int, filters: dict | None = None) -> str:
-    params = {"resource_id": resource_id, "limit": str(limit)}
-    if filters:
-        params["filters"] = json.dumps(filters)
-    return API_ROOT + "datastore_search?" + urlencode(params)
-
-
-def model_type(value: str) -> str:
-    if not value.strip() or len(value) > 250 or not value.isprintable():
-        raise argparse.ArgumentTypeError("--model needs a nonblank model number up to 250 characters")
-    return value
+def preview_url(resource_id: str, limit: int) -> str:
+    return API_ROOT + "datastore_search?" + urlencode(
+        {"resource_id": resource_id, "limit": str(limit)}
+    )
 
 
 def resource_id_type(value: str) -> str:
@@ -134,6 +134,15 @@ def limit_type(value: str) -> int:
             f"--limit must be an integer from 1 to {MAX_LIMIT}"
         )
     return limit
+
+
+def _opener() -> urllib.request.OpenerDirector:
+    # An empty proxy map disables environment proxies. File and FTP handlers
+    # cannot run because assert_allowed_url only allows https://data.gov.au.
+    return urllib.request.build_opener(
+        AllowlistRedirectHandler(),
+        urllib.request.ProxyHandler({}),
+    )
 
 
 def decode_response(status: int, headers: Mapping[str, str], body: bytes) -> dict[str, Any]:
@@ -174,21 +183,39 @@ def decode_response(status: int, headers: Mapping[str, str], body: bytes) -> dic
 
 def fetch_json(url: str) -> dict[str, Any]:
     assert_allowed_url(url)
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": USER_AGENT},
+        method="GET",
+    )
     try:
-        body, _, final_url = nzfetch.fetch_bytes(
-            url, allowed_hosts=[ALLOWED_HOST], timeout=TIMEOUT_SECONDS,
-            accept="application/json", headers={"User-Agent": USER_AGENT}, max_bytes=MAX_BYTES,
-        )
-    except nzfetch.FetchError as exc:
-        if exc.refused_redirect or "redirect downgrade" in str(exc):
-            raise SkillError("redirect outside the HTTPS allowlist", 7) from exc
-        if isinstance(exc, nzfetch.Blocked) or exc.status in {401, 403, 406, 429, 451}:
-            raise SkillError(f"source blocked: {exc}", 4, exc.retry_after) from exc
-        if isinstance(exc, (nzfetch.ResponseTooLarge, nzfetch.InvalidCompressedBody)):
-            raise SkillError(f"invalid source body: {exc}", 6) from exc
+        with _opener().open(request, timeout=TIMEOUT_SECONDS) as response:
+            final_url = response.geturl()
+            assert_allowed_url(final_url)
+            body = response.read(MAX_BYTES + 1)
+            status = getattr(response, "status", 200)
+            headers = response.headers
+    except SkillError:
+        raise
+    except urllib.error.HTTPError as exc:
+        body = exc.read(MAX_BYTES + 1)
+        try:
+            return decode_response(exc.code, exc.headers, body)
+        finally:
+            exc.close()
+    except TimeoutError as exc:
+        raise SkillError("network error: source request timed out", 5) from exc
+    except urllib.error.URLError as exc:
+        reason = exc.reason
+        if isinstance(reason, SkillError):
+            raise reason
+        text = str(reason).lower()
+        if isinstance(reason, TimeoutError) or "timed out" in text:
+            raise SkillError("network error: source request timed out", 5) from exc
+        raise SkillError(f"network error: {reason}", 5) from exc
+    except (http.client.HTTPException, OSError) as exc:
         raise SkillError(f"network error: {exc}", 5) from exc
-    assert_allowed_url(final_url, redirect=True)
-    return decode_response(200, {}, body)
+    return decode_response(status, headers, body)
 
 
 def require_result(payload: dict[str, Any]) -> dict[str, Any]:
@@ -246,24 +273,11 @@ def parse_package(payload: dict[str, Any]) -> dict[str, Any]:
     raw_resources = result.get("resources")
     if not isinstance(raw_resources, list):
         raise SkillError("source schema failure: package resources were not a list", 6)
-    count = result.get("num_resources", len(raw_resources))
-    if type(count) is not int or count < len(raw_resources):
-        raise SkillError("invalid or inconsistent catalogue resource count", 6)
     resources: list[dict[str, Any]] = []
-    duplicates = repeated_ids(raw_resources, "id")
-    skipped = []
-    for pos, item in enumerate(raw_resources, 1):
-        try:
-            resources.append(_parse_resource(item, duplicates))
-        except SkillError as exc:
-            skipped.append({"position": pos, "id": item.get("id") if isinstance(item, dict) else None,
-                            "reason": str(exc)})
-    if not resources:
-        raise SkillError("package contained no usable resources", 6)
+    seen: set[str] = set()
+    for item in raw_resources:
+        resources.append(_parse_resource(item, seen))
     return {
-        "skipped": skipped,
-        "resource_count": count,
-        "missing_count": count - len(raw_resources),
         "package_id": package_id,
         "name": _required_text(result, "name"),
         "title": _required_text(result, "title"),
@@ -277,14 +291,15 @@ def parse_package(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _parse_resource(item: Any, duplicates: set) -> dict[str, Any]:
+def _parse_resource(item: Any, seen: set[str]) -> dict[str, Any]:
     if not isinstance(item, dict):
         raise SkillError("source schema failure: a package resource was not an object", 6)
     resource_id = item.get("id")
     if not isinstance(resource_id, str) or not UUID_RE.fullmatch(resource_id):
         raise SkillError("source schema failure: a resource id was not a lowercase UUID", 6)
-    if resource_id in duplicates:
+    if resource_id in seen:
         raise SkillError("source schema failure: duplicate resource id", 6)
+    seen.add(resource_id)
     name = item.get("name")
     if not isinstance(name, str) or not clean_name(name):
         raise SkillError("source schema failure: a resource name was empty", 6)
@@ -310,87 +325,35 @@ def _parse_resource(item: Any, duplicates: set) -> dict[str, Any]:
     }
 
 
-def repeated_ids(rows: list, key: str) -> set:
-    counts = Counter(row[key] for row in rows
-                     if isinstance(row, dict) and type(row.get(key)) in (int, str))
-    return {key for key, count in counts.items() if count > 1}
-
-
-def datastore(payload: dict, resource_id: str, limit: int, filters: dict | None) -> tuple[dict, set, str]:
+def parse_preview(payload: dict[str, Any], limit: int) -> tuple[list[dict[str, Any]], int]:
     result = require_result(payload)
-    if (result.get("resource_id") != resource_id or type(result.get("limit")) is not int
-            or result["limit"] != limit or result.get("filters", {}) != (filters or {})
-            or result.get("offset", 0) != 0):
-        raise SkillError("datastore resource, filter or page did not match request", 6)
-    fields = result.get("fields")
-    if not isinstance(fields, list):
-        raise SkillError("missing datastore fields", 6)
-    keys = {f["id"] for f in fields if isinstance(f, dict) and isinstance(f.get("id"), str)}
-    models = keys.intersection(MODEL_FIELDS)
-    if len(keys) != len(fields) or "_id" not in keys or len(models) != 1:
-        raise SkillError("missing or ambiguous model column or changed datastore fields", 6)
-    total, rows = result.get("total"), result.get("records")
-    if (type(total) is not int or total < 0 or result.get("total_was_estimated") is not False
-            or not isinstance(rows, list) or len(rows) > min(total, limit)):
-        raise SkillError("inconsistent datastore count, estimate or page length", 6)
-    if total == 0:
-        raise SkillError("no matching rows in this datastore", 2)
-    return result, keys, models.pop()
-
-
-def parse_preview(payload: dict, resource_id: str, limit: int, filters: dict | None = None):
-    result, keys, model = datastore(payload, resource_id, limit, filters)
-    rows = result["records"]
-    duplicates = repeated_ids(rows, "_id")
-    parsed, skipped = [], []
-    for pos, row in enumerate(rows, 1):
-        rid = row.get("_id") if isinstance(row, dict) else None
-        if type(rid) is not int or rid <= 0 or rid in duplicates:
-            reason = "invalid or repeated row id"
-        elif (set(row) != keys or any(isinstance(v, (list, dict)) or
-                                     isinstance(v, str) and "�" in v for v in row.values())):
-            reason = "missing, damaged or unexpected fields"
-        elif not isinstance(row[model], str) or not row[model].strip() or (filters and filters.get(model) != row[model]):
-            reason = "missing or mismatched model"
-        else:
-            parsed.append(row)
-            continue
-        skipped.append({"position": pos, "id": rid, "reason": reason})
-    if not parsed:
-        raise SkillError("datastore reported results but returned no usable matching rows", 6)
-    total = result["total"]
-    return parsed, {
-        "total": total, "limit": limit, "model_field": model, "filters": filters or {},
-        "skipped_count": len(skipped), "skipped": skipped,
-        "missing_count": min(limit, total) - len(rows),
-        "paging_complete": len(rows) == total,
-    }
-
-
-def coverage(meta: dict, package: dict) -> None:
-    try:
-        modified = datetime.fromisoformat(meta.get("latest_data") or "").date()
-        age = (datetime.now(timezone.utc).date() - modified).days
-        freshness = "stale" if age > 45 else "unknown" if age < 0 else "recent"
-    except ValueError:
-        freshness = "unknown"
-    meta.update(freshness=freshness, package_skipped=package["skipped"],
-                package_skipped_count=len(package["skipped"]), package_missing_count=package["missing_count"])
-    meta["partial"] = bool(freshness != "recent" or package["skipped"] or meta.get("skipped")
-                           or package["missing_count"] or meta.get("missing_count") or not meta["paging_complete"])
-
-
-def print_source(meta: dict) -> None:
-    print(f"{meta['publisher']} | {meta.get('licence', 'licence unknown')} | {meta['source_url']}")
-    print(f"Modified {meta.get('latest_data', 'unknown')} (source time) | {meta['freshness']} | "
-          f"retrieved {meta['retrieved_at']} | partial={meta['partial']} | paging_complete={meta['paging_complete']}")
-    if meta["package_missing_count"]:
-        print(f"Missing from catalogue: {meta['package_missing_count']}")
-    if meta.get("missing_count"):
-        print(f"Missing from requested page: {meta['missing_count']}")
-    for key in ("package_skipped", "skipped"):
-        if meta.get(key):
-            print(f"{key} ({len(meta[key])}): {meta[key]}")
+    total = result.get("total")
+    records = result.get("records")
+    if type(total) is not int or total < 0:
+        raise SkillError("source schema failure: datastore total was not a non-negative integer", 6)
+    if not isinstance(records, list):
+        raise SkillError("source schema failure: datastore records were not a list", 6)
+    if len(records) > limit:
+        raise SkillError(
+            "source schema failure: datastore returned more rows than the requested limit",
+            6,
+        )
+    if total == 0 and records:
+        raise SkillError(
+            "source schema failure: datastore reported no rows but returned records",
+            6,
+        )
+    if total > 0 and limit >= 1 and not records:
+        raise SkillError(
+            "source schema failure: datastore reported rows but returned none",
+            6,
+        )
+    parsed: list[dict[str, Any]] = []
+    for record in records:
+        if not isinstance(record, dict):
+            raise SkillError("source schema failure: a datastore record was not an object", 6)
+        parsed.append(record)
+    return parsed, total
 
 
 def source_meta(
@@ -430,8 +393,6 @@ def load_package(fetch: Fetch) -> dict[str, Any]:
 
 def select_resource(package: dict[str, Any], resource_id: str) -> dict[str, Any]:
     matches = [item for item in package["resources"] if item["id"] == resource_id]
-    if not matches and (package["skipped"] or package["missing_count"]):
-        raise SkillError("cannot confirm membership in incomplete resource list", 6)
     if not matches:
         raise SkillError(
             "resource is not in the energy-rating package; run package to list ids",
@@ -454,13 +415,10 @@ def command_package(as_json: bool, fetch: Fetch) -> int:
         licence=package["licence_title"],
         latest_data=package["metadata_modified"],
     )
-    meta.update(total=package["resource_count"], paging_complete=not package["missing_count"])
-    coverage(meta, package)
     payload = result_envelope([package], meta)
     if as_json:
         emit_json(payload)
         return 0
-    print_source(meta)
     print(package["title"])
     print(f"name: {package['name']}")
     print(f"organisation: {package['organisation']}")
@@ -482,16 +440,11 @@ def command_package(as_json: bool, fetch: Fetch) -> int:
     return 0
 
 
-def command_preview(resource_id: str, limit: int, as_json: bool, fetch: Fetch, model: str | None) -> int:
+def command_preview(resource_id: str, limit: int, as_json: bool, fetch: Fetch) -> int:
     package = load_package(fetch)
     resource = select_resource(package, resource_id)
-    filters = None
-    if model is not None:
-        schema = fetch(preview_url(resource_id, 0))
-        _, _, column = datastore(schema, resource_id, 0, None)
-        filters = {column: model}
-    url = preview_url(resource_id, limit, filters)
-    records, page = parse_preview(fetch(url), resource_id, limit, filters)
+    url = preview_url(resource_id, limit)
+    records, total = parse_preview(fetch(url), limit)
     meta = source_meta(
         url,
         publisher=package["organisation"],
@@ -500,8 +453,8 @@ def command_preview(resource_id: str, limit: int, as_json: bool, fetch: Fetch, m
     )
     meta["resource_id"] = resource["id"]
     meta["resource_name"] = resource["name"]
-    meta.update(page)
-    coverage(meta, package)
+    meta["limit"] = limit
+    meta["total"] = total
     if package["licence_url"]:
         meta["licence_url"] = package["licence_url"]
     payload = result_envelope(records, meta)
@@ -509,14 +462,15 @@ def command_preview(resource_id: str, limit: int, as_json: bool, fetch: Fetch, m
         emit_json(payload)
         return 0
     print(f"{resource['name']} ({resource['id']})")
-    print_source(meta)
-    print(f"showing {len(records)} of {meta['total']}")
+    print(f"showing {len(records)} of {total}")
     for record in records:
         bits = []
-        for key in ("Brand", "Brand Name", "Brand_Reg", page["model_field"], "c_star_mixed",
-                    "Star Rating", "Star2009", "Star2", "New Star"):
+        for key in ("Brand", "Model_No", "c_star_mixed"):
             if key in record:
                 bits.append(f"{key}={record[key]!s}")
+        if not bits:
+            for key, value in list(record.items())[:3]:
+                bits.append(f"{key}={value!s}")
         print("- " + " | ".join(bits))
     return 0
 
@@ -533,7 +487,6 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
     )
     preview.add_argument("resource_id", type=resource_id_type, help="lowercase resource UUID from package")
     preview.add_argument("--limit", type=limit_type, default=5, help=f"rows to return, from 1 to {MAX_LIMIT}")
-    preview.add_argument("--model", type=model_type, help="exact model number in this table")
     preview.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     try:
         args = parser.parse_args(argv)
@@ -546,20 +499,14 @@ def main(argv: list[str] | None = None, fetch: Fetch | None = None) -> int:
             print(f"au-energy-rating: {exc}", file=sys.stderr)
         return 2
 
-    last_url = PACKAGE_URL
-
-    def fetcher(url: str) -> dict:
-        nonlocal last_url
-        last_url = url
-        return (fetch or fetch_json)(url)
-
+    fetcher = fetch_json if fetch is None else fetch
     as_json = bool(args.json)
     try:
         if args.command == "package":
             return command_package(as_json, fetcher)
-        return command_preview(args.resource_id, args.limit, as_json, fetcher, args.model)
+        return command_preview(args.resource_id, args.limit, as_json, fetcher)
     except SkillError as exc:
-        return emit_error(exc, as_json, source_meta(last_url))
+        return emit_error(exc, as_json, source_meta(PACKAGE_URL))
 
 
 if __name__ == "__main__":

@@ -16,17 +16,14 @@ UUID `id`, a non-empty `name`, and boolean `datastore_active`. `format` and
 ## datastore_search
 
 Query: `resource_id` of one active resource from this package, and `limit`
-from 1 to 20. An exact model lookup first reads the schema with limit 0.
-The model field varies by product. The search sends `filters` as a JSON
-object mapping the discovered field name to the requested string.
+from 1 to 20. No `offset`, `q`, `filters` or SQL is sent.
 
-The response must confirm the resource, limit, filter and first page.
-The total must be exact and the records must fit both total and limit.
-The field list must identify one known model column and a row id.
-Rows with repeated ids, mismatched model values or inconsistent columns
-are reported separately. A short page reports the number missing.
-No matches returns exit 2. A positive count with no usable rows fails.
+A usable body has `success: true`, integer `total` of at least 0, and a
+`records` list no longer than `limit`. Each record is an object and is emitted
+unchanged. `total` 0 with an empty list is an empty preview. `total` greater
+than 0 with an empty list, or a list longer than `limit`, is a schema failure.
 
-Blocked requests and HTTP 429 return exit 4. Other network failures and
-timeouts return exit 5. Invalid JSON, schema changes and bodies over
-524288 bytes return exit 6. Off-host redirects return exit 7.
+HTTP 429 is exit 4. HTTP 503 and other HTTP 5xx responses, timeouts and
+transport failures are exit 5. Other HTTP statuses, non-JSON bodies and bodies
+over 524288 bytes are exit 6. A redirect whose host, scheme or port leaves
+`https://data.gov.au` is exit 7 and is not followed.

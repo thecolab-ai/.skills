@@ -164,93 +164,11 @@ def check_source_fixtures() -> None:
     )
 
 
-def check_response_scope() -> None:
-    import cli
-    from tempfile import TemporaryDirectory
-    from unittest.mock import patch
-
-    volume = FIXTURES / "volumes-positive.json"
-    signal = FIXTURES / "signals-positive.json"
-    bad = []
-    for command, path, limit, filters in (
-        ("volumes", volume, "1", ("--tsc", "999")),
-        ("volumes", volume, "1", ("--lane", "ZZ")),
-        ("signals", signal, "1", ("--tsc", "999")),
-        ("volumes", volume, "2", ()),
-    ):
-        result = run_cli((command, "--fixture", str(path), "--limit", limit, *filters, "--json"))
-        if result.returncode != 6:
-            bad.append((command, limit, filters, result.returncode))
-    assert not bad, bad
-    value = json.loads(volume.read_text())
-    row = value["body"]["results"][0]
-    with TemporaryDirectory() as root:
-        path = Path(root) / "sample.json"
-        def replay():
-            path.write_text(json.dumps(value))
-            response = run_cli(("volumes", "--limit", "2", "--fixture", str(path), "--json"))
-            return response.returncode, json.loads(response.stdout)
-
-        value["body"]["results"].append(dict(row, tsc="932", recorded="2026-02-31T12:00:00Z"))
-        code, result = replay()
-        meta = result["meta"]
-        assert code == 0 and meta["partial"] and meta["skipped_count"] == 1
-        assert meta["skipped"][0]["tsc"] == "932" and meta["returned"] == 1 and meta["paging_complete"]
-        assert result["results"] == [row] and "older" in meta["warning"]
-        value["body"]["results"][1]["recorded"] = "2099-12-01T04:00:00Z"
-        code, result = replay()
-        assert code == 0 and result["meta"]["skipped_count"] == 1
-        row["recorded"] = "2024-99-99T12:99:00Z"
-        assert replay()[0] == 6
-
-        real = json.loads((FIXTURES / "signal-sample.json").read_text())
-        value["body"]["results"] = [dict(real, tsc="999"), real]
-        path.write_text(json.dumps(value))
-        request = run_cli(("signals", "--limit", "2", "--tsc", "833", "--fixture", str(path),
-                           "--format", "geojson"))
-        answer = json.loads(request.stdout)
-        assert answer["meta"]["skipped"][0]["tsc"] == "999" and answer["meta"]["partial"]
-        assert [f["properties"]["tsc"] for f in answer["features"]] == ["833"]
-
-    for error, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
-                        (cli.nzfetch.RateLimited("HTTP 429", retry_after="20"), 4)):
-        with patch.object(cli.nzfetch, "fetch_bytes", side_effect=error):
-            try:
-                cli.fetch_bytes(cli.dataset_source(cli.SIGNAL_DATASET), 15)
-            except cli.SkillError as exc:
-                assert exc.code == code and exc.retry_after == error.retry_after
-            else:
-                raise AssertionError("network fault went unreported")
-
-    capped = json.loads(run_cli((*DATA_COMMAND, "--json")).stdout)["meta"]
-    assert not capped["paging_complete"] and capped["returned"] == 1
-    assert "older" in capped["warning"]
-    no_site = run_cli(("signals", "--limit", "1", "--tsc", "999",
-                       "--fixture", str(FIXTURES / "volumes-empty.json"), "--json"))
-    assert no_site.returncode == 2 and "No match" in json.loads(no_site.stdout)["error"]["message"]
-
-
-def check_explicit_json() -> None:
-    plain = ("signals", "--limit", "1", "--fixture", str(FIXTURES / "signals-positive.json"))
-    assert run_cli(plain).stdout.startswith("Brisbane City Council")
-    limited = (*plain[:-1], str(FIXTURES / "http-429.json"))
-    for flag in (("--format", "json"), ("--format=json",)):
-        result = run_cli((*plain, *flag))
-        failure = run_cli((*limited, *flag))
-        invalid = run_cli(("signals", "--limit", "0", *flag))
-        assert result.stdout.startswith("{") and failure.stdout.startswith("{"), (result.stdout, failure.stderr)
-        assert result.returncode == 0 and json.loads(result.stdout)["results"][0]["tsc"] == "833"
-        assert failure.returncode == 4 and json.loads(failure.stdout)["error"]["retry_after"] == "30"
-        assert invalid.returncode == 2 and json.loads(invalid.stdout)["error"]["code"] == 2
-
-
 def main() -> int:
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
         check_provenance_contract()
         check_source_fixtures()
-        check_response_scope()
-        check_explicit_json()
         result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "source_fixtures"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1

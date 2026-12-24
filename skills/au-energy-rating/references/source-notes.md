@@ -4,11 +4,11 @@
 - Primary source: https://data.gov.au/data/api/3/action/package_show?id=559708e5-480e-4f94-8429-c49571e82761
 - Package id: `559708e5-480e-4f94-8429-c49571e82761`
 - Package name: `energy-rating-for-household-appliances`
-- Data licence: stated on the package. On 2026-12-23 the package `license_title` was Creative Commons Attribution 3.0 Australia, `license_id` was `cc-by`, and `license_url` was the package's `http://creativecommons.org/licenses/by/3.0/au/`. The CLI copies those fields. It does not fetch the licence host.
+- Data licence: stated on the package. On 2026-10-12 the package `license_title` was Creative Commons Attribution 3.0 Australia, `license_id` was `cc-by`, and `license_url` was the package's `http://creativecommons.org/licenses/by/3.0/au/`. The CLI copies those fields. It does not fetch the licence host.
 - Declared outbound hosts: data.gov.au
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-12-23
+- Last verified: 2026-10-12
 
 The package notes say the datasets describe energy efficiency of labelled
 products and that suppliers register appliances to be sold in Australia and
@@ -20,14 +20,14 @@ lamps and commercial ice-makers.
 ## What the CLI requests
 
 - `package_show` for the fixed package id above.
-- `datastore_search` with `resource_id`, `limit` and optional exact model
-  `filters` only after that
+- `datastore_search` with `resource_id` and `limit` only, and only after that
   id is listed on this package with `datastore_active: true`.
 
 No caller-supplied URL is accepted. HTTPS requests and redirects must stay on
-`data.gov.au` port 443. Transport uses the shared nzfetch client. The client sends
+`data.gov.au` port 443. Environment proxies are not used. The client sends
 `User-Agent: thecolab-au-energy-rating/1.0` and `Accept: application/json`,
-with a 15 second timeout and a 524288 byte response cap. HTTP 429 and 503 are errors. A non-JSON or truncated body is an
+with a 15 second timeout and a 524288 byte response cap. At most 3 redirects
+are followed. HTTP 429 and 503 are errors. A non-JSON or truncated body is an
 error. Responses over the byte cap are not parsed.
 
 CSV resources are several megabytes. Dictionary resources are DOCX files and
@@ -51,6 +51,6 @@ Resource titles on several tables are padded with spaces and may end with a
 filename token. The CLI collapses space and tab runs to a single space and
 strips the ends. It does not drop the remaining tokens.
 
-An empty datastore or exact search with no rows returns exit 2. Invalid or
-duplicate records are skipped and reported. A positive total with no usable
-records fails with exit 6.
+An empty datastore (`total` 0 and `records` `[]`) is a successful empty
+preview. `success: false`, malformed JSON, or a total that disagrees with the
+record list is a schema failure and yields no invented rows.
