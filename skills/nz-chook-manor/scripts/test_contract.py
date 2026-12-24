@@ -2,7 +2,6 @@
 """Offline Chook Manor CLI checks."""
 from contextlib import redirect_stdout
 from copy import deepcopy
-from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
@@ -21,7 +20,7 @@ def check():
             '2 products\n</p></html>')
     first = sample()[0]
     for v in first["variants"]:
-        v["updated_at"] = datetime.now(timezone.utc).isoformat()
+        v["updated_at"] = "2000-01-01T00:00:00Z"
     second = dict(first, id=1, title="PRE ORDER ONLY", handle="sample",
                   variants=[dict(first["variants"][0], product_id=1, id=12,
                                  title="Default Title", price="0.00", sku=None)])
@@ -42,6 +41,10 @@ def check():
         return data
 
     all_rows = invoke(0)
+    assert all_rows["meta"]["latest_data"] is None
+    assert all(r["updated_at"] is None for r in all_rows["results"])
+    assert invoke(0, "--query", "Stéel–drinker")["meta"]["returned"] == 2
+    invoke(2, "--query", "105-48")
     assert all_rows["meta"]["verified_options"] == 3 and not all_rows["meta"]["partial"]
     assert all_rows["results"][-1]["price_nzd"] is None
     assert invoke(0, "--query", "STEEL 10549")["results"][0]["available_online"] is False
@@ -53,7 +56,7 @@ def check():
         invoke(6, page=changed)
     for batch in ([], [first], None):
         invoke(6, batches=[{"products": [first]}, {"products": batch}])
-    for key, value in (("price", "$4"), ("updated_at", "2000-01-01T00:00:00Z"),
+    for key, value in (("price", "$4"),
                        ("product_id", 9), ("available", "false")):
         broken = deepcopy(first)
         broken["variants"][0][key] = value

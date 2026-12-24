@@ -46,11 +46,13 @@ def check():
     assert not empty["results"] and "unknown" in empty["meta"]["note"]
     run(2, "--class", "7")
     run(2, "--fee", "renewal")
+    assert "Stale fee" in run(0, fees=FEES.replace("2026-10-19", "2026-01-05"))["meta"]["note"]
+    assert "Stale guidance" in run(0, tests=TESTS.replace("2026-02-09", "2020-02-09"))["meta"]["note"]
     run(6, fees="")
     for field in ("</html>", "Licence Class", "Cost", "</td>", "</tr>", "$96.10", "All class types",
                   'rowspan="4"', 'rowspan="3"', "Current re-sit", "must not", "</table>"):
         run(6, "--fee", "reschedule", fees=FEES.replace(field, "", 1))
-    for before, after in (("2026-10-19", "2026-12-29"), ("2026-10-19", "2026-01-05"),
+    for before, after in (("2026-10-19", "2026-12-29"),
                           ("16.40", "16.4"), ("16.40", "0.00"), ("Class 1", "Class 5"),
                           ("</table>", "</table><p>Exceptions apply</p>"), ("</body>", "<table></table></body>")):
         run(6, fees=FEES.replace(before, after, 1))

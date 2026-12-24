@@ -11,7 +11,7 @@
 Read the indicator page's embedded pageViewData, check LastUpdatedDate
 and NextUpdatedDate, then follow the single weekly international travel
 statistics ZIP. The four-week headline and daily movements archive have
-different coverage. Reject future pages and those past their next update.
+different coverage. Reject future pages and warn on pages past their next update.
 
 Check agreement between document title, archive name, the two CSV member
 names and the selected CSV's Run_date and last Sunday. Stream the selected

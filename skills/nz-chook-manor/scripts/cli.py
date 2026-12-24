@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read NZ prices and online availability flags from Chook Manor collections."""
 import argparse
-from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -22,7 +21,7 @@ COLLECTIONS = {"feed": "food", "feeders-drinkers": "drinkers-feeders",
 OPTIONS = dict(allowed_hosts={"chookmanor.co.nz"}, timeout=15, max_bytes=4_000_000)
 PAGE_SIZE = 100
 NOTE = ("NZD per listed option. Online flags may include preorder items. Keep title restrictions. "
-        "Physical stock and shipping unknown. Update times describe feed entries, not price changes.")
+        "Physical stock and shipping unknown. Product update dates unknown.")
 
 
 def plain(text):
@@ -74,12 +73,9 @@ def identifier(value):
     return value
 
 
-def option(product, item, now):
+def option(product, item):
     if identifier(item["product_id"]) != product["id"] or type(item["available"]) is not bool:
         raise ValueError("invalid product link or availability")
-    stamp = datetime.fromisoformat(item["updated_at"].replace("Z", "+00:00"))
-    if stamp.tzinfo is None or not now - timedelta(days=2) <= stamp <= now + timedelta(minutes=5):
-        raise ValueError("stale or invalid feed timestamp")
     amount = item["price"]
     if not isinstance(amount, str) or not re.fullmatch(r"(?:0|[1-9][0-9]*)\.[0-9]{2}", amount):
         raise ValueError("invalid price")
@@ -90,11 +86,11 @@ def option(product, item, now):
     return dict(title=label(product["title"]), option=None if name == "Default Title" else name,
                 sku=(sku or "").strip() or None, price_nzd=None if amount == "0.00" else amount,
                 available_online=item["available"],
-                updated_at=stamp.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+                updated_at=None,
                 url=f"{SHOP}/products/{quote(product['handle'], safe='')}?variant={item['id']}")
 
 
-def parse(products, now):
+def parse(products):
     rows, skipped = [], []
     ids, handles, variants = set(), set(), set()
     for pos, product in enumerate(products, 1):
@@ -118,7 +114,7 @@ def parse(products, now):
         for index, item in enumerate(items, 1):
             try:
                 vid = identifier(item["id"])
-                row = option(product, item, now)
+                row = option(product, item)
             except (ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
                 skipped.append(f"{where}, option {index}: {exc}")
                 continue
@@ -141,21 +137,23 @@ def lookup(argv):
         args = parser.parse_args(argv)
         if args.query is not None and not any(c.isalnum() for c in args.query):
             raise Invalid("Enter a product, option or SKU")
-        words = plain(args.query).split()
+        words = (args.query or "").split()
         url += "/collections/" + COLLECTIONS[args.collection]
         products = catalogue(url)
-        rows, skipped = parse(products, datetime.now(timezone.utc))
+        rows, skipped = parse(products)
         results = []
         for row in rows:
-            text = plain(" ".join(row[key] or "" for key in ("title", "option", "sku")))
-            if all(word in text for word in words):
+            text = plain(" ".join(row[key] or "" for key in ("title", "option")))
+            sku = (row["sku"] or "").casefold()
+            if all(word.casefold() in sku or all(part in text for part in plain(word).split())
+                   for word in words):
                 results.append(row)
         if not results:
             if skipped:
                 raise ValueError("No verified match in partial feed. " + "; ".join(skipped[:3]))
             raise Invalid("No matching options in this collection. Stock unknown.")
-        meta = provenance(url, OWNER, latest_data=max(r["updated_at"] for r in results))
-        meta.update(currency="NZD", collection_products=len(products), verified_options=len(rows),
+        meta = provenance(url, OWNER)
+        meta.update(latest_data=None, currency="NZD", collection_products=len(products), verified_options=len(rows),
                     returned=len(results), paging_complete=True, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, warning=NOTE)
         return result_envelope(results, meta)
@@ -187,7 +185,7 @@ def main(argv):
         for r in data["results"]:
             print(r["title"], r["option"] or "standard", r["sku"] or "SKU unknown",
                   "NZD " + r["price_nzd"] if r["price_nzd"] else "price unknown",
-                  f"online flag {r['available_online']}", r["updated_at"], r["url"], sep=" | ")
+                  f"online flag {r['available_online']}", "update unknown", r["url"], sep=" | ")
     return data.get("error", {}).get("code", 0)
 
 

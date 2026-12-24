@@ -60,8 +60,8 @@ def release(body, today):
         raise ValueError("Wrong indicator page")
     updated, due = [datetime.strptime(indicator[k], "%d %B %Y").date()
                     for k in ("LastUpdatedDate", "NextUpdatedDate")]
-    if not updated <= today <= due:
-        raise ValueError("Future or overdue Stats NZ update")
+    if updated > today or due < updated:
+        raise ValueError("Future or inconsistent Stats NZ update")
     document, = [doc for block in blocks if block["ClassName"] == "DocumentBlock"
                  for doc in block["BlockDocuments"] if doc["DocumentLink"].startswith(PREFIX)]
     path = document["DocumentLink"]
@@ -86,7 +86,8 @@ def find_count(stream, series, latest, week, filters):
                               "Passenger_type", *columns, "Count"]:
         raise ValueError("Changed Stats NZ columns")
     expected = [latest.isoformat(), "P", "Arrival", passenger]
-    prior = first = result = None
+    prior = first = None
+    result = []
     labels = [set() for _ in columns]
     seen = set()
     totals = ("Total",) * 4
@@ -110,10 +111,8 @@ def find_count(stream, series, latest, week, filters):
             for choices, value in zip(labels, key):
                 choices.add(value)
             if tuple(plain(v) for v in key) == filters:
-                if result:
-                    raise ValueError("Ambiguous category labels")
-                result = dict(week_ended=week, passenger_type=passenger, direction="Arrival",
-                              categories=dict(zip(columns, key)), arrivals=int(row[-1]), sort_order=i)
+                result.append(dict(week_ended=week, passenger_type=passenger, direction="Arrival",
+                              categories=dict(zip(columns, key)), arrivals=int(row[-1]), sort_order=i))
     if prior != latest.isoformat() or totals not in seen:
         raise ValueError("Missing last week or national total")
     if not first <= week <= prior:
@@ -159,7 +158,8 @@ def run(argv):
             except ValueError:
                 raise Invalid("Use a Sunday week ending date YYYY-MM-DD") from None
         page = nzfetch.fetch_text(PAGE, max_bytes=500_000, **OPTIONS)
-        url, stamp, latest, updated, due = release(page, nztime.now().date())
+        today = nztime.now().date()
+        url, stamp, latest, updated, due = release(page, today)
         week = args.week or latest.isoformat()
         info["source_url"] = url
         time.sleep(10)  # Stats NZ crawl delay between the page and the linked archive.
@@ -167,8 +167,10 @@ def run(argv):
         result, first, count = read_archive(raw, stamp, args.series, latest, week, filters)
         info = provenance(url, "Stats NZ", licence="CC BY 4.0", latest_data=latest.isoformat())
         info.update(indicator=PAGE, updated=updated.isoformat(), next_update=due.isoformat(),
-                    first_week=first, csv_rows=count, returned=1, total=1, paging_complete=True, notice=NOTICE)
-        return result_envelope([result], info)
+                    first_week=first, csv_rows=count, returned=len(result), total=len(result), paging_complete=True, notice=NOTICE)
+        if today > due:
+            info["notice"] += " Stale indicator. Stats NZ update overdue."
+        return result_envelope(result, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), info)
     except nzfetch.FetchError as exc:
@@ -186,13 +188,14 @@ def main(argv):
     elif "error" in out:
         print(out["error"]["message"], file=sys.stderr)
     else:
-        meta, row = out["meta"], out["results"][0]
+        meta = out["meta"]
         print("Stats NZ |", meta["source_url"], "| retrieved", meta["retrieved_at"])
         print("Page updated", meta["updated"], "| latest week ended", meta["latest_data"])
-        print("Week ended", row["week_ended"], "|", row["passenger_type"], "arrivals", row["arrivals"])
-        for key, value in row["categories"].items():
-            print(key.replace("_", " "), value, sep=" | ")
-        print(NOTICE)
+        for row in out["results"]:
+            print("Week ended", row["week_ended"], "|", row["passenger_type"], "arrivals", row["arrivals"])
+            for key, value in row["categories"].items():
+                print(key.replace("_", " "), value, sep=" | ")
+        print(meta["notice"])
     return out.get("error", {}).get("code", 0)
 
 

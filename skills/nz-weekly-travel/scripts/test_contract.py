@@ -37,6 +37,11 @@ def read(*args, page=PAGE, download=None):
 
 
 def fixtures():
+    old = read("visitors", page=PAGE.replace("13 January 2027", "22 December 2026"))
+    assert "Stale" in old["meta"]["notice"] and old["results"][0]["arrivals"] == 83030
+    extra = VISITOR.splitlines()[3].replace(",3,", ",5,").replace("Australia", "Austrália")
+    both = read("visitors", *FILTERS, download=archive(VISITOR.rstrip() + "\n" + extra + "\n"))
+    assert [r["categories"]["Country_of_residence"] for r in both["results"]] == ["Australia", "Austrália"]
     out = read("visitors")
     assert out["results"][0]["arrivals"] == 83030 and out["meta"]["latest_data"] == "2026-11-22"
     assert out["meta"]["updated"] == "2026-12-16" and out["meta"]["csv_rows"] == 4
@@ -57,7 +62,7 @@ def hostile():
                 VISITOR.rsplit("\n", 2)[0]):
         out = read("visitors", download=archive(bad))
         assert not out["results"] and out["error"]["code"] == 6
-    for page in ("", PAGE[:-10], PAGE.replace("13 January 2027", "22 December 2026"),
+    for page in ("", PAGE[:-10],
                  PAGE.replace("22 November", "29 November"), PAGE.replace("/assets/", "//other/")):
         assert read("visitors", page=page)["error"]["code"] == 6
     assert read("visitors", download=archive()[:-15])["error"]["code"] == 6

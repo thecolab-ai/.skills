@@ -43,13 +43,13 @@ def text(markup):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", markup)).split())
 
 
-def modified(page, today, maximum_age):
+def modified(page, today):
     values = re.findall(r'<meta name="DC[.]Date[.]modified" content="([^"]+)"', page)
     if len(values) != 1 or not page.strip().endswith("</html>"):
         raise ValueError("Missing or incomplete dated MAP page")
     stamp = date.fromisoformat(values[0])
-    if not 0 <= (today - stamp).days <= maximum_age:
-        raise ValueError(f"MAP page date is in the future or older than {maximum_age} days")
+    if stamp > today:
+        raise ValueError("MAP page date is in the future")
     return stamp.isoformat()
 
 
@@ -148,16 +148,20 @@ def read(argv):
         args = parser.parse_args(argv)
         today = datetime.now(NZ).date()
         page = load()
-        meta = provenance(url, OWNER, licence=LICENCE, latest_data=modified(page, today, 180))
+        meta = provenance(url, OWNER, licence=LICENCE, latest_data=modified(page, today))
         rows = parse_fees(page)
         url = TESTS
         page = load()
-        context = provenance(url, OWNER, licence=LICENCE, latest_data=modified(page, today, 730))
+        context = provenance(url, OWNER, licence=LICENCE, latest_data=modified(page, today))
         context["rules"] = parse_conditions(page)
         selected = [r for r in rows if (not args.fee or args.fee == r["fee"])
                     and (not args.number or args.number in r["classes"])]
         meta.update(currency="NZD", time_zone="Pacific/Auckland", total=len(rows), returned=len(selected),
                     paging_complete=True, payment_limit=LIMIT, test_conditions=context, note=NOTE)
+        if (today - date.fromisoformat(meta["latest_data"])).days > 180:
+            meta["note"] += " Stale fee page. Current charges unknown."
+        if (today - date.fromisoformat(context["latest_data"])).days > 730:
+            meta["note"] += " Stale guidance. Current conditions unknown."
         if not selected:
             meta["note"] += " No listed fee for this combination. Cost unknown."
         return result_envelope(selected, meta)

@@ -26,7 +26,7 @@ metadata:
 
 # Weekly international arrivals in New Zealand
 
-Look up one provisional count from [Stats NZ international travel](https://www.stats.govt.nz/indicators/international-travel-provisional/).
+Look up provisional counts from [Stats NZ international travel](https://www.stats.govt.nz/indicators/international-travel-provisional/).
 Run in the skill directory. Each call waits ten seconds between the page
 and ZIP under [robots.txt](https://www.stats.govt.nz/robots.txt).
 Space calls at least ten seconds apart too.
@@ -51,9 +51,9 @@ python3 scripts/cli.py residents --country Fiji
   has unknown count. These figures cannot establish migration or departures.
 - Cite Stats NZ, the ZIP link, week ended, all categories, page update
   date and UTC retrieval time. latest_data is the newest CSV week.
-  The command reads the entire selected series and returns one matching row.
+  The command reads the entire selected series and returns all matching rows with their original labels.
 - Exit 2 covers invalid filters and missing combinations, 4 blocked or rate
-  limited, 5 unavailable and 6 changed data or an overdue indicator update.
+  limited, 5 unavailable and 6 changed data. An overdue indicator triggers a warning.
 
 [Stats NZ copyright](https://www.stats.govt.nz/about-us/copyright/) permits
 reuse under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) unless

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Check the CLI with trimmed Feed Central feeds and no live requests."""
 import copy
-from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
@@ -19,9 +18,7 @@ PRODUCTS = SAMPLE["products"]
 class Checks(unittest.TestCase):
     def ask(self, *args, replies=None, html=SAMPLE["count_html"], code=0):
         with patch.object(cli.nzfetch, "fetch_json", side_effect=replies or [{"products": PRODUCTS}]) as get, \
-                patch.object(cli.nzfetch, "fetch_text", return_value=html), \
-                patch.object(cli, "datetime", wraps=datetime) as clock:
-            clock.now.return_value = datetime(2026, 12, 23, 14, tzinfo=timezone.utc)
+                patch.object(cli.nzfetch, "fetch_text", return_value=html):
             data = cli.read([*args, "--json"])
         self.urls = [call.args[0] for call in get.call_args_list]
         self.assertTrue(data["meta"]["retrieved_at"].endswith("Z"))
@@ -35,7 +32,9 @@ class Checks(unittest.TestCase):
         meta = data["meta"]
         self.assertEqual((meta["collection_products"], meta["total"], meta["returned"]), (2, 3, 2))
         self.assertTrue(meta["gst_included"])
-        self.assertEqual(meta["latest_data"], "2026-12-23T13:32:57Z")
+        self.assertIsNone(meta["latest_data"])
+        self.assertIsNone(data["results"][0]["updated_at"])
+        self.ask("hay-chaff", "--query", "AB-X1", code=2)
         a, b = data["results"]
         self.assertEqual((a["variant"], a["price_nzd"], a["available_online"]), ("Small", "13.00", False))
         self.assertEqual((b["variant"], b["price_nzd"], b["available_online"]), ("Large", "20.00", True))
@@ -76,7 +75,7 @@ class Checks(unittest.TestCase):
         result = self.ask("hay-chaff", replies=[{"products": rows}])
         self.assertEqual(result["results"][0]["description_restrictions"], [])
         del rows[0]["body_html"]
-        self.ask("hay-chaff", replies=[{"products": rows}], code=6)
+        self.assertTrue(self.ask("hay-chaff", replies=[{"products": rows}])["meta"]["partial"])
 
     def test_zero(self):
         rows = copy.deepcopy(PRODUCTS)
@@ -85,11 +84,18 @@ class Checks(unittest.TestCase):
         self.assertIsNone(data["results"][0]["price_nzd"])
 
     def test_short_and_changed(self):
-        for key, value in (("price", "27"), ("updated_at", "2010-02-01T04:00:00Z"), ("available", "false")):
+        for key, value in (("price", "27"), ("available", "false")):
             rows = copy.deepcopy(PRODUCTS)
             rows[0]["variants"][0][key] = value
-            self.ask("hay-chaff", replies=[{"products": rows}], code=6)
-        for rows in ([], PRODUCTS[:-1], PRODUCTS[:1] * 2, [{**PRODUCTS[0], "tags": None}, PRODUCTS[1]]):
+            data = self.ask("hay-chaff", replies=[{"products": rows}])
+            self.assertEqual(len(data["results"]), 2)
+            self.assertEqual(data["meta"]["skipped_count"], 1)
+            self.assertIn("product 1, variant 1", data["meta"]["skipped"][0])
+        rows = copy.deepcopy(PRODUCTS)
+        del rows[0]["variants"][0]["sku"]
+        rows[0]["variants"][0]["updated_at"] = "2010-02-01T04:00:00Z"
+        self.assertIsNone(self.ask("hay-chaff", replies=[{"products": rows}])["results"][0]["sku"])
+        for rows in ([], PRODUCTS[:-1], PRODUCTS[:1] * 2):
             self.ask("hay-chaff", replies=[{"products": rows}], code=6)
         self.ask("hay-chaff", html=SAMPLE["count_html"][:-7], code=6)
         self.ask("livestock", code=6)

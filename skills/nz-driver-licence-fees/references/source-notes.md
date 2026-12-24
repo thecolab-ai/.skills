@@ -17,8 +17,8 @@ pagination or credentials.
   gives test coverage and the Class 1 condition. Only the test fee wording
   is extracted. The page has further rules on assistance.
 
-The parser checks each DC.Date.modified value. Local staleness limits
-are 180 days for prices and 730 days for contextual guidance. These are
+The parser checks each DC.Date.modified value. Warn when prices are over
+180 days old or contextual guidance is over 730 days old. These are
 conservative checks for old pages. Neither source specifies a refresh
 interval. The guide may lag a fee change. A missing page, changed table,
 unexpected class combination or unavailable re-sit context prevents

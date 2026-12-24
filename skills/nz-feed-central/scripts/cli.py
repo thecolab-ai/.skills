@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read Feed Central NZ prices and pickup and preorder conditions."""
 import argparse
-from datetime import datetime, timedelta, timezone
 from html import unescape
 import json
 from pathlib import Path
@@ -21,8 +20,8 @@ HOSTS = ("feedcentral.co.nz",)
 OWNER = "Feed Central"
 TERMS = SITE + "/pages/terms-conditions"
 NOTE = ("Personal use only. NZD per listed variant including GST. Online flags do not establish "
-        "physical stock, immediate availability or delivery. Only tags and standalone pickup/preorder labels checked. Feed timestamps "
-        "may differ from price changes. Zero prices are unknown.")
+        "physical stock, immediate availability or delivery. Only tags and standalone pickup/preorder labels checked. Product update "
+        "dates unknown. Zero prices are unknown.")
 
 
 def plain(text):
@@ -54,15 +53,6 @@ def handle(value):
     return value
 
 
-def updated(row):
-    stamp = datetime.fromisoformat(row["updated_at"].replace("Z", "+00:00"))
-    if stamp.tzinfo is None or stamp > datetime.now(timezone.utc) + timedelta(minutes=5):
-        raise ValueError("invalid or future update timestamp")
-    if datetime.now(timezone.utc) - stamp > timedelta(days=2):
-        raise ValueError("stale product feed timestamp (over two days old)")
-    return stamp.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
-
-
 def page(url, size, index):
     data = nzfetch.fetch_json(f"{url}?limit={size}&page={index}", allowed_hosts=HOSTS, timeout=15)
     rows = data["products"]
@@ -76,7 +66,7 @@ def variant(product, item):
     if (type(variant_id) is not int or variant_id <= 0 or type(product["id"]) is not int
             or product["id"] != item["product_id"] or type(item["available"]) is not bool):
         raise ValueError("invalid product, variant or availability")
-    sku = item["sku"]
+    sku = item.get("sku")
     if sku is not None and not isinstance(sku, str):
         raise ValueError("unexpected SKU")
     price = item["price"]
@@ -85,7 +75,7 @@ def variant(product, item):
     label = text(item["title"])
     return {"title": text(product["title"]), "variant": label if label != "Default Title" else None,
             "sku": (sku or "").strip() or None, "price_nzd": None if price == "0.00" else price,
-            "available_online": item["available"], "updated_at": updated(item),
+            "available_online": item["available"], "updated_at": None,
             "url": f"{SITE}/products/{quote(key, safe='')}?variant={variant_id}"}
 
 
@@ -110,30 +100,39 @@ def products(url):
     if not 1 <= total <= 500:
         raise ValueError("Empty or oversized storefront collection")
     seen, handles, variants, results = set(), set(), set(), []
+    skipped = []
     for index in range(1, (total + 49) // 50 + 1):
         batch = page(url + "/products.json", 50, index)
         if len(batch) != min(50, total - len(seen)):
             raise ValueError(f"Storefront and feed disagree, expected {total} products across all pages")
-        for product in batch:
+        for pos, product in enumerate(batch, (index - 1) * 50 + 1):
             if (product["id"] in seen or product["handle"] in handles
                     or not isinstance(product["variants"], list) or not 1 <= len(product["variants"]) < 100):
                 raise ValueError("Duplicate product or potentially incomplete variant list")
             seen.add(product["id"])
             handles.add(product["handle"])
-            tags = product["tags"]
-            if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
-                raise ValueError("Missing or invalid product tags")
-            pickup = next((t for t in tags if re.fullmatch(r"pick[ -]?up only", t.strip(), re.I)), None)
-            preorder = next((t for t in tags if re.fullmatch(r"pre[ -]?order only", t.strip(), re.I)), None)
-            notes = restrictions(product["body_html"])
-            for item in product["variants"]:
-                result = variant(product, item)
+            try:
+                tags = product["tags"]
+                if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+                    raise ValueError("Missing or invalid product tags")
+                pickup = next((t for t in tags if re.fullmatch(r"pick[ -]?up only", t.strip(), re.I)), None)
+                preorder = next((t for t in tags if re.fullmatch(r"pre[ -]?order only", t.strip(), re.I)), None)
+                notes = restrictions(product["body_html"])
+            except (ValueError, KeyError, TypeError) as exc:
+                skipped.append(f"product {pos}: {exc}")
+                continue
+            for number, item in enumerate(product["variants"], 1):
+                try:
+                    result = variant(product, item)
+                except (ValueError, KeyError, TypeError) as exc:
+                    skipped.append(f"product {pos}, variant {number}: {exc}")
+                    continue
                 if item["id"] in variants:
                     raise ValueError("Duplicate variant")
                 variants.add(item["id"])
                 results.append(dict(result, pickup_tag=pickup, preorder_tag=preorder,
                                     description_restrictions=notes))
-    return results, total
+    return results, total, skipped
 
 
 def read(argv):
@@ -144,23 +143,28 @@ def read(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        terms = plain(args.query).split()
+        terms = (args.query or "").split()
         if args.query is not None and not any(c.isalnum() for c in args.query):
             raise InvalidInput("Provide product words or a SKU")
         url = SITE + "/collections/" + args.collection
         meta = provenance(url, OWNER)
-        rows, total = products(url)
+        rows, total, skipped = products(url)
         matches = []
         for row in rows:
-            haystack = plain(" ".join(row[k] or "" for k in ("title", "variant", "sku")))
-            if all(word in haystack for word in terms):
+            haystack = plain(" ".join(row[k] or "" for k in ("title", "variant")))
+            sku = (row["sku"] or "").casefold()
+            if all(word.casefold() in sku or all(part in haystack for part in plain(word).split())
+                   for word in terms):
                 matches.append(row)
+        if not matches and skipped:
+            raise ValueError(f"No verified match. Skipped {len(skipped)}: " + "; ".join(skipped))
         if not matches:
             raise InvalidInput("No matching variants in this collection. Stock unknown.")
-        meta = provenance(url, OWNER, licence="Personal use only", latest_data=max(r["updated_at"] for r in matches))
-        meta.update(currency="NZD", gst_included=True, terms_url=TERMS, collection_products=total,
+        meta = provenance(url, OWNER, licence="Personal use only")
+        meta.update(latest_data=None, currency="NZD", gst_included=True, terms_url=TERMS, collection_products=total,
                     total=len(rows), returned=len(matches), paging_complete=True, scope=NOTE,
-                    latest_data_basis="Most recent matching variant feed timestamp")
+                    partial=bool(skipped), skipped_count=len(skipped), skipped=skipped,
+                    latest_data_basis="Unknown product update date")
         return result_envelope(matches, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)
@@ -183,6 +187,8 @@ def main(argv):
         m = data["meta"]
         print(f"Feed Central | {m['returned']} of {m['total']} variants | {m['collection_products']} products, all pages")
         print(NOTE)
+        if m["partial"]:
+            print("Partial results. Skipped", m["skipped_count"], *m["skipped"])
         print(m["source_url"], "retrieved", m["retrieved_at"])
         print(TERMS)
         for r in data["results"]:
@@ -193,7 +199,7 @@ def main(argv):
             details.extend("Description: " + label for label in notes)
             if not r["pickup_tag"] and not any(label.lower().startswith("pick") for label in notes):
                 details.append("delivery unknown")
-            print(f"Online flag {r['available_online']}", *details, r["updated_at"], sep=" | ")
+            print(f"Online flag {r['available_online']}", *details, "update unknown", sep=" | ")
             print(r["url"])
     return data.get("error", {}).get("code", 0)
 

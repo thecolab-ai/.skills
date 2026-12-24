@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Exercise the multi-option sample, then request one small collection."""
-from datetime import datetime
 import json
 from pathlib import Path
 
@@ -13,7 +12,7 @@ def sample():
 
 
 def fixture():
-    rows, skipped = cli.parse(sample(), datetime.fromisoformat("2026-12-23T14:00:00+00:00"))
+    rows, skipped = cli.parse(sample())
     assert not skipped and len(rows) == 2
     assert [(r["option"], r["price_nzd"], r["available_online"]) for r in rows] == [
         ("3L", "49.90", True), ("9L", "72.90", False)]

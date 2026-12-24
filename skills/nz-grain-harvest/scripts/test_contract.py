@@ -101,7 +101,7 @@ class Checks(unittest.TestCase):
             self.ask(index=index, code=6)
         self.ask(report=REPORT.replace("2025.xlsx", "2024.xlsx"), code=6)
         self.ask(blob=b"broken", code=6)
-        self.ask(now=datetime(2028, 1, 1), code=6)
+        self.assertIn("Stale", self.ask(now=datetime(2028, 1, 1))["meta"]["scope"])
         self.ask(now=datetime(2026, 3, 1), code=6)
 
     def test_errors(self):

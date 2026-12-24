@@ -10,10 +10,8 @@ order. Missing pages or repeated product identities invalidate coverage.
 At most 1,000 products are supported per collection. A list of 100 or more
 options on one product is treated as potentially capped.
 
-The feed gives a variant update timestamp with an offset. This storefront
-refreshes these times frequently. Entries over two days old or more than
-five minutes ahead are skipped. The newest matching timestamp supplies
-`meta.latest_data`. No update schedule is promised. A zero price becomes
+Variant timestamps track the feed request. Product update dates are
+unknown, so `updated_at` and `meta.latest_data` are null. No update schedule is promised. A zero price becomes
 unknown. Prices exclude any additional delivery charges.
 
 [Terms](https://chookmanor.co.nz/pages/terms-conditions) cover sales,

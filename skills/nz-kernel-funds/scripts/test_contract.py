@@ -37,7 +37,7 @@ def check_fixtures():
     for term in ("", " ", "unknown"):
         run("--fund", term, code=2)
     run("--page", "2", code=2)
-    run(today=date(2027, 1, 2), code=6)
+    assert "Stale" in run(today=date(2027, 1, 2))["meta"]["notice"]
     run(today=date(2026, 9, 1), code=6)
     for bad in ("", PAGE[:-10], PAGE.replace("0% PIR", "28% PIR"), PAGE.replace("after fees", "before fees"),
                 PAGE.replace("1.00%", ""), PAGE.replace("0.22%", "-0.22%"),

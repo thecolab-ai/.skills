@@ -44,8 +44,7 @@ title, option or SKU. An unknown name returns a no-match error.
 - Keep preorder and discontinued pack wording. Even a preorder-only item
   can have a true online flag. Physical stock, shipping and final charges
   are unknown. Descriptions and delivery restrictions are outside this lookup.
-- Include the UTC variant update and retrieval times. The feed can refresh
-  without a price change. Report skipped records when `meta.partial` is true.
+- Include the UTC retrieval time. Product update dates are unknown. Report skipped records when `meta.partial` is true.
   The result then covers only the verified options.
 
 © Chook Manor Ltd. The [terms and conditions](https://chookmanor.co.nz/pages/terms-conditions)

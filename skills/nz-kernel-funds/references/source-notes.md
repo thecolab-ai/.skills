@@ -15,7 +15,7 @@ the published after-fee and annualisation notes. No paging.
 Totals count all table rows and returned counts cover the filter.
 The trimmed fixture uses invented fund names, links, dates and percentages.
 
-Performance is dated. A local age check rejects future observations or
+Performance is dated. A local age check rejects future observations and warns on
 those over 62 days old to allow for a monthly reporting lag. Publication
 timing is unconfirmed. Invalid input or an unknown fund exits 2, access
-refusals 4, network failures 5 and changed or stale data 6.
+refusals 4, network failures 5 and changed data 6.

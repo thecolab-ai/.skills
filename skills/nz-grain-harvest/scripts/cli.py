@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import date, datetime
 import html
 import io
 from pathlib import Path
@@ -75,7 +75,7 @@ def latest(today):
             and len(releases) == paging["pageLength"] > 0, "Incomplete release index")
     dates = [datetime.strptime(r["PageDate"], "%Y-%m-%d %H:%M:%S").date() for r in releases]
     require(dates == sorted(dates, reverse=True) and dates.count(dates[0]) == 1
-            and 0 <= (today - dates[0]).days <= 460, "Unordered, stale or future releases")
+            and dates[0] <= today, "Unordered or future releases")
     first = releases[0]
     match = re.fullmatch(re.escape(TITLE) + r"(20\d\d)", first["Title"])
     require(match, "Latest release is not the expected annual table")
@@ -171,7 +171,8 @@ def read(argv):
         region = plain(args.region) if args.region is not None else None
         if region is not None and region not in {plain(r) for r in REGIONS}:
             raise InputError("Choose a region from " + ", ".join(REGIONS))
-        year, released, report, book = latest(datetime.now(NZ).date())
+        today = datetime.now(NZ).date()
+        year, released, report, book = latest(today)
         time.sleep(10)
         data, _, _ = nzfetch.fetch_bytes(book, timeout=35, max_bytes=2_000_000, allowed_hosts=HOSTS)
         cells = worksheet(data, 9)
@@ -183,6 +184,8 @@ def read(argv):
         meta.update(workbook_url=book, release_date_nz=released, previous_year=year-1, current_year=year,
                     scope=NOTE, nelson_note=cells["B61"], paging_complete=True, total=len(rows),
                     returned=len(matches), index_url=SOURCE_URL, selection="Newest release on first index page")
+        if (today - date.fromisoformat(released)).days > 460:
+            meta["scope"] += " Stale release. Latest publication over 460 days old."
         return result_envelope(matches, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)
@@ -204,7 +207,7 @@ def main(argv):
         m = data["meta"]
         print(f"Stats NZ | released {m['release_date_nz']} | {m['returned']} of {m['total']} rows "
               f"in Table 8 | {m['previous_year']} to {m['current_year']}")
-        print(NOTE.replace("null", "S"))
+        print(m["scope"].replace("null", "S"))
         print(m["source_url"], "retrieved", m["retrieved_at"])
         print(m["workbook_url"])
         for r in data["results"]:

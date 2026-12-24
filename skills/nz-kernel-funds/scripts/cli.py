@@ -58,8 +58,8 @@ def parse(page, today):
         raise ValueError("Changed tax, fee or return basis")
     stamp = visible_text(notes.split("</p>", 1)[0])
     as_of = datetime.strptime(stamp, "%d %B %Y").date()
-    if not 0 <= (today - as_of).days <= 62:
-        raise ValueError(f"Stale or future performance date {as_of}")
+    if as_of > today:
+        raise ValueError(f"Future performance date {as_of}")
     headers = [visible_text(h) for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
     if headers != ["Name", "3M", "1Y", "3Y", "5Y", "Mgmt Fee", "Link"]:
         raise ValueError("Unexpected performance columns")
@@ -118,6 +118,8 @@ def lookup(argv, today=None):
         meta = provenance(URL, PUBLISHER, licence=LICENCE, latest_data=date_label)
         meta.update(total=len(rows), returned=len(results), paging_complete=True, notice=NOTICE,
                     timezone="Pacific/Auckland", partial=any(r["partial"] for r in results))
+        if (today - date.fromisoformat(date_label)).days > 62:
+            meta["notice"] += " Stale performance figures over 62 days old."
         return result_envelope(results, meta)
     except (ValueError, nzfetch.FetchError) as exc:
         if isinstance(exc, Invalid):
@@ -142,7 +144,7 @@ def main(argv):
     else:
         meta = data["meta"]
         print(f"Kernel | {meta['returned']} of {meta['total']} funds | performance as of {meta['latest_data']}")
-        print(NOTICE)
+        print(meta["notice"])
         print("Fund | Inception | 3M | 1Y | 3Y pa | 5Y pa | Management fee pa")
         for r in data["results"]:
             print(" | ".join([r["name"], r["inception"], *[

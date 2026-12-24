@@ -11,7 +11,7 @@ TESTS = (ROOT / "tests.html").read_text()
 
 
 def fixtures():
-    assert cli.modified(FEES, date(2026, 12, 23), 180) == "2026-10-19"
+    assert cli.modified(FEES, date(2026, 12, 23)) == "2026-10-19"
     rows = cli.parse_fees(FEES)
     assert rows[1]["classes"] == [2, 3, 5] and rows[1]["cost_nzd"] == "77.50"
     assert rows[2]["stage"] == "Learner licence costs" and rows[2]["cost_nzd"] == "27.10"
