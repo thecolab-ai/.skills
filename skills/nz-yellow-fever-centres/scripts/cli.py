@@ -71,7 +71,7 @@ def centres(table, region, area, rows, skipped, *, withdrawn):
 
 
 def parse(page, today):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if ("</html>" not in page or "<!--" in page or re.search(r"[?&]page=", page, re.I)
             or LIMIT.lower() not in page.lower()):

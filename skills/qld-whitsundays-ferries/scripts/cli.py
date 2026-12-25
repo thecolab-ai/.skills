@@ -93,7 +93,7 @@ def parse(page, now):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=['"]next""", page)
             or page.count("<table") != page.count("</table>") or page.count("<table") != 2 * len(GROUPS)):
         raise ValueError("Unexpected or incomplete timetable page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if modified.utcoffset() is None or modified > now:

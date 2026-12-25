@@ -25,7 +25,7 @@ is flagged separately. This is a local age check, never an expiry rule.
 The fixture retains three published cards with whitespace condensed
 and filter counts reduced to the sample.
 
-A list with zero areas exits 0 with empty results and never means that
-harvesting is permitted. Exit 2 indicates bad input or no match in a fully
+A list with zero areas exits 6, because the page has no notice to confirm
+it. It never means that harvesting is permitted. Exit 2 indicates bad input or no match in a fully
 read list, 3 missing time zone data, 4 restricted access, 5 a fetch failure
 and 6 unverifiable data, or no match when some areas could not be read.

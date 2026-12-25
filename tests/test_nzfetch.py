@@ -983,12 +983,52 @@ class NzfetchTests(unittest.TestCase):
                         fetch(asked, same_page=True)
                 self.assertEqual(nzfetch.fetch_text(asked), "{}")
 
-    def test_same_page_accepts_the_page_asked_for(self):
-        asked = "http://www.example.test/Find%20it?name=a%20b&empty="
-        for final in (asked, "https://example.test/find it/?empty=&name=a+b&lang=en"):
-            with self.subTest(final=final), mock.patch.object(
-                    urllib.request, "urlopen", return_value=FakeResponse(final_url=final)):
-                self.assertEqual(nzfetch.fetch_text(asked, same_page=True), "ok")
+    def test_same_page_accepts_only_another_way_of_writing_the_address(self):
+        for asked, finals in (
+            ("http://www.example.test/Find%20it?name=a%20b&empty=&tag=1&tag=2", (
+                "http://www.example.test/Find%20it?name=a%20b&empty=&tag=1&tag=2",
+                "https://example.test/Find it/?empty=&name=a+b&tag=1&tag=2", "https://example.test:443/Find%20it?tag=1&tag=2&empty=&name=a%20b#top")),
+            ("https://example.test", ("https://example.test/", "https://www.example.test")),
+            ("https://example.test/caf%C3%A9/%7Eann", ("https://example.test/caf\u00e9/~ann", "https://example.test/caf%c3%a9/%7eann/")),
+        ):
+            for final in finals:
+                with self.subTest(final=final):
+                    self.assertTrue(nzfetch._is_same_page(asked, final))
+        with mock.patch.object(urllib.request, "urlopen", return_value=FakeResponse(final_url="https://www.example.test/a/")):
+            self.assertEqual(nzfetch.fetch_text("https://example.test/a", same_page=True), "ok")
+
+    def test_same_page_refuses_every_other_change(self):
+        asked = "https://www.example.test/Shop/Item%2FOne?name=kea&tag=1&tag=2"
+        for final in (asked + "&page=3", asked + "&lang=en", asked.replace("/Shop/", "/shop/"), asked.replace("%2F", "/"),
+                      asked.replace("%2F", "%252F"), asked.replace("kea", "Kea"), asked.replace("tag=1&tag=2", "tag=2&tag=1"),
+                      asked.replace("&tag=2", ""), asked.replace("https:", "http:"), asked.replace(".test/", ".test:8443/"),
+                      asked.replace("www.", "shop."), asked.replace("One?", "One//?"), asked.replace("/Shop/", "//Shop/"),
+                      asked.replace("One?", "One;page=2?"), asked.replace("name=kea", "name=kea%26page=2")):
+            with self.subTest(final=final):
+                self.assertFalse(nzfetch._is_same_page(asked, final))
+
+    def test_part_of_a_reply_is_refused_when_all_of_it_was_asked_for(self):
+        whole = b'{"results": []}'
+        for status, content_range in ((206, None), (206, "bytes 0-14/900"), (200, "bytes 0-14/900")):
+            def reply(*_args, **_kw):
+                answer = FakeResponse(whole, "application/json")
+                answer.status = status
+                if content_range:
+                    answer.headers["Content-Range"] = content_range
+                return answer
+            with self.subTest(status=status), mock.patch.object(urllib.request, "urlopen", side_effect=reply):
+                for fetch in (nzfetch.fetch_json, nzfetch.fetch_text, nzfetch.fetch_bytes):
+                    with self.assertRaisesRegex(nzfetch.FetchError, "sent part of the reply"):
+                        fetch("https://example.test/")
+            nzfetch._check_whole_reply(reply(), {"Range": "bytes=0-14"})  # asked for in part
+
+    def test_same_page_refuses_a_reply_that_is_not_finished(self):
+        for status in (202, 204, 205):
+            reply = FakeResponse(b"[]")
+            reply.status = status
+            with self.subTest(status=status), mock.patch.object(urllib.request, "urlopen", return_value=reply):
+                with self.assertRaisesRegex(nzfetch.WrongPage, f"HTTP {status}"):
+                    nzfetch.fetch_bytes("https://example.test/", same_page=True)
 
     @mock.patch("nzfetch.urllib.request.build_opener")
     def test_allowlist_rejects_initial_undeclared_host_before_network(

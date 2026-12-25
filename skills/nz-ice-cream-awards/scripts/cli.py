@@ -62,11 +62,11 @@ def paragraphs(section):
 
 
 def parse(page):
+    empty_page.whole_list(page)
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.I | re.S)
     if ("</html>" not in page or "\ufffd" in page or "79 gold medals awarded" not in clean(page)
             or re.search(r'rel="next"|>Load more<', page, re.I)):
         raise ValueError("Incomplete or changed results page")
-    empty_page.no_next_page(page)
     parts = re.split(r"<h[24]\b[^>]*>(.*?)</h[24]>", page, flags=re.S)
     headings = [clean(h) for h in parts[1::2]]
     if headings != ["2026 NZ Ice Cream & Gelato Awards", "TROPHY WINNERS 2026", "SUPREME CHAMPIONS",

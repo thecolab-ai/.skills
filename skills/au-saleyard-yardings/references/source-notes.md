@@ -19,8 +19,8 @@ its declared count. Fetch a category and inclusive seven-day interval
 with up to five 100-row pages. Require a consistent count and disclaimer.
 Filter the verified rows locally. A repeated date, category, yard and
 transaction type makes the records ambiguous. Unknown yard codes or
-unreadable counts cause a partial result. An empty period, or an empty
-directory with an empty report, succeeds with no results.
+unreadable counts cause a partial result. An empty period
+succeeds with no results. An empty directory is an error (exit 6).
 
 Reproduced courtesy of Meat & Livestock Australia Limited – www.mla.com.au
 

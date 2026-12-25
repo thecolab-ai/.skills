@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import assert_empty_text  # noqa: E402
 
 
 def offline(a, b, *args, count=None):
@@ -37,17 +36,15 @@ def check_fixtures():
     for args in (("--month", "2027-01"), ("--month", "2026-13"), ("--location", "western"), ("--bad",)):
         assert offline(a, b, *args)["error"]["code"] == 2
     assert offline(a, b, count=15)["error"]["code"] == 6
-    none = offline([], [])
-    with patch.object(cli, "lookup", return_value=none):
-        assert_empty_text(cli.main, [], "figures are unknown")
-    assert none["results"] == [] and "error" not in none and none["meta"]["latest_data"] is None
-    assert "figures are unknown" in none["meta"]["note"]
-    assert offline([], [], "--month", "2026-08")["results"] == []
+    for args in ((), ("--month", "2026-08")):
+        none = offline([], [], *args)
+        assert none["error"]["code"] == 6 and none["results"] == []
     stays = offline([], b, "--location", "act")
     assert {r["measure"] for r in stays["results"]} == {cli.STAY} and stays["meta"]["partial"]
     assert cli.ACTIVITY in stays["meta"]["note"] and len(stays["meta"]["missing"]) == 10
     assert len(offline(a, [], "--location", "act")["results"]) == 10
-    assert offline([], b, "--month", "2026-07")["error"]["code"] == 2
+    # The empty table could have held the month asked for.
+    assert offline([], b, "--month", "2026-07")["error"]["code"] == 6
     assert offline([], b, count=1)["error"]["code"] == 6
     undated = a[:-1] + [dict(a[-1], time_period="?")]
     assert offline(undated, b, "--month", "2026-07")["error"]["code"] == 6

@@ -55,7 +55,7 @@ def resolve(page):
     pattern = (r'href="(/system/files/\d{4}-\d{2}/' + TITLE.replace(" ", "%20")
                + r'%20-%20June%20(\d{4})\.xlsx)"')
     (path, year), = re.findall(pattern, page)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return f"https://{HOST}" + path, int(year)
 
 

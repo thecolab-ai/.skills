@@ -48,10 +48,10 @@ def clean(text):
 
 def page(url):
     raw = nzfetch.fetch_text(url, allowed_hosts=[urlsplit(url).hostname], timeout=15, max_bytes=300_000, same_page=True)
+    empty_page.whole_list(raw)
     text = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", raw, flags=re.S | re.I)
     if "</html>" not in text or re.search("pagination|load more", text, re.I):
         raise ValueError("Incomplete or paged document")
-    empty_page.no_next_page(text)
     return text
 
 

@@ -68,13 +68,13 @@ def rates(table, parks, bands):
 
 
 def parse(page, airport):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)
     blocks = re.split(r"<table\b[^>]*>(.*?)</table>", page, flags=re.S)
     count = 2 if airport == "nelson" else 1
     if (page.count("</html>") != 1 or "\ufffd" in page or page.count("<table") != count
             or len(blocks) != count * 2 + 1 or re.search(r"[?&]page=\d", page, re.I)):
         raise ValueError("Truncated or changed parking page")
-    empty_page.no_next_page(page)
     rows = []
     for index in range(count):
         before, table = blocks[index*2:index*2+2]

@@ -94,7 +94,7 @@ def listing(row, today):
 def search(body, number, surname, today):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete register page")
-    empty_page.no_next_page(body)
+    empty_page.whole_list(body)
     table, = re.findall(r'<table id="PRTable"[^>]*>(.*?)</table>', body, re.S)
     headers = [text(h) for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
     script, = re.findall(r"\$\('#PRTable'\)\.DataTable\(\{(.*?)</script>", body, re.S)
@@ -103,7 +103,7 @@ def search(body, number, surname, today):
             or "return 'N/A';" not in script or "row.Scope3Conditions" not in script):
         raise ValueError("Register display rules changed")
     payload, = re.findall(r"^\s*data: (\[.*\]),\s*$", script, re.M)
-    rows = json.loads(payload)
+    rows = empty_page.no_error(json.loads(payload))
     if not isinstance(rows, list) or not rows:
         raise ValueError("Empty or invalid register")
     seen, results = set(), []

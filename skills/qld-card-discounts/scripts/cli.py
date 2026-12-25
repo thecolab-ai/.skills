@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -55,7 +56,7 @@ def plain(text):
 def download(venues, meta):
     resource_id = ("5da0fa14-33a2-4046-9f94-f96a90819b15" if venues
                    else "33159533-c2ee-4e11-902d-e2d250e2c84c")
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
+    reply = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True))
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -153,13 +154,11 @@ def lookup(argv):
                 continue
             if matches(row, args):
                 selected.append(row)
-        if total and total == len(skipped):
+        if total == len(skipped):
             raise ValueError("No readable directory entries")
         meta.update(total=total, returned=len(selected), paging_complete=True,
                     partial=bool(skipped), skipped=skipped, skipped_count=len(skipped))
-        if not total:
-            meta["scope"] += " No entries listed in this directory. Current availability unknown."
-        elif not selected:
+        if not selected:
             if skipped:
                 raise ValueError("No readable matches. Skipped rows may match.")
             raise InputError("No matching directory entries. Location and category can be blank.")

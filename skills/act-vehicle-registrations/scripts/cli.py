@@ -12,6 +12,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -64,10 +65,9 @@ def parse(view, data, today):
         if key in values:
             raise ValueError("duplicate registration group")
         values[key] = int(row["count"])
+    # The ACT portal has been recorded answering populated registers with no rows and zero counts.
     if not data:
-        if stats["date"].get("largest") or updated.date() > today:
-            raise ValueError("Future or inconsistent empty register")
-        return values, None, updated.isoformat()
+        raise ValueError("the portal returned an empty register, which cannot be confirmed")
     latest = max(k[0] for k in values)
     if (latest.isoformat() + "T00:00:00.000" != stats["date"]["largest"]
             or latest > today or updated.date() > today):
@@ -81,12 +81,12 @@ def lookup(args):
     if any(v is not None and not plain(v) for v in (args.type, args.fuel)):
         raise Invalid("blank filters are invalid")
     opts = dict(allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000)
-    view = nzfetch.fetch_json(f"https://{HOST}/api/views/{DATASET}.json", **opts, same_page=True)
+    view = empty_page.no_error(nzfetch.fetch_json(f"https://{HOST}/api/views/{DATASET}.json", **opts, same_page=True))
     time.sleep(1)  # ACT portal crawl delay
-    data = nzfetch.fetch_json(f"https://{HOST}/resource/{DATASET}.json?$limit=10000&$order=:id", **opts, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(f"https://{HOST}/resource/{DATASET}.json?$limit=10000&$order=:id", **opts, same_page=True))
     today = datetime.now(ZoneInfo("Australia/Sydney")).date()
     values, latest, updated = parse(view, data, today)
-    stale = (latest is not None and (today - latest).days > 62) or (today - date.fromisoformat(updated[:10])).days > 63
+    stale = (today - latest).days > 62 or (today - date.fromisoformat(updated[:10])).days > 63
     snapshot = date.fromisoformat(args.month + "-01") if args.month else latest
     results = []
     for (day, kind, power), count in values.items():
@@ -95,14 +95,12 @@ def lookup(args):
         if args.fuel and (not power or plain(args.fuel) != plain(power)):
             continue
         results.append(dict(vehicle_body_type=kind, motive_power=power, vehicles=count))
-    if values and not results:
+    if not results:
         raise Invalid("no published group for those filters, check month and exact labels")
     results.sort(key=lambda r: (r["vehicle_body_type"], r["motive_power"] or ""))
-    meta = provenance(SOURCE, OWNER, licence="CC BY 4.0", latest_data=latest.isoformat() if latest else None)
-    meta.update(snapshot=snapshot.isoformat() if snapshot else None, source_updated=updated, source_rows=len(data), paging_complete=True,
-                groups=len(results), matching_vehicles=sum(r["vehicles"] for r in results) if values else None, note=("Monthly register is over 62 days old. " if stale else "") + NOTE)
-    if not values:
-        meta["note"] += " No registration groups listed. Fleet totals are unknown."
+    meta = provenance(SOURCE, OWNER, licence="CC BY 4.0", latest_data=latest.isoformat())
+    meta.update(snapshot=snapshot.isoformat(), source_updated=updated, source_rows=len(data), paging_complete=True,
+                groups=len(results), matching_vehicles=sum(r["vehicles"] for r in results), note=("Monthly register is over 62 days old. " if stale else "") + NOTE)
     return result_envelope(results, meta)
 
 

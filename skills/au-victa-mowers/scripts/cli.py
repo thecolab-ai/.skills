@@ -62,8 +62,7 @@ def listing(page, n):
     next_page = n + 1 if b < total else None
     require(re.findall(r'href="([^"]+)" rel="next"', nav) ==
             ([f"{PATH}?page={next_page}"] if next_page else []), "Missing or changed next link")
-    if not next_page:
-        empty_page.no_next_page(page)
+    require(bool(empty_page.next_page(page, current=n)) == bool(next_page), "Page links disagree with the total")
     cards = grid.split('<div class="tease tease--product">')[1:]
     require(len(cards) == b - a + 1, "Incomplete mower grid")
     links = Counter(re.findall(r'<div class="h5 tease__title">\s*<a href="([^"]+)"', grid))
@@ -116,7 +115,7 @@ def specs(page):
 
 
 def mower(page, slug):
-    schemas = [json.loads(data) for data in re.findall(
+    schemas = [empty_page.no_error(json.loads(data)) for data in re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     products = [v for v in schemas if isinstance(v, dict) and v.get("@type") == "Product"]
     if not products and f'<link rel="canonical" href="{BASE}">' in page:
@@ -169,7 +168,7 @@ def lookup(argv):
     except Invalid as exc:
         code, message = 2, str(exc)
     except nzfetch.FetchError as exc:
-        code = 4 if isinstance(exc, nzfetch.Blocked) else 2 if exc.status == 404 else 6 if isinstance(
+        code = 4 if isinstance(exc, nzfetch.Blocked) else 2 if exc.status == 404 and not exc.limited else 6 if isinstance(
             exc, nzfetch.UnexpectedReply) else 5
         return error_envelope(code, str(exc), provenance(url, "Victa Australia"), retry_after=exc.retry_after)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:

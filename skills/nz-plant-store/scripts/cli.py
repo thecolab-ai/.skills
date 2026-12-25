@@ -68,14 +68,14 @@ def cards(page):
     path = one(r"<link rel=canonical href=([^ >]+)>", page).removeprefix(BASE)
     if empty_page.next_page(pager) not in (None, path + "?pagination=2"):
         raise ValueError("unexpected next page")
-    empty_page.no_next_page(page.replace(pager, "", 1))
+    empty_page.loaded(page)
+    if empty_page.next_page(page.replace(pager, "", 1)):
+        raise ValueError("unexpected next page")
     if len(items) != total or grid.count("<product-card ") != total:
         raise ValueError("collection count mismatch or incomplete grid")
     if total == 0:
-        if "data-pager-status>Showing 0 – 0 of 0 products</p>" not in grid:
-            raise ValueError("inconsistent empty category")
-        empty_page.check(page, notice="Showing 0 – 0 of 0 products")
-        return []
+        # The shop has not been seen to print this for an empty category, so it is not taken as proof.
+        raise ValueError("the category lists no products, which cannot be confirmed")
     rows = []
     for item in items:
         path = one(r'class=product-card__link href=/products/([^ >]+)/ ', item)
@@ -99,7 +99,7 @@ def one_grid(page):
 
 
 def offers(page, url):
-    records = [json.loads(raw) for raw in re.findall(
+    records = [empty_page.no_error(json.loads(raw)) for raw in re.findall(
         r'<script type=application/ld\+json>(.*?)</script>', page, re.S)]
     products = [r for r in records if isinstance(r, dict) and r.get("@type") == "Product"]
     if len(products) != 1 or products[0]["url"] != url:
@@ -159,9 +159,7 @@ def lookup(argv):
         if args.action == "category":
             rows = cards(page)
             info.update(total=len(rows), scope="All collection cards. Card price may refer to a sold-out size.")
-            if not rows:
-                info["scope"] += " No products listed. Availability unknown."
-            elif args.name:
+            if args.name:
                 rows = [r for r in rows if plain(args.name) in plain(r["title"])]
                 if not rows:
                     raise InputError("No matching name in this collection.")

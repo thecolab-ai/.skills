@@ -44,8 +44,9 @@ python3 scripts/cli.py --bbox 151.17795,-33.88805,151.17805,-33.88795 --format g
 The service checks intersection upstream. A box takes west, south, east
 and north. Include all matches even when the point touches a boundary.
 GeoJSON returns entire polygons. The CLI rejects over 50 matches or
-responses over 8 MB. A verified empty intersection exits 0
-with no results and leaves zoning unknown.
+responses over 8 MB. An empty intersection is checked with one more request
+for the service's own count. A count of zero exits 0 with no results and
+leaves zoning unknown. Anything else exits 6.
 
 Report `SYM_CODE`, `LAY_CLASS`, `PURPOSE`, `EPI_NAME`, amendment and council
 with each currency date. A null value means unknown. Blank council names

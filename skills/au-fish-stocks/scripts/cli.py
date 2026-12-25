@@ -48,7 +48,7 @@ def clean(markup):
 def parse(page, url):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.findall(r'<link rel="canonical" href="([^"]+)"', page) != [url]):
         raise ValueError("Incomplete, paged or unexpected species report")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     name, = re.findall(r'data-share-title="([^"]+)"', page)
     species = clean(name)

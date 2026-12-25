@@ -91,9 +91,9 @@ def holidays(section):
 
 def parse(text, url):
     require("</html>" in text and "\ufffd" not in text, "Incomplete branch page")
-    empty_page.no_next_page(text)
+    empty_page.whole_list(text)
     require('<h1 itemprop="name">' in text, "Unknown branch or missing store heading")
-    data = json.loads(one(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', text))
+    data = empty_page.no_error(json.loads(one(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', text)))
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
     title = plain(one(r'<h1 itemprop="name">([^<]+)</h1>', page))
     place = data["address"]

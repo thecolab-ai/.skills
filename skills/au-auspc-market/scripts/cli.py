@@ -95,7 +95,7 @@ def category(page, url, number, name):
 
 
 def detail(page, url, name):
-    data = json.loads(one(r'<script[^>]+ld\+json[^>]*>(\s*\{[^<]*?"@type":\s*"Product"[^<]*?)</script>', page))
+    data = empty_page.no_error(json.loads(one(r'<script[^>]+ld\+json[^>]*>(\s*\{[^<]*?"@type":\s*"Product"[^<]*?)</script>', page)))
     offer = data["offers"]
     sku = plain(one(r'<div class="product-reference">\s*<label[^>]*>\s*Reference\s*</label>\s*'
                     r'<span>([^<]+)</span>', page))

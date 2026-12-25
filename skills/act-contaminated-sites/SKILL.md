@@ -36,7 +36,7 @@ python3 skills/act-contaminated-sites/scripts/cli.py --id 6539
 - Supply one exact district or division name (case insensitive) or a register ID. Place search checks both notified and current names. JSON lists the matching fields. A district can share a name with a division.
 - Quote both locations as published. District and division labels can be inconsistent. Block, section and ID are identifiers, with no units. Keep literal zeros, dashes and grouped blocks. Missing values appear as null or question marks. Some rows lack a site ID.
 - Report matching and register row counts, source URL, snapshot and retrieval times in UTC. The snapshot can lag the [separate Access Canberra register](https://services.accesscanberra.act.gov.au/s/public-registers/generic-register?registerid=register-of-contaminated-sites). “Current” is the column label in that snapshot.
-- Exit 2 means invalid input or no match in a populated register. A verified empty register exits 0 with no results, which does not show a site is uncontaminated or safe. Access and network failures exit 4 or 5. Changed or incomplete data exits 6. See [source notes](references/source-notes.md).
+- Exit 2 means invalid input or no match in a populated register. Access and network failures exit 4 or 5. Changed or incomplete data exits 6, and so does a register with no rows. The portal has served one under the same date as the full register. See [source notes](references/source-notes.md).
 
 © ACT Government, [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), per [dataset metadata](https://www.data.act.gov.au/api/views/ecgf-jdca.json). Rows are filtered and reformatted. The fixture contains a selection of public development area records.
 

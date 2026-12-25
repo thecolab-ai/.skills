@@ -111,7 +111,7 @@ def lookup(key):
     if ("</html>" not in page or "\ufffd" in page
             or not clean(re.findall(r"<title>(.*?)</title>", page)[0]).startswith(name + " –")):
         raise ValueError("Wrong or incomplete activity page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     if datetime.fromisoformat(modified.replace("Z", "+00:00")).tzinfo is None:
         raise ValueError("Missing timezone on page revision")

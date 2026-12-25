@@ -111,7 +111,7 @@ def parse(page):
     if (page.count(start) != 1 or "</html>" not in page
             or "passengers being ready to disembark" not in page):
         raise ValueError("missing, paged or changed Napier cruise schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     header, opening, body = page.partition(start)[2].partition('<div class="divtable-body asd tablefortabs clear">')
     table, end, _ = body.partition('<div class="not-data"')
     if not end or " ".join(re.sub("<[^>]+>", " ", header).split()) != HEADER or 'pagination' in body:
@@ -126,8 +126,7 @@ def parse(page):
         box = re.match(r'[^<]*<div class="not-data"[^>]*>[^<]*</div>\s*</div>', body)
         if not box:
             raise ValueError("unexpected content in the empty cruise table")
-        empty_page.check(page, region=start + header + opening + box[0], notice="No Data Found")
-        empty_page.no_failure(page)
+        empty_page.check(page, region="div.not-data", notice="No Data Found")
     groups, skipped = {}, []
     for index, row in enumerate(parser.rows, 1):
         try:

@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.penrithcity.nsw.gov.au"
@@ -131,7 +132,7 @@ def query(argv):
         if args.stars:
             params["rating"] = args.stars
         url += "&" + urlencode(params)
-        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500000, same_page=True))
         return parse(data, args, url, datetime.now(ZoneInfo("Australia/Sydney")).date())
     except InputError as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "adelaideairport.com.au"
@@ -60,6 +61,8 @@ def timestamp(raw):
 def parse(items, direction, kind, day):
     if not isinstance(items, list):
         raise ValueError("Missing or invalid flight board")
+    if not items:
+        raise ValueError("The board has no flights and does not say why. Confirm with the airline")
     rows, seen = [], set()
     city, home = ("from", "to") if direction == "A" else ("to", "from")
     for item in items:
@@ -118,7 +121,7 @@ def lookup(argv):
         url = (f"https://{HOST}/api/flight-information/filtered-flights?direction={direction}"
                f"&flightType={kind}&city=&airline=&timeframe={args.day}&searchTerms=")
         local = ZoneInfo("Australia/Adelaide")
-        items = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+        items = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True))
         day = datetime.now(local).date() + timedelta(days=DAYS[args.day])
         rows = parse(items, direction, kind, day)
         matches = [r for r in rows if (not flight or r["flight"].upper() == flight)
@@ -128,9 +131,7 @@ def lookup(argv):
         meta.update(board_url=SOURCE, direction=args.direction, kind=args.kind, latest_data=day.isoformat(),
                     latest_data_kind="board date", timezone_assumed=local.key, note=NOTE,
                     total=len(rows), matched=len(matches), paging_complete=True, upstream_total=None)
-        if not rows:
-            meta["note"] += " No flights listed for this board. Confirm flight status with the airline."
-        elif not matches:
+        if not matches:
             return error_envelope(2, "No match on the selected board", meta)
         return result_envelope(matches, meta)
     except InputError as exc:

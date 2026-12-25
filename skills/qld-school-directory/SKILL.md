@@ -51,8 +51,8 @@ python3 skills/qld-school-directory/scripts/cli.py search --sector state --bbox 
   outdoor and environmental education centres are excluded. There is
   no search for future schools, associated programmes or extra campuses.
   The department also lists Norfolk Island Central School.
-- An unmatched filter exits 2. If the homepage and feed both state zero schools,
-  the search succeeds with no results. That does not show a school is closed.
+- An unmatched filter exits 2. That does not show a school is closed.
+  A homepage that states zero schools for a sector exits 6.
 - No update date is published in these feeds. Give the UTC retrieval
   time and state that freshness is unknown. Use the profile links for
   source attribution. Staff and personal contact details are omitted.

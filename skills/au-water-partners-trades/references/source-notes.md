@@ -22,7 +22,8 @@ A discrepancy with the footer may reflect rounding. In this case or
 when rows cannot be read, `meta.partial` is true. `meta.skipped` identifies
 unreadable rows by their one-based position and date where available.
 A missing table, stale season, or no verifiable trades is an error. An
-empty table with zero season totals is a verified empty season (exit 0).
+empty table with zero season totals is also an error (exit 6), because the
+page does not say that the season has no trades.
 
 scripts/provenance.py supplies the JSON envelope. Invalid inputs exit 2,
 blocks or rate limits 4, network failures 5 and source errors 6.

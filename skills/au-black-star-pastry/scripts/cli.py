@@ -56,12 +56,14 @@ def collection_total(page, url):
     require(re.findall(r'Shopify.country = "([^"]+)"', page) == ["AU"] and
             re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) == ["AUD"],
             "Australian dollar storefront not confirmed")
+    if "No products found" in re.findall(r'<span id="ProductCountDesktop">([^<]*)</span>', page):
+        empty_page.check(page, region="#product-grid", notice="No products found")
+        return 0
+    empty_page.loaded(page)
     counts = re.findall(r'<span id="ProductCountDesktop">Showing (\d+) of (\d+) Products?</span>', page)
     require(len(counts) == 1, "Missing or ambiguous collection size")
     shown, total = map(int, counts[0])
-    require(0 <= shown <= total <= 250 and (shown > 0 or total == 0), "Empty collection or additional feed pages required")
-    if not total:
-        empty_page.check(page, notice="Showing 0 of 0")
+    require(0 < shown <= total <= 250, "Additional feed pages required")
     return total
 
 
@@ -148,7 +150,7 @@ def lookup(argv):
         page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000, same_page=True)
         total = collection_total(page, url)
         feed = url + "/products.json?limit=250&page=1"
-        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True))
         rows, skipped = parse(data, total, datetime.now(timezone.utc))
         results = [r for r in rows if any(term in plain(r[k]) for k in ("product", "option"))]
         meta = provenance(url, "Black Star Pastry", licence="Black Star Pastry website terms restrict reuse")

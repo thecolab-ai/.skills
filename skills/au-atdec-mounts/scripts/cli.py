@@ -118,7 +118,7 @@ def parse(text, url, page):
     if "data-total-products" not in text and 'class="productGrid"' not in text and re.search(
             r'<p data-no-products-notification\b[^>]*>\s*There are no products listed under this category\.\s*</p>',
             text):
-        empty_page.check(source, notice="There are no products listed under this category.")
+        empty_page.check(source, region="p[data-no-products-notification]", notice="There are no products listed under this category.")
         require("<article" not in text, "Conflicting empty catalogue")
         if page > 1:
             raise Invalid(f"Page {page} is out of range for this category")

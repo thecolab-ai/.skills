@@ -81,7 +81,9 @@ def page_rows(text, page, last):
     if int(active) != page + 1 or controls != expected or pager.count("Go to ") != len(expected):
         raise ValueError("Missing or inconsistent page controls")
     # The pager is read above. No other link may carry the directory on.
-    empty_page.no_next_page(text.replace(pager, ""))
+    empty_page.loaded(text)
+    if empty_page.next_page(text.replace(pager, "")):
+        raise ValueError("Unexpected next page")
     blocks = re.findall(r'<li class="views-row">(.*?)</article></li>', text, re.S)
     if (not 1 <= len(blocks) <= SIZE or (page < last and len(blocks) != SIZE)
             or len(blocks) != text.count('<li class="views-row">')

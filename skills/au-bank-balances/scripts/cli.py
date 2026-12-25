@@ -56,7 +56,7 @@ def release(page, today):
                        + r'([A-Za-z]+)%20(20\d\d)(?:_\d+)?\.xlsx)"[^>]*>(.*?)</a>', page, re.S)
     if len(links) != 1 or "</html>" not in page:
         raise ValueError("Missing or ambiguous monthly APRA download")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     path, month, year, tile = links[0]
     label = month + " " + year
     if f">{title}{label}</span>" not in tile:

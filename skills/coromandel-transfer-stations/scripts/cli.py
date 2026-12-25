@@ -67,8 +67,7 @@ def fetch(url):
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1000000, same_page=True)
     require(page.count("</html>") == 1, "Truncated listing")
     require(not re.search(r"""rel\s*=\s*['"]?next""", page, re.I), "Paged listing")
-    # District-wide alerts above the heading carry their own "See more" links.
-    empty_page.no_next_page(page[page.index("<h1"):])
+    empty_page.whole_list(page)
     body, = re.findall(r"<!--normalTemplateStart-->(.*?)<!--normalTemplateEnd-->", page, re.S)
     body = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", body, flags=re.I | re.S)
     h1, body = body.split("</h1>")

@@ -52,7 +52,7 @@ def text(raw):
 def parse(page, today):
     require(page.count("</html>") == 1 and "\ufffd" not in page)
     require(not re.search(r"load more|[?&]page=\d", page, re.I))
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r"Page last updated:\s*<strong>([^<]+)</strong>", page)
     updated = datetime.strptime(stamp, "%d %b %Y").date()
     require(updated <= today)

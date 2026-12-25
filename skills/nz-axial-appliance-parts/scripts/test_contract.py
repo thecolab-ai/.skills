@@ -11,13 +11,21 @@ from contract_test import audit_skill
 from smoke_test import SAMPLE, check_fixture
 
 
-def run(page, code, *args):
+def total(count, **changes):
+    return dict({"status": 200, "headers": {"X-WP-Total": count, "X-WP-TotalPages": 0}, "body": []}, **changes)
+
+
+def run(page, code, *args, confirm=None):
     output = StringIO()
-    with patch.object(cli.nzfetch, "fetch_json", side_effect=[page]) as fetch, redirect_stdout(output):
+    replies = [page] if confirm is None else [page, confirm]
+    with patch.object(cli.nzfetch, "fetch_json", side_effect=replies) as fetch, redirect_stdout(output):
         assert cli.main(["search", "pump+", "--json", *args]) == code
     result = json.loads(output.getvalue())
     if fetch.called:
-        assert result["meta"]["source_url"] == fetch.call_args.args[0]
+        assert fetch.call_count == len(replies)
+        assert result["meta"]["source_url"] == fetch.call_args_list[0].args[0]
+        if confirm is not None:
+            assert fetch.call_args.args[0] == result["meta"]["source_url"] + "&_envelope=1"
         assert "search=pump%2B" in result["meta"]["source_url"]
     assert result["meta"]["retrieved_at"].endswith("Z") and "latest_data" not in result["meta"]
     if code:
@@ -38,10 +46,14 @@ def check_cli():
     assert run([back], 0)["results"][0]["availability"] == "available-on-backorder"
     sale = dict(SAMPLE, on_sale=True, prices=dict(SAMPLE["prices"], regular_price="2500"))
     assert run([sale], 0)["results"][0]["regular_nzd"] == "25.00"
-    assert "Stock unknown" in run([], 0)["meta"]["note"]
-    run([], 2, "--page", "2")
+    assert "Stock unknown" in run([], 0, confirm=total(0))["meta"]["note"]
+    for unproven in ([], {}, total(3), total(None), total(False), total(0, status=500), total(0, body=[SAMPLE]),
+                     total(0, headers={}), total(0, error="Service unavailable")):
+        run([], 6, confirm=unproven)
+    run([], 2, "--page", "2", confirm=total(5))
+    run([], 6, "--page", "2", confirm=total(6))
     from contract_test import assert_empty_text
-    with patch.object(cli.nzfetch, "fetch_json", return_value=[]):
+    with patch.object(cli.nzfetch, "fetch_json", side_effect=lambda url, **kw: total(0) if "_envelope" in url else []):
         assert_empty_text(cli.main, ["search", "sample"], "Stock unknown")
     run([], 2, "--page", "0")
     run([SAMPLE, SAMPLE], 6)
@@ -49,7 +61,7 @@ def check_cli():
     item = dict(SAMPLE, sku="AB123")
     for result, code in (([item], 0), ([SAMPLE], 6), ([dict(item, sku="ab12")], 6),
                          ([item, dict(item, id=102)], 6), ([], 0)):
-        with patch.object(cli.nzfetch, "fetch_json", return_value=result) as fetch:
+        with patch.object(cli.nzfetch, "fetch_json", side_effect=[result, total(0)]) as fetch:
             data = cli.lookup(["sku", "AB123"])
             assert "sku=AB123&" in fetch.call_args.args[0]
             assert data.get("error", {}).get("code", 0) == code

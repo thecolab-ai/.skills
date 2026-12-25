@@ -61,7 +61,7 @@ def table_rows(table, section, skipped):
 def schedule(page):
     if "</html>" not in page or "�" in page:
         raise ValueError("Incomplete fee page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     nav, = re.findall(r'<nav class="jump-links" aria-label="Fees page navigation">(.*?)</nav>', page, re.S)
     keys = re.findall(r'href="#([a-z-]+)"', nav)
     blocks = re.findall(r'<h[12](?: id="([a-z-]+)")?>(.*?)</h[12]>\s*<table class="feestable">(.*?)</table>',

@@ -54,8 +54,8 @@ JSON `meta.latest_data` is the board date, not an update timestamp.
 publishes no independent overall count. `results` includes the displayed
 status label and any via city. Exit 2 means invalid input or no match, 3
 missing time zone data, 4 blocked or throttled, 5 unavailable and 6 a stale,
-unverified or changed board. A verified empty board exits 0 and reports no
-listed flights. Some cloud requests are blocked. Try a home connection if
+unverified or changed board. A board with no flights at all also exits 6,
+because the airport gives no reason for it. Some cloud requests are blocked. Try a home connection if
 refused. See [source notes](references/source-notes.md).
 
 [Adelaide Airport Ltd copyright](https://adelaideairport.com.au/terms/copyright/)

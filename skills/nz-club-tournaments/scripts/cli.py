@@ -62,7 +62,7 @@ def parse(page):
     if (f'rel="canonical" href="{URL}"' not in page or "</html>" not in page or "\ufffd" in page
             or re.search("page-numbers|load more", page, re.I)):
         raise ValueError("Incomplete or unexpected tournament page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     cards = re.findall(r'<a href="(/tournaments/([a-z0-9-]+)/tournament/[a-z0-9-]+)" '
                        r'class="tournament-(month|sport)-item">(.*?)</a>', page, re.S)
     if not cards or any(len(cards) != page.count(marker) for marker in

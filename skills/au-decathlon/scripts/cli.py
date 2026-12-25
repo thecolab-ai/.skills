@@ -117,7 +117,8 @@ def page(body, url):
     scripts = re.findall(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', body, re.S)
     if len(scripts) != 1 or "</html>" not in body:
         raise ValueError("incomplete page")
-    data = json.loads(scripts[0])["props"]["pageProps"]
+    empty_page.loaded(body)
+    data = empty_page.no_error(json.loads(scripts[0]))["props"]["pageProps"]
     canonical = data["seoMetaInfo"]["canonicalHref"]
     if url.startswith(ROOT + "/p/") and isinstance(canonical, str) and canonical.startswith(ROOT + "/p/"):
         canonical = ROOT + product_path(canonical[len(ROOT):])
@@ -133,9 +134,11 @@ def preview(data, path):
     products = data["seoProducts"]
     if not isinstance(products, list):
         raise ValueError("no products in preview")
+    if not products:
+        raise ValueError("The preview holds no products, and the page does not say that there are none")
     counts = dict(seoProductCount=data["seoProductCount"], numberOfProducts=category["numberOfProducts"])
     if (any(type(n) is not int or n < 0 for n in counts.values())
-            or counts["seoProductCount"] < len(products) or (not products and any(counts.values()))):
+            or counts["seoProductCount"] < len(products)):
         raise ValueError("inconsistent preview count")
     entries, skipped = [], []
     for pos, item in enumerate(products, 1):
@@ -153,9 +156,9 @@ def preview(data, path):
             skipped.append(dict(position=pos, reason="Duplicate product link"))
         else:
             rows.append(row)
-    if products and not rows:
+    if not rows:
         raise ValueError("no verifiable preview rows")
-    return rows, dict(category=text(category["name"]), reported_counts=counts, partial=bool(products),
+    return rows, dict(category=text(category["name"]), reported_counts=counts, partial=True,
                       skipped=skipped, skipped_count=len(skipped))
 
 
@@ -226,12 +229,9 @@ def lookup(argv):
             elif not CATEGORY.fullmatch(path):
                 raise Invalid("use a clean Decathlon Australia page URL or path without parameters")
             url = ROOT + path
-            body = fetch(url)
-            data = page(body, url)
+            data = page(fetch(url), url)
             if args.command == "category":
                 rows, extra = preview(data, path)
-                if not rows:
-                    empty_page.check(body)
                 scope = ("Partial category preview. Site counts can differ. Preview prices are undated. "
                          "Check product for options. Stock unknown.")
             else:
@@ -246,13 +246,11 @@ def lookup(argv):
                 rows = [r for r in rows if query.replace(" ", "-") in r["path"].casefold()]
             else:
                 rows = [r for r in rows if query in plain(r["name"])]
-            if not rows and (info["checked"] or args.command != "category"):
+            if not rows:
                 if info.get("skipped_count"):
                     return error_envelope(6, "No verified match in incomplete listing", info)
                 raise Invalid("No matching rows in this sitemap or category preview.")
-        complete = args.command == "product" or (args.command == "category" and info["checked"] == 0)
-        if complete and args.command == "category":
-            info["scope"] = "Source reports no products in this category. Stock unknown."
+        complete = args.command == "product"
         info.update(returned=len(rows), total=info["checked"] if complete else None,
                     paging_complete=complete and not info["skipped_count"])
         return result_envelope(rows, info)

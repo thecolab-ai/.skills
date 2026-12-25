@@ -28,15 +28,11 @@ def invoke(*args):
 def check_fixture(_today):
     page = FILE.read_text(encoding="utf-8")
     empty = re.sub(r"<article\b.*?</article>", "", page, flags=re.S)
-    from contract_test import assert_empty_text
-    for changed in (empty.replace('class="wo-day"', 'class="changed"'),
+    assert "<article" not in empty
+    for changed in (empty, empty.replace('class="wo-day"', 'class="changed"'),
                     empty.replace('class="wo-rows"', 'class="changed"')):
         with patch.object(cli.nzfetch, "fetch_text", return_value=changed):
             assert invoke()[0] == 6
-    with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
-        code, result = invoke()
-        assert code == 0 and result["results"] == [] and result["meta"]["total"] == 0
-        assert_empty_text(cli.main, [], "No sessions listed")
     for bad in ('<a aria-label="Next page" href="?page=2">&gt;</a></html>', "<p>Calendar unavailable</p></html>", "<div></html>"):
         with patch.object(cli.nzfetch, "fetch_text", return_value=empty.replace("</html>", bad)):
             assert invoke()[0] == 6
@@ -54,7 +50,9 @@ def check_fixture(_today):
                      ("--search", " "), ("--oops",)):
             assert invoke(*args)[0] == 2
     for bad in ("", page[:-12], page.replace("2026-12-24", "2026-12-25"),
-                page.replace("<body>", '<body><a rel="next">Next</a>')):
+                page.replace("<body>", '<body><a rel="next">Next</a>'),
+                page.replace("<body>", '<body><button data-href="?page=2"><svg></svg>Next</button>'),
+                page.replace("<body>", "<body><p>Unable to load more listings</p>")):
         with patch.object(cli.nzfetch, "fetch_text", return_value=bad):
             assert invoke()[0] == 6
     for old, new in (("slot=2000", "slot=1700"), ("$25", "<del>$25</del>"), ("$25", "TBC"),

@@ -100,10 +100,10 @@ def routes(section, origin, skipped):
 
 
 def parse(page, today, meta):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if "</html>" not in page or re.search(r"""rel=['"]next|pagination|load more""", page, re.I):
         raise ValueError("Incomplete or paged timetable")
-    empty_page.no_next_page(page)
     schedule, = re.findall(r'<section class="itt-timetable" id="itt-full-timetable">(.*?)</section>', page, re.S)
     if ("Full Transport Timetable" not in schedule or
             "All times are departure–arrival; fares are adult / child in NZD." not in clean(schedule)):

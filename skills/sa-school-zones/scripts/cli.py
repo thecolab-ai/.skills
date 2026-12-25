@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "lsa.geohub.sa.gov.au"
@@ -34,7 +35,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True))
     if not isinstance(data, dict):
         raise ValueError("Unexpected map response")
     if "error" in data:

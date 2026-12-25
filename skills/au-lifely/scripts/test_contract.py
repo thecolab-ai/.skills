@@ -73,6 +73,8 @@ def hostile_checks():
         search.return_value = {"resources": {"results": {"products": []}}}
         code, empty = run(SEARCH)
         assert code == 0 and empty["results"] == []
+        search.return_value = {"resources": {"results": {"products": [], "message": "Try later"}}}
+        assert run(SEARCH)[0] == 6
         search.return_value = {}
         assert run(SEARCH)[0] == 6
 

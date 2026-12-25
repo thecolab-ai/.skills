@@ -98,7 +98,7 @@ def section_data(key, title, note, grid):
 def parse(page):
     require(f'rel="canonical" href="{URL}"' in page and "</html>" in page and "\ufffd" not in page,
             "Unexpected or truncated rate sheet")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)
     revision = datetime.fromisoformat(stamp)
     require(revision.tzinfo, "Unknown revision time zone")

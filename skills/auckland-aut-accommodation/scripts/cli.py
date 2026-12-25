@@ -116,7 +116,7 @@ def fee_rows(block, kind, campus, heading, skipped):
 def parse(page, selected, now):
     require(page.count("<h1>Fees for AUT student accommodation</h1>") == 1
             and page.count("</html>") == 1)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'"dateModified"\s*:\s*"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     require(modified.tzinfo is not None and modified <= now)

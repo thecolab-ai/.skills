@@ -84,7 +84,7 @@ def parse(page, centre, today):
     if (clean(title) != f"Entry prices at {centre} - City of Greater Geelong"
             or "</html>" not in page or re.search("load more", page, re.I)):
         raise ValueError("Wrong centre or incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     table, = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
     text = clean(page)
     end, = re.findall(r"Prices valid until (\d{1,2} \w+ 20\d\d)\.", text)

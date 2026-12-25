@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "api.prov.vic.gov.au"
@@ -99,7 +100,7 @@ def main(argv=None):
         q = query(args.phrase.strip())
         offset = (args.page - 1) * SIZE
         url = API + "?" + urlencode(dict(wt="json", q=q, fl=FIELDS, rows=SIZE, start=offset))
-        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True))
         total, rows = parse(data, q, offset)
     except (ValueError, KeyError, TypeError, AttributeError, nzfetch.FetchError) as exc:
         code = 6

@@ -77,11 +77,7 @@ def check_fixtures():
     run(expected=6)
     del rows[1:]
     rows[0] = cli.FIELDS
-    empty = run()
-    assert empty["results"] == [] and empty["meta"]["total"] == 0
-    from contract_test import assert_empty_text
-    with patch.object(cli, "lookup", return_value=empty):
-        assert_empty_text(cli.main, [], "Current availability unknown")
+    assert run(expected=6)["results"] == []
     rows.clear()
     run(expected=6)
 

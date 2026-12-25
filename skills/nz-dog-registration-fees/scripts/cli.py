@@ -67,7 +67,7 @@ def parse(page, council, today):
     match = re.search(r"<h1\b[^>]*oc-page-title[^>]*>(.*?)</h1>", page, re.S)
     require(match and text(match[1]) == title and page.count("</html>") == 1
             and not re.search(r"""rel\s*=\s*["']?next\b""", page, re.I))
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     body = page[match.end():]
     tables = list(re.finditer(r"<table\b[^>]*>(.*?)</table>", body, re.S))
     require(tables and len(tables) == body.count("<table") == body.count("</table>"))

@@ -49,7 +49,7 @@ local calendar, AEST/AEDT). The rules' effective date is unknown. Flag
 pages over a year old and leave current conditions unconfirmed.
 
 A search that matches nothing in the published list exits 2. A page that
-states 0 locations exits 0 with empty results and a warning. Neither says
+states 0 locations exits 6, as nothing else on it confirms that. Neither says
 anything about parking permission.
 
 [ACT Government copyright](https://www.transport.act.gov.au/copyright-and-disclaimer)

@@ -41,19 +41,15 @@ def check():
         invoke(6, BODY.replace(old, new))
     invoke(6, "")
     import re
-    from contract_test import assert_empty_text
     invoke(6, BODY.split("<h3")[0] + "<script>" + BODY.split("<script>")[1])
     invoke(6, BODY.replace('class="course__location"', 'class="renamed"'))
     blank = re.sub(r"<tr >.*?</tr>", "", BODY, flags=re.S)
-    empty = invoke(0, blank)
-    with patch.object(cli.nzfetch, "fetch_text", return_value=blank):
-        assert_empty_text(cli.main, ARGS, "Future dates and availability are unknown")
+    invoke(6, blank)
     # The live site shows this notice, with no venue tables, for a course not running in the region.
     notice = "<h3>Sorry but there are no results for the given date. However, other dates are available:</h3>"
     head, tail = BODY.split("<h3")[0], "<script>" + BODY.split("<script>")[1]
     unlisted = head.replace("<h2>", notice + "<h2>") + tail
-    result = invoke(0, unlisted)
-    assert result["results"] == [] and "No sessions listed" in result["meta"]["notice"]
+    invoke(6, unlisted)  # it does not say which region it is about
     link = '<a class="next" href="/more">2</a></html>'
     for bad in (unlisted.replace(notice, f"<!--{notice}-->"), unlisted.replace(notice, f"<template>{notice}</template>"),
                 unlisted.replace(notice, notice + "<p>Dates failed to load</p>"), unlisted.replace(notice, notice + "<div>"),
@@ -61,8 +57,7 @@ def check():
                 blank.replace("<h2>", "<p>Timetable unavailable</p><h2>")):
         invoke(6, bad)
     invoke(6, BODY.replace("</html>", link), args=["--options"])
-    assert empty["results"] == [] and empty["meta"]["cost_nzd"] == "257.60"
-    assert empty["meta"]["duration"] and "No sessions listed" in empty["meta"]["notice"]
+    invoke(6, BODY.replace("</html>", "<!-->" + link.replace("</html>", "<!-- --></html>")))
     for args in ([], ARGS[:2], ["--region", "Unknown", *ARGS[2:]], [*ARGS[:3], "bad"],
                  [*ARGS, "--options"], [*ARGS, "--page", "2"]):
         invoke(2, args=args)

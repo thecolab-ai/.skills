@@ -77,7 +77,7 @@ def check_charges(standard):
 def parse(page, today):
     if "\ufffd" in page or "</html>" not in page:
         raise ValueError("Incomplete schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
     intro, *panels = main.split('<div class="nsw-accordion__title">')
     names = [text(p.split("</div>", 1)[0]) for p in panels]

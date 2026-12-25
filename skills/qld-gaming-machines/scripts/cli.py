@@ -15,6 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
@@ -54,7 +55,7 @@ def plain(text):
 
 def download(scope):
     slug, resource_id = SOURCES[scope]
-    response = nzfetch.fetch_json(API + slug, allowed_hosts={HOST}, timeout=12, max_bytes=200000, same_page=True)
+    response = empty_page.no_error(nzfetch.fetch_json(API + slug, allowed_hosts={HOST}, timeout=12, max_bytes=200000, same_page=True))
     package = response["result"]
     licence = "CC-BY-4.0" if scope == "sa2" else "CC-BY-3.0"
     if (response["success"] is not True or package["name"] != slug or package["license_id"] != licence
@@ -119,7 +120,7 @@ def parse(source, scope, month, query):
                             metered_win_aud=win if win and win != "Not Released" else None,
                             publication="blank" if not win else "not released" if win == "Not Released" else "published"))
     if not periods:
-        return [], 0, None, 0
+        raise ValueError("the file has a header and no rows, so it does not say that nothing is recorded")
     newest = max(periods)
     now = datetime.now(AEST)
     lag = (now.year - int(newest[:4])) * 12 + now.month - int(newest[-2:])
@@ -144,8 +145,6 @@ def search(args):
     meta = provenance(BASE + SOURCES[scope][0], PUBLISHER, latest_data=latest,
                       licence="CC BY 4.0" if scope == "sa2" else "CC BY 3.0 AU")
     meta.update(source_rows=total, returned=len(rows), scope=scope, complete=True, download_url=link, note=NOTE)
-    if not total:
-        meta["note"] += " No statistics listed in this file. Gaming machine activity unknown."
     if lag > 3:
         meta["note"] += " The latest month in this file is over three months old."
     return result_envelope(rows, meta)
@@ -153,7 +152,7 @@ def search(args):
 
 def display(payload):
     meta = payload["meta"]
-    print(PUBLISHER, meta["licence"], "|", meta["returned"], "of", meta["source_rows"], "| latest", meta.get("latest_data") or "unknown")
+    print(PUBLISHER, meta["licence"], "|", meta["returned"], "of", meta["source_rows"], "| latest", meta["latest_data"])
     print(meta["source_url"], "| retrieved", meta["retrieved_at"])
     print(meta["note"])
     print("Month | Region | Sites approved / operational | Machines approved / operational | Metered win AUD")

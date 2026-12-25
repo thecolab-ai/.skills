@@ -63,6 +63,7 @@ if __name__ == "__main__":
                 page().replace("<tbody ", "<tbody hidden "), "", page(rows=""), page()[:-10], page().replace("Closed", "Other"),
                 page().replace("Thu 24", "Thu 39"), page().replace("<th>Status", "<th>Icon"),
                 page().replace("</html>", '<a rel="next">Next</a></html>'),
+                page().replace("</html>", '<!--><a href="/more">Next</a><!-- --></html>'),
                 page().replace("</html>", '<a href="/more"><span>Next</span></a></html>')]:
         check("lifts", html=bad, expected=6)
     check("runs", html=page("runs", RUN.replace("fa-check", "unknown")), expected=6)

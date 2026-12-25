@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -51,7 +52,7 @@ def plain(text):
 
 def download(meta):
     resource_id = "dcd4980a-adc2-4c60-bd0f-2478f983ff91"
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
+    reply = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True))
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -128,8 +129,8 @@ def select(body, args, meta):
     if total and total == len(skipped):
         raise ValueError("No verifiable provider listings")
     if not total:
-        meta["scope"] += " No entries listed in this directory. Current availability unknown."
-    elif not results:
+        raise ValueError("The file has no entries, which cannot be confirmed")
+    if not results:
         if meta["partial"] or meta["warnings"]:
             raise ValueError("No verified match in incomplete or stale register")
         raise InputError("No matching provider listing")

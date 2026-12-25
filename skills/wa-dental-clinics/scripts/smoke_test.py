@@ -20,6 +20,7 @@ def check_fixtures():
         assert row["phone"] == "(08) 9470 4212" and row["detail_url"].endswith("id=0300")
         assert result["meta"]["partial"] and result["meta"]["total"] is None
         for broken in ("", page[:-7], page + '<a rel="next">Next</a>', page.replace("</html>", '<a href="?p=2">Next</a></html>'),
+                       page.replace('type="text"', 'type="hidden"'), prefix.replace("<input", "<div hidden><input", 1) + "".join(cards) + "</html>",
                        page.replace("0301", "0300"), page.replace("6000", "6100"),
                        page.replace("gds", "sds"), page.replace(cards[2], ""),
                        page.replace("4212", ""), page.replace("title-clin", "changed")):

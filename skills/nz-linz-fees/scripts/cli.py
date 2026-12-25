@@ -89,7 +89,7 @@ def parse(page):
             or "<p>All fees are GST inclusive.</p>" not in page or page.count("<table") != len(SCHEMA)
             or re.search(r'[?&]page=', page, re.I)):
         raise ValueError("Incomplete, paged or changed fee schedule.")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     (iso, date), = re.findall(r'<time datetime="([^"]+)">([^<]+)</time>', page)
     stamp = datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").date()
     if (datetime.strptime(date, "%a %d %b %Y").date() != stamp or date[:3] != stamp.strftime("%a")

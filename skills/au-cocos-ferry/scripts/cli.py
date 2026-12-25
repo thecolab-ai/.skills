@@ -74,7 +74,7 @@ def parse(page, day):
     if ("</html>" not in page or "\ufffd" in page or
             re.search(r"""rel=['"]next|page-numbers|load more""", page, re.I)):
         raise ValueError("Incomplete or paged timetable")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     now = datetime.now(timezone.utc)

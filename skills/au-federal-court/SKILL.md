@@ -51,10 +51,10 @@ with `--offset` and `--limit` (1–100, default 10) to read further matches.
 A slice omitting any matches has `paging_complete` false. Results can move
 between calls. Feed coverage has no guaranteed start date or completeness.
 
-An unmatched text search means no matching text found in scope. An absent
-exact citation or invalid filter exits 2. Access refusals exit 4, network
-errors 5, invalid feeds 6. A complete feed listing no judgments exits 0 with
-no results: check the Court for other coverage. See [source notes](references/source-notes.md).
+A search, court or citation that matches nothing in the feed exits 2, and so
+does an invalid filter. The message counts any blank descriptions. Access refusals exit 4, network
+errors 5, invalid feeds 6. A feed listing no judgments also exits 6.
+Check the Court for other coverage. See [source notes](references/source-notes.md).
 
 Credit the Federal Court of Australia and link the source. Follow the
 [Court's copyright statement](https://www.fedcourt.gov.au/copyright).

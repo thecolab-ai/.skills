@@ -79,12 +79,12 @@ def site(raw, section, table):
 
 
 def parse(page):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page and ">Freedom camping</h1>" in page and f'href="{BYLAW}"' in page
             and not re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=""", page, re.I))
     body, = re.findall(r"<h2>About the Camping in Public Places bylaw</h2>(.*?)"
                        r"<h2>Public and commercial campgrounds</h2>", page, re.S)
-    empty_page.no_next_page(page)
     body = body.replace('<i aria-hidden="true"></i>', "")
     scope, panels = body.split("<h2>Camping map</h2>")
     require("Council controlled" in text(scope) and "Department of Conservation" in text(scope))
@@ -118,7 +118,7 @@ def parse(page):
         require(not text(other) and not BLOCKED.search(other) and "<a " not in other)
         groups[HEADINGS[-1] + " - " + label] = entries
     if not all(groups.values()):
-        empty_page.check(page)
+        raise ValueError("A section lists no places and does not say that there are none")
     rows, skipped = [], []
     for section, blocks in groups.items():
         parsed = []
@@ -133,7 +133,7 @@ def parse(page):
                 skipped.append(f"{section}, duplicate {item['location']}")
             else:
                 rows.append(item)
-    require(rows or not any(groups.values()))
+    require(rows)
     return rows, dict(total=sum(map(len, groups.values())), section_counts={k: len(v) for k, v in groups.items()},
                       scope=text(scope), map_bylaw_year=year, self_contained_notes=conditions,
                       skipped=skipped, skipped_count=len(skipped), partial=bool(skipped))
@@ -157,11 +157,7 @@ def lookup(argv):
                     warning="No revision date. Council guide only. Read each section and plan separately. "
                             "Space wording may be seasonal or approximate. Blanks are unknown. "
                             "No permission, boundary, vacancy or current closure check. Confirm with Council and signs.")
-        if not detail["total"]:
-            meta["warning"] += " No sites listed in the Council sections. This does not establish camping permission."
-        elif any(not count for count in detail["section_counts"].values()):
-            meta["warning"] += " Some sections list no sites. This does not establish camping permission."
-        if detail["total"] and not selected:
+        if not selected:
             message = "No match in the readable entries, and some could not be read" if detail["partial"] else "No listed location matches"
             return error_envelope(6 if detail["partial"] else 2, message + ". Camping permission unknown.", meta)
         return result_envelope(selected, meta)

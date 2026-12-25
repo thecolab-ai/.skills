@@ -48,8 +48,8 @@ def checks():
         assert_empty_text(cli.main, ["Sheep"], "Actual yardings are unknown")
     nothing = report()
     for args in ((), ("--saleyard", "POW")):
-        assert run(*args, directory=nothing, pages=[nothing])["results"] == []
-        run(*args, directory=nothing, code=6)  # the report names yards the directory lacks
+        run(*args, directory=nothing, pages=[nothing], code=6)  # a directory with no yards confirms nothing
+        run(*args, directory=nothing, code=6)
     run(pages=[dict(nothing, error={"message": "Service unavailable"})], code=6)
     run(directory=dict(DIR, data=[None, *DIR["data"][1:]]), pages=[nothing], code=6)
     assert cli.lookup(["goat"], TODAY)["error"]["code"] == 2

@@ -56,7 +56,7 @@ def section(page, component, required):
 def parse(page, today):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete or paginated camping directory")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'<meta name="dcterms.modified"\s+content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if modified.tzinfo is None or modified.date() > today:

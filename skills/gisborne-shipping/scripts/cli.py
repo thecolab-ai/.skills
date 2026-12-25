@@ -99,7 +99,7 @@ def table_rows(section, board):
 def parse(page, board, today):
     if "</html>" not in page or re.search(r'class="[^"]*pagination|\ufffd', page, re.I):
         raise ValueError("Incomplete or paginated Eastland schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'<div class="shipping--last-updated[^"]*">\s*Last updated:\s*([^<]+)</div>', page)
     dates = re.findall(r"<h3>Vessels in Port today \((\d\d/\d\d/\d{4})\)</h3>", page)
     if len(dates) > 1:
@@ -124,7 +124,8 @@ def parse(page, board, today):
         raise ValueError(f"Unexpected {board} heading")
     rows, unknown = table_rows(section, board)
     if not rows:
-        empty_page.check(page)
+        # The port prints an empty table without a notice, as it would if the schedule had failed.
+        raise ValueError(f"The {board} table has no rows and does not say that there are none")
     warnings = ["Published schedule only. Live position, availability and schedule horizon unknown.",
                 "Times DD/MM/YYYY HH:MM, Pacific/Auckland assumed. Blank cells unknown. Anchor icons omitted."]
     if unknown:
@@ -154,10 +155,8 @@ def main(argv=None):
         page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"eastlandport.nz"}, timeout=15, same_page=True)
         items, info = parse(page, args.board, nztime.now().date())
         rows = [r for r in items if vessel in plain(r["Vessel Name"])]
-        if items and not rows:
+        if not rows:
             raise InputError("No matching vessel in the selected table. Schedule unknown")
-        if not items:
-            info["warnings"].append(" No vessels listed. Check the port for current movements.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(**info, total=len(items), returned=len(rows), paging_complete=True, partial=True)
     except (ValueError, nzfetch.FetchError) as exc:
@@ -178,8 +177,7 @@ def main(argv=None):
     else:
         print(info["heading"], f"{len(rows)} of {len(items)} rows", "Last updated " + info["latest_data"],
               *info["warnings"], sep="\n")
-        if rows:
-            print(" | ".join(rows[0]))
+        print(" | ".join(rows[0]))
         for row in rows:
             print(" | ".join(v or "unknown" for v in row.values()))
         print(LICENCE, SOURCE_URL, "Retrieved " + meta["retrieved_at"], sep="\n")

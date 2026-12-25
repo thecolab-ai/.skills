@@ -18,6 +18,7 @@ There is no independent update timestamp. The fixture models the trimmed
 HTML structure with synthetic text, dates and identifiers under the site's
 reuse restrictions.
 
-A verified empty search exits 0. Exit 2 covers invalid filters, out-of-range pages or missing show selectors, 3 missing
+A search exits 0 with no results only when the page shows its own "No results were found"
+notice and the visible keyword box holds the keyword asked. Exit 2 covers invalid filters, or out-of-range pages, 3 missing
 time zone data, 4 blocked or rate limited, 5 unavailable and 6 changed or
-incomplete pages.
+incomplete pages, including a show page without a performance selector.

@@ -99,14 +99,8 @@ def search(document, main, args):
     cards = re.findall(r'<article class="accc-card\b.*?</article>', main, re.S)
     empty = re.findall(r'<(?:div|p) class="view-empty">\s*(?:<p>)?\s*No public registers found\.', main)
     if empty:
-        empty_page.check(document, region=main, notice="No public registers found.", query=args.query)
-        counts = re.findall(r'class="accc-search-performance">([^<]+)<', main)
-        if (len(empty) != 1 or cards or "accc-card__title" in main or "page-link" in main
-                or (counts != ["0 results, showing 0 to 0"] and "accc-search-performance" in main)):
-            raise ValueError("conflicting register result count")
-        if args.page != 1:
-            raise InvalidInput("Page outside matching register results")
-        return [], 0, 1
+        # An empty page repeats the undertaking filters only in hidden fields, so it cannot show they were applied.
+        raise ValueError("The ACCC page lists nothing and does not show which register it searched")
     counts, = re.findall(r'class="accc-search-performance">([0-9,]+) results?, showing ([0-9,]+) to ([0-9,]+)<', main)
     total, start, end = [int(x.replace(",", "")) for x in counts]
     page = args.page
@@ -115,8 +109,9 @@ def search(document, main, args):
     if (start != SIZE * (page - 1) + 1 or end != min(total, page * SIZE) or end < start
             or end - start + 1 != len(cards) or main.count('class="accc-card__title"') != len(cards)):
         raise ValueError("page or entry counts disagree")
+    empty_page.loaded(document)
     if end == total:
-        empty_page.no_next_page(document)
+        empty_page.whole_list(document)
     rows = [card(article) for article in cards]
     if len({r["entry_url"] for r in rows}) != len(rows):
         raise ValueError("duplicate entry link")
@@ -194,8 +189,6 @@ def run(argv):
         meta.update(date_basis="latest undertaking date on returned page", page=page, pages=pages, total=total,
                     returned=len(rows), next_page=page + 1 if page < pages else None, paging_finished=page >= pages,
                     attribution=CREDIT, warning=WARNING)
-        if not rows:
-            meta["warning"] += " No undertakings listed for this search. Current legal status is unknown."
         return result_envelope(rows, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

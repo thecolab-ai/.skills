@@ -116,14 +116,15 @@ def parse(page, url, category):
     links = re.findall(r'data-next-page="([^"]+)"', listing)
     expected = ROOT + PATHS[category] + "page/2/"
     bounds = re.findall(r'data-page="(\d+)" data-max-page="(\d+)"', listing)
+    empty_page.loaded(page)
     if total > 20:
         require(bounds == [("1", str((total+19)//20))] and links == [expected],
                 "Pagination disagrees with total")
     else:
         require(not links and not bounds, "Unexpected paging controls")
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
     if not total:
-        empty_page.check(page, notice="0 products")
+        empty_page.check(page, region=".v26-count", notice="0 products")
     # Additional loops after the catalogue can contain articles rather than products.
     blocks = [b for b in listing.split('data-elementor-type="loop-item"')[1:]
               if "type-product" in b.partition(">")[0].split()]

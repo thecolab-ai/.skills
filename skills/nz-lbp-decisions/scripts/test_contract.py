@@ -54,18 +54,25 @@ def check_fixtures():
         variant = check(PAGE.replace("[OMITTED] [2025] BPB 00001 – not upheld decision", title))
         assert variant["results"][0]["citation"] == exp_cit
         assert variant["results"][0]["stage"] == exp_stage
-    no_match = (
-        '<html><h1>Past complaint decisions</h1>'
-        '<input type="search" name="q" value="CB00001" />'
-        '<p>There are no results that match your search</p></html>'
-    )
+    notice = "<p>There are no results that match your search</p>"
+    field = '<input type="search" name="q" value="CB00001" class="text" />'
+    no_match = f"<html><body><main><h1>Past complaint decisions</h1><form>{field}</form>{notice}</main></body></html>"
     empty = check(no_match)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
-    check(no_match.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), 6)
-    check(no_match.replace("<p>", "<div hidden><p>").replace("</p>", "</p></div>"), 6)
     following = "<a rel='next' href='?q=CB00001&amp;start=10'>More</a>"
-    for damage in (following, "<p>Unable to load results.</p>", "</tr>", "<div><a href="):
-        check(no_match.replace("</html>", damage + "</html>"), 6)
+    for old, new in (
+            (notice, f"<!--{notice}-->"), (notice, f"<template>{notice}</template>"),
+            (notice, f"<div hidden>{notice}</div>"), (notice, f"<details><summary>More</summary>{notice}</details>"),
+            (notice, notice + "<p>The search is still loading</p>"), (notice, notice + "<p>Unable to load results.</p>"),
+            (notice, notice + "<div hidden/>"), (notice, notice + '<button data-href="?page=2">Next</button>'),
+            (notice, notice + following), (notice, notice + "</tr>"), (notice, notice + "<div><a href="),
+            ("<body>", "<body><style>main p {display: none}</style>"),
+            (field, field.replace('"CB00001"', '"CB00002"')), (field, field.replace("/>", "hidden />")),
+            (field, f"<div hidden>{field}</div>"),
+            (field, '<input type="hidden" name="q" value="CB00001" />'),
+            (field, '<input type="search" name="q" value="" placeholder="CB00001" />')):
+        assert old in no_match
+        check(no_match.replace(old, new), 6)
     check(PAGE.replace("</html>", following + "</html>"), 6)
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):

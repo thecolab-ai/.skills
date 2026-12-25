@@ -56,6 +56,7 @@ def check_fixtures():
     for old, new in (("North Island", "South Island"), ("Small", "Medium"),
                      ("Veg ONLY Box", "Fruit only Box"), ("</html>", ""),
                      ("</body>", '<a rel="next"></a></body>'),
+                     ("</body>", '<!--<script>--><a href="/two">Next</a><!--</script>--></body>'),
                      ("</body>", "<a rel='next' href='?p=2'>More</a></body>"),
                      ("</body>", '<a href="?p=2"><span>Next</span></a></body>'),
                      (label, "Friday 24th December"),

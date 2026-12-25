@@ -10,6 +10,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://sunshoweronline.com.au/"
@@ -49,12 +50,12 @@ def parse(page, url):
     # Every option repeats the same selection data. Decode just one copy.
     tables = set(re.findall(r'data-product_variations="([^"]+)"', page))
     require(name and len(tables) == 1, "Missing or inconsistent options. Use a multi-option product page")
-    options = json.loads(html.unescape(tables.pop()))
+    options = empty_page.no_error(json.loads(html.unescape(tables.pop())))
     require(isinstance(options, list) and options, "Missing item options")
     selector = {str(x["variation_id"]): x for x in options}
     groups = []
     for script in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
-        doc = json.loads(script)
+        doc = empty_page.no_error(json.loads(script))
         if isinstance(doc, dict):
             groups.extend(x for x in doc.get("@graph", []) if isinstance(x, dict) and x.get("@type") == "ProductGroup")
     group, = groups

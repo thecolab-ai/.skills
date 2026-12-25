@@ -81,7 +81,7 @@ def retailer(block, cards):
 def directory(html, now):
     if "</html>" not in html or "\ufffd" in html or re.search(r'load-more|pagination', html, re.I):
         raise ValueError("Incomplete or paged directory")
-    empty_page.no_next_page(html)
+    empty_page.whole_list(html)
     modified, = re.findall(r'property="article:modified_time" content="([^"]+)"', html)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     if not stamp.tzinfo or stamp > now:

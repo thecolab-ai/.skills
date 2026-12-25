@@ -25,15 +25,28 @@ def check_fixtures():
             <a href="https://www.breastscreen.qld.gov.au/find-a-location?origin&#x3D;-23.38%2C150.51">Map</a></html>"""
         spans = "".join(f'<span id="search-{key}">0</span>' for key in ("page-start", "page-end", "total-matching"))
         zero = empty.replace("<h2>No results for 'Queensland'</h2>", spans)
-        for page in (empty, zero):
-            fetch.return_value = page
-            assert cli.run([args[0]])["results"] == [] and "error" not in cli.run([args[0]])
-            for old, new in (("-23.38", "-22.38"), ("?origin", "?place"),
-                             ("</html>", "<a rel='next' href='/find-a-location?start_rank=11'>2</a></html>"),
-                             ("</html>", "<p>Unable to load results</p></html>"),
-                             ("</div>", ""), ("<div", "<div hidden") if page is empty else ("</div>", "</tr></div>")):
-                fetch.return_value = page.replace(old, new)
-                assert cli.run([args[0]])["error"]["code"] == 6, new
+        # Zero counts alone are not the finder's own way of saying there are no results.
+        fetch.return_value = zero
+        assert cli.run([args[0]])["error"]["code"] == 6
+        start = empty.index("<div")
+        block = empty[start:empty.index("</div>") + 6]
+        link = empty[empty.index("<a "):empty.index("</html>")]
+        for old, new in (("-23.38", "-22.38"), ("?origin", "?place"),
+                         ("</html>", "<a rel='next' href='/find-a-location?start_rank=11'>2</a></html>"),
+                         ("</html>", '<button data-href="?page=2">Next</button></html>'),
+                         ("</html>", "<p>Unable to load results</p></html>"),
+                         ("</html>", "<p>The search is still loading</p></html>"),
+                         ("</div>", ""), ("<div", "<div hidden"), ("<div", "<div hidden/><div"),
+                         ("<html>", "<html><style>.qhealth__search-result-count h2{display:none}</style>"),
+                         (block, "<!--" + block + "-->"), (block, "<template>" + block + "</template>"),
+                         (block, "<div hidden>" + block + "</div>"),
+                         (block, "<details><summary>More</summary>" + block + "</details>"),
+                         (link, "<!--" + link + "-->"), (link, "<div hidden>" + link + "</div>"),
+                         (link, '<input type="hidden" name="origin" value="-23.38,150.51">'),
+                         (link, '<input name="origin" placeholder="-23.38,150.51">')):
+            assert old in empty
+            fetch.return_value = empty.replace(old, new)
+            assert cli.run([args[0]])["error"]["code"] == 6, new
         fetch.return_value = empty
         data = cli.run([args[0]])
         assert "error" not in data and data["results"] == [] and "No screening sites listed" in data["meta"]["warning"]

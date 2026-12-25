@@ -70,7 +70,7 @@ def fare(item):
 def parse(page, tour, today):
     if "</html>" not in page or "\ufffd" in page or "pagination" in page:
         raise ValueError("Incomplete or paged listing")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     canonical, = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
     if canonical != ROOT + TOURS[tour] + "/":
         raise ValueError("Redirected or mismatched tour")

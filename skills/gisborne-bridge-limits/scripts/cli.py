@@ -97,7 +97,7 @@ def parse(page):
     if (len(dates) != 1 or "</html>" not in page or TEMPORARY not in page
             or "pagination" in page or "Class 1 (44 Tonnes)" not in text(page)):
         raise ValueError("incomplete, changed or paginated bridge page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp = datetime.fromisoformat(dates[0])
     if not stamp.tzinfo or stamp > datetime.now(timezone.utc) + timedelta(minutes=5):
         raise ValueError("invalid or future page timestamp")

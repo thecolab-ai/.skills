@@ -42,7 +42,7 @@ def one(pattern, text):
 def fetch(url):
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True)
     require(page.count("</html>") == 1)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     require(one(r'<link rel="canonical" href="([^"]+)"', page) == url)
     return page
 

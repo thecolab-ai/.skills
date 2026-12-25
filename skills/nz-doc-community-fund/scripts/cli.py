@@ -55,7 +55,7 @@ def amount(label):
 
 
 def parse(page, year):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     body = re.sub(r"(?is)<(script|style).*?</\1>", "", page)
     if "</html>" not in body or "\ufffd" in body or re.search(r"[?&]page=", body):
         raise ValueError("Incomplete or paged report")

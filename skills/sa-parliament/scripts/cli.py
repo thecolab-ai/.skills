@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "prod-internet-salt-functionapp.azurewebsites.net"
@@ -82,7 +83,9 @@ def parse(records, today, skipped=None):
             skipped.append(dict(row=pos, url=row["url"], reason="Repeated SALT record"))
         else:
             rows.append(row)
-    if records and not rows:
+    if not records:
+        raise ValueError("SALT returned an empty list with no count or message, so no hits cannot be confirmed")
+    if not rows:
         raise ValueError("No verifiable SALT records")
     return sorted(rows, key=lambda row: row["introduced"] or "", reverse=True)
 
@@ -105,7 +108,7 @@ def run(argv):
         if not 1 <= args.limit <= 100 or args.offset < 0:
             raise InputError("Use --limit 1–100 and a nonnegative --offset")
         url += "?" + urlencode({"keywords": words}, doseq=True)
-        records = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3_000_000, same_page=True)
+        records = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3_000_000, same_page=True))
         skipped = []
         rows = parse(records, datetime.now(ZoneInfo("Australia/Adelaide")).date(), skipped)
     except ZoneInfoNotFoundError:
@@ -121,15 +124,13 @@ def run(argv):
                and (not args.kind or args.kind == r["kind"].lower())]
     results = matches[args.offset:args.offset + args.limit]
     end = args.offset + len(results)
-    meta = provenance(url, OWNER, licence=TERMS, latest_data=rows[0]["introduced"] if rows else None)
+    meta = provenance(url, OWNER, licence=TERMS, latest_data=rows[0]["introduced"])
     meta.update(total=len(records), skipped=skipped, skipped_count=len(skipped), partial=bool(skipped),
                 matched=len(matches), returned=len(results), scope=SCOPE,
                 paging_complete=None, next_offset=end if end < len(matches) else None,
                 offset=args.offset, time_zone="Australia/Adelaide")
     warnings = []
-    if not records:
-        warnings.append("SALT lists no hits for this keyword. Other parliamentary records may exist.")
-    elif not results:
+    if not results:
         warnings.append("No rows in this selection. Check House, kind and offset.")
     if any(row["title"] is None for row in rows):
         warnings.append("SALT omits some titles. Use the record links to identify untitled entries.")
@@ -141,7 +142,7 @@ def run(argv):
         warnings.append("SALT omits some statuses. Treat them as unknown.")
     if warnings:
         meta["warnings"] = warnings
-    if records and not results:
+    if not results:
         if skipped:
             return error_envelope(6, "No verified match in partial SALT results", meta)
         return error_envelope(2, "No SALT hits for this keyword, filter or offset", meta)

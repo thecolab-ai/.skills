@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "data.melbourne.vic.gov.au"
@@ -52,9 +53,9 @@ class Parser(argparse.ArgumentParser):
 def fetch(meta, **params):
     url = API + urlencode(dict(params, order_by="device_id", limit=100))
     meta["source_urls"].append(url)
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=200_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=200_000, same_page=True))
     rows, total = data["results"], data["total_count"]
-    if ("error" in data or type(total) is not int or not 0 <= total <= 30 or not isinstance(rows, list)
+    if ("error" in data or type(total) is not int or not 0 < total <= 30 or not isinstance(rows, list)
             or len(rows) != total or any(not isinstance(r, dict) for r in rows)):
         raise ValueError("Empty, incomplete or unexpectedly large sensor page")
     return rows
@@ -79,8 +80,6 @@ def observations(meta, now):
         devices[ident] = stamp
         when = stamp.isoformat().replace("+00:00", "Z")
         conditions.append(f"(device_id='{ident}' AND received_at=date'{when}')")
-    if not devices:
-        return [], []
     rows = fetch(meta, where=" OR ".join(conditions))
     reports = {}
     for index, row in enumerate(rows):
@@ -130,9 +129,7 @@ def read(argv, now=None):
         selected = [r for r in rows if (not args.device or args.device.casefold() == r["device_id"].casefold())
                     and (not args.location or plain(args.location) in plain(r["sensorlocation"]))
                     and w <= r["latlong"]["lon"] <= e and s <= r["latlong"]["lat"] <= n]
-        if not rows:
-            meta["note"] += " No sensor readings listed. Local conditions are unknown."
-        elif not selected:
+        if not selected:
             raise InputError("No matching device among the latest published sensor locations")
         if tied_devices:
             meta["note"] += " Some devices have multiple readings at the same latest timestamp. All are shown when matched."

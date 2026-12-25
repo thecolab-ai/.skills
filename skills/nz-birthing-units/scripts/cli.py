@@ -47,7 +47,7 @@ def fetch(url):
     page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3000000, same_page=True)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete HTML")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return page
 
 
@@ -58,7 +58,7 @@ def regions(page):
     if len(options) != 1 or "Find a birthing unit in your region" not in page:
         raise ValueError("Cannot verify region selector")
     rows, seen = [], set()
-    for entry in json.loads(options[0]):
+    for entry in empty_page.no_error(json.loads(options[0])):
         name, code = entry["Name"].strip(), entry["Id"]
         if not fold(name) or type(code) is not int or code <= 0 or fold(name) in seen or code in seen:
             raise ValueError("Invalid or duplicate region")
@@ -97,7 +97,8 @@ def parse(page, region):
     if len(rows) != int(counts[0]) or len(rows) != section.count("<a "):
         raise ValueError("Incomplete facility list")
     if not rows:
-        empty_page.check(page)
+        empty_page.check(page, region="main", notice="0 Search Results",
+                         heading=f"Community birthing units and hospitals in {region}")
     return rows
 
 

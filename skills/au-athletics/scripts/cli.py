@@ -103,15 +103,13 @@ def parse(text, start, end, page):
         raise ValueError("Missing or inconsistent pagination")
     if pages == 1 and count == SIZE:
         pages = None  # A full first page without navigation cannot confirm the total.
+    empty_page.loaded(text)
     if page == pages or pages is None:
         # Both arrows sit in "prev-next" boxes, so drop that name to tell them apart by wording.
-        empty_page.no_next_page(text.replace("prev-next", "arrows"))
+        empty_page.whole_list(text.replace("prev-next", "arrows"), current=page)
     if not count:
-        # The site prints no notice, only an empty feed under the requested dates.
-        shown = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", text, flags=re.S | re.I)
-        if len(re.findall(r'<div id="dt-post-feed"[^>]*>\s*</div>', shown)) != 1:
-            raise ValueError("No events, but the calendar feed is not an empty list")
-        empty_page.check(text, query=str(start))
+        # The site prints no notice, only a blank space under the dates, as it would if the feed had failed.
+        raise ValueError("The calendar shows no events and does not say that there are none")
     rows = [card(b) for b in blocks]
     prior = start.isoformat()
     for index, row in enumerate(rows):
@@ -130,13 +128,11 @@ def lookup(args):
     url = source(args.start, end, args.page)
     text = nzfetch.fetch_text(url, allowed_hosts={"www.athletics.com.au"}, timeout=25, max_bytes=2000000, same_page=True)
     rows, pages = parse(text, args.start, end, args.page)
-    meta = provenance(url, OWNER, licence=CREDIT, latest_data=max((r["end"] for r in rows), default=None))
+    meta = provenance(url, OWNER, licence=CREDIT, latest_data=max(r["end"] for r in rows))
     meta.update(page=args.page, pages=pages, returned=len(rows), paging_complete=pages == 1,
                 total_cards=len(rows) if pages == 1 else None,
                 next_page=args.page + 1 if pages and args.page < pages else None,
                 notice=NOTICE)
-    if not rows:
-        meta["notice"] += " No events listed for the requested dates. Check with the organiser for schedule changes."
     if pages is None:
         meta["notice"] = "Full page without navigation. Coverage unknown. " + NOTICE
     return result_envelope(rows, meta)

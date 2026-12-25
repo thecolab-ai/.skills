@@ -115,7 +115,7 @@ def number(value):
 
 
 def parse(page, now):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     parser = Rankings()
     parser.feed(page)
     parser.close()

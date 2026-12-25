@@ -2,6 +2,7 @@
 """Offline tests for districts, count, permit labels and network failures."""
 import io
 import json
+import re
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -27,20 +28,10 @@ if __name__ == "__main__":
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     fixtures()
-    import re
-    empty = check(0, page=re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0"))
     blank = re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0")
-    for old, new in (("There are 0 Park and Ride locations", "<p hidden>There are 0 Park and Ride locations</p>"),
-                     ("There are 0 Park and Ride locations", "<!-- There are 0 Park and Ride locations -->"),
-                     ("</ul>", "Locations unavailable</ul>"), ("</ul>", "</ul></tr>"),
-                     ("</ul>", "</ul><ol><li>Beta: Example Street</li></ol>"),
-                     ("</html>", "<a href='?page=2' rel='next'>More</a></html>")):
-        assert old in blank
-        check(6, page=blank.replace(old, new, 1))
-    assert empty["results"] == [] and "No locations listed" in empty["meta"]["warning"]
-    from contract_test import assert_empty_text
-    with patch.object(cli, "run", return_value=empty):
-        assert_empty_text(cli.main, [], "Permit conditions and availability are unknown")
+    assert "cannot be confirmed" in check(6, page=blank)["error"]["message"]
+    check(6, "--search", "alpha", page=blank)
+    check(6, page=SAMPLE.replace("</html>", "<p>Unable to load more locations</p></html>"))
     assert check(0, "--search", "EXAMPLE")["meta"]["returned"] == 3
     assert check(0, "--search", "street")["meta"]["returned"] == 2
     assert check(0, "--search", "alpha", "--marking", "unmarked")["meta"]["total"] == 3

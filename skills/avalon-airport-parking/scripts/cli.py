@@ -45,12 +45,12 @@ def clean(raw):
 
 
 def parse(page, query, meta):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if (f'rel="canonical" href="{URL}"' not in page or "</html>" not in page
             or not re.search(r"<h[23]\b[^>]*>\s*Parking Rates\s*</h[23]>", page)
             or re.search("pagination|load more", page, re.I)):
         raise ValueError("Unexpected, incomplete or paged document")
-    empty_page.no_next_page(page)
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     now = datetime.now(timezone.utc)

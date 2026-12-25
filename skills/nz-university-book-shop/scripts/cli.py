@@ -76,9 +76,7 @@ def search(whole, query, page):
         raise ValueError("Unexpected search heading")
     blocks = body.split('<div class="product-thumb">')[1:]
     if not blocks:
-        # The menus around the results have untidy markup, so check the results column when it is marked.
-        column = re.search(r'<div id="content".*?(?=<column\b|<footer\b|</html>)', whole, re.S)
-        empty_page.check(whole, region=column[0] if column else None, query=query,
+        empty_page.check(whole, region="#content", fields={"search": query},
                          notice="There is no product that matches the search criteria.")
         if re.search(r"product-thumb|product_id=|Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
             raise ValueError("Search count or cards disagree with empty notice")
@@ -94,8 +92,9 @@ def search(whole, query, page):
     if not blocks or not (valid_range or zero_footer):
         raise ValueError("Unexpected search range or missing cards")
     mismatch = zero_footer or len(blocks) != last - first + 1
+    empty_page.loaded(whole)
     if page >= pages:
-        empty_page.no_next_page(whole)
+        empty_page.whole_list(whole, current=page)
     seen, skipped, rows = set(), [], []
     for pos, block in enumerate(blocks, first or 1):
         label = f"result #{pos}"

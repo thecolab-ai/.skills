@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -53,7 +54,7 @@ def plain(text):
 
 def download(meta):
     resource_id = "04a51e04-b9aa-4517-b26b-b7f4d40b024c"
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
+    reply = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True))
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -99,6 +100,8 @@ def select(body, args, meta):
     if next(reader, None) != FIELDS:
         raise ValueError("Unexpected directory columns")
     raw = list(reader)
+    if not raw:
+        raise ValueError("The directory file has no rows and does not say that there are none")
     ids = Counter(r[1].strip() for r in raw if len(r) > 1)
     rows, skipped, empty = [], [], []
     for pos, values in enumerate(raw, 1):
@@ -126,9 +129,6 @@ def select(body, args, meta):
     meta.update(total=len(raw), returned=len(rows), paging_complete=True, scope=NOTICE,
                 partial=bool(skipped or empty), skipped_count=len(skipped) + len(empty),
                 skipped_rows=skipped, empty_service_ids=empty)
-    if not raw:
-        meta["scope"] += " No entries listed in this directory. Current concessions unknown."
-        return result_envelope([], meta)
     if len(raw) == meta["skipped_count"]:
         raise ValueError("No verifiable concession listings")
     if not rows:

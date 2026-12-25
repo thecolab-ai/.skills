@@ -29,18 +29,15 @@ def checks(clock):
         assert run("pla")[0] == 6
         page.return_value = PAGE.replace("1,", "0,")
         feed.return_value = {"products": []}
-        code, empty = run("pla")
-        assert code == 0 and empty["results"] == [] and empty["meta"]["total_products"] == 0
-        from contract_test import assert_empty_text
-        with patch.object(cli, "lookup", return_value=empty):
-            assert_empty_text(cli.main, [], "Availability is unknown")
-        feed.return_value = {"products": [], "errors": "Not loaded"}
-        assert run("pla")[0] == 6
-        feed.return_value = {"products": []}
-        for extra in ("<link rel='next' href='?page=2'>", "<p>Unable to load products</p>"):
+        # A zero in the page's data is never proof of an empty collection.
+        for extra in ("", "<p>No products found</p>", "<link rel='next' href='?page=2'>", "<p>Unable to load products</p>"):
             page.return_value = PAGE.replace("1,", "0,").replace("</html>", extra + "</html>")
-            assert run("pla")[0] == 6
+            code, empty = run("pla")
+            assert code == 6 and not empty["results"]
         page.return_value = PAGE
+        for problem in ({"errors": "Not loaded"}, {"message": "Unable to load products"}):
+            feed.return_value = dict(SAMPLE, **problem)
+            assert run("pla")[0] == 6
         feed.return_value = SAMPLE
         assert run("pla", "--search", "Cóld–White")[1]["results"][0]["updated_at"] is None
         assert run("pla", "--search", "no matches")[0] == 2

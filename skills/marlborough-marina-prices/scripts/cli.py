@@ -87,12 +87,12 @@ def read_table(heading, header, body):
 
 
 def parse(page, site):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)
     page = " ".join(page.split())
     if (page.count("</html>") != 1 or f"<title>{site.title()} Marina - Marlborough Marinas</title>" not in page
             or re.search(r"[?&]page=\d", page, re.I)):
         raise ValueError("Wrong marina, truncated or paged data")
-    empty_page.no_next_page(page)
     tables = re.findall(r'<div class="marina-table-header"> (.*?) </div> '
                         r'<div class="table-responsive-md"><table class="table"><thead><tr>(.*?)</tr></thead>'
                         r'<tbody>(.*?)</tbody></table>', page)

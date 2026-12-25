@@ -74,8 +74,10 @@ def child(page, region):
 def listing(page, region):
     root = ET.fromstring(page)
     if (root.tag.removeprefix("{http://") != "www.sitemaps.org/schemas/sitemap/0.9}urlset" or len(root) >= 50000
-            or not len(root) and (root.text or "").strip()):
+            or any((text or "").strip() for text in (root.text, *(item.tail for item in root)))):
         raise ValueError("Missing or potentially capped package sitemap.")
+    if not len(root):
+        raise ValueError("The package sitemap has no links, which does not confirm that there are no packages.")
     rows, seen = [], set()
     for item in root:
         loc, = item.findall(NS + "loc")
@@ -152,7 +154,7 @@ def run(argv):
             all_rows = listing(fetch(url), args.region)
             rows = [r for r in all_rows if all(t in plain(r["slug"]) for t in terms)]
             meta.update(listed=len(all_rows), scope="This regional package sitemap only")
-            if all_rows and not rows:
+            if not rows:
                 raise Invalid("No matching URL words. Package availability unknown.")
         else:
             url = args.url
@@ -160,9 +162,8 @@ def run(argv):
                 raise Invalid("Use the exact HTTPS package URL from search.")
             meta.update(source_url=url)
             rows = [details(fetch(url), url)]
-        newest = max((stamp(r["modified"]) for r in rows), default=None)
-        note = NOTE if rows else "No packages in this regional sitemap. Package availability unknown. " + NOTE
-        meta.update(provenance(url, OWNER, latest_data=newest and newest.isoformat()), note=note, total=len(rows), paging_complete=True)
+        newest = max(stamp(r["modified"]) for r in rows)
+        meta.update(provenance(url, OWNER, latest_data=newest.isoformat()), note=NOTE, total=len(rows), paging_complete=True)
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)

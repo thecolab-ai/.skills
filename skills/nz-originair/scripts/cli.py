@@ -89,7 +89,7 @@ def parse(page, today):
     if ("<title>Flight Schedule - Originair</title>" not in page or "</html>" not in page
             or "\ufffd" in page):
         raise ValueError("Unexpected schedule page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     guide, = [clean(p) for p in re.findall(r"<p>(.*?)</p>", page, re.S) if "guide only" in p and "holiday" in p]
     tables = re.findall(r"<h6>([^<]+ - [^<]+)</h6>\s*<table\b[^>]*>(.*?)</table>", page, re.S)
     if len(tables) != page.count("<table") or len(tables) != len(PAIRS) * 2:

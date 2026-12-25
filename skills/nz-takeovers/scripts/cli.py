@@ -12,6 +12,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.takeovers.govt.nz"
@@ -77,7 +78,7 @@ def parse(data):
         except ValueError as exc:
             skipped.append(dict(row=number, id=item.get("ID") if isinstance(item, dict) else None,
                                 reason=str(exc)))
-    if data["Transactions"] and (not any(row["date"] for row in rows) or not any(row["other_party"] for row in rows)):
+    if not any(row["date"] for row in rows) or not any(row["other_party"] for row in rows):
         raise ValueError("Missing readable records, dates or other parties")
     types = {t["ID"].casefold() for t in options}
     types.update(row["transaction_type"].casefold() for row in rows)
@@ -103,7 +104,7 @@ def run(argv):
             raise InputError("Supply non-empty filters")
         if args.year is not None and not re.fullmatch("[1-9][0-9]{3}", args.year):
             raise InputError("Expected YYYY")
-        payload = nzfetch.fetch_json(URL, timeout=10, allowed_hosts={"www.takeovers.govt.nz"}, max_bytes=2_000_000, same_page=True)
+        payload = empty_page.no_error(nzfetch.fetch_json(URL, timeout=10, allowed_hosts={"www.takeovers.govt.nz"}, max_bytes=2_000_000, same_page=True))
         rows, skipped, types = parse(payload)
         meta.update(provenance(URL, "Takeovers Panel", latest_data=max((r["date"] for r in rows if r["date"]), default=None)))
         meta.update(register_url=REGISTER, notice=NOTICE, total=len(payload["Transactions"]),
@@ -121,9 +122,7 @@ def run(argv):
             meta["undated_excluded"] = [r["url"] for r in rows if not r["date"]]
             rows = [r for r in rows if (r["date"] or "")[:4] == args.year]
         meta["matched"] = len(rows)
-        if not payload["Transactions"]:
-            meta["notice"] += " No transactions listed. Current transaction status is unknown."
-        elif not rows and skipped:
+        if not rows and skipped:
             raise ValueError(f"No match, but {len(skipped)} register rows could not be read")
         elif not rows:
             raise InputError("No matching entry among the readable register rows for these filters")

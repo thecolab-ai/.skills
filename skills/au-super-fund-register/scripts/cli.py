@@ -89,7 +89,7 @@ def discover(page, today):
     if ("</html>" not in page or "MySuper" not in path or not path.endswith(label.replace(" ", "%20") + ".xlsx")
             or (today - stamp).days < -1):
         raise ValueError("Incomplete, conflicting or future APRA register date")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return ROOT + path, stamp
 
 

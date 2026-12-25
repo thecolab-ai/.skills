@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -47,7 +48,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=4_000_000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=20, max_bytes=4_000_000, same_page=True))
 
 
 def label(value, field):
@@ -62,10 +63,9 @@ def parse(summary, rows, today):
     if not isinstance(rows, list) or len(rows) > 20000 or summary["records"] != str(len(rows)):
         raise ValueError("Malformed, oversized or truncated snapshot")
     stamp = summary.get("last_day")
+    # The portal has been recorded answering a populated register with no rows and zero counts.
     if not rows:
-        if stamp is not None or summary.get("first_day") is not None:
-            raise ValueError("Empty snapshot has a date")
-        return None, [], []
+        raise ValueError("The portal returned an empty snapshot, which cannot be confirmed")
     if stamp != summary["first_day"] or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00\.000", stamp):
         raise ValueError("Expected one ACT snapshot date")
     snapshot = date.fromisoformat(stamp[:10])
@@ -116,19 +116,17 @@ def lookup(argv):
         now = datetime.now(ZoneInfo(TZ))
         snapshot, records, skipped = parse(summary, rows, now.date())
         found = [r for r in records if all(plain(r[k]) == plain(v) for k, v in filters.items())]
-        stale = snapshot is not None and now.date() - snapshot > timedelta(days=62)
-        meta.update(summary_url=SUMMARY, latest_data=snapshot.isoformat() if snapshot else None, timezone=TZ,
+        stale = now.date() - snapshot > timedelta(days=62)
+        meta.update(summary_url=SUMMARY, latest_data=snapshot.isoformat(), timezone=TZ,
                     retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
                     filters=filters, total=len(rows), returned=len(found), paging_complete=True,
                     partial=True, skipped_count=len(skipped), skipped=skipped, stale=stale,
                     note=("Snapshot over 62 days old. " if stale else "") + NOTE)
         if not found and skipped:
             raise ValueError("No verified match in damaged table")
-        if rows and not found:
+        if not found:
             raise Invalid("No matching published group. Counts of 10 or fewer are suppressed. Actual count unknown.")
-        if not rows:
-            meta["note"] += " No groups listed. Actual vehicle counts unknown."
-        meta["published_subtotal"] = sum(row["count"] for row in found) if rows else None
+        meta["published_subtotal"] = sum(row["count"] for row in found)
         return result_envelope(sorted(found, key=lambda row: -row["count"]), meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)

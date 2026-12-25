@@ -73,9 +73,9 @@ def read_pages():
     today = datetime.now(AEST).date()
     for page in range(1, 11):
         url = URL if page == 1 else f"{URL}/{page}"
-        body = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=2500000, same_page=True)
+        source = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=2500000, same_page=True)
         pages.append(url)
-        body = re.sub(r"<(script|style|svg)\b.*?</\1>", "", body, flags=re.S | re.I)
+        body = re.sub(r"<(script|style|svg)\b.*?</\1>", "", source, flags=re.S | re.I)
         if "</html>" not in body.lower():
             raise ValueError("Incomplete winners page")
         start, end, size = map(int, single(r"Showing ([0-9]+)-([0-9]+) of ([0-9]+)", text(body)))
@@ -84,6 +84,7 @@ def read_pages():
                 or total not in (None, size)):
             raise ValueError("Page range or draw count changed")
         total = size
+        empty_page.loaded(source)
         for card in cards:
             position += 1
             label = f"row {position}"
@@ -96,7 +97,7 @@ def read_pages():
         if position == total:
             if "paginationItems_forwardButton" in body:
                 raise ValueError("Unexpected additional page")
-            empty_page.no_next_page(body)
+            empty_page.whole_list(source, current=page)
             break
         if f'href="/winners/{page + 1}"' not in body:
             raise ValueError("Missing next page")

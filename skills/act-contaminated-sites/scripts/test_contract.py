@@ -82,17 +82,8 @@ def check_empty_source():
     view = deepcopy(VIEW)
     for column in view["columns"]:
         column["cachedContents"].update(non_null="0", null="0")
-    from contract_test import assert_empty_text
-    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"):
-        assert_empty_text(cli.main, ['--place', 'Kingston'], "No sites listed")
-    contradiction = deepcopy(view)
-    contradiction["columns"][0]["cachedContents"]["null"] = "1"
-    invoke(*['--place', 'Kingston'], view=contradiction, sample=[], expected=6)
-    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
-        assert cli.main(['--place', 'Kingston', '--json']) == 0
-    data = json.loads(out.getvalue())
-    assert data["results"] == [] and data["meta"]["latest_data"]
-    assert "No sites listed. This does not establish that a site is uncontaminated or safe." in data["meta"]["notice"]
+    # The portal has answered like this, with zero counts, under the date of the full register.
+    invoke("--place", "Kingston", view=view, sample=rows, expected=6)
 
 if __name__ == "__main__":
     check_empty_source()

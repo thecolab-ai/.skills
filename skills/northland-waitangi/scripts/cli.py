@@ -136,7 +136,7 @@ def lookup(argv):
         page = nzfetch.fetch_text(url, allowed_hosts={"www.waitangi.org.nz"}, timeout=16, max_bytes=500_000, same_page=True)
         if page.count("</html>") != 1 or "\ufffd" in page:
             raise ValueError("Incomplete page")
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page, aside=("Oops! Something went wrong while submitting the form.",))
         body, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
         if args.command == "prices":
             if body.count("<table") != 1:

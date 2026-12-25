@@ -56,11 +56,10 @@ def collection_total(page, url):
     require(re.findall(r'Shopify.country = "([^"]+)"', page) == ["AU"] and
             re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) == ["AUD"],
             "Australian dollar storefront not confirmed")
+    empty_page.loaded(page)
     count, = re.findall(r'"product_count":\s*(\d+)\s*,', page)
-    if int(count) == 0:
-        empty_page.no_next_page(page)
-        empty_page.no_failure(page)
-    require(0 <= int(count) <= 250, "Empty collection or additional pages required")
+    # A zero in the page's data is not displayed anywhere, so an empty collection cannot be confirmed.
+    require(0 < int(count) <= 250, "Unconfirmed empty collection or additional pages required")
     return int(count)
 
 
@@ -124,7 +123,7 @@ def parse(data, total, now):
                 rows.append(offer(product, variant, options, now))
             except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 skipped.append(dict(ref, variant_position=num, variant_id=ident))
-    require(rows or not total, "No verified filament offers")
+    require(rows, "No verified filament offers")
     return rows, skipped
 
 
@@ -143,7 +142,7 @@ def lookup(argv):
         page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=4_000_000, same_page=True)
         total = collection_total(page, url)
         feed = url + "/products.json?limit=250&page=1"
-        data = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=6_000_000, same_page=True))
         rows, skipped = parse(data, total, datetime.now(timezone.utc))
         results = [r for r in rows if term in plain(r["product"]) or term in plain(r["option"])
                    or (args.search or "").strip().casefold() in (r["sku"] or "").casefold()]
@@ -151,9 +150,7 @@ def lookup(argv):
         meta["latest_data"] = None
         meta.update(feed_url=feed, total_products=total, verified_variants=len(rows), returned=len(results),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), note=NOTE)
-        if not total:
-            meta["note"] += " No products listed. Availability is unknown."
-        elif not results:
+        if not results:
             if skipped:
                 return error_envelope(6, "No verified match in partial collection", meta)
             return error_envelope(2, "No matching filament in this collection", meta)

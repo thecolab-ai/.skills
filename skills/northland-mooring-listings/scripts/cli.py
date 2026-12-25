@@ -97,8 +97,9 @@ def parse_page(document, page, offset):
         raise ValueError("Missing or changed NRC results, filters or paging")
     start, end, total = map(int, counts[0])
     cards = re.findall(r'<a href="([^"]+)" class="mooring-item">(.*?)</a>', document, re.S)
-    empty = page == 1 and start == end == total == 0 and not cards
-    if ((not empty and (not cards or start != offset + 1 or end != offset + len(cards))) or end > total
+    if not total:
+        raise ValueError("The council shows no listings, which cannot be confirmed")
+    if (not cards or start != offset + 1 or end != offset + len(cards) or end > total
             or document.count('class="mooring-item"') != len(cards)
             or document.count('class="m-title m-saletype') != len(cards)):
         raise ValueError("Incomplete or overlapping NRC listings")
@@ -107,10 +108,9 @@ def parse_page(document, page, offset):
     if len(next_links) != 2 or not all((expected in link if expected else 'disabled"' in link and 'href=' not in link)
                                       for link in next_links):
         raise ValueError("Unexpected next page link")
-    if empty:
-        empty_page.check(document, notice="Showing 0 to 0 of 0")
-    elif end == total:
-        empty_page.no_next_page(document)
+    empty_page.loaded(document)
+    if end == total:
+        empty_page.whole_list(document)
     return [parse_ad(url, block, page) for url, block in cards], total
 
 
@@ -150,13 +150,12 @@ def lookup(argv):
         selected = [r for r in ads if term in plain(r["location"])
                     and (not args.number or r["number"] == args.number)
                     and (not args.offer or r[args.offer] is not None)]
-        if ads and not selected:
+        if not selected:
             raise InputError("No matching NRC ad within the listed price range. Availability unknown.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(total=len(ads), returned=len(selected), pages=pages, paging_complete=True,
                     currency="NZD", scope=SCOPE, data_date=None,
-                    note=NOTE + (" No ads listed in this scope. Availability unknown." if not ads else ""),
-                    time_zone="Pacific/Auckland", attribution_url="https://www.nrc.govt.nz/")
+                    note=NOTE, time_zone="Pacific/Auckland", attribution_url="https://www.nrc.govt.nz/")
         return result_envelope(selected, meta)
     except InputError as exc:
         code, message = 2, str(exc)

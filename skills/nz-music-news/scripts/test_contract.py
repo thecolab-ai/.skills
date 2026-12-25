@@ -57,12 +57,14 @@ def main():
     empty = PAGE.replace(F["card"], "").replace('data-max-pages="382" data-start="1" data-end="1"',
                                                'data-max-pages="0" data-start="0" data-end="0"')
     empty = empty.replace('<link rel="next" href="https://www.muzic.nz/news-category/ontour/page/2/">', "")
-    doc = invoke(0, empty)
-    assert doc["results"] == [] and doc["meta"]["total"] == 0
-    for old, new in (("</html>", "<a class='next' href='/news-category/ontour/page/2/'>&rarr;</a></html>"),
-                     ("</main>", "<p>Unable to load stories</p></main>"), ("</main>", "<div></main>"),
-                     ("</main>", "</article></main>")):
-        invoke(6, empty.replace(old, new))
+    # The zeros are hidden attributes and nothing is displayed, so this is never "no news".
+    assert "does not say" in invoke(6, empty)["error"]["message"]
+    beyond = last.replace(F["card"].replace("December 2026", "December 2003"), "").replace(
+        'data-max-pages="2" data-start="25" data-end="25"', 'data-max-pages="0" data-start="0" data-end="0"')
+    assert beyond != last
+    invoke(6, beyond, "--page", "2")
+    for note in ("<a class='next' href='/news-category/ontour/page/4/'>&rarr;</a>", "<p>Unable to load more listings</p>"):
+        invoke(6, last.replace("</main>", note + "</main>"), "--page", "2")
     invoke(2, PAGE, "--query", "absent")
     invoke(2, PAGE, "--query", " ")
     invoke(2, PAGE, "--page", "0")

@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -84,9 +85,9 @@ def schedule(tab, query):
     for page in range(5):
         # The public schedule uses a JSON search body, with pages numbered from zero.
         criteria = dict(CurrentPage=page, Take=SIZE, Operator="All", SortAsc=True)
-        data = nzfetch.fetch_json(endpoint, data=json.dumps(criteria).encode(),
+        data = empty_page.no_error(nzfetch.fetch_json(endpoint, data=json.dumps(criteria).encode(),
                                   headers={"Content-Type": "application/json"},
-                                  allowed_hosts={"www.portnelson.co.nz"}, timeout=12, max_bytes=750000, same_page=True)
+                                  allowed_hosts={"www.portnelson.co.nz"}, timeout=12, max_bytes=750000, same_page=True))
         if set(data) != {"totalCount", "vessels"}:
             raise ValueError("Changed shipping schedule reply")
         count = data["totalCount"]

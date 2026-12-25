@@ -62,7 +62,7 @@ def archive(page):
     if clean(heading) != "Previous and Future Festivals":
         raise ValueError("Unexpected archive title")
     # The decade tiles read "View more", but the menu on this page already links every year.
-    empty_page.no_next_page(re.sub(r'<a\b[^>]*\bhref="' + PATH + r'[^"?]*"[^>]*>', "<a>", page))
+    empty_page.whole_list(re.sub(r'<a\b[^>]*\bhref="' + PATH + r'[^"?]*"[^>]*>', "<a>", page))
     items = {}
     paths = re.findall(r'href="(' + PATH + r'[^"]+-festival/)"', page)
     for path in paths:
@@ -87,7 +87,7 @@ def paragraphs(body):
 
 
 def parse(text, year):
-    empty_page.no_next_page(text)
+    empty_page.whole_list(text)
     title, = re.findall(r"<h1>(.*?)</h1>", text, re.S)
     if not clean(title).startswith(year + " "):
         raise ValueError("Festival year mismatch")

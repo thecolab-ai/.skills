@@ -69,13 +69,10 @@ def parse(page, today):
     if (page.count("</html>") != 1 or "\ufffd" in page or "Civic Theatre Newcastle" not in page
             or re.search(r"""infinite-scroll-pager|event-listing__more|href=['"]\?page=""", page)):
         raise ValueError("Missing or incomplete calendar, or more pages available")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     if "event-listing__grid" not in page and "show-card" not in page:
         # An empty calendar replaces the grid with this notice.
-        notice, = re.findall(r'<div class="event-listing__empty[^"]*">([^<]*)</div>', page)
-        if not re.match(r"No shows\b", notice.strip()):
-            raise ValueError("Unrecognised empty calendar")
-        empty_page.check(page, notice=notice)
+        empty_page.check(page, region="div.event-listing__empty", notice="No shows match your filters.")
         return []
     if ">All shows</h2>" not in page or page.count("event-listing__grid") != 1:
         raise ValueError("Missing or changed calendar")

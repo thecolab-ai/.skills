@@ -12,6 +12,7 @@ import unicodedata
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/"
@@ -49,7 +50,8 @@ def plain(text):
 
 
 def fetch(url):
-    obj = nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000, same_page=True)
+    obj = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000, same_page=True),
+                              ignore=("exceededTransferLimit",))  # checked below, page by page
     if not isinstance(obj, dict) or "error" in obj or obj.get("exceededTransferLimit"):
         raise ValueError("ArcGIS error or incomplete response")
     return obj
@@ -111,7 +113,7 @@ def load(layer):
                 points.append(point(record, oid, fields, expected))
             except (ValueError, KeyError, TypeError):
                 skipped.append(expected)
-    if ids and not points:
+    if not points:
         raise ValueError("No verifiable bridge points")
     return points, edited.isoformat().replace("+00:00", "Z"), age, skipped
 
@@ -152,9 +154,7 @@ def read(argv):
             w, s, e, n = args.bbox
             features = [f for f in features for x, y in [f["geometry"]["coordinates"]]
                         if w <= x <= e and s <= y <= n]
-        if not count:
-            meta["warning"] = (meta.get("warning", "") + " No bridge restrictions listed. Crossing permission unknown.").strip()
-        elif not features and skipped:
+        if not features and skipped:
             raise ValueError("No match, and unreadable bridge points could match. Crossing permission unknown. "
                              + meta["warning"])
         elif not features:

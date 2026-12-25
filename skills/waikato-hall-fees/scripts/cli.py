@@ -138,7 +138,7 @@ def additional(table, skipped):
 def parse(page, hall):
     if "</html>" not in page:
         raise ValueError("Incomplete hall page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'"dateModified":"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if not modified.tzinfo or modified > datetime.now(timezone.utc):

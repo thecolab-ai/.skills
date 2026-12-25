@@ -122,7 +122,7 @@ def main(argv=None):
         page = nzfetch.fetch_text(url, allowed_hosts={urlsplit(url).hostname}, timeout=12, same_page=True)
         if "</html>" not in page or "pagination" in page:
             raise ValueError("incomplete or paginated parking rates")
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
         rows, rules, stamp = (napier if url == NPE else gisborne)(page)
         meta = provenance(url, owner, licence=licence, latest_data=stamp)
         meta.update(currency="NZD", time_zone="Pacific/Auckland", total=len(rows), returned=len(rows),

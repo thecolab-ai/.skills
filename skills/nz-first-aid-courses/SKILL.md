@@ -46,7 +46,7 @@ python3 scripts/cli.py --region AucklandRegion --course essential-first-aid --js
   collapsed dates. Further dates, changes and spaces are unknown.
   Never follow booking links.
 - All commands accept `--json`. A course with no dates in that region
-  exits 0 with empty results. An unknown code exits 2. On a server error, report the timetable as unknown.
+  exits 6, because the page's notice does not name the region. Report the dates as unknown. An unknown code exits 2. On a server error, report the timetable as unknown.
   A home connection may work when a cloud server fails.
 
 Credit New Zealand Red Cross. Its [Code of Practice](https://www.redcross.org.nz/first-aid/about-first-aid/why-learn-with-us/code-of-practice)

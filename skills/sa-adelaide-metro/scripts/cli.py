@@ -208,9 +208,9 @@ def read_feed(raw, args, today, meta):
         if not start <= target <= end:
             raise InputError(f"Service date outside feed ({start} to {end})")
         calls = departures(feed, args.stop_id, target)
-        meta.update(service_date=str(target), stop=records[args.stop_id], total=len(calls))
         if not calls:
-            meta["warning"] = (meta.get("warning", "") + " No scheduled pickups listed for this stop and date. Check the operator for current service.").strip()
+            raise InputError("No scheduled pickups listed for this stop and date. Check the operator for current service.")
+        meta.update(service_date=str(target), stop=records[args.stop_id], total=len(calls))
         return result_envelope(calls, meta)
 
 

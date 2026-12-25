@@ -44,6 +44,7 @@ def check_fixtures():
                      ("79 gold", "78 gold"), ("Test Creamery, Mint", ""), ("Silver Medal", "New"),
                      ("Test Supreme Champion", "Test Champion"), ("No bronze medals awarded", "Winner"),
                      ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", '<script></script ><a href="/two">Next</a><script></script></html>'),
                      ("</html>", '<a href="/two"><span>Next</span></a></html>')):
         run(code=6, page=source.replace(old, new, 1))
     run(code=6, page="")

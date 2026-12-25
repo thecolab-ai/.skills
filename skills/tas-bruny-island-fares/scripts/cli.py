@@ -49,7 +49,7 @@ def clean(s):
 def parse(page, selected, today):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     text = clean(page)
     required = ("Key dates 28 September 2026",
                 "December 2026 – April 2027", "Visitor Regular fare only",

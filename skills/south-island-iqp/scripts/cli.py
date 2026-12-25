@@ -76,29 +76,27 @@ def choices(page):
     return options
 
 
-def check_rows(block, *, allow_empty=False):
+def check_rows(block):
     rows = re.findall(r"<tr>(.*?)</tr>", block, re.S)
-    if (not rows and not allow_empty) or len(rows) != block.count("<tr") or len(rows) != block.count("</tr>"):
+    if not rows or len(rows) != block.count("<tr") or len(rows) != block.count("</tr>"):
         raise ValueError("Missing or incomplete register rows")
     return rows
 
 
-def form_only(page, number=None):
+def form_only(page):
     return (not re.search(r"<table\b|iqp-(?:record|results)|\?IqpNumber=|<h2>IQP |Person Details", page, re.I)
-            and bool(areas(page) and choices(page)) and nothing_listed(page, number))
+            and bool(areas(page) and choices(page)))
 
 
-def nothing_listed(page, number=None):
-    """The register prints records above its form. With none, only the introduction is left there.
+def unconfirmed():
+    """The register returns its plain search form when it finds nothing, and also when it ignores a search.
 
-    A number search is repeated in the form's number box. An area or system search is not repeated.
+    No notice is displayed, and the form does not show the area or system that was asked for.
     """
-    empty_page.check(page, query=number)
-    above, = re.findall(r'<div id="content"[^>]*>.*?(?=<div id="iqp-search-form")', page, re.S)
-    return empty_page.visible(above).removeprefix("Listen ") == "Use the form below to search our IQP register."
+    return ValueError("The register returned only its search form. It does not say that nothing is listed")
 
 
-def by_area(page, area, *, filtered=False):
+def by_area(page, area):
     if area not in areas(page):
         raise Invalid("Use the exact area spelling from --areas")
     if re.search(RECORD_START, page):
@@ -109,16 +107,15 @@ def by_area(page, area, *, filtered=False):
             raise ValueError("Wrong area")
         return [record]
     if 'class="iqp-results"' not in page:
-        # A valid area and system with no hits returns just the search form.
-        if filtered and form_only(page):
-            return []
+        if form_only(page):
+            raise unconfirmed()
         raise ValueError("No verifiable results table")
     table, = re.findall(r'<div class="iqp-results"><h2>IQP Search Results</h2><table [^>]+>(.*?)</table></div>', page, re.S)
     head, body = table.split("<tbody>")
     if clean(head) != "IQP # Name Area Company Systems" or not body.endswith("</tbody>"):
         raise ValueError("Changed register headings")
     output = []
-    for row in check_rows(body, allow_empty=True):
+    for row in check_rows(body):
         match = re.fullmatch(r'<th>([0-9]+)</th><td><a href="(' + re.escape(PATH) +
                              r'\?IqpNumber=\1)">([^<]+)</a></td><td>([^<]*)</td><td>([^<]*)</td>'
                              r'<td[^>]*>([^<]+)</td>', row)
@@ -133,8 +130,6 @@ def by_area(page, area, *, filtered=False):
                            company=clean(company) or None, system_codes=systems, record_url=BASE + link))
     if len({r["number"] for r in output}) != len(output) or page.count("?IqpNumber=") != len(output):
         raise ValueError("Repeated number or incomplete table")
-    if not output:
-        empty_page.check(page, notice="IQP Search Results")
     return output
 
 
@@ -191,7 +186,7 @@ def run(argv):
         register = RegisterPage()
         register.feed(page)
         register.close()
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
         label = None
         if args.areas:
             rows = [dict(area=a) for a in areas(page)]
@@ -202,23 +197,23 @@ def run(argv):
                 label = choices(page).get(args.system)
                 if label is None:
                     raise Invalid("Unknown system ID. See --systems.")
-            rows = by_area(page, args.area, filtered=label is not None)
+            rows = by_area(page, args.area)
             if label and not all(label.split()[0] in r["system_codes"] for r in rows):
                 raise ValueError("Search returned different system codes")
         else:
-            rows = [] if form_only(page, args.number) else [by_number(page, args.number)]
+            if form_only(page):
+                raise unconfirmed()
+            rows = [by_number(page, args.number)]
         meta = provenance(url, OWNER, licence="Personal, informational and non-commercial use only")
         meta.update(latest_data=None, rows_on_page=len(rows), reported_total=None, returned=len(rows),
-                    paging_complete=True, coverage="unknown", system_filter=args.system, filter_label=label, note=NOTE if rows else NOTE +
-                    " No IQP records listed for this search. The register shows no message for this, so check the "
-                    "number or area. Registration unknown.")
+                    paging_complete=True, coverage="unknown", system_filter=args.system, filter_label=label, note=NOTE)
         return result_envelope(rows, meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5
         return error_envelope(code, f"Network error: {exc}", provenance(url, OWNER), retry_after=exc.retry_after)
     except ValueError as exc:
         return error_envelope(2 if isinstance(exc, Invalid) else 6,
-                              str(exc) if isinstance(exc, Invalid) else "Cannot verify IQP table or record. Coverage unknown.",
+                              str(exc) if isinstance(exc, Invalid) else "Cannot verify IQP table or record. " + (str(exc) if "search form" in str(exc) else "Coverage unknown") + ".",
                               provenance(url, OWNER))
 
 

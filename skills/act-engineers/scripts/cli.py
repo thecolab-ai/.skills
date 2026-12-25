@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -51,7 +52,7 @@ def folded(value):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3000000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=3000000, same_page=True))
 
 
 def record(item, ids, today):
@@ -84,6 +85,9 @@ def parse(view, data, now):
     if not isinstance(data, list) or len(data) > 5000 or any(
             int(stats[k]["non_null"]) + int(stats[k]["null"]) != len(data) for k in FIELDS):
         raise ValueError("Incomplete, empty or oversized register")
+    # The portal has been recorded answering a populated register with no rows and zero counts.
+    if not data:
+        raise ValueError("The portal returned an empty register, which cannot be confirmed")
     ids = Counter(r["identifier"] for r in data if isinstance(r, dict) and isinstance(r.get("identifier"), str))
     rows, skipped = [], []
     today = now.astimezone(ZoneInfo(ZONE)).date()
@@ -92,7 +96,7 @@ def parse(view, data, now):
             rows.append(record(item, ids, today))
         except (ValueError, TypeError, AttributeError) as exc:
             skipped.append(dict(position=pos, reason=str(exc)))
-    if data and not rows:
+    if not rows:
         raise ValueError("No verifiable registrations")
     return rows, skipped, updated
 
@@ -128,9 +132,7 @@ def lookup(argv, now=None):
                     retrieved_at=now.isoformat().replace("+00:00", "Z"), total=len(data),
                     returned=len(found), paging_complete=True, partial=bool(skipped),
                     skipped=skipped, skipped_count=len(skipped))
-        if not rows:
-            meta["notice"] += " No registrations listed. Current registration is unknown."
-        elif not found:
+        if not found:
             if skipped:
                 raise ValueError("No verified match in partial register. Check skipped positions.")
             raise Invalid("No matching entry in this ACT snapshot. Registration elsewhere is unknown.")

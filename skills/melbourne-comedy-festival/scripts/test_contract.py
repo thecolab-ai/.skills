@@ -15,9 +15,10 @@ if __name__ == "__main__":
     start = page.index('<div class="special-offers__show ')
     empty_page = page[:start] + page[page.index("</section>", start):]
     with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
-        code, empty = invoke("--show", "example")
-        if code != 3:
-            assert code == 0 and empty["results"] == [] and "no voucher shows" in empty["meta"]["notice"]
+        # The source prints no notice for an empty directory, so it could be a failed one.
+        for asked in ((), ("--show", "example")):
+            code, empty = invoke(*asked)
+            assert code == 3 or (code == 6 and empty["results"] == [] and "does not say" in empty["error"]["message"])
     for old_text, new_text in (("</html>", "<a rel='next' href='?p=2'>2</a></html>"),
                                ("</main>", "</main><p>Unable to load shows. Please try again later.</p>"),
                                ('<main class="main">', '<main class="main"><div>')):

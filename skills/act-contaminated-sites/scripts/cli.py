@@ -13,6 +13,7 @@ import time
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -47,7 +48,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True))
 
 
 def metadata(view, now):
@@ -59,11 +60,10 @@ def metadata(view, now):
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     counts = {key: int(columns[key]["non_null"]) for key in FIELDS}
     size = counts["district_notified"]
-    if (not 0 <= size <= 1000
+    if (not 0 < size <= 1000
             or any(counts[key] != size for key in REQUIRED)
             or any(not 0 <= count <= size
-                   or (("null" in columns[key] or size == 0)
-                       and count + int(columns[key]["null"]) != size)
+                   or ("null" in columns[key] and count + int(columns[key]["null"]) != size)
                    for key, count in counts.items())):
         raise ValueError("Missing or unexpected row count")
     return updated, counts
@@ -111,9 +111,7 @@ def lookup(args, meta):
         if fields:
             matches.append(dict(row, matched_fields=fields))
     meta["matched"] = len(matches)
-    if not rows:
-        meta["notice"] += " No sites listed. This does not establish that a site is uncontaminated or safe."
-    elif not matches:
+    if not matches:
         raise InputError("No matching name or ID in this snapshot. Contamination and safety unknown.")
     return result_envelope(matches, meta)
 

@@ -14,7 +14,7 @@ INDEX = """<sitemapindex>
 <sitemap><loc>https://www.moorewilsons.co.nz/sitemap/collections/1.xml</loc></sitemap>
 </sitemapindex>"""
 DIRECTORY = (FIXTURES / "collections.xml").read_text()
-LAST = PAGE.split("<a data-pagination")[0].replace("test-", "other-") + "</main>"
+LAST = PAGE.split("<a data-pagination")[0].replace("test-", "other-") + "</main></html>"
 
 
 def run(args, code, *pages, index=INDEX, directory=DIRECTORY):
@@ -47,16 +47,14 @@ def checks():
     assert data["results"][2]["page"] == 2 and not data["meta"]["partial"]
     meta = run(args + " --pages 1", 0, PAGE)["meta"]
     assert meta["partial"] and not meta["paging_complete"] and meta["next_url"]
-    run(args, 6, LAST + '<a class="next" href="/more">2</a>')
+    run(args, 6, LAST.replace("</html>", '<a class="next" href="/more">2</a></html>'))
     data = run(args, 0, LAST.replace("NZ$25.00", "TBC"))
     assert len(data["results"]) == 1 and data["meta"]["partial"]
     assert "Second cup" in data["meta"]["skipped"][0]
     empty = PAGE.split("</select>")[0].replace("<main>", "<main><div>") + "</select></div></main></html>"
-    data = run(args, 0, empty)
-    assert data["results"] == [] and "No products listed" in data["meta"]["note"]
-    from contract_test import assert_empty_text
-    with patch.object(cli.nzfetch, "fetch_text", side_effect=[INDEX, DIRECTORY, empty]):
-        assert_empty_text(cli.main, args.split(), "Stock and prices are unknown")
+    assert "does not say" in run(args, 6, empty)["error"]["message"]
+    run(args, 6, PAGE, empty)
+    run(args, 6, LAST.replace("</html>", "<p>Unable to load more products</p></html>"))
     for bad in (empty.replace("<h1", "<p>Products failed to load</p><h1"), empty.replace("<h1", "<div><h1"),
                 empty.replace("</html>", '<a class="next" href="/more">2</a></html>'), empty.replace("</html>", "")):
         run(args, 6, bad)

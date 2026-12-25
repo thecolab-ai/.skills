@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, geojson_envelope, parse_bbox, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "mapprod3.environment.nsw.gov.au"
@@ -41,7 +42,7 @@ def point(value):
 
 def query(params, **options):
     url = URL + "/query?" + urlencode({**params, **options})
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000, same_page=True))
     if not isinstance(data, dict) or "error" in data:
         raise ValueError("ArcGIS did not return district data")
     return data
@@ -108,8 +109,7 @@ def read(params, spatial):
         except (KeyError, TypeError, ValueError):
             skipped.append(f"Feature {pos}")
     skipped.extend(f"Missing OBJECTID {i}" for i in sorted(expected - seen.keys()))
-    complete = not (page.get("exceededTransferLimit") or page.get("properties", {}).get("exceededTransferLimit")
-                    or expected - seen.keys())
+    complete = not expected - seen.keys()
     meta = provenance(URL, OWNER, licence=LICENCE)
     if rows:
         meta["latest_data"] = max((x["properties"] if spatial else x)["last_update_utc"] for x in rows)

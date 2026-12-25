@@ -50,7 +50,10 @@ python3 scripts/cli.py --keyword television --page 2 --json
   Multi-page results are partial. The index can shift between requests.
   Include the search URL and UTC retrieval time. The index update date and
   freshness are unknown. Dates within listings are NZ calendar dates.
-- A verified empty first page exits 0 and reports that no decisions are listed.
+- A keyword with no matches exits 6. The site shows "No results found." without
+  the keyword, so the empty answer cannot be tied to the search. Say it could
+  not be confirmed. Never report that no decision exists. Only browsing without
+  a keyword can exit 0 with no results, when the site shows that notice.
   Exit 2 means invalid input or a page outside the results, 4 blocked or limited,
   5 unavailable and 6 incomplete or inconsistent source. Stop on a block.
 

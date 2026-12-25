@@ -62,7 +62,11 @@ def observation(reading, stamp, today):
 
 
 def parse(page, today):
-    empty_page.no_next_page(page)
+    # The council serves a piece of a page that never has an </html>. Check its own ending instead.
+    if empty_page.next_page(page):
+        raise ValueError("Unread next page")
+    if not re.search(r"</tr>\s*</table>\s*(?:<br\s*/?>\s*)*</div>\s*$", page):
+        raise ValueError("The monitoring tables are cut off")
     tables = re.findall(r"<table\b.*?</table>", page, re.S)
     if len(tables) != 3 or len(re.findall(r"<table\b", page)) != len(tables):
         raise ValueError("Incomplete or unexpected monitoring tables")

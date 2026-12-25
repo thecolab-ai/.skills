@@ -45,8 +45,8 @@ python3 skills/karratha-airport-flights/scripts/cli.py departures --flight GD221
   information page can disagree. No board update time is published.
   Report a snapshot with unknown freshness and coverage.
 - Both tables appear on one page. Report total matches and direction
-  count. Invalid input or no match on a board with flights exits 2, and a
-  verified empty board exits 0. Missing zone exits 3, blocked or limited 4, network failure 5 and changed board 6. Report any age warning.
+  count. Invalid input or no match on a board with flights exits 2. A board
+  with no rows exits 6, because the airport shows no notice that would confirm it. Missing zone exits 3, blocked or limited 4, network failure 5 and changed board 6. Report any age warning.
 
 The airport links the [City privacy statement](https://karratha.wa.gov.au/privacy).
 No open licence or commercial reuse grant found for the flight board.

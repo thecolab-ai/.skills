@@ -146,7 +146,7 @@ def parse(page, title, url):
     if ("</html>" not in page or "\ufffd" in page or re.search(r'rel=["\x27]next|[?&]page=', page, re.I)
             or single(r"<h1>(.*?)</h1>", page).strip() != title):
         raise ValueError("Unexpected page title or incomplete response.")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     date = single(r'<p class="content-lastupdated">\s*Last updated:\s*([^<]+)</p>', page)
     updated = datetime.strptime(date.strip(), "%d %B %Y").date()
     if updated > datetime.now(NZ).date() or (url != DISCLAIMER and updated.isoformat() < "2026-06-29"):

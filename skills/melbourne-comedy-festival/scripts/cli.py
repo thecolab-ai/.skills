@@ -58,7 +58,7 @@ def fetch(url):
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=4500000, same_page=True)
     if "</html>" not in page or re.search(">Load more<", page, re.I):
         raise ValueError("Incomplete or paged listing")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return re.sub(r"<!--.*?-->", "", page, flags=re.S)
 
 
@@ -149,12 +149,12 @@ def directory(page, now, meta):
     blocks = re.split(r'(?=<div\b[^>]*class="special-offers__show\b)', body)[1:]
     total = len(re.findall(r"<a\b", body)) - 2*len(blocks)
     if (len(blocks) != body.count("show-block__thumbnail") or body.count("</section>") != 1
-            or (blocks and total <= 0) or (not blocks and body.strip() != "</section>")
+            or (blocks and total <= 0)
             or max(body.count("?session="), body.count("data-sessionID="),
                    body.count("special-offers__session-time")) > total):
         raise ValueError("Changed show or session structure")
     if not blocks:
-        empty_page.check(page)
+        raise ValueError("The directory lists no shows and does not say that there are none")
     rows, skipped = [], []
     for pos, card in enumerate(blocks, 1):
         try:
@@ -179,7 +179,7 @@ def directory(page, now, meta):
         if slots:
             row["sessions"] = slots
             valid.append(row)
-    if blocks and not valid:
+    if not valid:
         raise ValueError("No verifiable shows")
     lost = total - sum(len(r["sessions"]) for r in valid)
     if lost < 0 or (lost and not skipped):
@@ -215,7 +215,7 @@ def details(page, row, meta):
     if (not re.search(r"\$[0-9]|\bfree\b", row["ticket_prices"], re.I) or not row["venue_schedule"]
             or times.count("<strong>") != len(row["venue_schedule"])):
         raise ValueError("Incomplete prices or venue schedule")
-    raw = json.loads(one(r"window\.sessionData = (\[.*?\]);", page))
+    raw = empty_page.no_error(json.loads(one(r"window\.sessionData = (\[.*?\]);", page)))
     if not isinstance(raw, list):
         raise ValueError("Missing session data")
     records = {}
@@ -275,13 +275,11 @@ def lookup(argv):
                 row["sessions"] = [s for s in row["sessions"] if s["start"][:10] == args.date]
             if row["sessions"]:
                 matches.append(row)
-        if not meta["total_shows"]:
-            meta["notice"] += " The source lists no voucher shows for this festival year."
-        elif not matches:
+        if not matches:
             if meta["skipped"]:
                 raise ValueError("no verified listing matches, but skipped entries could")
             return error_envelope(2, "No voucher listing matches.", meta)
-        if args.show and matches:
+        if args.show:
             meta["detail_url"] = matches[0]["url"]
             details(fetch(meta["detail_url"]), matches[0], meta)
         meta.update(returned_shows=len(matches), returned_sessions=sum(len(r["sessions"]) for r in matches))

@@ -14,6 +14,7 @@ The City's 15-minute cadence describes updates. Sampling may vary.
 
 The Explore v2.1 records API groups by device for max(received_at).
 Grouped total_count can describe just the page, so reject a full page.
+A dataset with no devices at all is refused as a broken source.
 Cap the directory at 30 devices to keep the second request small.
 Fetch the exact device and UTC timestamp pairs and verify each is present.
 The source can publish multiple distinct observations at the same timestamp.

@@ -172,7 +172,9 @@ def parse(text, args, now, meta):
         raise ValueError(f"No usable trip updates. First issue: {skipped[0]['reason']}")
     if unread and not rows:
         raise ValueError(f"No arrivals read, and {unread} skipped trip updates may match. Predictions unknown")
-    if total and not rows:
+    if not total:
+        raise ValueError("The feed lists no future arrivals at all. Predictions unknown")
+    if not rows:
         raise InputError("No matching future predictions. Service unknown. Use a GTFS stop ID or route ID")
     rows.sort(key=lambda r: r["arrival_epoch"])
     return result_envelope(rows, meta)

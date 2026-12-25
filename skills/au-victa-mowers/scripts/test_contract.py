@@ -26,6 +26,7 @@ def checks():
     for args, page in ((ARGS, MOWER), ([], LIST), (["--page", "3"], last)):
         invoke(page, args, 6, final=cli.ROOT + "/")
     invoke(LIST, ["--page", "2"], 6)
+    invoke(LIST.replace("</html>", "<p>Unable to load more products</p></html>"), expected=6)
     for broken in ("", LIST[:-12], LIST.replace("of 5", "of 7"), LIST.replace('rel="next"', 'rel="other"'),
                    LIST.replace("tease--product", "changed", 1)):
         invoke(broken, expected=6)
@@ -45,6 +46,10 @@ def checks():
         assert doc["meta"]["partial"] and doc["meta"]["returned"] == 3 and doc["results"][-1]["label"] == "Fuel"
     invoke(cli.nzfetch.Blocked("403"), expected=4)
     invoke(cli.nzfetch.FetchError("timeout"), expected=5)
+    for expected, wait in ((2, None), (5, "5")):  # A 404 after a request to slow down is not proof.
+        missing = cli.nzfetch.FetchError("HTTP 404")
+        missing.status, missing.retry_after = 404, wait
+        invoke(missing, ARGS, expected)
     limited = invoke(cli.nzfetch.RateLimited("429", retry_after="30"), expected=4)
     assert limited["error"]["retry_after"] == "30"
 

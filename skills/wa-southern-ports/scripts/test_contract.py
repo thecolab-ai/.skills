@@ -40,9 +40,12 @@ def check_schedule():
     end = run("--page", "2", feed=many)
     assert end["meta"]["paging_finished"] and end["results"][0]["vessel_id"] == 122
     assert run(feed=many, mismatch=True)["error"]["code"] == 6
-    empty = run(feed=dict(SAMPLE, vessels=SAMPLE["vessels"][:0]))
-    assert "error" not in empty and empty["results"] == []
-    assert empty["meta"]["latest_departed_etd"] is None and "No calls listed" in empty["meta"]["note"]
+    # An empty feed and widget display no notice, so they never read as an empty port.
+    for args in ((), ("--port", "albany"), ("--page", "2")):
+        empty = run(*args, feed=dict(SAMPLE, vessels=[]))
+        assert empty["error"]["code"] == 6 and empty["results"] == []
+    failed = run(feed=dict(SAMPLE, error="Schedule source timed out"))
+    assert failed["error"]["code"] == 6
     for extra in ("<a class='next' href='?page=2'>2</a>", "<p>Schedule unavailable</p>", "<table><tr>"):
         assert run(feed=dict(SAMPLE, vessels=[]), extra=extra)["error"]["code"] == 6
     assert run(extra="<a class='next' href='?page=2'>2</a>")["error"]["code"] == 6

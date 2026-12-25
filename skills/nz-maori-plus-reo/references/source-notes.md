@@ -21,7 +21,8 @@ their names and count. Fail on mismatched lists or no verifiable rows.
 Catalogue metadata does not establish streaming availability.
 
 Invalid category or absent match exits 2, or 6 when skipped entries leave
-the match uncertain. A verified empty category exits 0 with no results.
+the match uncertain. A category page that lists no shows exits 6, because
+it does not say that there are none.
 Blocked or limited access exits 4, network failures 5 and inconsistent
 data 6. The fixture retains the page structure with invented
 titles, dates and poster paths. Run scripts/test_contract.py

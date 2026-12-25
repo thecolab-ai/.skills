@@ -49,7 +49,7 @@ def label(value, *, decoded=False):
 
 
 def suggest(page):
-    reply = json.loads(page)
+    reply = empty_page.no_error(json.loads(page))
     items = reply["resources"]["results"]["products"]
     if (reply != {"resources": {"results": {"products": items}}} or not isinstance(items, list)
             or len(items) > 10):
@@ -117,9 +117,9 @@ def variant(link, offer, attrs, today):
 def product(page, url):
     if "</html>" not in page:
         raise ValueError("Truncated product")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
-    group, = (json.loads(s, parse_float=Decimal) for s in scripts if '"offers"' in s)
+    group, = (empty_page.no_error(json.loads(s, parse_float=Decimal)) for s in scripts if '"offers"' in s)
     if group["@type"] != "Product" or group["url"] != url or not isinstance(group["offers"], list):
         raise ValueError("Unexpected product or offers")
     if "Enquire Now" in page and all("price" not in o for o in group["offers"]):

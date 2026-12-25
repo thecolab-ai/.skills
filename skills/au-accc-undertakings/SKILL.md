@@ -42,7 +42,8 @@ python3 skills/au-accc-undertakings/scripts/cli.py --entry https://www.accc.gov.
   Cite the entry title, URL and published dates. Never infer liability,
   enforceability, compliance or the absence of an undertaking.
 - `total` counts entries. Follow `next_page` from page 1 until null for all
-  matches. Pages can move between requests. A detail request covers one entry.
+  matches. A search with no hits exits 6, because the ACCC page does not show
+  which register it searched. Pages can move between requests. A detail request covers one entry.
 - Dates are calendar dates with no zone given. Retrieval is UTC.
   `latest_data` is the latest known undertaking date on this page, omitted
   if all are unknown. `unknown_dates` counts missing undertaking dates.

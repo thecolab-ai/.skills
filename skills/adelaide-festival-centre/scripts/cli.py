@@ -66,6 +66,8 @@ def search(source, keyword, number):
     echoes = re.findall(r'<input[^>]*name="keywords"\s+value="([^"]*)"', page)
     if not echoes or any(html.unescape(value) != keyword for value in echoes):
         raise ValueError("Search not confirmed by website")
+    if keyword and not any(shown and value == " ".join(keyword.split()) for value, shown in empty_page.read(source).field("keywords")):
+        raise ValueError("Search not displayed by website")
     cards = re.findall(r"<article\b.*?</article>", page, re.S)
     counts = re.findall(r"Showing (\d+) – (\d+) of (\d+) results", clean(page))
     empty = re.findall(r"<(p|div)\b[^>]*>\s*No results were found\.?\s*</\1>", page)
@@ -73,7 +75,8 @@ def search(source, keyword, number):
         if (len(empty) != 1 or "<article" in page or "card__heading" in page
                 or counts not in ([], [("0", "0", "0")])):
             raise ValueError("Conflicting show results")
-        empty_page.check(source, notice="No results were found", query=keyword or None)
+        empty_page.check(source, region="div.no-results", notice="No results were found",
+                         fields={"keywords": keyword} if keyword else None)
         if number != 1:
             raise Invalid("No matching shows on this page")
         return [], dict(total=0, page=number, next_page=None, paging_complete=True)
@@ -94,9 +97,9 @@ def search(source, keyword, number):
 def sessions(page, zone):
     title = clean(one(r"<h1\b[^>]*>(.*?)</h1>", page))
     if "timeOptions:" not in page and "Select a performance" not in page and 'id="dateId"' not in page:
-        raise Invalid("No performance selector published here. Check the listing link.")
+        raise ValueError("No performance selector on this page. Check the listing link")
     total = int(one(r">(\d+) shows?</span>", page))
-    schedule = json.loads(html.unescape(one(r"timeOptions:\s*(\[.*?\]),\s*showAccessibility:", page)))
+    schedule = empty_page.no_error(json.loads(html.unescape(one(r"timeOptions:\s*(\[.*?\]),\s*showAccessibility:", page))))
     selector = one(r'<select[^>]*id="dateId"[^>]*>(.*?)</select>', page)
     options = re.findall(r'<option value="([^"]+)"[^>]*>(.*?)</option>', selector, re.S)
     if (not title or not isinstance(schedule, list) or not schedule or len(schedule) != len(options)

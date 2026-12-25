@@ -30,12 +30,9 @@ def check_fixture():
     before, cruise = PAGE.split('<section class="shipping-section shipping-section--cruise">')
     empty_page = before + '<section class="shipping-section shipping-section--cruise">' + re.sub(
         r'<tr class="(?:hide )?ship-item".*?</tr>', "", cruise, flags=re.S)
+    # The port prints no notice in an empty table, so it cannot be told from a failed schedule.
     code, empty = invoke(empty_page, "cruise")
-    assert code == 0 and empty["results"] == []
-    assert any("No vessels listed" in warning for warning in empty["meta"]["warnings"])
-    from contract_test import assert_empty_text
-    with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
-        assert_empty_text(cli.main, ["cruise"], "No vessels listed")
+    assert code == 6 and "does not say" in empty["error"]["message"]
     head, tail = empty_page.rsplit("</table>", 1)
     for damaged in (head + "<tr><td>Schedule unavailable</td></tr></table>" + tail,
                     head + "<tbody>Schedule unavailable</tbody></table>" + tail,

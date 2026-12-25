@@ -48,7 +48,7 @@ def check_export():
 
 def check_errors():
     with patch.object(cli.nzfetch, "fetch_json", return_value={"error": "unavailable"}):
-        assert "source reported an error" in cli.read(["--address", "Zen"])["error"]["message"]
+        assert "reports a problem" in cli.read(["--address", "Zen"])["error"]["message"]
     for error, code in [(cli.nzfetch.RateLimited("HTTP 429", retry_after="30"), 4),
                         (cli.nzfetch.Blocked("challenge"), 4), (cli.nzfetch.FetchError("timeout"), 5)]:
         out = io.StringIO()

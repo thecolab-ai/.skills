@@ -14,7 +14,7 @@ P = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text())
 PAGE = ('<html><h1 class="page-title">2025 to 2026 litigation outcomes</h1>'
         '<article class="node node--type-basic-page node--view-mode-full">'
         '<h2>April 2026 to June 2026</h2>' + P["first"] + '<h2>July 2025 to September 2025</h2>'
-        + P["second"] + '</article>Content last updated: 2026-07-27<br></html>')
+        + P["second"] + '</article>Content last updated: 2026-07-27<br><footer><a href="/contact">Contact</a></footer></html>')
 
 
 def run(page=PAGE, args=None):

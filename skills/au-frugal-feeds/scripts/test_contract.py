@@ -45,9 +45,11 @@ def fixtures():
     a, b, old = sample
     empty = invoke([old])
     assert empty["results"] == [] and "No Deals posts listed" in empty["meta"]["note"]
-    # WordPress's own counts verify a week or a category with no posts.
-    none = invoke([])
-    assert none["results"] == [] and "Current offers are unknown" in none["meta"]["note"]
+    assert "Current offers are unknown" in empty["meta"]["note"]
+    # A category with no posts at all looks the same as one that was removed.
+    invoke([], code=6)
+    # Old posts from another category do not show that this one had a quiet week.
+    invoke([dict(old, categories=[11])], code=6)
     assert len(invoke([a, b])["results"]) == 2
     many = [dict(old, id=n + 1, link=old["link"].replace("example-old", f"old-{n}")) for n in range(100)]
     assert invoke(reply(many, total=250))["results"] == []
@@ -57,7 +59,7 @@ def fixtures():
                    reply([], error="unavailable"), dict(reply([]), status=500), dict(reply([]), headers={}), {"body": []}):
         invoke(broken, code=6)
     from contract_test import assert_empty_text
-    with patch.object(cli.nzfetch, "fetch_json", return_value=reply([])):
+    with patch.object(cli.nzfetch, "fetch_json", return_value=reply([dict(old, date_gmt="2020-01-02T10:00:00", modified_gmt="2020-01-02T10:00:00")])):
         assert_empty_text(cli.main, ["recent"], "Current offers are unknown")
     for posts in ([b, a, old], [a, a, old], [None, old], {}):
         invoke(posts, code=6)

@@ -52,10 +52,10 @@ python3 scripts/cli.py --show absolute-dark-comedy --json
   The venue panel and timetable may label rooms differently. Keep both.
 - Cite the directory, show URL and UTC retrieval time. JSON includes
   totals, returned and skipped counts for shows and sessions, skipped
-  identifiers, partial coverage and paging completion. A complete directory
-  with no shows exits 0 with no results. No match or bad input exits 2,
-  no match with skipped entries 6, missing time zone data 3, access or network errors
-  4 or 5 and an unverifiable source 6. No purchase or redemption functions.
+  identifiers, partial coverage and paging completion. No match or bad input
+  exits 2, no match with skipped entries 6, missing time zone data 3, access or
+  network errors 4 or 5 and an unverifiable source 6. A directory with no shows
+  also exits 6, because the site prints no notice that would confirm it. No purchase or redemption functions.
 
 © Melbourne International Comedy Festival. The [linked terms](https://www.comedyfestival.com.au/privacy-policy/)
 include ticket conditions and a rights reservation for MICF and licensors

@@ -46,10 +46,10 @@ def clean(text):
 
 
 def parse(page):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete menu")
-    empty_page.no_next_page(page)
     modified, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     stamp = datetime.fromisoformat(modified.replace("Z", "+00:00"))
     if not stamp.tzinfo or stamp > datetime.now(timezone.utc):

@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -54,7 +55,7 @@ def plain(text):
 
 def download(meta):
     resource_id = "4f2ce817-1745-4865-9a4e-86445bdcefbe"
-    reply = nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True)
+    reply = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={"www.data.qld.gov.au"}, same_page=True))
     dataset = reply["result"]
     if (reply["success"] is not True or dataset["id"] != PACKAGE
             or dataset["license_title"] != LICENCE):
@@ -99,6 +100,8 @@ def select(body, args, meta):
     if next(reader, None) != FIELDS:
         raise ValueError("Unexpected water fee columns")
     raw = list(reader)
+    if not raw:
+        raise ValueError("The fee file has no rows and does not say that there are none")
     # Detect ambiguous product IDs before filtering, even if a duplicate has a broken fee.
     ids = Counter(r[0].strip().replace(",", "") for r in raw if r)
     rows, skipped = [], []
@@ -123,9 +126,6 @@ def select(body, args, meta):
                          fee=amount, gst=gst, gst_code=gst_code or None))
     meta.update(total=len(raw), returned=len(rows), paging_complete=True,
                 partial=bool(skipped), skipped_count=len(skipped), skipped_rows=skipped)
-    if not raw:
-        meta["scope"] += " No fees listed in this file. Current charges unknown."
-        return result_envelope([], meta)
     if len(raw) == len(skipped):
         raise ValueError("No verifiable water fees")
     if not rows:

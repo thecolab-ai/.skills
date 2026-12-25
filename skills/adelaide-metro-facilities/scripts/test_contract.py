@@ -50,6 +50,11 @@ if __name__ == "__main__":
     assert check(0, "buy", page=empty)["results"] == []
     check(6, "buy", page=dict(empty, error={"message": "Service unavailable"}))
     check(6, "buy", page={})
+    stray = deepcopy(empty)
+    stray["response"]["resultPacket"]["results"] = [
+        {"rank": 1, "documentVisibleToUser": True, "title": cli.INDEX, "listMetadata": {}}]
+    stray["response"]["resultPacket"]["resultsSummary"].update(totalMatching=1, fullyMatching=1, currEnd=1, currStart=1)
+    assert "no facilities" in check(6, "buy", page=stray)["error"]["message"]
     for key, value in (("nextStart", 8), ("totalMatching", 8), ("estimatedCounts", True), ("currEnd", 2)):
         page = deepcopy(SAMPLE)
         page["response"]["resultPacket"]["resultsSummary"][key] = value

@@ -110,7 +110,7 @@ class Page(HTMLParser):
 
 
 def parse(text):
-    empty_page.no_next_page(text)
+    empty_page.whole_list(text)
     page = Page()
     page.feed(text)
     page.close()

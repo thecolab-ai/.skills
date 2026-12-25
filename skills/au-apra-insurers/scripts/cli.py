@@ -125,7 +125,7 @@ def parse(page, register):
     body, = parts("main", page)
     if ("List of registered " + TITLES[register] not in clean(body) or "Footnotes" not in parts("h2", body)):
         raise ValueError("wrong or incomplete register")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     updated, = re.findall(r"<strong>Updated: ([^<]+)</strong>", body)
     stamp = date(updated)
     if stamp > datetime.now(timezone.utc).date() + timedelta(days=1):

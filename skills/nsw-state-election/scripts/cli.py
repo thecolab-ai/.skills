@@ -56,7 +56,7 @@ def table(text, opening):
     rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", found[0], re.S)
     if len(rows) != found[0].count("<tr"):
         raise ValueError("Unreadable election table row")
-    empty_page.no_next_page(text)
+    empty_page.whole_list(text)
     return rows
 
 

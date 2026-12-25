@@ -41,11 +41,10 @@ def fixtures():
 
 
 def hostile():
-    empty = read(payload=dict(DATA, Transactions=DATA["Transactions"][:0]))
-    assert "error" not in empty and empty["results"] == []
-    from contract_test import assert_empty_text
-    with patch.object(cli.nzfetch, "fetch_json", return_value=dict(DATA, Transactions=[])):
-        assert_empty_text(cli.main, [], "Current transaction status is unknown")
+    # The register sends no count, so an empty list could be a failed one.
+    for args in ((), ("--query", "Bremworth")):
+        empty = read(*args, payload=dict(DATA, Transactions=[]))
+        assert empty["error"]["code"] == 6 and empty["results"] == []
     partial = dict(DATA, Transactions=[dict(DATA["Transactions"][0], Title=""), *DATA["Transactions"][1:]])
     assert read("--query", "no such business", payload=partial)["error"]["code"] == 6
     for payload in ({}, None, dict(DATA, next="page2"),

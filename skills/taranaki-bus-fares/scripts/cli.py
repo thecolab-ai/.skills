@@ -109,7 +109,7 @@ def conditions(page):
 def parse(page, zone, example):
     if "</html>" not in page or "pagination" in page:
         raise ValueError("truncated or paginated fare page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     before, _, after = page.partition("Example bus journeys")
     section, _, faq = after.partition("Concessions")
     main_table, = elements("table", before)

@@ -35,13 +35,19 @@ def checks():
     assert result["results"][0]["price_aud"] == "45.00" and not result["results"][0]["available"]
     for token in ("</html>", "AUD", '"AU"', "ProductCountDesktop", "/collections/cakes"):
         run(6, "cakes", page=PAGE.replace(token, "changed"))
-    none = PAGE.replace("Showing 2 of 2", "Showing 0 of 0")
+    grid = ('<div id="product-grid" class="collection collection--empty"><h2 class="title">No products found<br>'
+            'Use fewer filters or <a href="/collections/cakes">remove all</a></h2></div>')
+    none = PAGE.replace("Showing 2 of 2 Products", "No products found").replace("</html>", grid + "</html>")
     empty = run(0, "cakes", page=none, feed={"products": []})
-    for bad in (none.replace("</html>", "<a class='next' href='?page=2'>2</a></html>"),
-                none.replace("</html>", "<p>Unable to load products</p></html>"),
-                none.replace("<span id", "<!--<span id").replace("</span>", "</span>-->"),
-                none.replace("</html>", "<table><tr></html>")):
-        run(6, "cakes", page=bad, feed={"products": []})
+    for bad in ("<!--" + grid + "-->", "<template>" + grid + "</template>", "<div hidden>" + grid + "</div>",
+                "<details><summary>More</summary>" + grid + "</details>", "<style>.title{display:none}</style>" + grid,
+                grid + "<p>The search is still loading</p>", grid + "<p>Unable to load products</p>", "<div hidden/>" + grid,
+                grid + '<button data-href="?page=2">Next</button>', grid + "<a class='next' href='?page=2'>2</a>",
+                grid + "<table><tr>", grid.replace("No products found", ""), ""):
+        run(6, "cakes", page=none.replace(grid, bad), feed={"products": []})
+    # A zero in the counter without the shop's own notice is not proof, even with an empty feed.
+    run(6, "cakes", page=PAGE.replace("Showing 2 of 2", "Showing 0 of 0"), feed={"products": []})
+    run(6, "cakes", page=none)
     run(6, "cakes", page=none, feed={"products": [], "errors": ["Service unavailable"]})
     assert empty["results"] == [] and empty["meta"]["total_products"] == 0
     from contract_test import assert_empty_text

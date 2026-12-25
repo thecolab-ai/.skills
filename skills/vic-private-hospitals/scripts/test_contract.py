@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import assert_empty_text, run_contract_test
+from contract_test import run_contract_test
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text())
@@ -61,10 +61,9 @@ def checks():
     for flag, value in [("--postcode", "0000"), ("--name", "missing"), ("--suburb", " "), ("--postcode", "30")]:
         assert run(flag, value)["error"]["code"] == 2
     head, first, last = SAMPLE["hospitals"]
-    empty = run("--name", "clinic", rows=[head])
-    assert empty["results"] == [] and empty["meta"]["total"] == 0 and "error" not in empty
-    with patch.object(cli, "lookup", return_value=empty):
-        assert_empty_text(cli.main, [], "No facilities listed in this workbook")
+    for args in ((), ("--name", "clinic")):
+        assert "No facilities listed" in run(*args, rows=[head])["error"]["message"]
+    assert run(rows=[head])["error"]["code"] == 6
     assert run(rows=[head], end=3)["error"]["code"] == 6
     for rows in ([[]], [head, first[:-1], last], [SAMPLE["centres"][0], first],
                  [head, last[:-1] + [""]], [head, first[:-1] + ["03"]]):

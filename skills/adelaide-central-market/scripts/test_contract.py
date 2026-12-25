@@ -48,7 +48,9 @@ def checks():
         invoke(opt, "nonexistent", code=2)
     for bad in ("", INDEX[:-12], INDEX.replace("categories", "topics"), INDEX.replace("?pg=2", "?pg=3"),
                 INDEX.replace("example/", "test-cafe/"), INDEX.replace("2025", "2099"),
-                INDEX.replace("au/traders", "au.example/traders"), INDEX.replace("traders\":[", "other\":[")):
+                INDEX.replace("au/traders", "au.example/traders"), INDEX.replace("traders\":[", "other\":["),
+                INDEX.replace("var acmaTraders = {", 'var acmaTraders = {"error": "Search index failed", '),
+                INDEX.replace("</html>", "<p>Unable to load more listings</p></html>")):
         invoke(index=bad, code=6)
     for bad in ("", PROFILE[:-12], PROFILE.replace("TUESDAY", "MONDAY"), PROFILE.replace("WR7", ""),
                 PROFILE.replace("Test Cafe", "Wrong"), PROFILE.replace("test-cafe", "other"),

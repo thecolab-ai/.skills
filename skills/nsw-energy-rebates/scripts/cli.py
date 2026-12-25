@@ -69,7 +69,7 @@ def check_amount(program, amount):
 def parse(page, program, current):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     _, title, items = PROGRAMS[program]
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
     main = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", main, flags=re.S)

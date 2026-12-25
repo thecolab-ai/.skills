@@ -41,7 +41,7 @@ def fetch(url):
     if (re.findall(r'rel="canonical" href="([^"]+)"', page) != [url] or "</html>" not in page
             or "\ufffd" in page or re.search("page-numbers|load more", page, re.I)):
         raise ValueError("Incomplete, wrong or paged race day listing")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return page
 
 

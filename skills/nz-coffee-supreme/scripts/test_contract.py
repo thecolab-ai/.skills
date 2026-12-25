@@ -51,13 +51,22 @@ def check_fixtures():
     # Recognised products, none of them a bag sold by grind and weight.
     others = re.sub(r"<(input|option)\b[^>]*data-variant-name[^>]*>", "", source).replace(
         '["Grind","Weight"]', '["Size"]').replace('["Grind", "Weight"]', '["Size"]')
-    with patch.object(cli.nzfetch, "fetch_text", return_value=others):
+    for args in ([], ["--coffee", "blend"]):
+        assert "none as a bag" in run(args, 6, others)["message"]
+    # The shop's own notice for the whole collection, with the damage its header always has.
+    notice = '<div class="collection-empty"><p class="note">No products found</p></div>'
+    empty = re.sub("(<main[^>]*>).*(</main>)", lambda m: m[1] + notice + m[2], source, flags=re.S).replace(
+        "<main", '<a href="/cart"><span>Cart</a><main')
+    with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
         for args in ([], ["--coffee", "blend"]):
             answer = cli.lookup(args)
             assert answer["results"] == [] and "error" not in answer, answer
-            assert "stock are unknown" in answer["meta"]["note"]
-        assert_empty_text(cli.main, [], "Other sizes and stock are unknown")
-    run(code=6, page=others.replace("</main>", "<p>Unable to load results</p></main>"))
+        assert_empty_text(cli.main, [], "Stock is unknown")
+    for bad in ("<!--" + notice + "-->", "<template>" + notice + "</template>", "<div hidden>" + notice + "</div>",
+                "<details><summary>More</summary>" + notice + "</details>", "<style>.note{display:none}</style>" + notice,
+                notice + "<p>The search is still loading</p>", notice + "<p>Unable to load results</p>",
+                "<div hidden/>" + notice, notice + '<button data-href="?p=2">Next</button>', "<p><span>" + notice):
+        run(code=6, page=empty.replace(notice, bad))
     run(code=6, page=re.sub("(<main[^>]*>).*(</main>)", r"\1\2", source, flags=re.S))
     run(code=6, page="")
     run(code=4, page=cli.nzfetch.Blocked("challenge"))

@@ -39,7 +39,7 @@ def article_revision(page):
     dates = set()
     for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
         try:
-            graph = json.loads(block)
+            graph = empty_page.no_error(json.loads(block))
         except json.JSONDecodeError:
             continue
         if not isinstance(graph, dict) or not isinstance(graph.get("@graph"), list):
@@ -63,7 +63,7 @@ def article_revision(page):
 def parse(page):
     require("</html>" in page and "\ufffd" not in page and "Promotions & <br><span>Redemption Offers</span>" in page
             and not re.search(r"""rel=['"]next|class="pagination""", page), "Incomplete promotions page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     cards = re.split(r'<div class="[^"]*\bbgm-promotion-banner"[^>]*>', page)[1:]
     require(cards and len(cards) == page.count("APPLICABLE MODELS") == page.count("FINAL CLAIM DATE")
             == page.count("PROMOTION PERIOD") == page.count('bgm-bonus-models"'),

@@ -45,8 +45,8 @@ def check_fixture():
     empty_page = page
     for row in rows:
         empty_page = empty_page.replace(row, "", 1)
-    verified = invoke(empty_page, 0, *ARGS)
-    assert verified["results"] == [] and "No responses listed" in verified["meta"]["note"]
+    # DPMC prints no notice in an empty table, so it cannot be told from one that failed.
+    assert "does not say" in invoke(empty_page, 6, *ARGS)["error"]["message"]
     for old, new in (("</main>", "<p>The table could not be loaded.</p></main>"), ("</main>", "<div></main>"),
                      ("<main>", "<main hidden><p>Unavailable"), ("</html>", ""),
                      ("</main>", '<a href="/two"><span>Next</span></a></main>')):

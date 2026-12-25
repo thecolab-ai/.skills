@@ -94,7 +94,7 @@ def whanganui(page):
 def parse(page, airport):
     if "</html>" not in page or re.search(r'load more|\ufffd', page, re.I):
         raise ValueError("Missing or paged airport information")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     rows, payment, access = (kapiti if airport == "kapiti" else whanganui)(page)
     url, owner = SOURCES[airport]
     meta = provenance(url, owner, licence="© " + owner + ". No open licence identified.")

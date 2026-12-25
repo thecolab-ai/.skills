@@ -45,6 +45,7 @@ def check_fixtures():
                      ("Cupped Pepperoni", "Cheese"), ("Double Pepperoni</h4>", "Cheese</h4>"),
                      (">29<", "><"), (">42<", ">POA<"), ("</li>", ""), ("</html>", ""),
                      ("</html>", "<a rel='next' href='/menu/page/2/'>More</a></html>"),
+                     ("</html>", '<!--><a href="/menu/page/2/">Next</a><!-- --></html>'),
                      ("</html>", '<a href="/menu/page/2/">Next</a></html>')):
         run([], 6, sample.replace(old, new, 1))
     run([], 6, "<html></html>")

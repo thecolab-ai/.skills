@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Exercise split supply, partial records and live lookup."""
-import io
 import json
-from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
@@ -39,17 +37,12 @@ def check_fixtures():
             result = cli.run(["Unknown"])
             assert result["error"]["code"] == code and not result["results"]
     none, nothing = [{"Towns_and_Suburbs": ""}], [{"Region_Name": ""}]
-    for suburbs, profile, code in ((none, nothing, 0), (none, data, 6), (index, nothing, 6), (none, [], 6)):
+    # A blank closing record alone is a failed export, not proof that nothing is published.
+    for suburbs, profile in ((none, nothing), (none, data), (index, nothing), (none, [])):
         with patch.object(cli.nzfetch, "fetch_text", return_value=page), \
-                patch.object(cli.nzfetch, "fetch_json", side_effect=[suburbs, profile] * 2):
+                patch.object(cli.nzfetch, "fetch_json", side_effect=[suburbs, profile]):
             result = cli.run(["Aldinga Beach"])
-            assert result.get("error", {}).get("code", 0) == code and not result["results"], result
-            if not code:
-                assert result["meta"]["paging_complete"] and "water quality unknown" in result["meta"]["scope"]
-                out = io.StringIO()
-                with redirect_stdout(out):
-                    assert cli.main(["Aldinga Beach"]) == 0
-                assert "water quality unknown" in out.getvalue()
+            assert result["error"]["code"] == 6 and not result["results"], result
 
 
 if __name__ == "__main__":

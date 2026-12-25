@@ -79,13 +79,13 @@ def read_row(raw, columns, icons, level):
 
 
 def parse(page, kind, now):
+    empty_page.whole_list(page)
     tab, title, columns = TABS[kind]
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or "<!--" in page or "Lifts & Terrain | Falls Creek Ski Resort" not in page
             or not re.search(rf'<a href="#{tab}" role="tab"[^>]*>{title}</a>', page)
             or re.search(r"[?&]page=|>\s*Load more\b", page, re.I)):
         raise ValueError("Wrong, paged or truncated resort report")
-    empty_page.no_next_page(page)
     block, = re.findall(rf'(<div role="tabpanel"[^>]* id="{tab}">.*?)(?=<div role="tabpanel"|</html>)', page, re.S)
     intro = block.split("<table", 1)[0]
     verify(intro)

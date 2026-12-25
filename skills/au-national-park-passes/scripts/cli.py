@@ -124,7 +124,7 @@ def parse(page, park, now):
     if (f'rel="canonical" href="{URLS[park]}"' not in page or "</html>" not in page
             or "\ufffd" in page or re.search(r">\s*Load more", page, re.I)):
         raise ValueError("Wrong, incomplete or paged pass information")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'"dateModified":"([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if not modified.tzinfo or modified > now or modified.date().isoformat() < VERIFIED[park]:

@@ -19,10 +19,10 @@ BOX = ["--bbox", "151.17795,-33.88805,151.17805,-33.88795", "--format", "geojson
 ROWS = dict(features=[dict(attributes=SAMPLE["features"][0]["properties"])])
 
 
-def invoke(code, args=POINT, data=ROWS, index=IDS, info=INFO, now=datetime(2026, 12, 23)):
+def invoke(code, args=POINT, data=ROWS, index=IDS, info=INFO, now=datetime(2026, 12, 23), count=None):
     out = io.StringIO()
     with patch.object(cli, "datetime", wraps=cli.datetime) as clock, redirect_stdout(out), \
-            patch.object(cli.nzfetch, "fetch_json", side_effect=[info, index, deepcopy(data)]) as remote:
+            patch.object(cli.nzfetch, "fetch_json", side_effect=[info, index, deepcopy(data), count or {}]) as remote:
         clock.now.return_value = now
         assert cli.main([*args, "--json"]) == code, out.getvalue()[:300]
     result = json.loads(out.getvalue())
@@ -30,7 +30,8 @@ def invoke(code, args=POINT, data=ROWS, index=IDS, info=INFO, now=datetime(2026,
     if code:
         assert result["error"]["code"] == code and not result["results"]
     else:
-        url = remote.call_args.args[0]
+        assert remote.call_count == (4 if count else 3)
+        url = remote.call_args_list[2].args[0]
         assert "outSR=4326" in url and "esriSpatialRelIntersects" in url
         assert ("esriGeometryEnvelope" if "--bbox" in args else "esriGeometryPoint") in url
     return result
@@ -76,9 +77,11 @@ def main():
         invoke(2, args=args)
     for ids in (None, []):
         for args in (POINT, BOX):
-            empty = invoke(0, args, dict(features=[]), dict(IDS, objectIds=ids))
+            empty = invoke(0, args, dict(features=[]), dict(IDS, objectIds=ids), count={"count": 0})
             assert empty["features" if args is BOX else "results"] == [] and empty["meta"]["total"] == 0
             assert "zone unknown" in empty["meta"]["warning"]
+            for unproven in ({}, {"count": 2}, {"count": None}, {"count": False}, {"count": 0, "error": {"code": 500}}):
+                invoke(6, args, dict(features=[]), dict(IDS, objectIds=ids), count=unproven)
         invoke(6, index=dict(IDS, objectIds=ids))
         invoke(6, data=dict(features=None), index=dict(IDS, objectIds=ids))
         invoke(6, index=dict(IDS, objectIds=ids, exceededTransferLimit=True))

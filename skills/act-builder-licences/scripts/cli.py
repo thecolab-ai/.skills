@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -35,7 +36,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def request(path):
-    return nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(ROOT + path, allowed_hosts={HOST}, timeout=15, max_bytes=600_000, same_page=True))
 
 
 def records(number, fields):
@@ -107,7 +108,8 @@ def lookup(argv):
             meta["warning"] = "Register over seven days old. " + NOTE
         if not result:
             occupation, = (c["cachedContents"] for c in view["columns"] if c["fieldName"] == "occupation")
-            if int(occupation["non_null"]) and "Builder" not in [t["item"] for t in occupation["top"]]:
+            # The portal has served this register with no rows at all while it was refreshed.
+            if "Builder" not in [t["item"] for t in (occupation or {}).get("top") or []]:
                 raise ValueError("register no longer lists the Builder occupation")
             meta["warning"] += " No Builder rows listed for this number. Licence status unknown."
         return result_envelope(result, meta)

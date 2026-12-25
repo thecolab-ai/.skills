@@ -36,8 +36,8 @@ def checks():
         "</html>", '<input type="text" name="IqpNumber" value="990001"></div></html>')
     blank_table = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", LIST, count=1, flags=re.S)
     for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table)):
-        empty = check(0, args, page)
-        assert empty["results"] == [] and "Registration unknown" in empty["meta"]["note"]
+        # No notice says that nothing is listed, and an ignored search looks the same.
+        check(6, args, page)
     check(6, AREA, blank_table.replace("IQP&nbsp;#", "No."))
     nexts = ("<a class='next' href='?start=20'>&rarr;</a>", '<a href="?start=20"><span>Next</span></a>')
     for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table), (AREA, LIST), (NUMBER, RECORD)):

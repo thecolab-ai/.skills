@@ -71,7 +71,7 @@ def parse(page, args, meta):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete Park and Ride page")
-    empty_page.no_next_page(source)
+    empty_page.whole_list(source)
     raw = one(r'<meta name="dcterms.date" content="([^"]+)"', page)
     stamp = datetime.strptime(raw, "%d-%m-%Y").date()
     today = datetime.now(ZoneInfo(ZONE)).date()
@@ -88,9 +88,8 @@ def parse(page, args, meta):
     if (count and not groups) or len(groups) != listing.count("uikit-accordion__body-wrapper"):
         raise ValueError("Incomplete district listing")
     if not count:
-        empty_page.check(source, notice="There are 0 Park and Ride locations")
-        if re.search(r"<li[\s>]", listing.replace("<li></li>", "")):
-            raise ValueError("Zero count above a page that lists locations")
+        # The count sits in an article about parking, so a zero there is no notice that nothing is listed.
+        raise ValueError("The page states 0 locations, which cannot be confirmed")
     rows = []
     districts = set()
     for control, heading, key, block in groups:
@@ -107,13 +106,11 @@ def parse(page, args, meta):
     query = args.search if args.search else ""
     matches = [r for r in rows if (not args.marking or r["marking"] == args.marking)
                and any(query in plain(r[k]) for k in ("district", "site", "access"))]
-    if rows and not matches:
+    if not matches:
         raise InputError("No matching site or district. Permit conditions and availability unknown")
     meta.update(latest_data=str(stamp), date_type="dcterms.date", timezone=ZONE, total=count,
                 page_over_year_old=(today - stamp).days > 365, returned=len(matches),
                 paging_complete=True, warning=NOTE)
-    if not rows:
-        meta["warning"] += " No locations listed. Permit conditions and availability are unknown."
     return result_envelope(matches, meta)
 
 

@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.qld.gov.au"
@@ -33,7 +34,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=10, max_bytes=500_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=10, max_bytes=500_000, same_page=True))
     if data["success"] is not True or "error" in data:
         raise ValueError("Queensland Open Data query failed")
     return data["result"]

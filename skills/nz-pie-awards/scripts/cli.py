@@ -55,7 +55,7 @@ def parse(page, year):
             or f'<h1 class="winner-card-title">{title}</h1>' not in page
             or f"<h2>{title}s by Category</h2>" not in page):
         raise ValueError(f"Missing or incomplete {year} awards page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
 
     def winner(field):
         values = re.findall(f'<div class="winner-card-{field}">(.*?)</div>', page, re.S)

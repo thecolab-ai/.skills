@@ -24,8 +24,8 @@ file under [CC BY 3.0 Australia](https://creativecommons.org/licenses/by/3.0/au/
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
 
-A checksum-verified file with a header and no rows exits 0 with no results. Current
-approval stays unknown.
+A checksum-verified file with a header and no rows exits 6. It does not
+show that there are no providers.
 No match in a populated file exits 2, or 6 if the file is partial or stale.
 The portal redirects each download to its file store under the same resource ID and
 file name. Any other destination exits 6.

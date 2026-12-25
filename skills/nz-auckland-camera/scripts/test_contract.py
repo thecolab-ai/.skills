@@ -55,6 +55,12 @@ def check_cli():
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     with patch.object(cli, "lookup", return_value=empty):
         assert_empty_text(cli.main, [], "No used cameras listed")
+    main = blank[blank.index("<main>"):blank.index("</html>")]
+    for bad in (f"<!--{main}-->", f"<template>{main}</template>", f"<div hidden>{main}</div>", f"<details>{main}</details>",
+                main.replace("</main>", "<div class=item><a href='/product/used-canon/'>Canon</a> $500</div></main>"),
+                main + "<p>There has been a critical error on this website.</p>"):
+        run(search, 6, blank.replace(main, bad))
+    run(search, 6, PAGE.replace("</html>", "<p>Showing 1\u201312 of 40 results</p></html>"))
     for old, new in (("<li ", "<li hidden "), ("No products were", "Products were"), ("</ul>", ""),
                      ("</li>", " Unable to load products.</li>"), ("</html>", "<a rel=next href='?page=2'>2</a></html>")):
         run(search, 6, blank.replace(old, new))

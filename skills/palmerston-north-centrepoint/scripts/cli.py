@@ -82,13 +82,13 @@ def prices(main):
 
 
 def parse(page, section, now):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)
     page = " ".join(page.split())
     if now.year > 2027:
         raise ValueError("2027 season has ended")
     if page.count("</html>") != 1 or re.search(r"[?&]page=\d", page, re.I):
         raise ValueError("Incomplete or paged listing")
-    empty_page.no_next_page(page)
     title, = re.findall(r"<title>(.*?)</title>", page)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page)
     if "2027" not in title or OWNER not in title:

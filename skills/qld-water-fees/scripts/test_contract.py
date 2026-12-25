@@ -86,11 +86,7 @@ def check_fixtures():
     rows[0][0] = "Other"
     run(expected=6)
     rows[:] = [cli.FIELDS]
-    empty = run()
-    assert empty["results"] == [] and empty["meta"]["total"] == 0
-    from contract_test import assert_empty_text
-    with patch.object(cli, "lookup", return_value=empty):
-        assert_empty_text(cli.main, [], "Current charges unknown")
+    run(expected=6)  # headings alone do not say that there are no fees
     rows.append(["?"])
     run(expected=6)
     rows.clear()

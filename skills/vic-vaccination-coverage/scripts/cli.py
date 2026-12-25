@@ -99,7 +99,7 @@ def cohort(block, age):
 def parse(page, today):
     if "</html>" not in page:
         raise ValueError("Truncated report")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     _, section = page.split("Childhood vaccination rates Victoria</h2>")
     section = section.split("</main>")[0]
     blocks = re.split(r'(?=<h3 id="age-cohort-)', section)

@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.lotterywest.wa.gov.au"
@@ -54,8 +55,8 @@ def fetch():
     total, pages, page = None, 1, 1
     while page <= pages:
         params = dict(limit=SIZE, maxPage=page, page=page, pageSize=SIZE, slug="grant-recipients")
-        data = nzfetch.fetch_json(API + "?" + urlencode(params), allowed_hosts={HOST},
-                                  timeout=15, max_bytes=1_500_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(API + "?" + urlencode(params), allowed_hosts={HOST},
+                                  timeout=15, max_bytes=1_500_000, same_page=True))
         if page == 1:
             total = data["totalCount"]
             verify(type(total) is int and 0 <= total <= SIZE * 10)

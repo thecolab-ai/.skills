@@ -39,11 +39,9 @@ if __name__ == "__main__":
     for box in ("1,2,3", "1,2,3,4", "nan,1,1,1", "181,1,182,2", "1,1,1,1", "1,2,1.1,1.9"):
         check(2, "--format=geojson", box=box)
     check(2, service="unknown")
-    data = check(0, rows=[])
-    assert data["results"] == []
-    from contract_test import assert_empty_text
-    with patch.object(cli, "run", return_value=data):
-        assert_empty_text(cli.main, [], "Retailer coverage unknown")
+    # The finder sends a bare array, so nothing tells an empty box from a failed lookup.
+    for flags in (("--json",), ("--format", "geojson")):
+        assert "Retailers in this box unknown" in check(6, *flags, rows=[])["error"]["message"]
     check(6, rows=SAMPLE * 2)
     check(6, rows={"next": "page2", "rows": SAMPLE})
     for key, value in (("id", ""), ("product", "4"), ("address", None), ("service_product", "Buy go card"),

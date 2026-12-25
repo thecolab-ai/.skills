@@ -21,8 +21,8 @@ that entry. The files give no overall update date or cadence. Never use
 retrieval as a publication date. Paging complete refers to the source files.
 Coverage remains partial even when no separate omissions are listed.
 
-If the CSV, the map file and the public page all list nothing, the lookup succeeds
-with no results and a warning that camera operation is unknown.
+If the CSV and the map file list nothing, the lookup exits 6. Empty files do not show
+that there are no cameras.
 Exit 2 indicates bad filters or no match among listed cameras, 4 blocked or rate limited, 5 a network
 failure and 6 changed or inconsistent data. Errors include JSON provenance
 in machine mode. The fixture trims the public records read 23 December 2026.

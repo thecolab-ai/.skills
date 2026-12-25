@@ -13,6 +13,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.kennardshire.co.nz"
@@ -92,7 +93,7 @@ def search(query):
 def details(page, slug):
     require("</html>" in page and "\ufffd" not in page, "Incomplete branch page")
     payload, = re.findall(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', page, re.S)
-    params = json.loads(payload)["props"]["pageProps"]["layoutData"]["sitecore"]["context"]["routeParams"]
+    params = empty_page.no_error(json.loads(payload))["props"]["pageProps"]["layoutData"]["sitecore"]["context"]["routeParams"]
     # Unknown slugs can serve the branch finder with HTTP 200.
     if params == {} and "<title>Find a Branch" in page:
         raise InputError("Branch link not found. Try search")

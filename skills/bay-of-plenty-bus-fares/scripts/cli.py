@@ -154,7 +154,7 @@ def panel(body, service, category):
 def parse(page, args):
     if "</html>" not in page or re.search(r'pagination|\ufffd', page):
         raise ValueError("Incomplete or paginated Baybus page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     sections = elements("section", page)
     if sum(s.count("<table") for s in sections) != page.count("<table"):
         raise ValueError("Unrecognised tables outside fare sections")

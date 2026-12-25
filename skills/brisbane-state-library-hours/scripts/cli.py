@@ -115,11 +115,11 @@ def check_exception(label):
 
 
 def parse(page):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if (f'href="{URL}" rel="canonical"' not in page or "</html>" not in page or "<!--" in page
             or re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=|>\s*Load more\b""", page, re.I)):
         raise ValueError("Unexpected, incomplete or paged hours report")
-    empty_page.no_next_page(page)
     (prefix, body), = re.findall(r"(<main\b.*?>)Regular opening hours</h2>(.*?)</main>", page, re.S)
     groups = re.findall(r"<h([24])>(.*?)</h\1>\s*<table class=\"table\"><tbody>(.*?)</tbody></table>", body, re.S)
     if not groups or len(groups) != page.count("<table") or len(groups) != page.count("</table>"):

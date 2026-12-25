@@ -60,9 +60,12 @@ def check_cli():
     empty = deepcopy(SAMPLE["category"])
     empty.update(seoProducts=[], seoProductCount=0)
     run(category, [body(empty, cli.ROOT + category[1])], 6)
+    # Zeros in the page's hidden data are not a displayed "no products" notice.
     empty["category"]["numberOfProducts"] = 0
-    doc = run(category, [body(empty, cli.ROOT + category[1])], 0)
-    assert doc["results"] == [] and doc["meta"]["total"] == 0
+    for asked in (category, category[:2]):
+        result = run(asked, [body(empty, cli.ROOT + category[1])], 6)
+        assert "does not say" in result["error"]["message"]
+    run(category, [preview.replace('{"props"', '{"error": "timed out", "props"')], 6)
     for damage in ("<a class='next' href='?page=2'>2</a>", "<p>Unable to load products</p>", "<table><tr>"):
         run(category, [body(empty, cli.ROOT + category[1]).replace("</html>", damage + "</html>")], 6)
     page = body(SAMPLE["product"], product[1])

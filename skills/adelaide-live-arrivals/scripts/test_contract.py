@@ -59,8 +59,8 @@ if __name__ == "__main__":
     check(2, "--stop-id", "unknown")
     header = SAMPLE.split("entity {", 1)[0]
     for query in (STOP, ("--route", "NOTAROUTE")):
-        empty = check(0, *query, feed=header)
-        assert empty["results"] == [] and "unknown" in empty["meta"]["warning"]
+        empty = check(6, *query, feed=header)
+        assert "no future arrivals" in empty["error"]["message"]
         assert all(empty["meta"][key] == 0 for key in ("total", "returned", "feed_trips", "skipped_count"))
     check(6, *STOP, feed=header, now=1798026517)
     check(6, *STOP, feed=header.replace("FULL_DATASET", "DIFFERENTIAL"))

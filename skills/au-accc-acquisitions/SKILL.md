@@ -49,7 +49,7 @@ python3 skills/au-accc-acquisitions/scripts/cli.py --page 2 --json
 - `--json` returns `results` and `meta`. Give the matching total and indicate
   partial pages. Include skipped positions on either page checked.
   Counts include unreadable cards. Pass `next_page` as `--page` until null. Pages start at 1.
-  The list can move between requests. A search the ACCC answers with nothing succeeds with no results.
+  The list can move between requests. A search the ACCC answers with nothing succeeds with no results. It exits 6 while the page also shows a notice that the online registers are closed.
   An out-of-range page exits 2. A changed or unreadable page exits 6.
   See [source notes](references/source-notes.md) for counting and validation.
 

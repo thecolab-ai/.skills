@@ -52,8 +52,8 @@ python3 scripts/cli.py --id 29405001
   These are NZ calendar dates. NZQA provides no register update timestamp.
   Freshness is unknown. Include the source URL and UTC retrieval time.
 - A name with no match in the fully read register, or invalid input, exits 2.
-  An empty register, or an ID that NZQA says has no provider, exits 0 with
-  no results. That does not show whether an organisation is registered.
+  An ID that NZQA says has no provider exits 0 with no results. That does
+  not show whether an organisation is registered. An empty register exits 6.
 - Exit 4 means blocked or limited, 5 unavailable and 6 changed or incomplete
   pages, including unreadable rows when nothing else matched. Stop on a block.
 

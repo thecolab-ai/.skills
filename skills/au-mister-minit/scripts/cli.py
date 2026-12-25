@@ -99,7 +99,7 @@ def single(pattern, text):
 
 
 def hours(page):
-    raw = json.loads(unescape(single(r'data-hours="([^"]+)"', page)))
+    raw = empty_page.no_error(json.loads(unescape(single(r'data-hours="([^"]+)"', page))))
     table = single(r'<table class="sl-hours">(.*?)</table>', page)
     rows = re.findall(r'<tr data-day="([A-Z]+)"><td>([^<]+)</td><td>([^<]+)</td></tr>', table)
     if not rows or len(rows) != table.count("<tr") or not isinstance(raw, list) or len(raw) != len(rows):
@@ -119,9 +119,9 @@ def branch(page, row):
     if ("</html>" not in page or "\ufffd" in page
             or single(r'<link rel="canonical" href="([^"]+)"', page) != row["url"]):
         raise ValueError("Different or incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     if 'class="sl-name"' not in page:
-        raise Invalid("No branch record for this candidate. Try another handle.")
+        raise ValueError("no branch record on this page. It may not be a store page. Try another handle")
     name = clean(single(r'<h1 class="sl-name">([^<]+)</h1>', page))
     country = single(r'data-country="([^"]+)"', page)
     if country not in ("AU", "NZ"):

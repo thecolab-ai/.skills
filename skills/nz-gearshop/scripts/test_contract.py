@@ -38,6 +38,7 @@ def checks():
     assert "unknown" in run(0, query, nothing)["meta"]["note"].lower()
     run(6, query, dict(nothing, error={"message": "Service unavailable"}))
     run(6, query, dict(nothing, errors=["Service unavailable"]))
+    run(6, query, {"resources": {"results": {"products": [], "message": "Try later"}}})
     run(2, variants, cli.nzfetch.UnexpectedReply("HTTP 404"))
     run(6, query, {})
     for mutation in ({"available": "false"}, {"id": 12}, {"options": []}, {"price": None}, {"price": 12.05}):

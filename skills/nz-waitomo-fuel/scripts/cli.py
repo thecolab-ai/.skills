@@ -76,12 +76,12 @@ def record(raw):
 def parse(page):
     require(page.rstrip().lower().endswith("</html>") and not re.search(r'rel="next"|[?&]page=', page),
             "Truncated or paginated fuel finder")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     labels = re.findall(r'<label for="([A-Z0-9]+)">([^<]+)</label>', page)
     for pair in (*SERVICES.values(), *TYPES.items()):
         require(labels.count(pair) == 1, f"Changed finder label for {pair[0]}")
     raw, = re.findall(r"\bvar stockists\s*=\s*(\[.*?\]);\s*</script>", page, re.S)
-    values = json.loads(raw)
+    values = empty_page.no_error(json.loads(raw))
     require(isinstance(values, list) and len(values) >= MIN_SITES, "Unexpectedly short Waitomo inventory")
     rows = [record(entry) for entry in values]
     for field in ("name", "site"):

@@ -75,7 +75,7 @@ def directory(xml):
 
 def branch_info(page, url):
     scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
-    branch, = (r for r in map(json.loads, scripts)
+    branch, = (r for r in (empty_page.no_error(json.loads(one)) for one in scripts)
                if isinstance(r, dict) and r.get("@type") == "HealthAndBeautyBusiness")
     name = text(branch["name"])
     address = branch["address"]
@@ -88,7 +88,7 @@ def branch_info(page, url):
 
 
 def prices(page):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     _, *blocks = re.split(r'<div class="_serviceBlock_[\w]+">', page)
     rows, seen = [], set()
     for block in blocks:

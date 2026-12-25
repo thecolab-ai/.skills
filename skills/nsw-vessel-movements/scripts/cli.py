@@ -75,7 +75,7 @@ def parse(page, source_url, now):
             or page.count("<table") != 1 or "\ufffd" in page
             or re.search(r"""class=['"][^'"]*\bpager\b""", page)):
         raise ValueError("Missing, paged, incomplete or different port board")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     table, = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
     header, body = table.split("<tbody>")
     fields = [text(x) for x in re.findall(r"<th\b[^>]*>(.*?)</th>", header, re.S)]
@@ -84,9 +84,7 @@ def parse(page, source_url, now):
             or body.count("<td") != len(lines) * len(fields)):
         raise ValueError("Incomplete or changed movement table")
     if not lines:
-        empty_page.check(page)
-        if text(body):
-            raise ValueError("Unrecognised text in an empty movement table")
+        raise ValueError("The movement table has no rows and does not say that there are none")
     rows = []
     for line in lines:
         cells = [text(x) for x in re.findall(r"<td\b[^>]*>(.*?)</td>", line, re.S)]
@@ -135,12 +133,10 @@ def lookup(argv):
         matches = [r for r in rows if (not day or r["local_date"] == day)
                    and (not args.move or r["movement"].lower() == args.move)
                    and (not term or term in plain(r["vessel"]))]
-        if rows and not matches:
+        if not matches:
             raise InputError("No matching entry on this board. Other movements unknown.")
         meta = provenance(source, OWNER, licence=LICENCE, retrieved_at=now.isoformat())
         notice = NOTICE
-        if not rows:
-            notice += " No movements listed. Actual movements are unknown."
         cutoff = now.replace(tzinfo=None) - timedelta(hours=6)
         if any(datetime.fromisoformat(r["local_date"] + "T" + r["board_time"][-5:]) < cutoff for r in rows):
             notice += " Board includes movements over six hours old. Current status unknown."
@@ -153,8 +149,8 @@ def lookup(argv):
                 raise ValueError("Missing Botany arrival reference")
             notice += " Arrivals refer to Botany Pilot Boarding Ground."
         meta.update(port=args.port, board_total=len(rows), returned=len(matches), paging_complete=True,
-                    updated_at=None, first_listed=rows[0]["board_time"] if rows else None,
-                    last_listed=rows[-1]["board_time"] if rows else None,
+                    updated_at=None, first_listed=rows[0]["board_time"],
+                    last_listed=rows[-1]["board_time"],
                     notice=notice, terms=BASE + "/terms-use")
         return result_envelope(matches, meta)
     except InputError as exc:

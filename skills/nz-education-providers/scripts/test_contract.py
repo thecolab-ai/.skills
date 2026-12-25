@@ -9,6 +9,7 @@ from contract_test import run_contract_test
 SKILL = Path(__file__).resolve().parents[1]
 FIXTURES = SKILL / "tests/fixtures"
 PAGE = (FIXTURES / "search.html").read_text(encoding="utf-8")
+MISSING = (FIXTURES / "missing.html").read_text(encoding="utf-8")
 DETAIL = (FIXTURES / "detail.html").read_text(encoding="utf-8")
 
 
@@ -67,21 +68,27 @@ def hostile():
     for args in (("--id", "invalid"), ("--name", " "), ("--name", "A", "--limit", "0")):
         assert query(PAGE, args)["error"]["code"] == 2
     footer = '<div id="footer"></div></html>'
-    missing = ("<h1>Organisations >> NZQA - </h1><p>No provider was found with the given provider ID.</p>"
-               "<h2>Statutory Actions</h2>" + footer)
+    missing = MISSING
     doc = detail(missing)
     assert doc["results"] == [] and doc["meta"]["total"] == 0 and "no provider under this detail ID" in doc["meta"]["note"]
-    empty = "<h1>Education Organisations</h1><p>There are no providers found using those search criteria.</p>" + footer
-    doc = query(empty)
-    assert doc["results"] == [] and doc["meta"]["total"] == 0
     next_link = "<a rel='next' href='/providers/results.do?page=2'>2</a>"
-    for reply, page in ((detail, missing), (query, empty)):
-        for before, after in (("<p>", "<!--<p>"), ("<p>", "<p hidden>"), ("<p>", "<script>"),
-                              ("<p>", "<p>Unable to load results. "), ("</h1>", "</h1></div>"), ("</h1>", "</h1><div>"),
-                              ("</html>", next_link + "</html>"), ("</html>", "")):
-            bad = page.replace(before, after, 1)
-            bad += {"<!--<p>": "-->", "<script>": "</script>"}.get(after, "")
-            assert reply(bad)["error"]["code"] == 6, (after, bad)
+    said = "<p>No provider was found with the given provider ID.</p>"
+    for before, after in ((said, f"<!-- {said} -->"), (said, f"<template>{said}</template>"), (said, f"<div hidden>{said}</div>"),
+                          (said, f"<details><summary>Note</summary>{said}</details>"), (said, f"<div hidden/>{said}"),
+                          (said, f"<script>{said}</script>"), (said, said.replace("<p>", "<p hidden>")),
+                          ("</head>", "<style>#mainPage p { display: none }</style></head>"),
+                          (said, said + "<p>The search is still loading</p>"), (said, said + "<p>Unable to load results.</p>"),
+                          (said, said + '<button data-href="?page=2">Next</button>'), (said, said + next_link),
+                          (said, "</div>" + said), (said, "<div>" + said), ("</body>\n</html>\n", "")):
+        assert before in missing
+        bad = after.join(missing.rsplit(before, 1))
+        assert detail(bad)["error"]["code"] == 6, after
+    # NZQA has not been seen to print an empty register, so its notice is not taken as an answer.
+    empty = PAGE.split("<p>")[0] + "<p>There are no providers found using those search criteria.</p>" + footer
+    header = PAGE[:PAGE.index('<tr class="')] + PAGE[PAGE.rindex("</tr>") + 5:]
+    for bad in (empty, header.replace("are 2", "are 0")):
+        doc = query(bad)
+        assert doc["error"]["code"] == 6 and doc["results"] == []
     assert detail(missing.replace("NZQA - ", "NZQA - Example School"))["error"]["code"] == 6
     assert query(PAGE.replace("</html>", next_link + "</html>"))["error"]["code"] == 6
     # A row that cannot be read might be the match, so its absence is not confirmed.

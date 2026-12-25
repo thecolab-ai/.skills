@@ -51,25 +51,19 @@ def check_fixtures():
         for query in ("Maroon Outdoor", "Missing"):
             fetch.side_effect = [state, other]
             run("search", "--name", query, expected=2)
-        # Both sources agree that there are none, for the directory or for one sector.
+        # A directory or sector with no schools is not believable, even when both sources agree.
         none = "<html>" + home.replace("3 state", "0 state").replace("1 independent", "0 independent") + "</html>"
-        page.return_value = none
-        fetch.side_effect = [dict(state, features=[]), dict(other, features=[])] * 2
-        assert "unknown" in run(*args)["meta"]["caveat"].split("lists no schools")[1]
-        assert run(*args, "--format", "geojson")["features"] == []
-        page.return_value = none.replace("0 independent", "1 independent")
-        fetch.side_effect = [dict(state, features=[])]
-        assert run(*args, "--sector", "state")["results"] == []
-        fetch.side_effect = [dict(state, features=[]), other]
-        run("search", "--name", "Missing", expected=2)
-        page.return_value = none
-        fetch.side_effect = [dict(state, features=[], error="Service unavailable")]
-        run(*args, expected=6)
-        for bad in (none.replace("0 state", "3 state"), none.replace("<p>", "<!--").replace("</p>", "-->"),
-                    none.replace("</html>", "<p>Schools could not be loaded</p></html>")):
+        for bad in (none, none.replace("0 independent", "1 independent"), none.replace("0 state", "3 state"),
+                    none.replace("<p>", "<!--").replace("</p>", "-->")):
             page.return_value = bad
-            fetch.side_effect = [dict(state, features=[]), dict(other, features=[])]
-            run(*args, expected=6)
+            for query in (args, (*args, "--sector", "state"), (*args, "--format", "geojson"), ("search", "--name", "Missing")):
+                fetch.side_effect = [dict(state, features=[]), other if "1 ind" in bad else dict(other, features=[])]
+                run(*query, expected=6)
+        page.return_value = home
+        fetch.side_effect = [dict(state, error="Service unavailable"), other]
+        run(*args, expected=6)
+        fetch.side_effect = [state, other]
+        run("search", "--name", "Missing", expected=2)
         page.return_value = home
         first, *rest = state["features"]
         no_year = {k: v for k, v in first["properties"].items() if k != "YearRange"}

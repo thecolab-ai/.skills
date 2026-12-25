@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.merlo.com.au"
@@ -44,12 +45,16 @@ def plain(text):
 def read_collection():
     items, seen = [], set()
     for page in range(1, 7):
-        payload = nzfetch.fetch_json(FEED + str(page), timeout=12, max_bytes=5000000, allowed_hosts={HOST}, same_page=True)
+        payload = empty_page.no_error(nzfetch.fetch_json(FEED + str(page), timeout=12, max_bytes=5000000, allowed_hosts={HOST}, same_page=True))
         rows = payload.get("products") if isinstance(payload, dict) else None
         if not isinstance(rows, list) or "errors" in payload or "error" in payload:
             raise ValueError(f"Unverified collection page {page}")
         if not rows:
+            # The feed gives no count. A blank page only ends the list after a page that was not full.
+            if not items or full:
+                raise ValueError(f"Nothing on collection page {page}, and no count to confirm the end")
             return items, page - 1
+        full = len(rows) >= 100
         for row in rows:
             pid = row.get("id") if isinstance(row, dict) else None
             if type(pid) is int:
@@ -155,9 +160,7 @@ def lookup(argv):
                     total=None if incomplete else len(rows)+len(skipped), returned=len(results),
                     partial=bool(incomplete or skipped), skipped_count=len(skipped), skipped=skipped,
                     incomplete_products=incomplete, note=NOTE)
-        if not items:
-            meta["note"] += " No coffee products listed. Availability is unknown."
-        elif not results:
+        if not results:
             if meta["partial"]:
                 return error_envelope(6, "No verified match in incomplete collection", meta)
             return error_envelope(2, "No matching coffee, pack or grind in Coffee Beans", meta)

@@ -25,8 +25,8 @@ Queensland, Brisbane LGA and East Brisbane SA2 against the portal data viewer AP
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
 
-A checksum-verified file with a header and no rows exits 0 with no results. Gaming
-activity stays unknown.
+A file with a header and no rows exits 6, because nothing in it says that there is
+no gaming activity.
 No match in a populated file exits 2.
 The portal redirects each download to its file store under the same resource ID and
 file name. Any other destination exits 6.

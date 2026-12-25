@@ -19,6 +19,8 @@ if __name__ == "__main__":
         run(terms=TERMS.replace(token, f"<del>{token}</del>"), expected=6)
     for token in ("Allow 2-3 hours", "Bookings are essential", "bright screen lighting"):
         run(view=VIEW.replace(token, f"<span hidden>{token}</span>"), expected=6)
+    for extra in ('<a href="?page=2">Next</a>', "<p>Unable to load prices</p>"):
+        run(view=VIEW.replace("</html>", extra + "</html>"), expected=6)
     for stand in ("General", "Premium"):
         heading = f"<h2> {stand} viewing </h2>"
         for replacement in (heading.replace("<h2>", '<h2 style="text-decoration:line-through">'),

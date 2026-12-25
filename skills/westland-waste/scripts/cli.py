@@ -153,7 +153,7 @@ def lookup(mode, query=None):
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_500_000, same_page=True)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete source")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     rows, info = hours(page, query) if mode == "hours" else fees(page, datetime.now(NZ).date())
     meta = provenance(url, OWNER, licence=LICENCE)
     meta.update(info, returned=len(rows), timezone=ZONE, paging_complete=True)

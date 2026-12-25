@@ -69,7 +69,9 @@ def check():
                      ("Asian", "Other"), ("Auckland", "Central")):
         invoke(6, body=BODY.replace(old, new))
     for old, new in (("</html>", ""), ("2026", "2099"), ("to September", "to July"),
-                     ("https://static", "https://other"), ("</html>", '<a rel="next"></a></html>')):
+                     ("https://static", "https://other"), ("</html>", '<a rel="next"></a></html>'),
+                     ("</html>", "<a href='?page=2'><span>Next</span></a></html>"),
+                     ("</html>", "<p>Unable to load data</p></html>")):
         invoke(6, index=INDEX.replace(old, new))
     invoke(6, body="")
     for args in (["--page", "2"], ["--area", ""], ["--area", "Auck"], ["--group", "other"], ["--months", "5"]):

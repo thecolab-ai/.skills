@@ -12,6 +12,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.sportsvouchers.sa.gov.au"
@@ -100,7 +101,7 @@ def lookup(argv):
         if all(v is None for v in filters) or any(v is not None and not plain(v) for v in filters):
             raise Invalid("Supply at least one nonblank --name, --location or --activity")
         name, place, activity = [plain(v) for v in filters]
-        data = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=18, max_bytes=3_000_000, same_page=True))
         rows, skipped = parse(data)
         results = []
         unknown_place = unknown_activity = 0

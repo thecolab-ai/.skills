@@ -55,11 +55,11 @@ def text(value):
 
 
 def parse(page, market):
+    empty_page.whole_list(page)
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or "Explore more" not in page or
             re.search(r'class="[^"]*(?:pagination|load-more)|\ufffd', page, re.I)):
         raise ValueError("Incomplete or paginated market page")
-    empty_page.no_next_page(page)
     canonical = re.findall(r'<link rel="canonical" href="([^"]+)"', page)
     if canonical != [URLS[market]]:
         raise ValueError("Wrong market directory")

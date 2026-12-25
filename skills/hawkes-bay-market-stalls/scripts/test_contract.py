@@ -39,7 +39,8 @@ def check_fixture():
     for old in ("</html>", "Explore more", "114 Avocados", "Baked", "hastings-stallholders",
                 "uael-post__title", "114-avocados", "modified_time", "wrapper dairy-eggs"):
         assert invoke(PAGE.replace(old, "", 1))[0] == 6, old
-    for bad in ("", PAGE + '<a rel="next">Next</a>', PAGE.replace("</html>", "<a rel='next' href='?p=2'>2</a></html>"),
+    for bad in (PAGE.replace("</html>", '<!--<script>--><a href="/two">Next</a><!--</script>--></html>'),
+                "", PAGE + '<a rel="next">Next</a>', PAGE.replace("</html>", "<a rel='next' href='?p=2'>2</a></html>"),
                 PAGE.replace("2024", "2099"),
                 PAGE.replace("origin-earth", "114-avocados"), PAGE.replace("hastings", "napier"),
                 PAGE.replace("nz/origin-earth/", "nz.example.org/origin-earth/")):

@@ -48,7 +48,7 @@ python3 scripts/cli.py --search "Main Stage" --json
   The listings cannot confirm availability, fees, lineups or the final price.
 - Report the number returned, unfiltered total and skips. Partial means
   some sessions could not be verified. A calendar with no sessions listed
-  exits 0 with no results. Exit 2 means invalid input or no match in a fully
+  exits 6, because the venue does not say that there are none. Exit 2 means invalid input or no match in a fully
   read calendar (6 if skipped sessions could match), 4 blocked or limited, 5 network failure and 6 changed
   or future-dated calendars. Report the age warning for old calendars.
 

@@ -39,7 +39,7 @@ def parse(page):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r"""rel=["']next""", page)
             or "woocommerce-pagination" in page):
         raise ValueError("Incomplete ticket page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     parts = re.split(r"(Return|One Way) Tickets\s*</button>", page)
     title_tag = '<h2 class="woocommerce-loop-product__title">'
     if (parts[1::2] != list(DIRECTIONS.values()) or page.count(title_tag) != 14

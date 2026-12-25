@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "www.merchant1948.co.nz"
@@ -35,6 +36,8 @@ def suggestions(data):
     items = data["resources"]["results"]["products"]
     if not isinstance(items, list) or len(items) > 5:
         raise ValueError("Unexpected suggestions")
+    if not items and data != {"resources": {"results": {"products": []}}}:
+        raise ValueError("The empty suggestion list came with something else")
     rows = []
     for item in items:
         handle, title = item["handle"], item["title"]
@@ -81,10 +84,10 @@ def shoe(page, url):
     _, detail = page.split(prefix)
     block, _ = detail.split("</product-info>", 1)
     title = text(block.split("</h1>", 1)[0])
-    groups = [json.loads(raw) for raw in re.findall(
+    groups = [empty_page.no_error(json.loads(raw)) for raw in re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', page, re.S) if '"hasVariant"' in raw]
     if not groups:
-        raise Invalid("Use the handle of a shoe with a size selector")
+        raise ValueError("Missing size data")
     group = groups[0]
     if (group["@type"] != "ProductGroup" or not title or group["name"] != title or group["url"] != url
             or any(copy != group for copy in groups)):
@@ -127,7 +130,7 @@ def lookup(argv):
                 raise Invalid("Supply a keyword of 1–100 characters")
             url = BASE + "/search/suggest.json?" + urlencode({
                 "q": keyword, "resources[type]": "product", "resources[limit]": 5})
-            rows = suggestions(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=200_000, same_page=True))
+            rows = suggestions(empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=200_000, same_page=True)))
             info = dict(meta(), total=None, paging_complete=False,
                         note="Up to five product suggestions only. No catalogue total or update date.")
         else:

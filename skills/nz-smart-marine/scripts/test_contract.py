@@ -48,6 +48,7 @@ def checks():
         run(6, "--store", "Nowhere", page=PAGE.replace(before, after, 1))
     bad = PAGE.replace('"branchAvailability":', '"missing":', 1)
     assert run(0, page=bad)["meta"]["skipped"] == ["Sml"]
+    run(6, page=PAGE.replace('"package":false', '"package":false,"error":"Stock service failed"'))
     run(6, page="")
     run(4, page=cli.nzfetch.Blocked("403"))
     run(5, page=cli.nzfetch.FetchError("timeout"))

@@ -10,6 +10,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "Translink, Queensland Department of Transport and Main Roads"
@@ -47,6 +48,8 @@ def bbox(raw):
 def parse(rows, bounds, service, meta):
     if not isinstance(rows, list):
         raise ValueError("Expected one array of retailers")
+    if not rows:
+        raise ValueError("The finder returned an empty list with no count or message. Retailers in this box unknown")
     west, south, east, north = bounds
     code, label = SERVICES[service]
     seen = set()
@@ -68,8 +71,6 @@ def parse(rows, bounds, service, meta):
             raise ValueError("Retailer outside requested bounds")
     meta.update(latest_data=None, finder=FINDER, service=label, bbox=list(map(float, bounds)), crs="WGS84",
                 returned=len(rows), total=None, paging_complete=None, partial=True, warning=WARNING)
-    if not rows:
-        meta["warning"] += " No matching retailers listed. Retailer coverage unknown."
     return result_envelope(rows, meta)
 
 
@@ -86,7 +87,7 @@ def run(argv):
         west, south, east, north = bounds
         url = BASE + "/".join(format(x, "f") for x in (north, south, east, west))
         url += f"/1/{SERVICES[args.service][0]}?_format=json"
-        rows = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True)
+        rows = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=500_000, same_page=True))
         data = parse(rows, bounds, args.service, provenance(url, OWNER, licence=LICENCE))
         if args.format == "geojson":
             features = []

@@ -37,8 +37,9 @@ python3 scripts/cli.py --coffee decaf --weight 1kg --grind "Whole Beans"
 Search by part of a coffee title. Grind and weight must match the option
 labels, including spaces. Matching ignores case. Omit filters to list
 all Grind and Weight variants. Filters matching no listed bag exit 2. If the
-collection lists products but no such bags, the lookup succeeds with no
-results and a note. A collection page without products exits 6. Add `--json` for
+shop displays "No products found" for the whole collection, the lookup succeeds
+with no results and a note that stock is unknown. A collection with products but
+no such bags, or with neither products nor that notice, exits 6. Add `--json` for
 rows with product links, `total` matches and `listed` variants before filters.
 
 Use only for one-time bag prices in NZD in the [coffee collection](https://coffeesupreme.com/collections/coffee).

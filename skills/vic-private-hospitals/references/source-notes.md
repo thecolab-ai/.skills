@@ -22,8 +22,7 @@ does not publish an independent total. The fixture models the two layouts
 with synthetic facility details due to the reuse restrictions.
 
 Run scripts/test_contract.py offline and scripts/smoke_test.py live.
-A workbook holding only its headings, with a matching range, exits 0 with
-no results. Exit 2 covers invalid filters and no matches in a listed directory, 4 blocked access or rate
+A workbook holding only its headings exits 6. Exit 2 covers invalid filters and no matches in a listed directory, 4 blocked access or rate
 limits, 5 network failures and 6 changed or unverifiable data.
 
 Allow at least ten seconds between requests as specified in robots.txt.

@@ -20,7 +20,7 @@ citations. A missing description element is unexpected, while an empty
 element is a known gap. Search the description locally without including
 its text in the result. The feed supplies no independent overall count.
 Count only entries in this download. The channel must carry RSS version 2.0,
-its title, a Court link and a description before an empty feed is believed.
+its title, a Court link and a description, and list at least one judgment.
 
 The fixture keeps observed timestamps, citation numbers and links. Titles
 and description text are synthetic. See the [reuse conditions](https://www.fedcourt.gov.au/copyright).

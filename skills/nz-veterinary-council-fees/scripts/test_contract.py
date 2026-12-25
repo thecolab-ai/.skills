@@ -34,6 +34,7 @@ def check():
     for old, new in (("GST inclusive", "GST exclusive"), ('id="other-fees"', 'id="other"'),
                      ("</html>", ""), ("<td>", '<td colspan="2">'), ("31 March 2027", "31 March 2028"),
                      ("</body>", '<link rel="next"></body>'),
+                     ("</html>", "<!--><a rel='next' href='/more'>Next</a>--></html>"),
                      ("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>'), ("<table>", "<table hidden>")):
         invoke(6, body=SAMPLE.replace(old, new, 1))
     try:

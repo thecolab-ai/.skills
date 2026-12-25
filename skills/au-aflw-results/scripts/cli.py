@@ -124,12 +124,12 @@ def match(raw, label, key, withdrawn):
 
 
 def parse(page, season):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if (page.count(f"<h1>{YEARS[season]} (Season {season}) Matches</h1>") != 1
             or "</html>" not in page or "<!--" in page or "<footer>" not in page
             or re.search(r"""rel\s*=\s*['"]?next|pagination|load more|[?&]page=""", page, re.I)):
         raise ValueError("wrong, incomplete or paginated season")
-    empty_page.no_next_page(page)
     content = page
     prefix, *groups = content.split(ROUND)
     if (not groups or CARD in prefix or len(groups) != content.count('class="round_number"')

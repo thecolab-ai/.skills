@@ -32,7 +32,7 @@ Look up one CB complaint number on the [Building Practitioners Board decision in
 python3 skills/nz-lbp-decisions/scripts/cli.py CB26816 --json
 ```
 
-- Omit `--json` for text. Enter CB and four to six digits. Only exact complaint numbers with matching numbered BPB citations are supported. A verified empty search exits 0 and reports that complaint status is unknown; mixed, paged, incomplete or unrecognised results fail closed with exit 6.
+- Omit `--json` for text. Enter CB and four to six digits. Only exact complaint numbers with matching numbered BPB citations are supported. Exit 0 with no results needs the site's own "There are no results that match your search" notice beside the complaint number in the search box. Complaint status is then unknown. Mixed, paged, incomplete or unrecognised results fail closed with exit 6.
 - Report all entries separately with citation, stage, class, decision date and every ground and penalty label. Preserve “not upheld” and draft qualifiers. A missing stage means unspecified. The index may repeat labels across stages. Never add penalties or infer findings, final outcomes or current licensing from these fields.
 - Report the search URL and UTC retrieval time. Dates are NZ calendar dates. `latest_data` is the newest decision date returned. The index update date and any later proceedings are unknown.
 - The index provides links to the decisions. Respect suppression directions. Do not reconstruct identities. This lookup omits names, licence numbers, regions, summaries and individual links that could identify people.

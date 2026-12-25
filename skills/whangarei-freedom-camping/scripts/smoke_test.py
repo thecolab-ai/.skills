@@ -24,17 +24,11 @@ def fixtures(place="WAHI"):
     rows = full["results"]
     assert full["meta"]["total"] == len(rows) == 6 and not full["meta"]["partial"]
     import re
-    section = run(re.sub(r"(<h3>Coastal</h3>)<p>.*?</p>", r"\1", PAGE))
-    assert section["results"] == rows[:4] + rows[5:]
-    assert section["meta"]["section_counts"]["No camping areas - Coastal"] == 0
-    assert "does not establish camping permission" in section["meta"]["warning"]
+    # The council has no notice for an empty section, so one section or all of them empty is refused.
+    run(re.sub(r"(<h3>Coastal</h3>)<p>.*?</p>", r"\1", PAGE), code=6)
+    run(re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", PAGE, count=1, flags=re.S), code=6)
     empty_page = re.sub(r"<tr><td>.*?</tr>|<p><a href=.*?</p>", "", PAGE, flags=re.S)
-    empty = run(empty_page)
-    assert empty["results"] == [] and empty["meta"]["total"] == 0
-    with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
-        default = cli.lookup([])
-    assert "error" not in default and default["results"] == []
-    assert "No sites listed in the Council sections" in default["meta"]["warning"]
+    run(empty_page, code=6)
     assert rows[0]["spaces_text"] == "Summer only" and rows[0]["max_stay"] is None
     assert rows[1]["unknown_fields"] == ["spaces_text", "max_stay"]
     assert rows[3]["location"] == "Creek (grass)" and rows[3]["max_stay"] == "3 nights"
@@ -43,10 +37,12 @@ def fixtures(place="WAHI"):
     assert matches[2]["section"] == "No camping areas - Coastal" and matches[2]["location"].endswith("(overflow)")
     assert matches[2]["plan_url"] == matches[1]["plan_url"]
     assert run(args=["--place", "absent"], code=2)["meta"]["match"] == "no match"
-    # An empty list counts only when the page holding it is whole and reports no fault.
-    for extra in ("<p>Camping locations could not be loaded.</p>", "<div>", '<a href="/two"><span>Next</span></a>'):
-        run(empty_page.replace("<h2>No camping areas</h2>", extra + "<h2>No camping areas</h2>"), code=6)
+    for extra in ("<p>Camping locations could not be loaded.</p>", '<a href="/two"><span>Next</span></a>'):
+        for page in (PAGE, empty_page):
+            run(page.replace("<h2>No camping areas</h2>", extra + "<h2>No camping areas</h2>"), code=6)
     run(PAGE.replace("</html>", '<a href="/two"><span>Next</span></a></html>'), code=6)
+    # A browser ends "<!-->" at once, so this link is shown.
+    run(PAGE.replace("</html>", '<!--><a href="/two">Next</a><!-- -->' + "</html>"), code=6)
     run(args=["--place", "  "], code=2)
     for before, after in [("Summer only", "<del>Summer only</del>"), ("3 nights", "6 spaces"),
                           ("<tr><td>", "<tr hidden><td>"), ("one.pdf", "../one.pdf"),

@@ -46,7 +46,7 @@ def checks():
     for bad in (LIST[:-10], LIST.replace("other", "branch-example"), LIST.replace("2026", "2099")):
         run(BRANCH, 6, [MAP, bad])
     for bad in ("", PAGE[:-10], PAGE.replace("07:00", "09:00", 1), PAGE.replace("FRIDAY", "MONDAY"),
-                PAGE.replace("07:00", "26:00"), PAGE.replace("sl-cats", "changed"),
+                PAGE.replace("07:00", "26:00"), PAGE.replace("sl-cats", "changed"), PAGE.replace("sl-name", "changed"),
                 PAGE.replace("branch-example", "other"), PAGE.replace("</html>", '<link rel="next" href="?page=2"></html>'),
                 PAGE.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')):
         run(BRANCH, 6, [MAP, LIST, bad])

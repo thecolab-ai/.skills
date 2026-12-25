@@ -50,7 +50,7 @@ def verify(page, url):
     if (page.count("</html>") != 1 or (url != GENERAL and "\ufffd" in page)
             or one(r'<link rel="canonical" href="([^"]+)">', page) != url):
         raise ValueError("Unexpected or incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp = one(r'property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if not modified.tzinfo or modified > datetime.now(timezone.utc):

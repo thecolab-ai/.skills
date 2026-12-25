@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import assert_empty_text, audit_skill
+from contract_test import audit_skill
 from smoke_test import ARGS, check_fixture
 
 
@@ -19,12 +19,7 @@ def cases():
         del doc["products"][0]["variants"][0]["updated_at"]
         assert cli.request(ARGS)["results"]
         assert cli.request(["unknown"])["error"]["code"] == 2
-        fetch.return_value = {"products": doc["products"][:0]}
-        empty = cli.request(ARGS)
-        assert "error" not in empty and empty["results"] == []
-        assert "No products listed" in empty["meta"]["warning"]
-        assert_empty_text(cli.main, ARGS, "No products listed")
-        for broken in ({}, dict(doc, next_page=2), {"products": doc["products"] * cli.LIMIT}):
+        for broken in ({}, {"products": []}, dict(doc, next_page=2), {"products": doc["products"] * cli.LIMIT}):
             fetch.return_value = broken
             assert cli.request(ARGS)["error"]["code"] == 6
         for key, value in (("id", 22), ("product_id", 9), ("title", ""), ("available", "true"),

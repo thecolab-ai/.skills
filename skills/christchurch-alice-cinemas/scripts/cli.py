@@ -80,7 +80,7 @@ def sessions(card, date):
 def parse(page, day, date):
     if "</html>" not in page:
         raise ValueError("Incomplete listing")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     start = f'<div id="{day}" class="whatson">'
     end = '<div id="tomorrow-tab"' if day == "today" else '<div id="choose-a-day-tab"'
     if page.count(start) != 1 or page.count(end) != 1:
@@ -96,12 +96,8 @@ def parse(page, day, date):
             return parse(page, "tomorrow", date)
         raise ValueError(f"Stale or changed listing. Expected {heading(date)}")
     if not any(marker in panel for marker in ("movie-wrapper", "movie-title", "session-container", "Book Seats")):
-        tab = re.search(rf'<div id="{day}-tab"(?:(?!<div id=).)*$', page.split(start)[0], re.S)
-        if not tab:
-            raise ValueError("Missing daily programme")
-        # The date heading above is the query. The notice must be readable inside the same tab.
-        empty_page.whole(page)
-        empty_page.check(page, region=tab[0] + start + panel, notice=UNLISTED)
+        # The date heading, checked above, says which day was answered.
+        empty_page.check(page, region=f"#{day}", notice=UNLISTED, heading=label)
         return []
     rows = []
     for card in panel.split('<div class="movie-wrapper">')[1:]:

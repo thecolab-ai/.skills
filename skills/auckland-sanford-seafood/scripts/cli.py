@@ -68,7 +68,7 @@ def product(card):
 
 
 def parse(page):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if (page.count("</html>") != 1 or "\ufffd" in page
             or re.search(r"\b(?:next page|load more|show more)\b", text(page), re.I)):

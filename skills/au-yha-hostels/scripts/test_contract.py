@@ -59,6 +59,7 @@ def fixtures():
                      ("4000", "4200"), ("Coming 2027", ""), ("/example/", "/wrong/")):
         run(6, *choice, detail=DETAIL.replace(old, new, 1))
     for page in ("", PAGE[:-12], PAGE.replace("</html>", "Load more</html>"),
+                 PAGE.replace("</html>", '<noscript><a href="/hostels/qld/2">Next</a></noscript></html>'),
                  PAGE.replace("</html>", '<a href="/hostels/qld/2"><span>Next</span></a></html>')):
         run(6, page=page)
     hidden_copy = '<div class="location-page-tab hidden">' + TABLE.replace("until 10am", "until noon") + '</div>'

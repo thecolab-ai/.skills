@@ -116,6 +116,7 @@ def contacts(blob, kind, now):
                 f"Unexpected postcode or telephone at row {n}")
             result.append(dict(name=name, address=address, suburb=suburb, postcode=postcode,
                                telephone=telephone, row=n))
+        require(result, "No facilities listed, and nothing in the workbook says that there are none")
         return result, stamp
 
 
@@ -148,13 +149,11 @@ def lookup(argv):
         matches = [r for r in rows if (not args.name or plain(args.name) in plain(r["name"]))
                    and (not args.suburb or plain(args.suburb) == plain(r["suburb"]))
                    and (not args.postcode or args.postcode == r["postcode"])]
-        if rows and not matches:
+        if not matches:
             raise Invalid(f"No match in {slug} workbook modified {stamp}. {NOTE}")
         meta = source()
         meta.update(directory=slug, workbook=link, latest_data=stamp, latest_data_field="workbook modified",
                     total=len(rows), returned=len(matches), paging_complete=True, notice=NOTE)
-        if not rows:
-            meta["notice"] += " No facilities listed in this workbook. Registration is unknown."
         if now - datetime.fromisoformat(stamp[:-1] + "+00:00") > timedelta(days=366):
             meta["notice"] += " Workbook over 366 days old. Contacts may have changed."
         return result_envelope(matches, meta)

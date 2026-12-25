@@ -39,7 +39,7 @@ class Parser(argparse.ArgumentParser):
 def content(page):
     if "</html>" not in page or re.search(r'pagination|load more|<strike|<s\b|<del\b', page, re.I):
         raise ValueError("Incomplete page or changed price format")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     page = re.sub(r"<(style|script)\b.*?</\1>", " ", page, flags=re.I | re.S)
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", page)).split())
 

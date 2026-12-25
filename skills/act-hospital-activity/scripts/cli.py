@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -41,7 +42,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True))
 
 
 def read_table(dataset, now):
@@ -153,17 +154,22 @@ def lookup(argv):
             latest = max(periods)
             source.update(latest_data=latest.strftime("%Y-%m"),
                           stale=(now.year-latest.year)*12 + now.month-latest.month > 3)
-        latest = max(reports, default=None)
+        if not reports:
+            # The portal has served both tables with no rows at all while they were refreshed.
+            raise ValueError("both tables are empty, which does not confirm that nothing was published")
+        latest = max(reports)
         period = datetime.strptime(args.month, "%Y-%m").date() if args.month else latest
-        if latest and period not in reports:
+        if period not in reports:
             if undated:
                 raise ValueError("requested month not found, and some rows have no readable month")
+            if not all(source["total"] for source in sources.values()):
+                raise ValueError("requested month not found, and one table is empty")
             raise Invalid(f"No published data for {args.month}. Latest {latest:%Y-%m}")
         results, missing = [], []
         for location in ([LOCATIONS[args.location]] if args.location else LOCATIONS.values()):
             for measures in EXPECTED.values():
                 for measure, group in sorted(measures):
-                    item = reports.get(period, {}).get((location, measure, group))
+                    item = reports[period].get((location, measure, group))
                     if (measure, group) in MATERNITY and location == LOCATIONS["university"] and not item:
                         continue
                     if item:
@@ -172,8 +178,8 @@ def lookup(argv):
                         missing.append(dict(location=location, measure=measure, group=group))
         stale = any(s["stale"] for s in sources.values())
         empty = [dataset for dataset, source in sources.items() if not source["total"]]
-        meta.update(sources=sources, latest_data=latest.strftime("%Y-%m") if latest else None,
-                    report_month=period.strftime("%Y-%m") if period else None,
+        meta.update(sources=sources, latest_data=latest.strftime("%Y-%m"),
+                    report_month=period.strftime("%Y-%m"),
                     timezone=TZ, stale=stale, total=sum(s["total"] for s in sources.values()),
                     retrieved_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     returned=len(results), skipped=skipped, skipped_count=len(skipped), missing=missing,
@@ -182,7 +188,7 @@ def lookup(argv):
                          "Historical only. ACT is the territory total. Maternity figures are not expected "
                          "for University of Canberra Hospital. Keep <5 as printed, exact value unknown." +
                          (f" No rows published in {' or '.join(empty)}. Those figures are unknown." if empty else ""))
-        if latest and not results:
+        if not results:
             raise ValueError("No verifiable records for requested month and location")
         return result_envelope(results, meta)
     except Invalid as exc:
@@ -206,7 +212,7 @@ def main(argv=None):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(f"{m['report_month'] or 'No month listed'} {TZ} | latest {m['latest_data'] or 'unknown'} | {m['note']}")
+        print(f"{m['report_month']} {TZ} | latest {m['latest_data']} | {m['note']}")
         print(f"{m['returned']}/{m['total']} rows | {m['licence']} | retrieved {m['retrieved_at']}")
         for source in m["sources"].values():
             print(f"{source['source_url']} | updated {source['portal_update'] or 'unknown'} | "

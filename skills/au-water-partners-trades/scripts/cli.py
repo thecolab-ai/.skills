@@ -53,7 +53,7 @@ def parse(page, previous, today):
     tables = re.findall(r'<table id="historicalTrades".*?</table>', page, re.S)
     if len(tables) != 1 or "</html>" not in page or re.search(r"serverSide\s*:\s*true", page):
         raise ValueError("Missing or incomplete trade history")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     # Only the isolated table is XHTML-like. Protect literal ampersands in district labels.
     table = ET.fromstring(tables[0].replace("&", "&amp;").replace("<br>", "<br/>"))
     if ([e.tag for e in table] != ["thead", "tbody", "tfoot"] or len(table[0]) != 1
@@ -88,8 +88,8 @@ def parse(page, previous, today):
     if not rows and (len(table[1]) or total or allocation):
         raise ValueError("No verifiable trades in season")
     if not rows:
-        empty_page.check(page, region=tables[0])
-        empty_page.no_failure(page)
+        # The footer prints a zero total, but nothing says that the season has no trades.
+        raise ValueError("The table shows no trades and does not say that there are none")
     difference = total != sum_volume or allocation != sum_allocation
     # Published volumes are rounded to one decimal, so a small footer difference is not a missing row.
     rounding = Decimal("0.05") * len(rows)
@@ -122,15 +122,13 @@ def run(argv):
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000, same_page=True)
         rows, unread, info = parse(page, previous, datetime.now(ZoneInfo("Australia/Melbourne")).date())
         selected = [r for r in rows if not args.zone or in_zone(r, args.zone)]
-        if rows and not selected:
+        if not selected:
             if unread:
                 raise ValueError("no readable trade matches the zone, but the history is only partly readable")
             raise InputError("No matching zone in verified trades")
-        meta = provenance(url, OWNER, licence=LICENCE, latest_data=max((r["date"] for r in rows), default=None))
+        meta = provenance(url, OWNER, licence=LICENCE, latest_data=max(r["date"] for r in rows))
         meta.update(**info, matched=len(selected), zone=args.zone,
                     notice="Permanent history only. Product and reliability unspecified. Season totals cover all zones.")
-        if not rows:
-            meta["notice"] += " No trades listed this season. Unpublished trades are unknown."
         return result_envelope(selected, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

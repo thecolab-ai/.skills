@@ -42,7 +42,7 @@ def parse(page):
             "finished home, including GST" not in page or
             re.search(r'[?&]page=|Load more', page, re.I)):
         raise ValueError("Missing or incomplete pricing page.")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     section, = re.findall(r'<h2>Our homes and prices</h2>(.*?)</section>', page, re.S)
     groups = re.findall(r"<h3>(\d+) bedroom</h3>\s*<ul>(.*?)</ul>", section, re.S)
     if [int(g[0]) for g in groups] != list(SIZES):

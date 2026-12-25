@@ -43,7 +43,10 @@ def totals(html):
                       r"independent and catholic schools\.", empty_page.visible(html), re.I)
     if not match:
         raise ValueError("directory totals unavailable")
-    return {sector: int(value.replace(",", "")) for sector, value in zip(FEEDS, match.groups())}
+    counts = {sector: int(value.replace(",", "")) for sector, value in zip(FEEDS, match.groups())}
+    if not all(counts.values()):
+        raise ValueError("the directory says a sector has no schools, which cannot be confirmed")
+    return counts
 
 
 def required(value):
@@ -111,7 +114,7 @@ def search(args):
     feeds = {args.sector: FEEDS[args.sector]} if args.sector else FEEDS
     schools = []
     for sector, url in feeds.items():
-        schools.extend(parse_feed(nzfetch.fetch_json(url, **options, same_page=True), sector, counts[sector]))
+        schools.extend(parse_feed(empty_page.no_error(nzfetch.fetch_json(url, **options, same_page=True)), sector, counts[sector]))
     if len({s["code"] for s in schools}) != len(schools):
         raise ValueError("duplicate school code")
     matches = []
@@ -129,17 +132,13 @@ def search(args):
             if not (west <= school["longitude"] <= east and south <= school["latitude"] <= north):
                 continue
         matches.append(school)
-    if not schools:
-        empty_page.check(home)
-    elif not matches:
+    if not matches:
         raise InputError("no matching directory school for the specified filters")
     matches.sort(key=lambda s: (s["school"].casefold(), s["code"]))
     kept = matches[:args.limit]
     meta = provenance(HOME, PUBLISHER, licence="CC BY 4.0 with exclusions")
     meta.update(feeds=feeds, directory_totals=counts, source_schools=len(schools), matched=len(matches),
                 returned=len(kept), complete=len(matches) == len(kept), caveat=CAVEAT)
-    if not schools:
-        meta["caveat"] += " The directory lists no schools. Whether a school exists is unknown."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": s,
                                   "geometry": {"type": "Point", "coordinates": [s["longitude"], s["latitude"]]}}

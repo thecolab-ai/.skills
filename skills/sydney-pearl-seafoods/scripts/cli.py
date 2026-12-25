@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "pearlseafoods.au"
@@ -47,7 +48,8 @@ def label(value):
 
 def parse(data, query):
     products = data["products"]
-    if set(data) != {"products"} or not isinstance(products, list) or len(products) >= LIMIT:
+    # The feed has no count, so an empty one cannot be told from a failed one.
+    if set(data) != {"products"} or not isinstance(products, list) or not 0 < len(products) < LIMIT:
         raise ValueError("Empty, potentially paginated or changed feed")
     product_ids, variant_ids, handles = set(), set(), set()
     rows = []
@@ -72,7 +74,7 @@ def parse(data, query):
             if query in plain(title):
                 rows.append(dict(product=title, pack=size, price_aud=amount, listed_available=available,
                                  variant_updated_at=None, url=f"{ROOT}/products/{handle}?variant={vid}"))
-    if products and not rows:
+    if not rows:
         raise Invalid("No matching product title in the public feed")
     return rows, len(products), len(variant_ids)
 
@@ -85,13 +87,11 @@ def request(argv):
         query = plain(parser.parse_args(argv).query)
         if not query:
             raise Invalid("Enter part of a product title")
-        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, max_bytes=2000000, timeout=12, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(URL, allowed_hosts={HOST}, max_bytes=2000000, timeout=12, same_page=True))
         rows, products, total = parse(data, query)
         meta = provenance(URL, OWNER, licence="All rights reserved. " + ROOT + "/policies/terms-of-service")
         meta.update(products_in_feed=products, total_variants=total, returned=len(rows), paging_complete=True,
                     price_date=None, currency="AUD", warning=WARNING)
-        if not products:
-            meta["warning"] += " No products listed. Availability is unknown."
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), provenance(URL, OWNER))

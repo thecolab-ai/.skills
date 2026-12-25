@@ -13,6 +13,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "services.afsa.gov.au"
@@ -115,7 +116,7 @@ def lookup(argv):
                     raise Invalid("Supply non-blank search text")
                 filters[field] = plain(label(raw))
 
-        data = nzfetch.fetch_json(API, allowed_hosts=[HOST], timeout=25, max_bytes=5000000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts=[HOST], timeout=25, max_bytes=5000000, same_page=True))
         rows, skipped = directory(data)
         selected = []
         for r in rows:

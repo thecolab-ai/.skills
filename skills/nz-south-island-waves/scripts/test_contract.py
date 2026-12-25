@@ -57,19 +57,18 @@ def hostile():
                 TEXT.replace("2026-", "2034-")):
         assert read(payload=bad)["error"]["code"] == 6
     header = TEXT.splitlines()[0]
+    # Headings alone, or an empty directory, look the same as a failed export.
     quiet = read(payload=header + "\n")
-    assert quiet["results"] == [] and "error" not in quiet and "Conditions unknown" in quiet["meta"]["warning"]
+    assert quiet["results"] == [] and quiet["error"]["code"] == 6 and "Conditions unknown" in quiet["error"]["message"]
     assert read(payload=header[:-4])["error"]["code"] == read(payload=header)["error"]["code"] == 6
     assert read(payload=header + "\n99999,bad\n")["error"]["code"] == 6
-    nobody = read(directory=[])
-    assert nobody["results"] == [] and "error" not in nobody and "Conditions unknown" in nobody["meta"]["warning"]
+    assert read(directory=[])["error"]["code"] == 6
     assert read(directory=[None])["error"]["code"] == 6
     assert read("No such place", directory=[None, *INDEX])["error"]["code"] == 6
-    for payload, listed in ((header + "\n", INDEX), (TEXT, [])):
-        with patch.object(cli.nzfetch, "fetch_json", return_value=listed), \
-                patch.object(cli.nzfetch, "fetch_text", return_value=payload), redirect_stdout(io.StringIO()) as out:
-            assert cli.main(["Tasman"]) == 0
-        assert "Conditions unknown" in out.getvalue()
+    with patch.object(cli.time, "time", return_value=NOW), patch.object(cli.nzfetch, "fetch_json", return_value=INDEX), \
+            patch.object(cli.nzfetch, "fetch_text", return_value=TEXT), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["Tasman"]) == 0
+    assert "2 readings from 2 records" in out.getvalue()
     duplicate = read(payload=TEXT+TEXT.splitlines()[1])
     assert duplicate["meta"]["skipped"] == [2, 4] and duplicate["meta"]["returned"] == 1
     assert read(directory=cli.nzfetch.Blocked("403"))["error"]["code"] == 4

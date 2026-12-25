@@ -59,21 +59,26 @@ def checks():
     run(6, book, BOOK.replace("NZD", "AUD"))
     run(2, ["book", "../cart"], BOOK)
     run(2, ["search", " "], PAGE)
-    empty = "<h1>Search - A &amp; B</h1><p>There is no product that matches the search criteria.</p></html>"
+    notice = "<p>There is no product that matches the search criteria.</p>"
+    field = '<input type="text" name="search" value="A &amp; B" placeholder="Keywords">'
+    empty = ('<html><body><div id="content"><h1>Search - A &amp; B</h1><label>Search Criteria</label>' + field
+             + "<h2>Products meeting the search criteria</h2>" + notice + "</div></body></html>")
     doc = run(0, search, empty)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
-    run(6, search, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))
-    run(6, search, empty.replace("</html>", "Showing 1 to 1 of 1 (1 Pages)</html>"))
-    notice = "<p>There is no product that matches the search criteria.</p>"
-    link = '<a class="next" href="/more">2</a></html>'
-    for bad in (empty.replace(notice, f"<div hidden>{notice}</div>"), empty.replace("</html>", link),
-                empty.replace(notice, notice + "<p>Search unavailable</p>"), empty.replace(notice, notice + "<div>"),
-                PAGE.replace("</html>", link)):
-        run(6, search, bad)
-    # The live page has untidy menus beside the results. Only the results column has to be sound.
-    column = empty.replace("<h1>", '<html><div id="content"><h1>').replace("</html>", "</div><column></i></column></html>")
-    assert run(0, search, column)["results"] == []
-    run(6, search, column.replace("</div><column>", "<column>"))
+    link = '<a class="next" href="/more">2</a></body>'
+    for old, new in ((notice, f"<!--{notice}-->"), (notice, f"<div hidden>{notice}</div>"), (notice, f"<template>{notice}</template>"),
+                     (notice, f"<details>{notice}</details>"), (notice, notice + "<p>Search unavailable</p>"),
+                     (notice, notice + "<p>The search is still loading</p>"), (notice, notice + "<div>"), (notice, "<div hidden/>" + notice),
+                     (notice, '<p class="none">' + notice[3:]), ("<body>", "<body><style>#content p {display: none}</style>"),
+                     ('id="content"', 'id="content" hidden'), ('id="content"', 'id="other"'),
+                     ("</body>", link), ("</body>", '<button data-href="?page=2">Next</button></body>'),
+                     ("</body>", "<p>Showing 1 to 1 of 1 (1 Pages)</p></body>"), ("</body>", "<column></i></column></body>"),
+                     (field, ""), ('type="text"', 'type="hidden"'), ('value="A &amp; B" placeholder="Keywords"', 'placeholder="A &amp; B"'),
+                     ('value="A &amp; B"', 'value="other"')):
+        assert old in empty
+        run(6, search, empty.replace(old, new, 1))
+    run(6, search, PAGE.replace("</html>", link))
+    run(6, search, PAGE.replace("</html>", "<p>Unable to load more listings</p></html>"))
     second = PAGE.replace("1 to 2 of 2 (1 Pages)", "16 to 17 of 17 (2 Pages)")
     assert run(0, search + ["--page", "2"], second)["meta"]["last"] == 17
     run(6, search, second)

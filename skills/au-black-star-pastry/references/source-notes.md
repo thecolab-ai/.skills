@@ -21,7 +21,8 @@ The fixture uses sample names and identifiers, two portion labels and price
 facts with simulated availability. No catalogue descriptions are bundled.
 
 Exit 2 indicates invalid input or no match in a collection with products.
-A collection page showing 0 of 0 products with an empty feed exits 0. Exit 4 blocked or rate limited, 5 a
+A collection exits 0 with no results only when its page displays "No products found"
+and its feed is empty too. A zero count without that notice exits 6. Exit 4 blocked or rate limited, 5 a
 network failure, and 6 changed or unverifiable data or no match in a partial collection.
 
 All variant timestamps matched retrieval to the second on the live feed. Treat them as feed metadata only. Missing or invalid timestamps are null.

@@ -37,7 +37,8 @@ python3 scripts/cli.py prices acme --pages 3 --json
   [sitemap index](https://www.moorewilsons.co.nz/sitemap.xml). An optional
   quoted query matches all words as substrings of a handle. Use the exact
   returned handle for `prices`. No matching handle exits 2.
-- A collection with no products exits 0 with empty results. Stock is unknown.
+- A collection page with no products exits 6, because the shop does not say
+  that there are none.
 - `prices` reads visible [shop](https://www.moorewilsons.co.nz/collections)
   cards in order. Quote `prices_nzd` with its pack, each, case and unit labels
   as printed. Retain the product name and any badges such as Sold Out.

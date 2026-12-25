@@ -96,7 +96,7 @@ def economy(cells):
 
 def parse(page, today):
     require("</html>" in page and "\ufffd" not in page)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     tables = re.findall(r"<h3>Current rates from (\d+ [A-Za-z]+ \d{4})</h3>\s*"
                         r"(<table\b[^>]*>.*?</table>)", page, re.S)
     require(len(tables) == page.count("Current rates from") == 2 and tables[0][0] == tables[1][0])

@@ -14,6 +14,7 @@ import time
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -46,7 +47,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2000000, same_page=True))
 
 
 def snapshot(base, field, limit):
@@ -105,15 +106,19 @@ def lookup(args, meta):
     if not term or (args.number and not re.fullmatch(r"[lr][0-9]{4}", term)):
         raise InputError("Supply a name, category fragment or exact L/R number")
     register, register_stamp = snapshot(REGISTER, "license_reg_expiry_date", 500)
+    if not register:  # The portal has served this table with no rows at all while it was refreshed.
+        raise ValueError("The register is empty, which does not confirm that nothing is listed")
     time.sleep(1)
     categories, category_stamp = snapshot(CATEGORIES, "associated_waste_category", 5000)
+    if args.category and not categories:
+        raise ValueError("The category table is empty, so no category can be searched")
     zone = ZoneInfo("Australia/Sydney")
     now = datetime.now(zone)
     stamps = [stamp for stamp in (register_stamp, category_stamp) if stamp is not None]
     dates = [stamp.astimezone(zone).date() for stamp in stamps]
     if len(set(dates)) > 1 or any(stamp > now for stamp in stamps):
         raise ValueError("Different publication days or future updates")
-    stale = bool(dates and (now.date() - dates[0]).days > 14)
+    stale = bool((now.date() - dates[0]).days > 14)
     entries = join(register, categories, now.date())
     matches = []
     for row in entries:
@@ -129,7 +134,7 @@ def lookup(args, meta):
                 continue
         matches.append(row)
     meta.update(retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-                register_updated=register_stamp.isoformat() if register_stamp else None,
+                register_updated=register_stamp.isoformat(),
                 categories_updated=category_stamp.isoformat() if category_stamp else None,
                 timezone=zone.key, local_date=now.date().isoformat(), stale=stale, total=len(entries),
                 category_rows=len(categories), matching_categories_only=bool(args.category),
@@ -139,9 +144,7 @@ def lookup(args, meta):
                 notice=("Overdue fortnightly snapshot. " if stale else "") + NOTICE)
     if not categories:
         meta["notice"] += " No category rows listed. Waste categories are unknown."
-    if not entries:
-        meta["notice"] += " No licences or registrations listed. Current authority is unknown."
-    elif not matches and (not args.category or categories):
+    if not matches:
         raise InputError("No matching published rows. Some records lack categories or trading names.")
     return result_envelope(matches, meta)
 

@@ -60,7 +60,7 @@ def fetch(url):
     if (re.findall(r'<link rel="canonical" href="([^"]+)"', page) != [url]
             or "</html>" not in page or re.search(r"""class="[^"]*pagination""", page, re.I)):
         raise ValueError("Incomplete, paged or unexpected source")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return page
 
 

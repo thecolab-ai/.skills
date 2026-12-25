@@ -24,7 +24,7 @@ def fixtures():
             return result
 
     banner = '<div class="views-row"><div class="block-content--type-accc-site-notification">Holiday</div></div>'
-    assert run(banner + sample)["meta"]["total"] == 2
+    assert run(sample.replace("<body>", "<body>" + banner))["meta"]["total"] == 2
     data = run(sample)
     first, second = data["results"]
     assert first["case_number"] == "MN-05073" and first["date"] == "2026-12-21"
@@ -47,8 +47,11 @@ def fixtures():
     def link(n, label):
         return f'<a class="page-link" href="?title=Woolworths&amp;page={n}" title="{label}">page</a>'
 
-    first = sample + link(0, "Current page") + link(1, "Go to next page") + link(1, "Go to last page")
-    second = sample.replace("05073", "10000").replace("55049", "10001") + link(1, "Current page")
+    def add(page, extra):
+        return page.replace("</body>", extra + "</body>")
+
+    first = add(sample, link(0, "Current page") + link(1, "Go to next page") + link(1, "Go to last page"))
+    second = add(sample.replace("05073", "10000").replace("55049", "10001"), link(1, "Current page"))
     with patch.object(cli, "SIZE", 2):
         meta = run(first, second)["meta"]
         assert meta["partial"] and meta["next_page"] == 2 and meta["total"] == 4
@@ -68,13 +71,15 @@ def fixtures():
         assert partial["meta"]["total"] == 2 and len(partial["results"]) == 1
     for old, new in (("Case number", "Number"),
                      ('value="Woolworths"', 'value="Other"'), ("<footer>", ""),
+                     ('<input name="title"', '<input type="hidden" name="title"'),
+                     ('<input name="title" value="Woolworths">', '<template><input name="title" value="Woolworths"></template>'),
                      ("views-row", "other"), ("Acquisition status", "State")):
         error = run(sample.replace(old, new))
         assert error["error"]["code"] == 6 and error["results"] == []
     prefix = sample.split('<div class="view-content">')[0]
     marker = """<div class="view-empty"><p>Couldn't find any matches.</p></div>"""
-    prefix = "<html><main>" + prefix
-    end = "</main><footer></footer></html>"
+    prefix = prefix.replace("<body>", "<body><main>")
+    end = "</main><footer></footer></body></html>"
     empty = prefix + marker + end
     real = empty.replace("<p>Couldn't find any matches.</p>", "<strong>Couldn't find any matches.</strong><br> "
                          "Try broadening your search by: <ul><li>Adjusting your filter selections.</li></ul>")
@@ -85,7 +90,7 @@ def fixtures():
     for tag in ("template", "div hidden"):
         hidden = real.replace(marker[:24], f"<{tag}>" + marker[:24]).replace("</main>", f"</{tag.split()[0]}></main>")
         assert run(hidden)["error"]["code"] == 6, tag
-    assert run(sample + "<a rel='next' href='?page=1'>More</a>")["error"]["code"] == 6
+    assert run(add(sample, "<a rel='next' href='?page=1'>More</a>"))["error"]["code"] == 6
     for invalid in (prefix + "1 result" + marker + end,
                     prefix + "<!--" + marker + "-->" + end,
                     prefix + "</main><footer>" + marker + "</footer></html>",

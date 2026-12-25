@@ -50,5 +50,5 @@ python3 skills/au-betashares/scripts/cli.py 28BB --json
   Include the cost note on the gross versus net asset basis and possible
   additional costs. Never present these figures as prices or forecasts.
 - Unknown codes exit 2, missing time zone 3, blocks or rate limits 4, network
-  failures 5 and changed tables 6. A complete table that states zero funds
-  succeeds with no results and leaves the code unknown. Report the age warning for returns over 62 days old. See [source notes](references/source-notes.md).
+  failures 5 and changed tables 6. A table that states zero funds
+  also exits 6, because it cannot be confirmed. Report the age warning for returns over 62 days old. See [source notes](references/source-notes.md).

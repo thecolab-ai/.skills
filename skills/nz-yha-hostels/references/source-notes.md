@@ -21,6 +21,6 @@ operations. No service update schedule is available. The homepage footer
 does not state reuse terms beyond copyright. The published robots file
 restricts the admin path. The pages API is outside that path.
 
-A directory whose WordPress totals are zero exits 0 with no results. Hostels may
-still be published elsewhere. Exit 2 indicates bad input or no match in a listed directory, 4 a blocked request, 5 a network
+A directory whose WordPress totals are zero exits 6, since WordPress answers the
+same way when the parent pages have moved. Exit 2 indicates bad input or no match in a listed directory, 4 a blocked request, 5 a network
 failure and 6 a changed or incomplete directory.

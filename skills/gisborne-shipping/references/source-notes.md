@@ -25,4 +25,4 @@ assumed. The port's footer reserves rights. Fixtures trim the markup to a
 few ship and timetable facts and are not a current reference.
 
 Exit 2 indicates invalid arguments or no matching name, 4 blocked or limited
-access, 5 network failure and 6 changed, incomplete or missing content. An intact board with headings and no entries succeeds.
+access, 5 network failure and 6 changed, incomplete or missing content. A board with headings and no vessels also exits 6: the port prints no notice, so it looks the same as a schedule that failed to load.

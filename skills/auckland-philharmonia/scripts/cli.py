@@ -53,6 +53,9 @@ def fields(card, tag, name):
     return [text(match) for match in re.findall(pattern, card, re.S)]
 
 
+LOGO_DAMAGE = ("<svg#Layer_1> not closed before </div> in <div#code_block-117-15>",)  # in every page footer
+
+
 def parse(page, number):
     if page.count("</html>") != 1 or "\ufffd" in page:
         raise ValueError("Incomplete page")
@@ -69,11 +72,12 @@ def parse(page, number):
     if text(before.partition(">")[2]) or len(cards) != listing.count("concert-title"):
         raise ValueError("Unexpected calendar contents")
     if not cards:
-        # The site prints no notice after its last performance, only an empty closed container.
-        blank = re.match(r"[^>]*>\s*</div>", listing)
-        if not blank:
-            raise ValueError("Unreadable concert list")
-        empty_page.check(source, region="<div " + blank[0])
+        # The site prints no notice, only a blank space. That marks the end after a page of concerts, but
+        # on the first page it would look the same if the list had failed.
+        if number == 1:
+            raise ValueError("The calendar lists no concerts and does not say that there are none")
+        empty_page.blank(source, region="div.concert-list-container", damage=LOGO_DAMAGE)
+    empty_page.loaded(source)
     rows = []
     for card in cards:
         title, = fields(card, "h2", "title")
@@ -93,6 +97,9 @@ def parse(page, number):
     return rows
 
 
+SIZE = 20  # concerts on a full page
+
+
 def calendar():
     rows = []
     for number in range(1, 12):
@@ -102,7 +109,8 @@ def calendar():
         page = nzfetch.fetch_text(url, allowed_hosts={"aucklandphil.nz"}, timeout=15, max_bytes=1_000_000, same_page=True)
         batch = parse(page, number)
         if not batch:
-            return rows, number - 1
+            return rows, number - 1, last < SIZE
+        last = len(batch)
         rows.extend(batch)
         if (len(rows) != len({r["url"] for r in rows})
                 or len(rows) != len({(r["title"], r["start"], r["venue"]) for r in rows})):
@@ -126,21 +134,23 @@ def lookup(argv):
             raise InputError("Supply a non-empty title, series or venue fragment")
         if args.month is not None and not re.fullmatch(r"[1-9]\d{3}-(?:0[1-9]|1[0-2])", args.month):
             raise InputError("Use --month YYYY-MM")
-        rows, pages = calendar()
+        rows, pages, complete = calendar()
         selected = [r for r in rows if r["start"].startswith(args.month or "")
                     and any(query in normalise(r[k]) for k in ("title", "series", "venue"))]
-        if rows and not selected:
+        if not selected:
+            if not complete:
+                raise ValueError("Later performances may be missing")
             raise InputError("No matching performance in the published calendar")
         now = datetime.now(NZ)
         warnings = ["Page update unknown. Check concert links for changes and ticket availability."]
-        if not rows:
-            warnings.append("No performances listed. Check with the orchestra for current schedules.")
+        if not complete:
+            warnings.append("The last page was full and a blank page followed, so later performances may be missing.")
         for row in selected:
             if datetime.fromisoformat(row["start"]) < now:
                 warnings.append("Past start time for " + row["url"])
         return result_envelope(selected, dict(meta(), total=len(selected), listed=len(rows), pages=pages,
                                               latest_data=None, timezone="Pacific/Auckland",
-                                              paging_complete=True, warnings=warnings))
+                                              paging_complete=complete, warnings=warnings))
     except InputError as exc:
         return error_envelope(2, str(exc), meta())
     except nzfetch.FetchError as exc:

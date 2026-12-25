@@ -48,7 +48,7 @@ def beaches(page):
     if "</html>" not in page or any(f"<h3>{part} beaches</h3>" not in page
                                    for part in ("Northern", "Central", "Southern")):
         raise ValueError("incomplete beach directory")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     links = re.findall(r'<a href="(' + re.escape(INDEX) + r'/[A-Za-z0-9-]+)">([^<>]+)</a>', page)
     rows = [{"beach": text(name), "url": url} for url, name in links]
     if (not rows or len(rows) != page.count(f'href="{INDEX}/')
@@ -63,12 +63,22 @@ def schedule(page):
     identifier = re.search(r'<div id="beachID" class="([a-z0-9-]+)"', page)
     if not section or not identifier or "</html>" not in page:
         raise ValueError("incomplete beach page")
+    empty_page.whole_list(page)
     body = section[1]
     intro = text(body.split("<h3")[0])
-    if "not patrolled" in intro.lower() and "tower" not in body.lower():
-        empty_page.no_failure(body)
-        if "not patrolled" not in empty_page.visible(body).lower():
-            raise ValueError("hidden patrol coverage")
+    if "not patrolled" in intro.lower() and "tower" not in body.lower() and not re.search(
+            r"\b\d{1,2}(?:[:.]\d\d)?\s*(?:am|pm)\b|\bstation\b", text(body), re.I):
+        # The council marks each block of beach details for its app. A menu above them leaves two spans open.
+        order, = re.findall(r'<div data-parse="true" data-order="(\d+)">\s*<h2>Swimming</h2>', page)
+        sentences = re.split(r"(?<=[.!?])\s+", intro)
+        notice = next(part for part in sentences if "not patrolled" in part.lower())
+        # Only a plain statement about the whole beach counts, not one about a season or a part of it.
+        if (not re.fullmatch(r"(?:Note: )?(?:This beach is|The beach is|The beaches are|These beaches are) not patrolled[.!]", notice)
+                or re.search(r"\b(?:lifeguards?|patrol locations?|flags)\b", intro, re.I)):
+            raise ValueError("unclear patrol coverage")
+        empty_page.check(page, region=f'div[data-order="{order}"]', notice=notice,
+                         beside=(f'div[data-order="{order}"] > p + p', f'div[data-order="{order}"] > h3 + p'),
+                         damage=("<span> not closed before </div> in <div>", "<span> not closed before </div> in <span>"))
         return identifier[1], intro, [], 0
     count = re.search(r"\bhas (one|two|three|four|[0-9]+) (?:patrol locations?|patrolled lifeguard towers?)", intro, re.I)
     if not count:
@@ -131,8 +141,8 @@ def lookup(args):
         identifier, notice, towers, expected = schedule(nzfetch.fetch_text(location["url"], **OPTIONS, same_page=True))
         if any(t["report_id"] for t in towers):
             if data is None:
-                data = nzfetch.fetch_json(FEED, allowed_hosts={"mobileapp.goldcoast.qld.gov.au"},
-                                          timeout=12, max_bytes=1_000_000, same_page=True)
+                data = empty_page.no_error(nzfetch.fetch_json(FEED, allowed_hosts={"mobileapp.goldcoast.qld.gov.au"},
+                                          timeout=12, max_bytes=1_000_000, same_page=True))
             reports(data, identifier, towers)
         count = sum(t["reported_status"] is not None for t in towers)
         available += count

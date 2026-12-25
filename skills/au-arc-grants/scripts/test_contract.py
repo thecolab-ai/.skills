@@ -68,6 +68,12 @@ def errors():
         assert_empty_text(cli.main, [], "No matching grants listed")
     invoke(4, "--code", "XX01", failure=cli.nzfetch.Blocked("blocked"))
     invoke(5, "--code", "XX01", failure=cli.nzfetch.FetchError("timeout"))
+    # Only a 404 for a project code says that it was not found, and not after a request to slow down.
+    for expected, args, status, wait in ((2, ("--code", "XX01"), 404, None), (5, ("--code", "XX01"), 404, "5"),
+                                         (2, ("--search", "rail"), 400, None), (5, ("--search", "rail"), 404, None)):
+        refused = cli.nzfetch.FetchError(f"HTTP {status}")
+        refused.status, refused.retry_after = status, wait
+        invoke(expected, *args, failure=refused)
     limited = invoke(4, "--code", "XX01", failure=cli.nzfetch.RateLimited("HTTP 429", retry_after="60"))
     assert limited["error"]["retry_after"] == "60"
 

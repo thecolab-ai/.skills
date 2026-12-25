@@ -9,6 +9,7 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -73,6 +74,19 @@ def product(p):
                 purchasable=p["is_purchasable"], url=p["permalink"])
 
 
+def fetch(url):
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=500_000,
+                                                  same_page=True))
+
+
+def confirm_none(url, offset):
+    """A bare empty list proves nothing, so ask WordPress to state its own total for the same request."""
+    reply = fetch(url + "&_envelope=1")
+    total = reply["headers"]["X-WP-Total"]
+    if reply["status"] != 200 or reply["body"] != [] or type(total) is not int or not 0 <= total <= offset:
+        raise ValueError("empty list not confirmed by the store's own total")
+
+
 def lookup(argv):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("mode", choices=("search", "sku"))
@@ -94,9 +108,11 @@ def lookup(argv):
         offset = (args.page-1) * SIZE
         params = {args.mode: term, "per_page": SIZE+1, "offset": offset, "_fields": FIELDS}
         url = API + "?" + urlencode(params, safe=",")
-        raw = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=500_000, same_page=True)
+        raw = fetch(url)
         if not isinstance(raw, list) or len(raw) > SIZE+1:
             raise ValueError("unexpected response size or type")
+        if not raw:
+            confirm_none(url, offset)
         if not raw and args.page > 1:
             raise InputError("No matching listings on this page. Check term and page. Stock unknown.")
         ids = [r["id"] for r in raw]

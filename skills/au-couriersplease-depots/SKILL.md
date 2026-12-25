@@ -47,8 +47,8 @@ python3 skills/au-couriersplease-depots/scripts/cli.py "Western Sydney" --json
 - `total` counts matches among `listed_rows` after checking one complete
   page. `latest_data` is the latest UTC record update among matches.
   Exit 2 for invalid input or no match, 4 blocked or rate limited, 5
-  network failure, 6 changed or incomplete directory. A complete directory
-  listing no depots (total 0) exits 0 with no results.
+  network failure, 6 changed or incomplete directory. A directory
+  that lists no depots also exits 6, because the page has no notice to confirm it.
 
 CouriersPlease claims copyright in the directory footer. Its linked
 [Terms of Carriage](https://www.couriersplease.com.au/Media/Terms_and_Conditions_of_Carriage_e684b2c544.pdf)

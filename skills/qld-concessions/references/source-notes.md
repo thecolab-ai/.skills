@@ -24,8 +24,8 @@ Queensland Government's 29 June 2026 file to JSON under
 
 The portal’s robots.txt excludes /api/ and temporary attachment paths from crawling and asks for 10 seconds between requests.
 
-A checksum-verified file with a header and no rows exits 0 with no results. Current
-concessions stay unknown.
+A file with a header and no rows exits 6, even if its checksum matches. It does not
+say that there are no concessions.
 No match in a populated file exits 2, or 6 if skipped rows
 could match.
 The portal redirects each download to its file store under the same resource ID and

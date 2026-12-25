@@ -67,7 +67,7 @@ def parse(page, service):
     if ("</html>" not in page or "\ufffd" in page
             or re.search(r"\b(?:load more|next page|fare changes?|20[0-9]{2})\b", clean(body), re.I)):
         raise ValueError("Check page completeness and dated notices")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     h1, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", body, re.S)
     tables = re.findall(r"<table\b[^>]*>(.*?)</table>", body, re.S)
     if clean(h1) != title or len(tables) != body.count("<table"):

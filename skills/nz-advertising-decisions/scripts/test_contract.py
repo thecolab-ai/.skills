@@ -28,6 +28,41 @@ def fixtures():
     assert "Omitted" not in str(result)
 
 
+def empties():
+    """The real empty page has one notice in its results block and names the keyword only in a script."""
+    notice = "<p>No results found.</p>"
+    block = f'<div class="search-filter-query search-filter-query--id-3">\n{notice}\n</p></div>'
+    script = "<script" + PAGE.split("<script")[1].split("</html>")[0].replace(
+        '"maxPages":1', '"maxPages":0').replace('"foundPosts":2', '"foundPosts":0')
+    page = "<html><body><main><h2>Search / Browse Decisions</h2>" + block + "</main>" + script + "</body></html>"
+    refused = query(page)
+    assert refused["error"]["code"] == 6 and "not for which keyword" in refused["error"]["message"]
+    browse = page.replace('["Example"]', "[]")
+
+    def look(body):
+        with patch.object(cli.nzfetch, "fetch_text", side_effect=[body]):
+            return cli.run(["--json"])
+
+    data = look(browse)
+    assert "error" not in data and data["results"] == [] and data["meta"]["total"] == 0
+    for old, new in (
+            (block, f"<!--{block}-->"), (block, f"<template>{block}</template>"), (block, f"<div hidden>{block}</div>"),
+            (block, f"<details><summary>More</summary>{block}</details>"), (notice, ""),
+            (notice, "<p hidden>No results found.</p>"), (notice, notice + "<p>The search is still loading</p>"),
+            (notice, notice + "<p>Unable to load decisions</p>"), ("<main>", "<main><div hidden/>"),
+            ("<body>", "<body><style>.search-filter-query p {display: none}</style>"),
+            ("</main>", '<button data-href="?page=2">Next</button></main>'),
+            ("</main>", "<a class='next page-numbers' href='/page/2/'>2</a></main>"),
+            ("<body>", "<body><link href='/page/2/' rel=next>"), ("</main>", "<div><p>Unfinished</main>"),
+            ('"values":[]', '"values":["Other"]'), ('"foundPosts":0', '"foundPosts":3')):
+        assert old in browse
+        result = look(browse.replace(old, new))
+        assert result["error"]["code"] == 6 and not result["results"], new
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=data):
+        assert_empty_text(cli.main, [], "No decisions listed")
+
+
 def hostile():
     competitor = PAGE.replace("<strong>Complaint number: </strong>00/001",
                               "<strong>Competitor Complaint Number</strong>: 00/001 00/006").replace(
@@ -73,21 +108,10 @@ def hostile():
         assert not result["results"] and result["error"]["code"] == 6
     unknown = query(PAGE.replace("Outcome:", "New field:"))["results"][0]
     assert unknown["outcome"] is None
-    empty = "<html><p>No results found.</p><script>" + PAGE.split("<script")[1].split(">", 1)[1]
-    empty = empty.replace('"maxPages":1', '"maxPages":0').replace('"foundPosts":2', '"foundPosts":0')
-    data = query(empty)
-    assert "error" not in data and data["results"] == []
-    assert query(empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))["error"]["code"] == 6
-    for extra in ("<a class='next page-numbers' href='/page/2/'>2</a>", "<link href='/page/2/' rel=next>",
-                  "<p>Unable to load decisions</p>", "<div><p>Unfinished"):
-        assert query(empty.replace("</html>", extra + "</html>"))["error"]["code"] == 6
-    assert query(empty.replace("<p>", "<p hidden>"))["error"]["code"] == 6
+    empties()
     link = '<a href="/page/3/"><span>Next</span></a></html>'
     assert query(PAGE.replace("</html>", link))["error"]["code"] == 6
     assert query(PAGE.replace("</html>", "<p>No results found.</p></html>"))["error"]["code"] == 6
-    from contract_test import assert_empty_text
-    with patch.object(cli, "run", return_value=data):
-        assert_empty_text(cli.main, [], "No decisions listed for this search")
     assert query(page=0)["error"]["code"] == 2 and query(term=" ")["error"]["code"] == 2
     for exc, code in ((cli.nzfetch.Blocked("block"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                       (cli.nzfetch.RateLimited("429", retry_after="50"), 4)):

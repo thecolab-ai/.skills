@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -170,7 +171,7 @@ def lookup(argv):
                 raise InputError("Enter a keyword of 1–100 characters and a positive page number")
             url += "get_results/?" + urlencode(dict(managedFundTypes="kiwisaver", fundTypes="all",
                                                    keyword=args.keyword.strip(), page=args.page))
-            rows, info = parse_page(nzfetch.fetch_json(url, **FETCH, same_page=True), args.page)
+            rows, info = parse_page(empty_page.no_error(nzfetch.fetch_json(url, **FETCH, same_page=True), ignore=("has_more",)), args.page)
         else:
             if not re.fullmatch(FUND_ID, args.id):
                 raise InputError("Supply the SCH…/OFR…/FND… identifier from search")

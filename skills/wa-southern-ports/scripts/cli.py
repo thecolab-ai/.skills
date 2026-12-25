@@ -92,16 +92,16 @@ def schedule(now):
     opts = dict(allowed_hosts={"www.southernports.com.au"}, timeout=15, max_bytes=1_000_000)
     page = nzfetch.fetch_text(PAGE, **opts, same_page=True)
     raw, = re.findall(r'inject-react="ShippingSchedule" data-props="([^"]+)"', page)
-    props = json.loads(html.unescape(raw))
-    data = nzfetch.fetch_json(API, **opts, same_page=True)
+    props = empty_page.no_error(json.loads(html.unescape(raw)))
+    data = empty_page.no_error(nzfetch.fetch_json(API, **opts, same_page=True))
     if ("</html>" not in page or props["dataUrl"] != "/api/shipping-schedule"
             or props["selectedPort"] or set(data) != {"generatedAt", "vessels"}
             or not isinstance(data["vessels"], list)
             or data["vessels"] != props["vessels"]):
         raise ValueError("Incomplete or changing schedule. Website and feed must match")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     if not data["vessels"]:
-        empty_page.check(page)
+        raise ValueError("The schedule lists no vessels and does not say that there are none")
     rows = [call(item) for item in data["vessels"]]
     keys = {(r["vessel_id"], r["port"], r["eta"]) for r in rows}
     if len(keys) != len(rows):
@@ -122,8 +122,6 @@ def run(argv):
         meta = provenance(PAGE, OWNER, licence=LICENCE, latest_data=latest.date().isoformat() if latest else None)
         meta.update(api_url=API, terms_url=TERMS, published_calls=len(rows), latest_departed_etd=latest.isoformat() if latest else None,
                     timezone="AWST (UTC+8) assumed", note=WARNING)
-        if not rows:
-            meta["note"] += " No calls listed. Check with the port for current movements."
         if latest and now - latest > timedelta(days=7):
             meta["note"] += " Latest departed ETD over seven days old. Schedule may be out of date."
         if args.port:
@@ -137,7 +135,7 @@ def run(argv):
         more = start + len(page) < len(rows)
         meta.update(matches=len(rows), page=args.page, returned=len(page), paging_finished=not more,
                     next_page=args.page + 1 if more else None)
-        if not page and (meta["published_calls"] or args.page > 1):
+        if not page:
             raise InvalidInput("No matching port calls on this page. Coverage outside this schedule unknown.")
         return result_envelope(page, meta)
     except InvalidInput as exc:

@@ -55,7 +55,7 @@ def field(cell):
 def table(page):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete parking schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     raw, = re.findall(r"<table\b.*?</table>", page, re.S)
     body, = ET.fromstring(raw.replace("&nbsp;", " "))
     if body.tag != "tbody" or not len(body):

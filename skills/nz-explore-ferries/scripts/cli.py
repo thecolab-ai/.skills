@@ -116,10 +116,10 @@ def bay(times):
 
 
 def parse(page, route):
+    empty_page.whole_list(page)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError
-    empty_page.no_next_page(page)
     island = ROUTES[route][1]
     cards = re.findall(r'data-product-name="([^"]+)">(.*?)<div class="c-product-info__fineprint">', page, re.S)
     if (len(cards) != 2 or page.count("data-product-name=") != 2

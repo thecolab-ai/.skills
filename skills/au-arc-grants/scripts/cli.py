@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, quote, unquote_plus, urlencode, urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://dataportal.arc.gov.au/NCGP/API/grants"
@@ -113,7 +114,7 @@ def lookup(argv):
             if page < 1 or not re.fullmatch(r"[\w][\w -]{0,99}", query):
                 raise InputError("Supply plain topic words and a positive page")
             url += "?" + urlencode({"page[number]": page, "page[size]": SIZE, "filter": query})
-        doc = nzfetch.fetch_json(url, allowed_hosts={"dataportal.arc.gov.au"}, timeout=16, max_bytes=1300000, same_page=True)
+        doc = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={"dataportal.arc.gov.au"}, timeout=16, max_bytes=1300000, same_page=True))
         meta = provenance(url, OWNER, licence="CC BY-NC-ND 4.0 with exclusions")
         if doc.get("errors") or doc.get("error"):
             raise ValueError("The source reports an error with its reply")
@@ -129,7 +130,7 @@ def lookup(argv):
     except InputError as exc:
         error, message = 2, str(exc)
     except nzfetch.FetchError as exc:
-        error = 4 if isinstance(exc, nzfetch.Blocked) else 2 if exc.status in (400, 404) else 5
+        error = 4 if isinstance(exc, nzfetch.Blocked) else 2 if not exc.limited and exc.status == (400 if args.code is None else 404) else 5
         return error_envelope(error, f"ARC request failed: {exc}", provenance(url, OWNER), retry_after=exc.retry_after)
     except (ValueError, KeyError, TypeError, OverflowError) as exc:
         error, message = 6, f"Cannot verify ARC grant response: {exc}"

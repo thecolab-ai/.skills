@@ -104,7 +104,7 @@ def card(root, published, zone):
 def parse(page, now, zone):
     if "</html>" not in page or re.search(r"\bpager__item\b", page, re.I):
         raise ValueError("Incomplete or paginated list")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     updated, = re.findall(r"<p>The information below was last updated on ([^<]+)</p>", page)
     published = instant(updated, "%d %B %Y - %I:%M%p", zone)
     if published > now:
@@ -117,7 +117,7 @@ def parse(page, now, zone):
             or sum(totals.values()) != len(blocks) or page.count("node--view-mode-sqap-card") != len(blocks)):
         raise ValueError("Cannot reconcile area count with status filters")
     if not blocks:
-        empty_page.check(page)
+        raise ValueError("The list has no harvest areas and does not say that there are none")
     parsed, skipped = [], []
     for pos, block in enumerate(blocks, 1):
         name = None
@@ -134,7 +134,7 @@ def parse(page, now, zone):
             skipped.append(dict(position=pos, zone=row["zone"], reason="Duplicate reference"))
         else:
             rows.append(row)
-    if (blocks and not rows) or Counter(r["listed_status"] for r in rows) - Counter(totals):
+    if not rows or Counter(r["listed_status"] for r in rows) - Counter(totals):
         raise ValueError("No verifiable areas or inconsistent status counts")
     stale = now - published > timedelta(hours=24)
     return rows, dict(latest_data=updated, page_over_24h_old=stale, total=len(blocks), published_counts=totals,
@@ -159,11 +159,9 @@ def lookup(argv):
                  or (args.search or "").strip().casefold() == r["reference"]]
         meta = provenance(URL, OWNER, licence=CREDIT)
         meta.update(detail, returned=len(found))
-        if not rows:
-            meta["notice"] += " No areas listed. This does not establish that harvesting is permitted."
-        elif not found and detail["skipped"]:
+        if not found and detail["skipped"]:
             raise ValueError(f"No match, but {detail['skipped_count']} listed areas could not be read")
-        elif not found:
+        if not found:
             raise InputError("No matching verified area. Absence does not establish harvest status.")
         return result_envelope(found, meta)
     except InputError as exc:

@@ -89,6 +89,14 @@ def check_empty_source():
     row, = data["results"]
     assert row["license_reg"] == REGISTER[0]["license_reg"] and row["categories"] is None
     assert "Waste categories are unknown" in data["meta"]["notice"]
+    # An emptied table says nothing about who is licensed, or for which waste.
+    none = [{"count": "0"}]
+    for replies, args in (([none, [], none, []], ["--name", "unknown"]), ([none, [], none, []], ["--category", "timber"]),
+                          ([[total], REGISTER, none, []], ["--category", "timber"])):
+        with patch.object(cli, "fetch", side_effect=replies), patch.object(cli.time, "sleep"), redirect_stdout(
+                io.StringIO()) as out:
+            assert cli.main([*args, "--json"]) == 6, out.getvalue()
+        assert json.loads(out.getvalue())["results"] == []
 
 if __name__ == "__main__":
     check_empty_source()

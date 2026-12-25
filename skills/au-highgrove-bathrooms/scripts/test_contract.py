@@ -20,7 +20,9 @@ def hostile_checks():
         search.assert_not_called()
         search.return_value = {"resources": {"results": {"products": []}}}
         code, empty = run(SEARCH)
-        assert code == 0 and empty["results"] == []
+        assert code == 0 and empty["results"] == [] and "No suggestions" in empty["meta"]["note"]
+        search.return_value = {"resources": {"results": {"products": [], "message": "Try later"}}}
+        assert run(SEARCH)[0] == 6
         search.return_value = {"resources": {"results": {"products": []}}, "errors": ["Service unavailable"]}
         assert run(SEARCH)[0] == 6
         search.return_value = {}

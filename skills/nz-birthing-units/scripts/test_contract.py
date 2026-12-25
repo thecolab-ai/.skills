@@ -30,12 +30,18 @@ def check():
     assert empty["results"] == [] and "No facilities listed" in empty["meta"]["notice"]
     for old, new in (("</section>", "<p>Unable to load facility results</p></section>"),
                      ("Search Results</p>", "Search Results</p><p>Service unavailable</p>"),
-                     ("</section>", "<div></section>"), ("</html>", ""), ("</html>", "<a class='next page-numbers' href='?p=2'>2</a></html>"),
+                     ("</section>", "<div></section>"), ("<main ", "<main hidden "), ("<main", "<!-- <main"),
+                     ("<main ", "<template><main "), ("<main", "<details><main"), ("<div><section>", "<div hidden/><section>"),
+                     ("<body>", "<body><style>main p {display: none}</style>"),
+                     ("Search Results</p>", "Search Results</p><p>The search is still loading</p>"),
+                     ("</main>", '<button data-href="?page=2">Next</button></main>'),
+                     ("<h1>", "<h1 hidden>"), ("Results</p>", "Results</p><p>3 results found</p>"), ("</html>", ""), ("</html>", "<a class='next page-numbers' href='?p=2'>2</a></html>"),
                      ("</html>", '<a href="?p=2">Next</a></html>')):
         assert old in page
         invoke(6, ["--region", "Northland"], body=page.replace(old, new, 1))
         if "p=2" in new:
             invoke(6, ["--region", "Northland"], body=BODY.replace(old, new, 1))
+    invoke(6, ["--region", "Northland"], body=BODY.replace("</main>", "<p>Unable to load more listings</p></main>"))
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):
         assert_empty_text(cli.main, [], "Current maternity service availability is unknown")

@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "The Herdsman Market"
@@ -132,7 +133,7 @@ def details(item, row):
         raise ValueError("Invalid product page encoding")
     title, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", body, re.S)
     graph, = re.findall(r'<script type="application/ld\+json" class="rank-math-schema">(.*?)</script>', body, re.S)
-    nodes = json.loads(graph)["@graph"]
+    nodes = empty_page.no_error(json.loads(graph))["@graph"]
     page, = [r for r in nodes if r["@type"] == "ItemPage"]
     offer, = [r["offers"] for r in nodes if r["@type"] == "Product"]
     changed = datetime.fromisoformat(page["dateModified"])
@@ -169,7 +170,7 @@ def details(item, row):
     row["variants"] = []
     if row["variant_count"]:
         encoded, = forms
-        variants = json.loads(html.unescape(encoded))
+        variants = empty_page.no_error(json.loads(html.unescape(encoded)))
         labels = option_labels(body)
         by_id = {v["id"]: v for v in item["variations"]}
         unspecified = set()
@@ -208,6 +209,19 @@ def details(item, row):
     return changed.isoformat()
 
 
+def fetch(query):
+    return empty_page.no_error(nzfetch.fetch_json(query, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000,
+                                                  same_page=True))
+
+
+def confirm_end(query, count):
+    """A bare empty list proves nothing, so ask WordPress to state its own total for the same request."""
+    reply = fetch(query + "&_envelope=1")
+    total = reply["headers"]["X-WP-Total"]
+    if reply["status"] != 200 or reply["body"] != [] or type(total) is not int or total != count:
+        raise ValueError("Empty list not confirmed by the store's own total")
+
+
 def run(argv):
     parser = Parser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -233,10 +247,11 @@ def run(argv):
         updated = None
         for page in range(1, 7):
             query = API + "?" + urlencode(dict(filters, page=page, per_page=25, orderby="id", order="asc"))
-            items = nzfetch.fetch_json(query, allowed_hosts={HOST}, timeout=15, max_bytes=2_500_000, same_page=True)
+            items = fetch(query)
             if not isinstance(items, list) or len(items) > 25:
                 raise ValueError("Unexpected store response")
             if not items:
+                confirm_end(query, len(rows))
                 break
             if args.item:
                 items = [slug_product(items, args.item)]

@@ -44,16 +44,21 @@ def parse(page, service, place, count):
     if ("<title>Find a Clinic | " + OWNER + "</title>" not in page or "</html>" not in page
             or "\ufffd" in page or re.search("[?&]page=", page)):
         raise ValueError("Incomplete or unexpected clinic page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     code = SERVICES[service]
     (selected,) = re.findall(r'<input [^>]*name="service"[^>]*value="(\w+)"[^>]* checked>', page)
     (echo,) = re.findall(r'name="suburb" value="([^"]*)"', page)
     (size,) = re.findall(r'<option selected>(\d+)</option>', page)
     if selected != code or html.unescape(echo).casefold() != place.casefold() or int(size) != count:
         raise ValueError("Finder returned different filters")
+    form = empty_page.read(page)
+    for name, wanted in (("service", code), ("suburb", " ".join(place.split())), ("n", str(count))):
+        if not any(shown and value.casefold() == wanted.casefold() for value, shown in form.field(name)):
+            raise ValueError("Finder does not display the filters asked for")
     cards = CARD.findall(page)
-    if not cards and "Unknown suburb or postcode" in page:
-        empty_page.check(page, notice="No matching clinics found Unknown suburb or postcode", query=place)
+    if not cards and "Unknown suburb or postcode" in empty_page.visible(page):
+        empty_page.whole(page)
+        empty_page.no_failure(page)
         raise Invalid("Unknown WA suburb or postcode. Use the full suburb name or four digits.")
     if (len(cards) != count or page.count('class="title-clin"') != count
             or page.count("Clinic-Information?") != 2 * count or len({c[1] for c in cards}) != count):

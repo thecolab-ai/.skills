@@ -19,13 +19,12 @@ def fixture_checks():
         clock.now.return_value = datetime.fromisoformat("2026-12-23T15:15:00+00:00")
         import re
         fetch.return_value = re.sub(r'(data-drupal-facet-item-count=")\d+', r"\g<1>0", sample["header"]) + "</html>"
-        empty = cli.lookup([])
-        assert "error" not in empty and empty["results"] == []
-        assert "harvesting is permitted" in empty["meta"]["notice"]
         listed = fetch.return_value
-        for extra in ("<p>Service unavailable</p>", "<div>", '<a class="next" href="/more">2</a>'):
+        # The source has no notice for an empty list, so zero areas is never an answer.
+        for extra in ("", "<p>No results found</p>", "<p>Service unavailable</p>", "<div>", '<a class="next" href="/more">2</a>'):
             fetch.return_value = listed.replace("</html>", extra + "</html>")
-            assert cli.lookup([])["error"]["code"] == 6, extra
+            failed = cli.lookup([])
+            assert failed["error"]["code"] == 6 and failed["results"] == [], extra
         fetch.return_value = page.replace("</html>", '<a class="next" href="/more">2</a></html>')
         assert cli.lookup([])["error"]["code"] == 6
         # An unreadable area could be the one asked for.

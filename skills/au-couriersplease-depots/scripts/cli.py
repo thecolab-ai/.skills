@@ -22,7 +22,6 @@ STATES = {"New South Wales": "NSW", "Victoria": "VIC", "Queensland": "QLD",
           "Northern Territory": "NT", "Australian Capital Territory": "ACT"}
 NOTICE = ("Regular hours as listed, assumed depot local time. Records can be years old. "
           "Current and holiday hours and parcel collection eligibility unknown.")
-EMPTY = "The directory lists no depots at present. Service availability unknown. Contact CouriersPlease."
 
 
 class InputError(ValueError):
@@ -51,11 +50,17 @@ def clean(value):
 def parse(page, now):
     if "</html>" not in page:
         raise ValueError("Incomplete directory")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     raw, = re.findall(r'<script [^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
     values = json.loads(raw)
     if not isinstance(values, list):
         raise ValueError("Missing depot data")
+    # Nuxt lists each load error under "_errors", as an object that holds -1 for each load that went well.
+    problems = values[values[0]["_errors"]]
+    if isinstance(problems, list) and problems[0] == "ShallowReactive":
+        problems = values[problems[1]]
+    if not isinstance(problems, dict) or any(index != -1 for index in problems.values()):
+        raise ValueError("The page data reports a load error")
 
     # Nuxt stores each value once. Fields and array elements point into this list.
     def get(index):
@@ -69,14 +74,14 @@ def parse(page, now):
     pagination = get(values[meta_index]["pagination"])
     counts = [get(pagination[name]) for name in ("page", "pageCount", "total")]
     if (not isinstance(refs, list) or any(type(n) is not int for n in counts) or counts[2] != len(refs)
-            or counts[0] != 1 or counts[1] not in ((1,) if refs else (0, 1))):
+            or counts[0] != 1 or counts[1] != 1):
         raise ValueError("Incomplete depot listing")
     cards = re.findall(r'<a href="/help-centre/depot-locations/([^"]+)"[^>]*>([^<]+)</a></h4>'
                        r'<address[^>]*>(.*?)</address>', page, re.S)
     if len(cards) != len(refs) or page.count("<address") != len(refs):
         raise ValueError("Directory count mismatch")
     if not refs:
-        empty_page.check(page)
+        raise ValueError("The directory lists no depots and does not say that there are none")
     rows = {}
     for ref in refs:
         entry = get(ref)
@@ -119,12 +124,12 @@ def run(argv):
     records = parse(page, now)
     rows = [r for r in records if (not args.state or r["state"] == args.state)
             and (term in plain(r["name"]) or term in plain(r["address"]))]
-    if records and not rows:
+    if not rows:
         raise InputError("No matching depot listed. Service availability unknown.")
     meta = provenance(URL, OWNER, latest_data=max((r["updated_at"] for r in rows), default="")[:10] or None,
                       retrieved_at=now.isoformat())
     meta.update(total=len(rows), returned=len(rows), listed_rows=len(records),
-                paging_complete=True, warning=NOTICE if records else EMPTY)
+                paging_complete=True, warning=NOTICE)
     return result_envelope(rows, meta)
 
 
@@ -132,7 +137,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
         payload = run(argv)
-    except (ValueError, KeyError, TypeError, RecursionError, nzfetch.FetchError) as exc:
+    except (ValueError, LookupError, TypeError, RecursionError, nzfetch.FetchError) as exc:
         code, message = 6, "Cannot verify depot records, update dates or directory completeness"
         if isinstance(exc, InputError):
             code, message = 2, str(exc)

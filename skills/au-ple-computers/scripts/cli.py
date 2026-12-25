@@ -67,10 +67,10 @@ def branches(page):
 
 def parse(text, code):
     require("</html>" in text and "\ufffd" not in text, "Incomplete PLE page")
-    empty_page.no_next_page(text)
+    empty_page.whole_list(text)
     if "404 The page you requested could not be found!" in empty_page.visible(text):
         raise InputError("Product code not found (PLE error page)")
-    item = json.loads(one(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', text))
+    item = empty_page.no_error(json.loads(one(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', text)))
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
     sku = item["sku"]
     offer = item["offers"]

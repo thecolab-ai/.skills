@@ -62,7 +62,7 @@ def table_rows(body, hours, labels):
 def parse(page):
     if "</html>" not in page or "�" in page:
         raise ValueError("Incomplete fee page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp)
     if modified.tzinfo is None or modified > datetime.now(timezone.utc):

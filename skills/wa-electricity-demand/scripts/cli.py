@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://data.wa.aemo.com.au/public/market-data/wemde/operationalDemandWithdrawal/"
@@ -40,7 +41,7 @@ def reading(item, start=None):
 
 
 def parse(text, start, current):
-    payload = json.loads(text)
+    payload = empty_page.no_error(json.loads(text))
     if (not isinstance(payload, dict) or any(payload.get(k) != [] for k in ("errors", "warnings", "infos"))
             or not isinstance(payload.get("data"), dict)):
         raise ValueError("Incomplete report or AEMO warnings")

@@ -11,6 +11,7 @@ from pathlib import Path
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "search.adelaidemetro.com.au"
@@ -88,6 +89,8 @@ def listings(packet):
                          categories=[c for c in categories if c not in unknown], unverified_labels=sorted(unknown)))
     if len(rows) + len(skipped) != len(records):
         raise ValueError("No map listings or duplicate non-site record")
+    if records and not rows:
+        raise ValueError("The finder returned records but no facilities")
     return rows
 
 
@@ -102,7 +105,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.search is not None and not plain(args.search):
             raise InputError("Supply a non-empty search string")
-        data = nzfetch.fetch_json(URL, allowed_hosts={HOST}, timeout=18, max_bytes=4_500_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(URL, allowed_hosts={HOST}, timeout=18, max_bytes=4_500_000, same_page=True))
         packet = data["response"]["resultPacket"]
         if data.get("error") or data.get("errors"):
             raise ValueError("The service finder reports an error")

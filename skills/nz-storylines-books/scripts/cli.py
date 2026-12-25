@@ -70,7 +70,7 @@ def parse(page, year):
     modified, = set(re.findall(r'"dateModified":"([^"]+)"', page))
     if not datetime.fromisoformat(modified).tzinfo or "</html>" not in page:
         raise ValueError("Incomplete or undated list")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     heading, = re.findall(r'<h1[^>]*>(.*?)</h1>', page, re.S)
     if clean(heading) != f"Storylines Notable Book Lists {year}":
         raise ValueError("Wrong list year")

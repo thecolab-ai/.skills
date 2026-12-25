@@ -62,7 +62,7 @@ def parse(page, category, now):
     markup = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
     if (f">{category}</h2>" not in markup or re.search(r"load more|show more", markup, re.I)):
         raise ValueError("Changed or paginated category")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     links = re.findall(r'<a href="(/show/[^"]+)"><picture>', markup)
     if len(links) != markup.count("<picture>"):
         raise ValueError("Incomplete show links")
@@ -70,15 +70,15 @@ def parse(page, category, now):
     # The poster anchors have no title text. Read the matching public
     # show list from the same streamed HTML without running JavaScript.
     chunks = re.findall(r'self\.__next_f\.push\((\[1,.*?\])\)</script>', page, re.S)
-    stream = "".join(json.loads(chunk)[1] for chunk in chunks)
+    stream = "".join(empty_page.no_error(json.loads(chunk))[1] for chunk in chunks)
     if stream.count('"shows":[') != 1:
         raise ValueError("Missing or repeated show list")
     shows, _ = json.JSONDecoder().raw_decode(stream.split('"shows":', 1)[1])
+    empty_page.no_error(shows)
     if not isinstance(shows, list) or len(shows) != len(links):
         raise ValueError("Show count mismatch")
     if not shows:
-        empty_page.check(page, notice=category)
-        return [], []
+        raise ValueError("The category lists no shows and does not say that there are none")
     rows, skipped, seen = [], [], set()
     for path, show in zip(links, shows):
         if not isinstance(show, dict) or path != "/show/" + show["slug"]:
@@ -120,14 +120,12 @@ def lookup(argv):
         rows, skipped = parse(raw.decode("utf-8"), category, datetime.now(timezone.utc))
         matches = [r for r in rows if not args.query or fold(args.query) in fold(r["title"])]
         meta = provenance(url, OWNER, licence="Māori Television Service. Personal non-commercial use only.",
-                          latest_data=max((r["catalogue_published"] for r in rows), key=stamp, default=None))
+                          latest_data=max((r["catalogue_published"] for r in rows), key=stamp))
         notice = f" Partial list. Skipped {len(skipped)}: " + ", ".join(skipped) if skipped else ""
         meta.update(total=len(rows) + len(skipped), returned=len(matches), category=category,
                     paging_complete=True, partial=bool(skipped), skipped_count=len(skipped),
                     skipped=skipped, warning=WARNING + notice)
-        if not rows:
-            meta["warning"] += " No shows listed in this category. Other programmes are unknown."
-        elif not matches:
+        if not matches:
             return error_envelope(6 if skipped else 2, "No matching verified title on this page." + notice, meta)
         return result_envelope(matches, meta)
     except Invalid as exc:

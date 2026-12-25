@@ -56,7 +56,7 @@ def parse(page, section, today):
     if (f">{title}</h1>" not in page or len(dates) != 1 or len(set(schedules)) != 2 or not listing
             or "</html>" not in page):
         raise ValueError(f"{section} directory changed or incomplete")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     updated = datetime.strptime(dates[0], "%d %b %Y").date()
     if updated > today or f"Last updated: {dates[0]}" not in page:
         raise ValueError(f"Unverified {section} page date")

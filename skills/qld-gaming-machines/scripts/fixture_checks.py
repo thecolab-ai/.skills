@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from contract_test import assert_empty_text
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 
@@ -70,9 +69,7 @@ def check_fixtures():
             run(*args, expected=6)
         for scope, *option in (("sa2", "--sa2", "Brisbane"), ("lga", "--lga", "Winton"), ("state",)):
             sample(scope, (FIXTURES / f"{scope}.csv").read_bytes().splitlines()[0] + b"\n")
-            empty = run("2026-11", *option)
-            assert empty["results"] == [] and empty["meta"]["source_rows"] == 0
-            assert_empty_text(cli.main, ["2026-11", *option], "No statistics listed")
+            run("2026-11", *option, expected=6)
         raw = sample("sa2")
         name = "resources/" + cli.SOURCES["sa2"][1] + "/example.csv?ETag=1"
         for final, code in (("https://www.data.qld.gov.au/ckan-opendata-attachments-prod/" + name, 0),

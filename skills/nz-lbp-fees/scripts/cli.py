@@ -96,6 +96,7 @@ def table_rows(body, combined, meta):
 
 
 def parse(page, query, meta):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S").date()
@@ -106,7 +107,6 @@ def parse(page, query, meta):
     if (article.count("<table") != 1 or article.count("</table>") != 1
             or re.search(r'load more|next page', article, re.I)):
         raise ValueError("Check for paging or additional tables")
-    empty_page.no_next_page(article)
     before, body, after = re.split(r"</?tbody>", article)
     headers = [clean(c) for c in re.findall(r"<th\b[^>]*>(.*?)</th>", before, re.S)]
     if (headers != HEADERS or HIDDEN.search(before + after)

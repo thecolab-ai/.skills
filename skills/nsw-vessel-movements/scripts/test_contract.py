@@ -40,9 +40,8 @@ def main():
         invoke(page=blank.replace("<tbody>", "<tbody>" + inside), expected=6)
     for after in ("<a rel='next' href='?page=1'>More</a>", '<a href="?page=1">Next</a>', "<p>Service unavailable</p>"):
         invoke(page=blank.replace("</table>", "</table>" + after), expected=6)
-    empty = invoke(page=blank)
-    assert empty["results"] == [] and empty["meta"]["board_total"] == 0
-    assert "No movements listed" in empty["meta"]["notice"]
+    invoke(page=blank, expected=6)
+    invoke("--vessel", "missing", page=blank, expected=6)
     data = invoke("--move", "shift", "--date", "tomorrow")
     assert data["meta"]["board_total"] == 3 and data["meta"]["returned"] == 1
     assert data["meta"]["paging_complete"] and data["meta"]["updated_at"] is None

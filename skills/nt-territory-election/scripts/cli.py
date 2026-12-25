@@ -73,7 +73,7 @@ def parse(page, division):
             or not page.rstrip().endswith("</html>") or "\ufffd" in page
             or f"<h1>{division}</h1>" not in page or f"<title>{division} | NTEC</title>" not in page):
         raise ValueError("Wrong or incomplete division page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     lead = clean(page.split("</h1>", 1)[1].split("<table", 1)[0])
     elected = re.fullmatch(r"(.+?) elected(?: at count (\d+))?\.? Distribution of preferences", lead, re.I)
     if not elected:

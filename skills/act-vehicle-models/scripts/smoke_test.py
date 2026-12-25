@@ -36,7 +36,7 @@ def check_fixtures():
     assert offline(rows, "--suburb", " ")["error"]["code"] == 2
     assert offline(rows[:-1], count=len(rows))["error"]["code"] == 6
     empty = offline([])
-    assert empty["results"] == [] and empty["meta"]["published_subtotal"] is None
+    assert empty["results"] == [] and "empty snapshot" in empty["error"]["message"]
     assert offline([], dated_empty=True)["error"]["code"] == 6
     for invalid in [[rows[0]] * 20001, [dict(r, count="0") for r in rows]]:
         assert offline(invalid)["error"]["code"] == 6

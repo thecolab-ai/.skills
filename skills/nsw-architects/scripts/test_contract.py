@@ -30,12 +30,14 @@ def page(individual=False, number=None):
 
 
 def no_matches(noun, args):
-    """The Board's empty reply, with its own untidy label (24 December 2026)."""
-    field = "regSearchNo" if args is PERSON else "regSearchBusName"
-    return (f'<html><main><h1>Find an architect</h1><div class="search"><p id="no_results">There are no {noun} found '
-            'that meet your search criteria.</p><form><input class="inputbox" type="text" '
-            f'id="{field}" size="50" value="{args[1].upper()}" placeholder="Enter"/>'
-            '<div><label for="x" />include nearby suburbs</label></form></div></main></html>')
+    """The Board's empty reply, with its own untidy label and unclosed div (24 December 2026)."""
+    name, field = ("regSearchNo",) * 2 if args is PERSON else ("regSearchName", "regSearchBusName")
+    return ('<html><body><form action="/architects-register"><fieldset><input type="text" name="regSearchName" size="20" '
+            'placeholder="Search the register" /></fieldset></form><main><h1>Find an architect</h1><div class="search">'
+            f'<p class="uk-text-danger uk-text-lead" id="no_results">There are no {noun} found '
+            'that meet your search criteria.</p><form method="GET"><fieldset><div><input class="inputbox" type="text" '
+            f'name="{name}" id="{field}" size="50"  value="{args[1].upper()}"  placeholder="Enter" /></div>'
+            '<div><div><label for="x" />include nearby suburbs</label></div></fieldset></form></div></main></body></html>')
 
 
 def run(doc, args=FIRM):
@@ -76,13 +78,22 @@ def fixtures():
         doc = run(empty, args)
         assert doc["results"] == [] and doc["meta"]["total"] == 0 and "unknown" in doc["meta"]["warning"]
         notice = f"There are no {noun} found that meet your search criteria."
-        for old, new in ((notice, f"<!-- {notice} -->"), (notice, f"<span hidden>{notice}</span>"),
+        line = empty[empty.index('<p class="uk-text-danger'):empty.index('<form method="GET">')]
+        asked = f'value="{args[1].upper()}"  placeholder="Enter"'
+        for old, new in ((line, f"<!--{line}-->"), (line, f"<template>{line}</template>"), (line, f"<div hidden>{line}</div>"),
+                         (line, f"<details>{line}</details>"), (line, line + "<style>#no_results{display:none}</style>"),
+                         (line, line + "<p>The search is still loading</p>"), (line, line + "<div hidden/>"),
+                         (line, line + '<button data-href="?page=2">Next</button>'),
+                         ('type="text" name="regSearchN' + ("o" if args is PERSON else "ame") + '" id',
+                          'type="hidden" name="regSearchN' + ("o" if args is PERSON else "ame") + '" id'),
+                         (asked, f'value="" placeholder="{args[1].upper()}"'),
+                         (notice, f"<!-- {notice} -->"), (notice, f"<span hidden>{notice}</span>"),
                          (notice, f"<template>{notice}</template>"), (args[1].upper(), "ANOTHER"),
                          (notice, notice + "<div>"), (notice, notice + "<p>Search unavailable</p>"),
-                         ("</form>", "</form><table id='results'><tr><td>Example Firm</td></tr></table>"),
-                         ("</form>", "</form><a href='?start=20' rel='next'>2</a>"),
-                         ("</form>", "</form></tr>"), ("</form>", "</form><p>Unable to load results</p>")):
-            assert old in empty
+                         ("</div></main>", "<table id='results'><tr><td>Example Firm</td></tr></table></div></main>"),
+                         ("</main>", "<a href='?start=20' rel='next'>2</a></main>"),
+                         ("</main>", "</tr></main>"), ("</main>", "<p>Unable to load results</p></main>")):
+            assert old in empty, old
             assert run(empty.replace(old, new), args)["error"]["code"] == 6, new
     assert run(no_matches("business entities", FIRM), FIRM + ["--page", "2"])["error"]["code"] == 2
     assert run(page().replace("</main>", "<a href='?start=20'>Next</a></main>"))["error"]["code"] == 6

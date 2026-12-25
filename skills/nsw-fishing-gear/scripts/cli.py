@@ -112,12 +112,12 @@ def validate_panel_tables(panel_map, water):
 
 
 def parse(page, water, today):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     heading = f"<h1>Permitted and prohibited {water} fishing methods</h1>"
     if ("</html>" not in page or "<!--" in page or page.count(heading) != 1
             or re.search(r"""rel\s*=\s*['"]?next\b""", page, re.I)):
         raise ValueError("Unexpected or incomplete page")
-    empty_page.no_next_page(page)
     stamp, = re.findall(r'<meta name="Dateline" content="([^"]+)"', page)
     date = datetime.strptime(stamp, "%B %Y")
     months = (today.year - date.year) * 12 + today.month - date.month

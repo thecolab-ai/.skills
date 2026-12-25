@@ -51,9 +51,9 @@ python3 skills/nz-south-island-waves/scripts/cli.py 33135 --json
 - Include coverage and skipped rows, directory omissions and CSV width
   changes. One file, newest first, always partial. The CLI flags gaps
   over 90 minutes between readings and stale data after two hours.
-  If stale or empty, current conditions are unknown. A complete file or directory
-  that lists nothing succeeds with no results. An unmatched station exits 2.
-  Unreadable rows or stations with no verified match exit 6.
+  If stale, current conditions are unknown. An unmatched station exits 2.
+  A file or directory that lists nothing exits 6, as do unreadable rows or
+  stations with no verified match. Conditions are then unknown, not calm.
 - The [project disclaimer](https://southislandwaves.co.nz/about/) describes
   free, unprocessed data that can include spikes. Accuracy and currency
   are not guaranteed. Never use as a safety or navigation assessment.

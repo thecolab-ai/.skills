@@ -3,7 +3,7 @@
     "<title>Find a Clinic | Dental Health Services, Government of Western Australia</title>",
     "<input class=\"form-check-input\" type=\"radio\" name=\"service\" id=\"gds\" value=\"gds\" onclick=\"toggleFields(false)\" checked>",
     "<input type=\"text\" class=\"form-control\" id=\"suburb\" name=\"suburb\" value=\"6000\" >",
-    "<option selected>5</option>"
+    "<select name=\"n\"><option selected>5</option></select>"
   ],
   "card": "<h2 class=\"title-clin\"><a href='../Clinic-Information?service=gds&id=0300'>LIDDELL GOVT DENTAL CLINIC</a></h2> <div class=\"content\"> <p> 6 TEMPLE ST<br>VICTORIA PARK </p> <p> (08)&nbsp;9470&nbsp;4212 </p> <p><a href='../Clinic-Information?service=gds&id=0300'>More...</a></p> </div> </div>"
 }

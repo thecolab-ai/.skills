@@ -17,6 +17,8 @@ import nzfetch  # noqa: E402
 OWNER = "NSW Architects Registration Board"
 HOST = "https://www.architects.nsw.gov.au"
 ROOT = HOST + "/architects-register"
+# The Board's own search form is untidy: it closes a label it never opened and leaves a div open.
+FORM_DAMAGE = ("<label/> does not close itself in <div>", "<div> not closed before </fieldset> in <fieldset>")
 LICENCE = "NSW Architects Registration Board copyright. Personal purposes only without permission."
 NOTE = ("Possible matches only. No register update date or completeness guarantee. "
         "Business results count nominations and can repeat a firm. "
@@ -94,10 +96,8 @@ def parse(text, args):
     noun = "architects" if args.registration else "business entities"
     notice = f"There are no {noun} found that meet your search criteria."
     if notice in clean(main) and 'id="arbresults"' not in main:
-        # The Board's search form is untidy (a div left open), so check the damage around it.
-        around = re.sub(r"<form\b.*?</form>", "", main, flags=re.S)
-        empty_page.check(text, region=around, notice=notice)
-        empty_page.no_failure(text)
+        asked = {"regSearchNo": args.registration} if args.registration else {"regSearchName": args.firm}
+        empty_page.check(text, region="#no_results", notice=notice, fields=asked, damage=FORM_DAMAGE)
         field = "regSearchNo" if args.registration else "regSearchBusName"
         asked, = re.findall(rf'<input\b[^>]*\bid="{field}"[^>]*\bvalue="([^"]*)"', main)
         if normal(html.unescape(asked)) != normal(args.registration or args.firm) or "<table" in main:
@@ -130,6 +130,7 @@ def parse(text, args):
             raise ValueError("requested page not confirmed")
     elif page != 1:
         raise InvalidInput("No additional page confirmed for this search")
+    empty_page.loaded(text)
     links = re.findall(r'<a class="next" href="([^"]+)"', main)
     if page < pages:
         link, = links
@@ -140,7 +141,7 @@ def parse(text, args):
     elif links or len(blocks) > SIZE:
         raise ValueError("unexpected register pagination")
     else:
-        empty_page.no_next_page(text)
+        empty_page.whole_list(text)
     if args.registration and (len(blocks) != 1 or pages != 1):
         raise ValueError("ambiguous individual registration")
     return [record(row, args) for row in blocks], pages

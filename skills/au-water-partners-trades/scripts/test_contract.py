@@ -41,16 +41,14 @@ def fixture_checks():
         import re
         empty = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", page, flags=re.S)
         fetch.return_value = empty.replace("14.10", "0.00").replace("2.00", "0.00")
-        data = cli.run([])
-        assert "error" not in data and data["results"] == []
-        assert "No trades listed" in data["meta"]["notice"]
         good = fetch.return_value
         following = '<a rel="next" href="?page=2">More</a>'
-        for bad in (good.replace("<tbody>", "<tbody>Unable to load trades"),
+        for bad in (good, good.replace("<tbody>", "<tbody>Unable to load trades"),
                     good.replace("</h1>", "</h1><p>Service unavailable</p>"),
                     good.replace("</table>", "</table>" + following), page.replace("</table>", "</table>" + following)):
             fetch.return_value = bad
-            assert cli.run([])["error"]["code"] == 6
+            out = cli.run([])
+            assert out["error"]["code"] == 6 and out["results"] == []
         fetch.return_value = page
         clock.now.return_value = datetime(2027, 7, 1)
         assert cli.run(["--season", "previous"])["meta"]["source_url"].endswith("Adjustment=1")

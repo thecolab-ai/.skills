@@ -49,16 +49,16 @@ def fold(text):
 def parse(page, warnings=None):
     if "</html>" not in page or "</lazy-load-map>" not in page:
         raise ValueError("Incomplete map page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'Last updated&nbsp;</span>\s*<time datetime="([^"]+)"', page)
     if date.fromisoformat(stamp) > datetime.now(NZ).date():
         raise ValueError("Future page date")
     attrs, = re.findall(r"<lazy-load-map\b([^>]*)>", page)
     raw, = re.findall(r'\bgeojson="([^"]+)"', attrs)
     filters, = re.findall(r'filter-options="([^"]+)"', attrs)
-    if sorted(json.loads(html.unescape(filters))) != sorted(TYPES.values()):
+    if sorted(empty_page.no_error(json.loads(html.unescape(filters)))) != sorted(TYPES.values()):
         raise ValueError("Changed service categories")
-    data = json.loads(html.unescape(raw))
+    data = empty_page.no_error(json.loads(html.unescape(raw)))
     if data["type"] != "FeatureCollection" or not isinstance(data["features"], list):
         raise ValueError("Missing map")
     rows = []

@@ -36,7 +36,8 @@ python3 scripts/cli.py "Brahms" --json
 
 - One result per performance in [What's On](https://aucklandphil.nz/experience-akl-phil/whats-on/). Different venues and repeat dates have their own cards. `start` assumes Pacific/Auckland time with the applicable daylight saving offset. `retrieved_at` is UTC. The page has no update date.
 - Check the concert link for changes. A listing says nothing about remaining tickets or cancellations. This covers the main concert calendar only. Excludes the separate Join In calendar and past concert archive.
-- JSON includes the number matched, total listed, pages with results and warnings. Exit 2 means invalid input or no match in a calendar that lists performances. An intact calendar with no performances exits 0 with empty results and a warning. A blocked request exits 4, network failure 5, and an unverifiable date, page or layout 6.
+- JSON includes the number matched, total listed, pages with results and warnings. Exit 2 means invalid input or no match in a calendar that lists performances. A blocked request exits 4, network failure 5, and an unverifiable date, page or layout 6. So does a calendar with no performances, because the site prints no notice and a failed page would look the same.
+- `paging_complete` is false, with a warning, when the last page was full (20 performances) and a blank page followed. Later performances may be missing, so a search without a match then exits 6.
 - Auckland Philharmonia reserves all rights. Its [terms](https://aucklandphil.nz/terms-conditions/) concern attendance and ticketing. No open reuse licence found. Return factual information with attribution and concert links. No booking or account access.
 
 See [source notes](references/source-notes.md) for parsing and paging checks.

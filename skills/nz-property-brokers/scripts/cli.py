@@ -69,6 +69,10 @@ def parse_card(card):
                 weekly_rent_nzd=int(rents[0].replace(",", "")), url=SITE + quote(path), **counts)
 
 
+# Shown by the site's own forms only after something is sent. They are not about the listings.
+FORM_MESSAGES = ("Sorry, we couldn't save your search. Please try again.",)
+
+
 def parse(source, region, page):
     titles = re.findall(r'<title>Residential Houses and Properties for Rent(.*?) - Property Brokers</title>', source)
     if len(titles) != 1 or not source.rstrip().endswith("</html>"):
@@ -83,12 +87,9 @@ def parse(source, region, page):
         banner = (f'<p class="alert alert-warning">Sorry. There are no properties found in {name}. '
                   'Showing results for Rent.</p>')
         if banner in html.unescape(source):
-            # The national list below the banner has its own next pages and form messages, so
-            # check the notice and what precedes the cards. Damage anywhere still counts.
-            if f"Sorry. There are no properties found in {name}. Showing results" not in empty_page.visible(source):
-                raise ValueError("The no-listings notice is not visible.")
-            empty_page.whole(source)
-            empty_page.no_failure(source.split("alert-warning", 1)[1].split("<article", 1)[0])
+            # The national list below the banner has its own count and next pages.
+            empty_page.check(source, region="main p.alert-warning", aside=FORM_MESSAGES, other_list=True,
+                             notice=f"Sorry. There are no properties found in {name}. Showing results for Rent.")
             return [], 0, True, [], []
     if re.search(r"alert-warning|no properties found|showing results for", source, re.I):
         raise ValueError("Site warning or fallback results. Cannot verify listings for this selection.")
@@ -100,8 +101,9 @@ def parse(source, region, page):
     if (first != (page - 1) * 15 + 1 or last != min(page * 15, total)
             or first > last or not cards or source.count("<article") != len(cards)):
         raise ValueError("Missing cards or inconsistent page range.")
-    if last == total and any(int(n) > page for n in re.findall(r"[?&;]page=(\d+)", source)):
-        raise ValueError("The page links to more results than its range shows.")
+    empty_page.loaded(source)
+    if last == total:
+        empty_page.whole_list(source, current=page)
     expected = last - first + 1
     warnings = []
     if len(cards) != expected:

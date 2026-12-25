@@ -13,6 +13,7 @@ import sys
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 ROOT = "https://services.ga.gov.au/gis/rest/services/AustralianOperatingMines/MapServer"
@@ -43,7 +44,7 @@ def plain(text):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"}, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"}, same_page=True))
     if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
         raise ValueError("Unexpected or truncated ArcGIS response")
     return data

@@ -46,11 +46,9 @@ def check_fixture():
         fetch.return_value["body"] = []
         assert invoke()[0] == 6
         fetch.return_value["headers"].update({"X-WP-Total": 0, "X-WP-TotalPages": 0})
-        from contract_test import assert_empty_text
-        assert_empty_text(cli.main, [], "No hostel pages listed")
         for args in ((), ("Nelson",)):
             code, data = invoke(*args)
-            assert code == 0 and data["results"] == [] and data["meta"]["total"] == 0
+            assert code == 6 and "No hostel pages" in data["error"]["message"]
         fetch.return_value["error"] = "Service unavailable"
         assert invoke()[0] == 6
         del fetch.return_value["error"]

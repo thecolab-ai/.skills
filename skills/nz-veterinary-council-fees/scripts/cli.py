@@ -68,10 +68,10 @@ def table_rows(block, section, year, skipped):
 
 
 def schedule(page, today):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if "</html>" not in page or page.count("<h1>Our fees</h1>") != 1:
         raise ValueError("Incomplete fee page")
-    empty_page.no_next_page(page)
     nav, = re.findall(r"<h1>Our fees</h1>.*?(<ul\b.*?</ul>)", page, re.S)
     keys = [k for k in re.findall(r'href="#([^"]+)"', nav) if not k.startswith("refunds-")]
     blocks = re.findall(r'(<h2 id="([^"]+)"[^>]*>.*?</h2>)(.*?)(?=<h2\b|</html>)', page, re.S)

@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nztime
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -57,6 +58,7 @@ def parse(page, url, today):
     if page.count(marker) != 1 or "</html>" not in page:
         raise ValueError("incomplete or missing product page")
     product, _ = json.JSONDecoder().raw_decode(page.split(marker)[1])
+    empty_page.no_error(product)
     model = required(product, "style")
     name = required(product, "description")
     chosen = product.get("stylecolour")
@@ -68,7 +70,7 @@ def parse(page, url, today):
     variant = variants[0]
     price = required(variant, "unitprice")
     displayed = required(variant, "displayunitprice").replace(",", "")
-    schema = [json.loads(v) for v in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+    schema = [empty_page.no_error(json.loads(v)) for v in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     products = [p for p in schema if isinstance(p, dict) and p.get("@type") == "Product"]
     if len(products) != 1 or products[0].get("sku") != model:
         raise ValueError("missing or conflicting model")

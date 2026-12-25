@@ -31,15 +31,34 @@ def checks():
     second = (page.replace("On - ", "On - Page 2 - ").replace("/example/", "/example-2/")
               .replace("2 Mar 2027", "7 Jul 2020").replace("Example Hall", "Other Park"))
     empty = page[:page.index('<div id=')] + '</div><span>Subscribe to our newsletter</span></html>'
-    assert check([empty], 0)["results"] == []
-    check([empty.replace("<div ", "<!--<div ", 1).replace("</div><span>", "</div>--><span>")], 6)
-    for old, new in (("</div><span>", "<span>"), ("</div><span>", "Concerts unavailable</div><span>"),
+    # A calendar without concerts looks the same as one that failed, so it is never "no concerts".
+    check([empty], 6)
+    third = empty.replace("On - ", "On - Page 3 - ")
+    box = third[third.index("<div "):third.index("<span>")]
+    for old, new in ((box, f"<!--{box}-->"), (box, f"<template>{box}</template>"), (box, f"<div hidden>{box}</div>"),
+                     (box, f"<details>{box}</details>"), (box, box + "<style>.concert-list-container{display:none}</style>"),
+                     (box, box + "<p>The search is still loading</p>"), (box, box + "<div hidden/>"),
+                     (box, box + '<button data-href="?page=4">Next</button>'),
+                     ("</div><span>", "<span>"), ("</div><span>", "Concerts unavailable</div><span>"),
                      ("</div><span>", "<div></div><span>"), ("</div><span>", "<!-- --></section></div><span>"),
-                     ("</html>", "<a rel='next' href='/page/2/'>More</a></html>"),
-                     ("</html>", '<a href="/page/2/"><span>Next</span></a></html>')):
-        assert old in empty
-        check([empty.replace(old, new)], 6)
-    pages = [page, second, empty.replace("On - ", "On - Page 3 - ")]
+                     ("</html>", "<a rel='next' href='/page/4/'>More</a></html>"),
+                     ("</html>", '<a href="/page/4/"><span>Next</span></a></html>')):
+        assert old in third
+        check([page, second, third.replace(old, new)], 6)
+    pages = [page, second, third]
+    # Every page counts, not only the last.
+    failed = "<p>Unable to load more events.</p></html>"
+    check([page.replace("</html>", failed)], 6)
+    check([page, second.replace("</html>", failed)], 6)
+    # A full page and then a blank one does not prove that the calendar ended there.
+    start, stop = page.index("<div id="), page.index("</div><span>")
+    card = page[start:stop]
+    full = page[:start] + "".join(card.replace("/example/", f"/example-{n}/").replace("song", f"song {n}")
+                                  for n in range(cli.SIZE)) + page[stop:]
+    after = empty.replace("On - ", "On - Page 2 - ")
+    meta = check([full, after], 0)["meta"]
+    assert meta["listed"] == 20 and not meta["paging_complete"] and "may be missing" in meta["warnings"][1]
+    check([full, after], 6, "Absent")
     check([], 2, " ")
     check([], 2, "--month", "2027-13")
     check([], 2, "--unknown")

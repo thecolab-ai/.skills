@@ -45,7 +45,7 @@ def text(fragment):
 def cards(page, names):
     if "</html>" not in page:
         raise ValueError("Incomplete page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     parts = page.split('<div class="main-pricing-content">')[1:]
     if len(parts) != len(names):
         raise ValueError("Changed plan count")

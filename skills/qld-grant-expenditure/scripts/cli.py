@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.qld.gov.au"
@@ -48,7 +49,7 @@ def verify(ok):
 
 def get(action, params):
     url = API + action + "?" + urlencode(params)
-    payload = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000, same_page=True)
+    payload = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=2_000_000, same_page=True))
     verify(payload["success"] is True and "error" not in payload and isinstance(payload["result"], dict))
     return payload["result"]
 

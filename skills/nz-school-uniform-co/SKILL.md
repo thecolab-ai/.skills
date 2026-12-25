@@ -49,8 +49,10 @@ requirements. Store stock, dispatch times and checkout prices are unknown.
 
 Totals cover the school directory or all variants in the selected collection
 before filtering. The feed must match the unpaged collection's displayed
-products. Verified empty school collections succeed. Invalid or ambiguous inputs and filters with no match in a populated collection exit 2, blocked access 4,
-network failures 5 and changed or incomplete data 6.
+products. A collection exits 0 with no results only when the page shows "Sorry, there are
+no products in this collection" and the feed is empty too. Invalid or ambiguous
+inputs and filters with no match in a populated collection exit 2, blocked
+access 4, network failures 5 and changed or incomplete data 6.
 
 ## Terms
 

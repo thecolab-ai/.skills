@@ -34,7 +34,7 @@ def fixtures():
     assert check(0, geo, sample)["features"][1]["properties"] == data["results"][1]
     part[0].pop()
     assert check(0, geo, sample)["meta"]["skipped_count"] == 1
-    assert check(0, page=dict(SAMPLE, exceededTransferLimit=True))["meta"]["partial"]
+    check(6, page=dict(SAMPLE, exceededTransferLimit=True))
     fewer = dict(SAMPLE, features=SAMPLE["features"][:1])
     assert not check(0, page=fewer)["meta"]["paging_complete"]
     dup = dict(SAMPLE, features=SAMPLE["features"] + fewer["features"])

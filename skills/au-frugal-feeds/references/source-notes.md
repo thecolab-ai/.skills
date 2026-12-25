@@ -14,5 +14,6 @@ using only ID, title, categories, article URL and GMT date fields.
 The _envelope parameter adds WordPress's total and page counts to the reply.
 They must agree with the posts received. Check descending timestamps. Require
 an older boundary post unless every post fits on the page. A week with no
-posts is an empty result. Reject a page that cannot cover the full window. The fixture
+posts beside older ones is an empty result. A category with no posts at all exits 6,
+since a removed category answers the same way. Reject a page that cannot cover the full window. The fixture
 keeps the public field structure with substitute entries.

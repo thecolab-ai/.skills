@@ -46,9 +46,9 @@ python3 scripts/cli.py --route GLNELG --json
   a delay, a cancellation or a complete timetable. The service may change.
   Missing or stale data leaves arrivals unknown. Do not reuse a snapshot.
 - The feed refreshes about once a minute. Avoid repeated queries within
-  that period. A fresh empty snapshot can occur overnight. Report zero
-  published predictions and say service is unknown. The feed cannot
-  validate a stop or route ID when there are no predictions.
+  that period. A snapshot with no future arrivals for any trip
+  exits 6, even overnight. The feed does not say whether services have
+  stopped or predictions are missing, so service is unknown.
 - Feed and trip updates must be at most 90 seconds old with up to five
   seconds of forward clock skew. Arrivals must follow both feed and local time. Report `meta.skipped_count` and the affected entity IDs
   and reasons in `meta.skipped` for partial results. Totals exclude those

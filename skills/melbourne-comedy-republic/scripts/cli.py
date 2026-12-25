@@ -93,11 +93,11 @@ def performance(card, day):
 
 
 def parse(page, current):
+    empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or re.search(r"pagination|load more", page, re.I):
         raise ValueError("Truncated or paginated calendar")
-    empty_page.no_next_page(page)
     stamp = one(r'aria-current="date"[^>]*data-wo-date="([^"]+)"', page)
     if date.fromisoformat(stamp) > current:
         raise ValueError(f"Future calendar day {stamp}")
@@ -134,14 +134,14 @@ def parse(page, current):
                 rows.append(performance(card.partition("</article>")[0], day))
             except ValueError:
                 skipped.append(name)
-    if total != body.count("<article") or total < page.count("wo-row__title") or (total and not rows):
-        raise ValueError("Incomplete or unrecognised show listing")
     if not total:
-        empty_page.check(page)
+        raise ValueError("The calendar lists no shows and does not say that there are none")
+    if total != body.count("<article") or total < page.count("wo-row__title") or not rows:
+        raise ValueError("Incomplete or unrecognised show listing")
     counts = Counter(row["url"] for row in rows)
     skipped.extend("Duplicate " + r["url"] for r in rows if counts[r["url"]] > 1)
     rows = [r for r in rows if counts[r["url"]] == 1]
-    if total and not rows:
+    if not rows:
         raise ValueError("No verifiable sessions")
     return rows, skipped, stamp
 
@@ -177,9 +177,7 @@ def lookup(argv):
     meta.update(latest_data=stamp, timezone="Australia/Melbourne", currency="AUD", notice=notice,
                 total=len(rows) + len(skipped), returned=len(matches), paging_complete=True,
                 skipped=skipped, skipped_count=len(skipped), partial=bool(skipped))
-    if not rows:
-        meta["notice"] += " No sessions listed in the calendar. Show availability unknown."
-    elif not matches and skipped:
+    if not matches and skipped:
         return error_envelope(6, "No verified match. Unreadable sessions could match.", meta)
     elif not matches:
         return error_envelope(2, "No matching verified session. Other shows or dates may exist.", meta)

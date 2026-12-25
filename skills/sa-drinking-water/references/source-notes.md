@@ -20,7 +20,6 @@ guaranteed refresh schedule here. Warn when the reporting period ended over 180 
 parameters remain unknown. The fixture retains two Aldinga Beach mappings
 and their pH rows with commentary removed.
 
-If both files hold only the blank closing record, the lookup succeeds with no
-results and says that water quality is unknown. One empty file beside a populated
-one exits 6. A place missing from a populated index exits 2, a block 4 and a
+A file that holds only the blank closing record exits 6. It gives no sign that
+nothing is published. A place missing from a populated index exits 2, a block 4 and a
 network failure 5.

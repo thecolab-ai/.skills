@@ -59,13 +59,13 @@ def check_date(label, current):
 
 
 def parse(data, island, current):
+    empty_page.whole_list(data)
     data = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", data, flags=re.I | re.S)
     headings = re.findall(r'<h1 class="h1-heading">([^<]+)</h1>', data)
     dates = re.findall(r'<h2 class="h2-heading color-swap">([^<]+)</h2>', data)
     if (headings != [island.title() + " Island"] or len(dates) != 1
             or "</html>" not in data or "\ufffd" in data):
         raise ValueError("Wrong island or incomplete Wonky Box contents page")
-    empty_page.no_next_page(data)
     label = clean(dates[0])
     delta = check_date(label, current)
     warning = WARNING

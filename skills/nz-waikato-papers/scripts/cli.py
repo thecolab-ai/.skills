@@ -46,7 +46,7 @@ def metadata(body, code, url):
     course = []
     pages = []
     for script in re.findall(r'<script type="application/ld\+json">(.*?)</script>', body, re.S):
-        doc = json.loads(script)
+        doc = empty_page.no_error(json.loads(script))
         if not isinstance(doc, dict):
             raise ValueError("Unexpected structured data")
         if doc.get("@type") == "Course":
@@ -105,7 +105,7 @@ def occurrences(body, instances, code, year):
 def parse(body, code, year, meta):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete or unreadable paper page")
-    empty_page.no_next_page(body)
+    empty_page.whole_list(body)
     modified, instances = metadata(body, code, meta["source_url"])
     headings = {}
     for key in ("code", "title", "year"):

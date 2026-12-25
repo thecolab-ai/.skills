@@ -11,6 +11,7 @@ import sys
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import provenance, result_envelope, error_envelope
 
@@ -60,8 +61,8 @@ def cents(value):
 
 def suggestions(data):
     products = data["resources"]["results"]["products"]
-    if data.get("error") or data.get("errors"):
-        raise ValueError("Search reported an error")
+    if not products and data != {"resources": {"results": {"products": []}}}:
+        raise ValueError("The empty suggestion list came with something else")
     if not isinstance(products, list) or len(products) > LIMIT:
         raise ValueError("Changed suggestion list")
     rows = []
@@ -175,7 +176,7 @@ def lookup(argv):
             if args.size is not None and not plain(args.size):
                 raise Invalid("Supply the full size name")
             url = PRODUCT + args.handle + ".js"
-        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True))
         if args.action == "suggest":
             rows, skipped = suggestions(data)
             info = dict(meta(), total=None, returned=len(rows), paging_complete=False,
@@ -183,7 +184,7 @@ def lookup(argv):
         else:
             ajax = url
             url = PRODUCT + args.handle + ".json"
-            check = nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True)
+            check = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], max_bytes=2_000_000, timeout=15, same_page=True))
             rows, updated, skipped = variants(data, check["product"], args.handle)
             stamp = datetime.fromisoformat(updated.replace("Z", "+00:00"))
             if stamp.tzinfo is None:

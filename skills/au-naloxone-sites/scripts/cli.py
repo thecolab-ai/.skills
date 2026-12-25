@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "services5.arcgis.com"
@@ -51,7 +52,7 @@ def read(path="", **params):
     body, _, final = nzfetch.fetch_bytes(url, timeout=15, max_bytes=2000000, allowed_hosts=[HOST], same_page=True)
     if final != url:
         raise ValueError("Unexpected directory redirect")
-    data = json.loads(body)
+    data = empty_page.no_error(json.loads(body), ignore=("exceededTransferLimit",))
     if "error" in data:
         if data["error"]["code"] in (401, 403, 429, 498, 499):
             raise nzfetch.Blocked("Directory access denied or rate limited")
@@ -85,7 +86,7 @@ def directory(now):
         raise ValueError("Empty or unexpectedly large directory")
     rows, skipped = [], []
     last = -1
-    for start in range(0, count, size):
+    for start in range(0, max(count, 1), size):  # A zero count is confirmed by reading the rows too.
         page = read("/query", where="1=1", outFields=",".join(FIELDS), returnGeometry="false",
                     orderByFields="OBJECTID", resultRecordCount=size, resultOffset=start)
         features = page["features"]

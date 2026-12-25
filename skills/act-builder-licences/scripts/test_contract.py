@@ -42,6 +42,14 @@ def main():
     # A renamed occupation makes every filtered count zero without anyone leaving the register.
     renamed = json.loads(json.dumps(VIEW).replace('"Builder"', '"Building Practitioner"'))
     invoke(6, view=renamed, rows=[], count="0")
+    # So does the emptied register the portal can serve during a refresh.
+    cleared = json.loads(json.dumps(VIEW))
+    for column in cleared["columns"]:
+        if column["fieldName"] == "occupation":
+            column["cachedContents"] = {"non_null": "0", "null": "0", "count": "0", "cardinality": "0"}
+    invoke(6, view=cleared, rows=[], count="0")
+    unread = dict(VIEW, columns=[dict(c, cachedContents=None) for c in VIEW["columns"]])
+    invoke(6, view=unread, rows=[], count="0")
     assert "days old" in invoke(0, view=dict(VIEW, rowsUpdatedAt=1797000000))["meta"]["warning"]
     for value in (1999999999, "date"):
         invoke(6, view=dict(VIEW, rowsUpdatedAt=value))

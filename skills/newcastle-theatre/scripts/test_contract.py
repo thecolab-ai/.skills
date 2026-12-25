@@ -53,6 +53,7 @@ def main():
                  blank.replace("<div", "<!--<div").replace("</div>", "</div>-->"),
                  blank.replace("<div", "<div hidden><div").replace("</div>", "</div></div>"),
                  blank.replace("No shows match your filters.", "Shows unavailable"),
+                 blank.replace("No shows match your filters.", "No shows on this page yet, see the full list"),
                  blank.replace("</html>", "<p>Unable to load shows</p></html>"),
                  blank.replace("</div>", ""),
                  blank.replace("</html>", "<a href='?page=10' rel='next'>More</a></html>"),

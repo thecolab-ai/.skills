@@ -70,7 +70,7 @@ def grid(table, days):
 
 
 def parse(page, location, days, today):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     if ("</html>" not in page or "\ufffd" in page
             or page.count(">Timetable<span") != 1 or page.count(">Fares Info<span") != 1):
         raise ValueError("Missing or incomplete timetable page")

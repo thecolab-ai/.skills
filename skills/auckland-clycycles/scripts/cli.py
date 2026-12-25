@@ -84,7 +84,7 @@ def parse(page):
     if (OWNER not in page or "Henderson" not in page or "</html>" not in page
             or "\ufffd" in page):
         raise ValueError("missing or changed schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
     fields = [(tag, clean(raw)) for tag, raw in re.findall(
         r"<(p|h[1-6]|li)\b[^>]*>(.*?)</\1>", page, re.S) if clean(raw)]

@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "api-mlastatistics.mla.com.au"
@@ -46,7 +47,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=200_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=200_000, same_page=True))
     if not isinstance(data, dict) or data.get("message") != "Data returned":
         raise ValueError("Unrecognised MLA response")
     total, rows, notice = data.get("total number rows"), data.get("data"), data.get("Disclaimer")
@@ -79,7 +80,7 @@ def directory():
         if count > 1:
             labels.pop(code, None)
             skipped.append("Ambiguous directory code " + code)
-    if rows and not labels:
+    if not labels:
         raise ValueError("No verifiable saleyards")
     return labels, skipped, notice
 
@@ -158,8 +159,7 @@ def lookup(argv, today=None):
         if term:
             yards = [code for code, (name, _) in labels.items()
                      if term == code.casefold() or plain(term) == plain(name)]
-            # An empty directory cannot name the yard. The report decides whether anything is listed.
-            if not yards and (labels or problems):
+            if not yards:
                 if problems:
                     raise ValueError("No verified match in incomplete saleyard directory")
                 raise Invalid("Use one exact published saleyard name or code")

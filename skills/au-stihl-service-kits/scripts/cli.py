@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.stihl.com.au"
@@ -98,7 +99,7 @@ def machine_notes(description):
 def product(page, link):
     require("</html>" in page and page.count(f'<link rel="canonical" href="{link["url"]}"') == 1,
             "Different or incomplete product page")
-    schemas = [json.loads(body) for body in re.findall(
+    schemas = [empty_page.no_error(json.loads(body)) for body in re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     item, = [s for s in schemas if isinstance(s, dict) and s.get("@type") == "Product"]
     model, = item["model"]

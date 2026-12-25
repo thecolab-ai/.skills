@@ -136,7 +136,7 @@ def parse(page):
     end = "<h3>Important Things to Know</h3>"
     require(page.count(start) == page.count(end) == 1 and "</html>" in page
             and not re.search("load more|pagination", page, re.I), "Missing or paged plan grid")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     grid, _, after = page.partition(end)
     before, _, body = grid.partition(start)
     require(body, "Missing plan grid")

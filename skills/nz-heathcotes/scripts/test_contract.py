@@ -47,6 +47,7 @@ def check_cli():
                      ("specs", "other"), ("1200.00", "1201.00"), ("availability", "stock"),
                      ('"unitprice"', '"price"'), ('"price":', '"priceValidUntil":"2020-01-01","price":')):
         run([SLUG], 6, SAMPLE.replace(old, new, 1))
+    run([SLUG], 6, SAMPLE.replace('{"style"', '{"error":"Pricing service timed out","style"', 1))
     run(["wrong-product"], 6)
     run([SLUG], 6, "")
     run([SLUG], 4, "<title>Client Challenge</title>")

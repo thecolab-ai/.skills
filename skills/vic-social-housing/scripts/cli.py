@@ -62,7 +62,7 @@ def number(value):
 def applications(page):
     if page.count("</html>") != 1 or "\ufffd" in page:
         raise ValueError("incomplete register page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     results = []
     stamp = None
     for kind in ("new", "transfer"):

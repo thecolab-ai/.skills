@@ -76,7 +76,7 @@ def parse(page, today):
     if ("</html>" not in page or "\ufffd" in page or page.count("<table") != 2 or page.count("</table>") != 2
             or re.search(r"""rel=['"]next|pager__item|[?&]page=\d""", page, re.I)):
         raise ValueError("Changed, incomplete or paged homepage")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     incoming, outgoing = re.findall(r"<table>(.*?)</table>", page, re.S)
     return {"arrivals": flights(incoming, "arrivals", today), "departures": flights(outgoing, "departures", today)}
 
@@ -97,8 +97,8 @@ def run(argv):
     board = parse(page, now.date())[args.direction]
     rows = [r for r in board if not number or r["flight"].replace(" ", "") == number]
     if not board:
-        empty_page.check(page)
-    if board and not rows:
+        raise ValueError(f"The {args.direction} board has no rows and does not say that there are none")
+    if not rows:
         raise Invalid("No matching flight on this board. Operation unknown.")
     meta = provenance(URL, OWNER, retrieved_at=now.isoformat())
     meta.update(total=len(rows), returned=len(rows), board_count=len(board), direction=args.direction,
@@ -106,10 +106,8 @@ def run(argv):
     upcoming = {(now.date() + timedelta(days=d)).strftime("%d/%m") for d in (0, 1)}
     nearby = upcoming | {(now.date() + timedelta(days=d)).strftime("%d/%m") for d in (-1, 2)}
     dates = {r["date_dd_mm"] for r in board}
-    if dates and (not dates & upcoming or dates - nearby):
+    if (not dates & upcoming or dates - nearby):
         meta["warning"] += " Board may be old. Check the printed dates before relying on flight details."
-    if not board:
-        meta["warning"] += " No flights listed for this direction. Confirm flight status with the airline."
     return result_envelope(rows, meta)
 
 

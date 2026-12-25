@@ -73,10 +73,10 @@ def main():
         assert "Partial" in invoke(6, partial, "--query", "two")["error"]["message"]
     blank = page([]).replace("</html>", "")
     blank = re.sub(r'<a href="/show/[^"]+"><picture>.*?</a>', "", blank, flags=re.S) + "</html>"
-    data = invoke(0, blank, "--query", "two")
-    assert data["results"] == [] and "No shows listed" in data["meta"]["warning"]
+    assert "does not say" in invoke(6, blank, "--query", "two")["error"]["message"]
     following = "<a class='next' href='?page=2'>&gt;</a></html>"
-    for bad in (blank.replace("</html>", following), PAGE.replace("</html>", following),
+    for bad in (blank, blank.replace("</html>", following), PAGE.replace("</html>", following),
+                PAGE.replace("</html>", "<p>Unable to load more shows</p></html>"),
                 blank.replace("</html>", "<p>Unable to load shows.</p></html>")):
         invoke(6, bad)
     for bad in ("", PAGE[:-8], PAGE.replace("/show/fixture-one", "/show/other"), PAGE.replace("publishDate", "date"),

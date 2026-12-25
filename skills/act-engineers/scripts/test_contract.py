@@ -95,9 +95,8 @@ def check_empty_source():
             column["cachedContents"].update(non_null="0", null="0")
 
     data = offline("--name", "example", change=remove_rows)
-    assert "error" not in data and data["results"] == []
-    assert data["meta"]["source_url"] and data["meta"]["retrieved_at"]
-    assert "No registrations listed" in data["meta"]["notice"]
+    assert data["error"]["code"] == 6 and data["results"] == []
+    assert "empty register" in data["error"]["message"]
 
 if __name__ == "__main__":
     check_empty_source()

@@ -56,8 +56,8 @@ def card(block):
 
 def confirm_point(html, origin):
     """The finder's own links carry the search point, on empty pages too."""
-    links = re.findall(r"""\bhref\s*=\s*["'](""" + re.escape(URL) + r"""\?[^"']*)["']""", html)
-    points = [parse_qs(urlsplit(unescape(link)).query).get("origin") for link in links]
+    links = [link for link in empty_page.links(html) if link.startswith(URL + "?")]
+    points = [parse_qs(urlsplit(link).query).get("origin") for link in links]
     if [origin] not in points or any(point not in (None, [origin]) for point in points):
         raise ValueError("Cannot verify search point")
 
@@ -70,8 +70,8 @@ def parse(page, origin, number):
     if re.search(r"""<div class="qhealth__search-result-count">\s*<h2>No results for 'Queensland'</h2>""", html):
         if re.search(r'id="search-(?:page-start|page-end|total-matching)"|qhealth__service-list_(?:item|title|address|dates)"', html):
             raise ValueError("Conflicting finder results")
-        empty_page.check(page, notice="No results for 'Queensland'")
-        confirm_point(html, origin)
+        empty_page.check(page, region="div.qhealth__search-result-count", notice="No results for 'Queensland'")
+        confirm_point(page, origin)
         if number != 1:
             raise Invalid("No matching page. Site availability unknown.")
         return [], 0, 0
@@ -81,17 +81,13 @@ def parse(page, origin, number):
         counts.append(int(value))
     start, end, total = counts
     if not total:
-        if start or end or re.search(r"qhealth__service-list_(?:item|title|address|dates)", html):
-            raise ValueError("Conflicting finder results")
-        empty_page.check(page)
-        confirm_point(html, origin)
-        if number == 1:
-            return [], 0, 0
-    if not total or (number - 1) * SIZE >= total:
+        # The finder's own empty answer has a notice and no counts, so zeros are not proof.
+        raise ValueError("Zero counts without a displayed notice")
+    if (number - 1) * SIZE >= total:
         raise Invalid("No matching page. Site availability unknown.")
     if start != (number - 1) * SIZE + 1 or end != min(number * SIZE, total):
         raise ValueError("Wrong result page")
-    confirm_point(html, origin)
+    confirm_point(page, origin)
     if bool(empty_page.next_page(page)) and end == total:
         raise ValueError("Next page link past the published total")
     cards = re.findall(r'<li class="qhealth__service-list_item">(.*?)</li>', html, re.S)

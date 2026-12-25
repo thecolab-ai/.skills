@@ -27,6 +27,11 @@ NOTICE = ("Undated listings. Availability and update time unknown. Prices as dis
           "Keep the GST label. Totals and page boundaries can change between requests.")
 
 
+# Norwood's own search form is untidy: a stray </button> and a <search-page> closed out of order.
+FORM_DAMAGE = ("</button> not opened in <div>", "<search-page> not closed before </div> in <div>",
+               "</search-page> not opened in <main#main-content>")
+
+
 class Invalid(ValueError):
     pass
 
@@ -116,9 +121,10 @@ def parse(page, number, region, brand, location_id, brand_id):
     if (empty_page.next_page(page) is not None) != more:
         raise ValueError("next page link disagrees with the result count")
     if not total:
-        # The filter form above the results has untidy markup, so check from the count to the page links.
-        shown, = re.findall(r'(<div\b[^>]*\bid="results-meta">.*?<div\b[^>]*\bid="pagination">.*?</div>)', page)
-        empty_page.check(page, region=shown, notice="No results found")
+        asked = {"Location": location_id} if location_id else {}
+        if brand_id:
+            asked[f"Brands[{brand_id}]"] = brand_id
+        empty_page.check(page, region="#results-meta", notice="No results found", fields=asked, damage=FORM_DAMAGE)
     rows, skipped = [], []
     counts = Counter(BASE + path for card in cards for path in re.findall(LINK, card))
     for pos, card in enumerate(cards, 1):

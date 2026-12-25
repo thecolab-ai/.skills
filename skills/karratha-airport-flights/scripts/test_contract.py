@@ -36,8 +36,8 @@ def main():
     departures = re.sub(r"<tr\b[^>]*>\s*<td\b.*?</tr>", "", departures, flags=re.S)
     without_departures = "</table>".join((arrivals, departures, page.rsplit("</table>", 1)[1]))
     assert probe(0, without_departures, "arrivals")["results"]
-    empty = probe(0, without_departures, "departures")
-    assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
+    probe(6, without_departures, "departures")
+    probe(6, without_departures, "departures --flight XX102")
     for bad in ("<table><p>Flights unavailable</p>", "<table><tr><td>", "<table></div>"):
         probe(6, bad.join(without_departures.rsplit("<table>", 1)), "departures")
     for extra in ("<p>Unable to load flights</p>", "<a class='next' href='/flights/2'>2</a>", "<div>"):

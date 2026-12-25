@@ -28,6 +28,7 @@ def checks():
         invoke(airport, sample, 0)
         invoke(airport, "", 6)
         for old, new in (("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                         ("</html>", "<!--><a rel='next' href='/more'>Next</a>--></html>"),
                          ("</html>", '<a href="/more"><span>Next</span></a></html>'),
                          ("</h2>", "</h2>Effective 2015"), ("Free", ""), ("Free", "$0"),
                          ("<tr>", "<tr><td>More</td>"), ("<td>", '<td colspan="2">')):

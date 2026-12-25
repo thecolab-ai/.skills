@@ -58,7 +58,7 @@ def column(section, train, heading, labels):
 def parse(page):
     if "</html>" not in page or "\ufffd" in page:
         raise ValueError("Incomplete fare page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     _, body = page.split("Find the right fare for your journey</h2>")
     body, _ = body.split("Booking your tickets</h2>")
     sections = re.split(r"<h2\b[^>]*>([^<]+)</h2>", body)

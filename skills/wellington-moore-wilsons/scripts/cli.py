@@ -81,6 +81,7 @@ def parse_page(page, collection):
         raise ValueError("Missing or incomplete collection page")
     body = page[title.end():].split("</main>", 1)[0]
     links = re.findall(r'<a\b[^>]*href="([^"]*)"[^>]*>\s*<span>Load more</span>', body)
+    empty_page.loaded(page)
     following = None
     if links or re.search("Load more|data-pagination-next|direction=next", body, re.I):
         if len(links) != 1:
@@ -89,12 +90,12 @@ def parse_page(page, collection):
         if not re.fullmatch(re.escape(collection) + r"\?direction=next&cursor=[A-Za-z0-9%._~-]+", following):
             raise ValueError("Unexpected collection continuation")
     else:
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
     cards = re.split(r'<div class="_productItemContainer_[^"]*">', body)[1:]
     if not cards:
         if following or not re.search(r"Oldest</option></select>(?:</div>\s*)+$", body) or "/products/" in body:
             raise ValueError("Unrecognised collection layout")
-        empty_page.check(page, region=re.split(r"(?=<main\b)", page[:title.start()])[-1] + page[title.start():title.end()] + body + "</main>")
+        raise ValueError("The collection lists no products and does not say that there are none")
     if len(cards) != body.count('_productCard_'):
         raise ValueError("Product card boundaries changed")
     products, skipped = [], []
@@ -117,7 +118,7 @@ def prices(item, pages):
     name = None
     while url and len(visited) < pages:
         current, products, bad, following = parse_page(nzfetch.fetch_text(url, **HTTP, same_page=True), item["url"])
-        if name and (name != current or not (products or bad)):
+        if name and name != current:
             raise ValueError("Collection changed or disappeared during pagination")
         name = current
         visited.append(url)
@@ -131,13 +132,11 @@ def prices(item, pages):
         if following in visited:
             raise ValueError("Repeated continuation")
         url = following
-    if not rows and skipped:
+    if not rows:
         raise ValueError("No readable products")
     meta = provenance(item["url"], OWNER)
     meta.update(collection=name, collection_lastmod=item["lastmod"], pages=len(visited),
                 paging_complete=url is None, next_url=url, skipped=skipped, total_seen=len(rows) + len(skipped))
-    if not rows:
-        meta["note"] = "No products listed in this collection. Stock and prices are unknown."
     return rows, meta
 
 
@@ -151,8 +150,6 @@ def render(rows, meta):
         for row in rows:
             print(row["handle"], row["lastmod"] or "unknown", row["url"], sep=" | ")
     print(f"{len(rows)} returned, {meta['total_seen']} seen across {meta['pages']} pages")
-    if meta.get("note"):
-        print(meta["note"])
     if meta["partial"]:
         print("Partial results", *meta["skipped"], sep="\n")
     if meta.get("next_url"):

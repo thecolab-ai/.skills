@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -61,8 +62,9 @@ def resolve(value, names):
 
 
 def report(page):
-    if "</html>" not in page or 'rel="next"' in page:
+    if "</html>" not in page:
         raise ValueError("Incomplete report index")
+    empty_page.whole_list(page)
     label, = re.findall(r"<h3>3-month reporting period ending ([^<]+)</h3>", page)
     end = datetime.strptime(label, "%d %B %Y").date()
     if end > datetime.now(NZ).date() or (end.month, end.day) not in [(3, 31), (6, 30), (9, 30), (12, 31)]:

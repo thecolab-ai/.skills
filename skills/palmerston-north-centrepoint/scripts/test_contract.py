@@ -31,6 +31,7 @@ def checks():
     invoke(SAMPLE, 0, "add-ons")
     for a, b in (("The Swing", ""), ("1 April", "5 April"), ("2027", "2025"),
                  ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                 ("</html>", '<!--><a href="/more">Next</a><!-- --></html>'),
                  ("</html>", '<a href="/more"><span>Next</span></a></html>')):
         invoke(SAMPLE.replace(a, b), 6, "add-ons")
     for token in ("Senior", "Early Bird $44", "$47", "PRICING"):

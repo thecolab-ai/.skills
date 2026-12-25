@@ -87,9 +87,16 @@ def check_store():
     many = run(*search, pages=[full, [ITEM]])
     assert many["meta"]["total"] == 26 and many["meta"]["price_updated_at"] is None
     assert run(*search, pages=[full, full])["error"]["code"] == 6
+    def total(count, **changes):
+        return dict({"status": 200, "headers": {"X-WP-Total": count}, "body": []}, **changes)
     for args in (search, ()):
-        empty = run(*args, pages=[[]])
+        empty = run(*args, pages=[[], total(0)])
         assert empty["results"] == [] and empty["meta"]["total"] == 0 and not empty["meta"]["partial"]
+        for unproven in ([], {}, total(3), total(None), total(False), total(0, status=500), total(0, body=[ITEM]),
+                         total(0, headers={}), total(0, error="Service unavailable")):
+            assert run(*args, pages=[[], unproven])["error"]["code"] == 6
+    assert run(*search, pages=[full, [], total(25)])["meta"]["total"] == 25
+    assert run(*search, pages=[full, [], total(40)])["error"]["code"] == 6
     from contract_test import assert_empty_text
     with patch.object(cli, "run", return_value=empty):
         assert_empty_text(cli.main, [], "In-store range unknown")

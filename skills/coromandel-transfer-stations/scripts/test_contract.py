@@ -53,6 +53,7 @@ def fixtures():
         run(hours=HOURS.replace(old, new, 1), expected=6)
     for following in ("<a class='next' href='?page=2'>&gt;</a>", '<a href="?page=2">Next page</a>'):
         run(loc=LOC.replace("</html>", following + "</html>"), expected=6)
+        run(loc=LOC.replace("<html>", "<html>" + following), expected=6)
     alert = LOC.replace("<!--normalTemplateStart-->", '<div><a href="/Water">See more</a></div><!--normalTemplateStart-->')
     assert alert != LOC and len(run(loc=alert)["results"]) == 2
     exception = "Credit cards not accepted at Thames."

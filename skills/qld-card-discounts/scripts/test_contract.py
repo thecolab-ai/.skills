@@ -72,11 +72,9 @@ def check_fixtures():
     run("seniors", expected=6)
     del rows[1:]
     rows[0] = cli.OFFERS
-    empty = run("seniors")
-    assert empty["results"] == [] and empty["meta"]["total"] == 0
-    from contract_test import assert_empty_text
-    with patch.object(cli, "lookup", return_value=empty):
-        assert_empty_text(cli.main, [], "Current availability unknown")
+    # The checksum shows the file arrived whole, not that the export worked.
+    run("seniors", expected=6)
+    run("seniors", "--name", "zoo", expected=6)
     rows.clear()
     run("seniors", expected=6)
 

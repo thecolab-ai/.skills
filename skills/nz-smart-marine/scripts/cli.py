@@ -11,6 +11,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 HOST = "www.smartmarine.co.nz"
@@ -90,6 +91,7 @@ def parse(page, url):
             raise ValueError("Store Availability panel changed")
     marker, = re.finditer(r"var productData\s*=\s*", page)
     product, _ = json.JSONDecoder().raw_decode(page, marker.end())
+    empty_page.no_error(product)
     if product["package"] is True:
         raise Invalid("No public branch panel for this package")
     sku, = re.findall(r'<span itemprop="sku">([^<]+)</span>', page)

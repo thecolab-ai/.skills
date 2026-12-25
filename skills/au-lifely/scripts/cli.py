@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "lifely.com.au"
@@ -66,7 +67,7 @@ def label(item, key):
 def suggestions(data, limit):
     products = data["resources"]["results"]["products"]
     require(isinstance(products, list) and len(products) <= limit, "Unexpected suggestion list")
-    require(not data.get("error") and not data.get("errors"), "The search reports an error")
+    require(products or data == {"resources": {"results": {"products": []}}}, "The empty suggestion list came with something else")
     rows = []
     for product in products:
         handle = label(product, "handle")
@@ -173,11 +174,11 @@ def main(argv):
         args, url = request(argv)
         options = dict(timeout=10, allowed_hosts={HOST}, max_bytes=6_000_000)
         if args.command == "search":
-            rows, info = suggestions(nzfetch.fetch_json(url, **options, same_page=True), args.limit)
+            rows, info = suggestions(empty_page.no_error(nzfetch.fetch_json(url, **options, same_page=True)), args.limit)
         else:
             page = nzfetch.fetch_text(url, **options, same_page=True)
             url += ".json"
-            rows, info = detail(nzfetch.fetch_json(url, **options, same_page=True), page, args.handle)
+            rows, info = detail(empty_page.no_error(nzfetch.fetch_json(url, **options, same_page=True)), page, args.handle)
         doc = result_envelope(rows, dict(metadata(), **info, returned=len(rows), price_stock_as_of=None))
         code = 0
     except InputError as exc:

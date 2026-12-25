@@ -45,12 +45,12 @@ def clean(text):
 
 
 def directory(page):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     cards = re.findall(r'<li class="product-wrap">(.*?)</li>', page, re.S)
     title = 'class="woocommerce-loop-product__title"'
     if not re.search("product-wrap|woocommerce-loop-product|page-numbers|woocommerce-pagination", page):
-        section, = re.findall(r"<main\b.*?</main>", page, re.S)
-        empty_page.check(page, region=section, notice="No products were found matching your selection.")
+        empty_page.check(page, region="main", notice="No products were found matching your selection.",
+                         damage=("</label> not opened in <p>",))
         return [], []
     if (not cards or page.count(title) != sum(card.count(title) for card in cards)
             or page.count('class="product-wrap"') != len(cards)
@@ -84,7 +84,7 @@ def detail(page, slug, today):
     url = PRODUCT + slug + "/"
     nodes = []
     for raw in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
-        nodes.extend(json.loads(raw).get("@graph", []))
+        nodes.extend(empty_page.no_error(json.loads(raw)).get("@graph", []))
     product, = [v for v in nodes if v["@type"] == "Product"]
     site, = [v for v in nodes if v["@type"] == "WebPage"]
     modified = datetime.fromisoformat(site["dateModified"].replace("Z", "+00:00"))

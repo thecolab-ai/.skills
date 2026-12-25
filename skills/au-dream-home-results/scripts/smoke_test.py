@@ -48,6 +48,10 @@ def check_fixture():
     more = page.replace("</html>", '<a aria-label="Next page" href="?page=2">&gt;</a></html>')
     with patch.object(cli.nzfetch, "fetch_text", return_value=more):
         assert more != page and invoke()[0] == 6
+    # A browser ends the script at "</script >" and shows the link.
+    shown = page.replace("</html>", "<script>1</script ><a rel='next' href='/more'>Next</a><script></script></html>")
+    with patch.object(cli.nzfetch, "fetch_text", return_value=shown):
+        assert invoke()[0] == 6
     for exc, expected in [(cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("down"), 5),
                           (cli.nzfetch.RateLimited("429", retry_after="30"), 4)]:
         with patch.object(cli.nzfetch, "fetch_text", side_effect=[first, exc]):

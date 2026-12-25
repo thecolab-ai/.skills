@@ -19,7 +19,8 @@ See the [copyright statement](https://www.wdc.govt.nz/Council/About-the-website/
 Malformed entries are named and counted where other records remain.
 Blank cells carry unknown_fields. A match count covers only verified
 entries. Invalid input or no matching location exits 2, or 6 when
-some entries could not be read. A verified empty guide exits 0. Refused
+some entries could not be read. A section with no
+entries exits 6, as the guide has no wording that would confirm it. Refused
 access exits 4, network failures 5 and unreadable pages 6.
 
 Council robots.txt excludes some links and announcements from crawling and allows the freedom camping guide used here.

@@ -56,7 +56,7 @@ def fetch(url, now):
     if ("\ufffd" in page or not page.rstrip().endswith("</html>")
             or re.findall('<meta property="og:url" content="([^"]+)"', page) != [url]):
         raise ValueError("Wrong or incomplete library page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     stamp, = re.findall(r'<meta name="last_modified" content="([^"]+)"', page)
     modified = datetime.strptime(stamp, "%d %b %Y").date()
     if modified > now.date():

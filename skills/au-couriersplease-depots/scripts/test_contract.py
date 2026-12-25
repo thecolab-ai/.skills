@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import cli
 from smoke_test import NOW, fixture
-from contract_test import assert_empty_text, audit_skill
+from contract_test import audit_skill
 
 
 def probe(expected, data, *args, failure=None):
@@ -30,8 +30,8 @@ def probe(expected, data, *args, failure=None):
 def empty_directory(page):
     """The same page once every depot is gone: no cards, no records and a zero total."""
     page = re.sub(r"<h4>.*?</address>", "", page)
-    for before, after in (("[3, 4]", "[]"), ('"pageCount": 18', '"pageCount": 21'),
-                          ('"total": 20', '"total": 21'), ("1, 25, 2]", "1, 25, 2, 0]")):
+    for before, after in (("[3, 4]", "[]"), ('"pageCount": 18', '"pageCount": 23'),
+                          ('"total": 20', '"total": 23'), ('{"depots": -1}]', '{"depots": -1}, 0]')):
         assert before in page
         page = page.replace(before, after)
     return page
@@ -63,14 +63,16 @@ def main():
         probe(6, data.replace("</html>", link + "</html>"))
     blank = empty_directory(data)
     for args in ((), ("sample",), ("--state", "NSW")):
-        none = probe(0, blank, *args)
-        assert none["results"] == [] and none["meta"]["listed_rows"] == 0 and "latest_data" not in none["meta"]
-    with patch.object(cli.nzfetch, "fetch_text", return_value=blank):
-        assert_empty_text(cli.main, [], "lists no depots")
-    for before, after in (('"total": 21', '"total": 19'), ("</html>", "<p>Unable to load depots</p></html>"),
-                          ("</html>", "<div></html>"), ("</html>", "<address>1 Road</address></html>")):
+        probe(6, blank, *args)
+    for before, after in (('"total": 23', '"total": 19'), ("</html>", "<p>Unable to load depots</p></html>"),
+                          ("</html>", "<div></html>"), ("</html>", "<address>1 Road</address></html>"),
+                          ("</html>", "<p>No depots found</p></html>")):
         assert before in blank
         probe(6, blank.replace(before, after))
+    for before, after in (('{"depots": -1}', '{"depots": 18}'), (', "_errors": 21', ""), ('{"depots": -1}', '"broken"'),
+                          ('"_errors": 21', '"_errors": 99')):
+        assert before in data
+        probe(6, data.replace(before, after))
     probe(4, data, failure=cli.nzfetch.Blocked("403"))
     limited = probe(4, data, failure=cli.nzfetch.RateLimited("429", retry_after="60"))
     assert limited["error"]["retry_after"] == "60"

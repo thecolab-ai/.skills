@@ -100,7 +100,7 @@ def main(argv=None):
         page = nzfetch.fetch_text(url, allowed_hosts={"encountermaria.com.au"}, timeout=12, max_bytes=500_000, same_page=True)
         if "</html>" not in page or single(r'<meta property="og:url" content="([^"]+)"', page) != url:
             raise ValueError("Incomplete or unexpected ferry page")
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
         stamp = single(r'<meta property="article:modified_time" content="([^"]+)"', page)
         if datetime.fromisoformat(stamp).tzinfo is None:
             raise ValueError("Missing modification offset")

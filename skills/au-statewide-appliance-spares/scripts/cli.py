@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from nztime import NZ
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.statewideapp.com.au"
@@ -78,7 +79,7 @@ class VisiblePage(HTMLParser):
 
     def handle_data(self, data):
         if self.product_script:
-            obj = json.loads(data)
+            obj = empty_page.no_error(json.loads(data))
             if isinstance(obj, dict) and obj.get("@type") == "Product":
                 self.products.append(obj)
         elif not self.hidden:

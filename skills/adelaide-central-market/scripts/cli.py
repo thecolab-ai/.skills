@@ -62,6 +62,8 @@ def parse_index(page):
         raise ValueError("Missing or ambiguous market directory")
     script = page.split(marker)[1]
     index, stop = json.JSONDecoder().raw_decode(script)
+    empty_page.no_error(index)
+    empty_page.next_page(page)  # The index spans the paged cards. This refuses a page that says part of it did not load.
     if not script[stop:].startswith(";") or not isinstance(index, dict) or not isinstance(index.get("traders"), list):
         raise ValueError("Changed directory format")
     rows = {}
@@ -89,7 +91,7 @@ def clean(text):
 
 def parse_profile(page, row):
     date = modified(page)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     titles = re.findall(r"<h1>(.*?)</h1>", page, re.S)
     if (f'<link rel="canonical" href="{row["url"]}"' not in page or len(titles) != 1
             or plain(clean(titles[0])) != plain(row["name"])):

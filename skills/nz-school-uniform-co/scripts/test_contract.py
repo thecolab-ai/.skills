@@ -38,18 +38,22 @@ def check_cli():
     for args in (["school"], ["missing"], ["--size", "04"], [*SCHOOL, "--size", "4"],
                  [*SCHOOL, "--item", "unknown"], [" "]):
         run(args, 2)
-    empty = COLLECTION.replace(
-        '<a href="/products/example-shirt">MORE INFO</a>', "Sorry, there are no products in this collection")
-    assert run(SCHOOL, 0, empty, {"products": []})["results"] == []
+    notice = "<p>Sorry, there are no products in this collection</p>"
+    empty = COLLECTION.replace('<a href="/products/example-shirt">MORE INFO</a>', f'<main id="MainContent">{notice}</main>')
     app = "\n<script>var version = 1;</script>\n<!-- End App Snippet (v1.2.1) -->"
-    assert run(SCHOOL, 0, empty + app, {"products": []})["results"] == []
+    for page in (empty, empty + app):
+        data = run(SCHOOL, 0, page, {"products": []})
+        assert data["results"] == [] and "lists no products" in data["meta"]["note"]
     run(SCHOOL, 6, empty + "<p>Unable to load products</p>", {"products": []})
     run(SCHOOL, 6, empty)
-    notice = "Sorry, there are no products in this collection"
-    for old, new in ((notice, f"<!-- {notice} -->"), (notice, f"<template>{notice}</template>"),
-                     (notice, f"<span hidden>{notice}</span>"), (notice, ""), (notice, notice + "<div>"),
-                     (notice, notice + "<p>Unable to load products</p>"),
-                     ("</html>", "<a href='?p=2' class='next'>2</a></html>")):
+    for old, new in (
+            (notice, f"<!-- {notice} -->"), (notice, f"<template>{notice}</template>"), (notice, ""),
+            (notice, f"<div hidden>{notice}</div>"), (notice, f"<details><summary>More</summary>{notice}</details>"),
+            (notice, notice + "<div>"), (notice, notice + "<div hidden/>"),
+            (notice, notice + "<p>The search is still loading</p>"), (notice, notice + "<p>Unable to load products</p>"),
+            (notice, notice + '<button data-href="?p=2">Next</button>'), ("<main", "<div"),
+            ("<main", "<style>#MainContent p {display: none}</style><main"),
+            ("</html>", "<a href='?p=2' class='next'>2</a></html>")):
         assert old in empty
         run(SCHOOL, 6, empty.replace(old, new), {"products": []})
     run(SCHOOL, 6, COLLECTION.replace("</html>", '<a href="?p=2"><span>Next</span></a></html>'))

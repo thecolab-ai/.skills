@@ -89,17 +89,11 @@ def check_empty_source():
     view = deepcopy(VIEW)
     for column in view["columns"]:
         column["cachedContents"].update(non_null="0", null="0")
-    from contract_test import assert_empty_text
-    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"):
-        assert_empty_text(cli.main, ['--suburb', 'Belconnen'], "No premises listed")
     contradiction = deepcopy(view)
     contradiction["columns"][0]["cachedContents"]["null"] = "1"
     invoke(*['--suburb', 'Belconnen'], view=contradiction, sample=[], expected=6)
-    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
-        assert cli.main(['--suburb', 'Belconnen', '--json']) == 0
-    data = json.loads(out.getvalue())
-    assert data["results"] == [] and data["meta"]["latest_data"]
-    assert "No premises listed. Current registration and availability are unknown." in data["meta"]["notice"]
+    data = invoke('--suburb', 'Belconnen', view=view, sample=rows, expected=6)
+    assert "empty register" in data["error"]["message"]
 
 if __name__ == "__main__":
     check_empty_source()

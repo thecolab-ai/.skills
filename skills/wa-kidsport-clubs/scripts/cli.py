@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 HOST = "kidsport.dlgsc.wa.gov.au"
@@ -100,7 +101,7 @@ def lookup(argv):
         if not 1 <= args.page <= 100:
             raise Invalid("Expected page 1 to 100")
         url = API + "?" + urlencode(dict(keyword=term, kidsport="true", page=args.page, count=LIMIT))
-        data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000, same_page=True))
         rows, skipped, total, more = parse(data, term, args.page)
         m = provenance(url, OWNER, licence=RIGHTS)
         m.update(total=total, returned=len(rows), page=args.page, page_size=LIMIT, finder=FINDER,

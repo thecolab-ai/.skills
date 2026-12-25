@@ -34,7 +34,8 @@ def hostile():
     for term in (" ", "gasfitting"):
         assert offline("--class", term)["error"]["code"] == 2
     assert offline("--class", "Site", year=2028)["meta"]["warnings"]
-    for bad in (PAGE[:-15], PAGE.replace("<table ", "<table hidden "), PAGE.replace("one AoP", "three AoPs"),
+    for bad in (PAGE[:-15], PAGE.split("</article>")[0], PAGE.replace("</body>", '<a rel="next" href="?page=2">2</a></body>'),
+                PAGE.replace("<table ", "<!-- <table "), PAGE.replace("<table ", "<table hidden "), PAGE.replace("one AoP", "three AoPs"),
                 PAGE.replace("include GST", "exclude GST"), PAGE.replace("same time", "different times"),
                 PAGE.replace("2026-03", "2027-03"), PAGE.replace("</article>", "Next page</article>"),
                 PAGE.replace("</article>", "<a class='next' href='?start=9'>&gt;</a></article>"),

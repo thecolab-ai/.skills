@@ -41,7 +41,8 @@ def main():
     invoke(feed=re.sub(r"<article\b.*?</article>", "", SAMPLE, flags=re.S), expected=6)
     feed = '<div id="dt-post-feed" class="bde-post-loop">\n</div>'
     blank = re.sub(r"<article\b.*</article>", feed, SAMPLE, flags=re.S)
-    empty = invoke(feed=blank)
+    # The real page for dates with no events is blank here too, with nothing to tell it from a failed feed.
+    assert "does not say" in invoke(feed=blank, expected=6)["error"]["message"]
     link = "<a href='/event-calendar/page/2/'>NEXT</a>"
     for old, new in ((feed, feed.replace("\n", "Events unavailable")), (feed, feed.replace("</div>", "")),
                      (feed, f"<!--{feed}-->"), (feed, feed + "</tr>"), (feed, feed + "<p>Unable to load events</p>"),
@@ -51,8 +52,6 @@ def main():
     arrows = '<div class="bde-posts-prev-next-link"><a href="/event-calendar/">PREV</a></div>'
     assert invoke("--page", "2", feed=second.replace("</html>", arrows + "</html>"))["meta"]["next_page"] is None
     invoke("--page", "2", feed=second.replace("</html>", arrows.replace("PREV", "NEXT") + "</html>"), expected=6)
-    assert empty["results"] == [] and empty["meta"].get("latest_data") is None
-    assert "No events listed" in empty["meta"]["notice"]
     invoke(feed="", expected=6)
     bad = SAMPLE.replace(cli.URL.split("event-")[0], "https://" + cli.URL.split("event-")[0])
     assert invoke(feed=bad)["results"][-1]["omitted_links"] == ["event_url"]

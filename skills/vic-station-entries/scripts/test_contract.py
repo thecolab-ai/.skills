@@ -55,13 +55,12 @@ if __name__ == "__main__":
         check(6, "metro", data=(bad, data))
     header = raw.split(b"\n")[0] + b"\n"
     for args in (("19854",), ("--format=geojson",)):
-        empty = check(0, "metro", *args, data=(header, data))
-        assert not empty.get("results") and not empty.get("features")
-        assert "lists no stations" in empty["meta"]["warning"]
+        empty = check(6, "metro", *args, data=(header, data))
+        assert "lists no stations" in empty["error"]["message"]
     check(6, "metro", data=(header, data), short=True)
     check(6, "metro", data=(raw, dict(data, error={"message": "Service unavailable"})))
     check(6, "metro", data=(raw, dict(data, result=dict(data["result"], num_resources=9))))
-    for listed, code in ((0, 0), (1, 6), (None, 6)):
+    for listed in (0, 1, None):
         nothing = dict(success=True, result=dict(data["result"], resources=[], num_resources=listed))
         for args in ([], ["--json"]):
             with patch.object(cli.nzfetch, "fetch_json", return_value=nothing), redirect_stdout(io.StringIO()) as out, \
@@ -69,8 +68,7 @@ if __name__ == "__main__":
                 assert cli.main(["regional", *args]) == 6  # not the regional catalogue
                 nothing["result"]["name"] = nothing["result"]["name"].replace("metropolitan", "regional")
                 out.truncate(0)
-                assert cli.main(["regional", *args]) == code
-            assert code or "No annual releases are listed" in out.getvalue()
+                assert cli.main(["regional", *args]) == 6
             nothing["result"]["name"] = data["result"]["name"]
     resources = data["result"]["resources"]
     resources.append(resources[0])

@@ -84,7 +84,7 @@ def details(page, url):
             or page.count('class="hero-information"') != 1):
         raise ValueError("Missing or incomplete Auckland Live show page")
     hero = page.split('class="hero-information">', 1)[1].split("</div>", 1)[0]
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     title, = re.findall(r'<h1 class="heading">(.*?)</h1>', hero, re.S)
     show = dict(title=clean(title), url=url)
     for field in ("date", "price", "location"):
@@ -96,7 +96,7 @@ def details(page, url):
     starts = []
     seen = set()
     for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
-        for node in json.loads(block).get("@graph", []):
+        for node in empty_page.no_error(json.loads(block)).get("@graph", []):
             if "Event" not in node.get("@type", []) and "startDate" not in node:
                 continue
             key = node["@id"]

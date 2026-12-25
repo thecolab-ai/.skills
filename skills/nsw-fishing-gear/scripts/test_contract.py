@@ -34,6 +34,8 @@ def check():
         assert "12 months old" in old["meta"]["note"]
         for bad in ("", page[:-10], page.replace("</html>", '<a href="/two"><span>Next</span></a></html>'),
                     page.replace("<h1>", '<a rel="next"><h1>'),
+                    # A browser ends "<!-->" at once, so this link is shown.
+                    page.replace("</html>", '<!--><a href="/two">Next</a><!-- -->' + "</html>"),
                     page.replace("2026", "2027"),
                     page.replace("Maximum", "Minimum", 1), page.replace("<h4 ", "<h4 hidden ", 1),
                     page.replace("Prohibited", "Unknown"), page.replace("<tr>", "<tr hidden>", 1)):

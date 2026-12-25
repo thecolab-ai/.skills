@@ -37,8 +37,8 @@ def main():
     departures = re.sub(r"<tr\b[^>]*>\s*<td\b.*?</tr>", "", departures, flags=re.S)
     without_departures = "</table>".join((arrivals, departures, data.rsplit("</table>", 1)[1]))
     assert probe(0, without_departures, "arrivals")["results"]
-    empty = probe(0, without_departures, "departures")
-    assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
+    # Headings alone do not say that there are no flights.
+    assert "does not say" in probe(6, without_departures, "departures")["error"]["message"]
     for extra in ("<tr><td colspan='6'>Unable to load</td></tr>", "Schedule unavailable", "<div>Schedule"):
         head, tail = without_departures.rsplit("</tbody>", 1)
         probe(6, head + extra + "</tbody>" + tail, "departures")

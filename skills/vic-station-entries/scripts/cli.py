@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 OWNER = "Department of Transport and Planning, Victoria"
@@ -55,7 +56,7 @@ def resource(args, meta):
     mode = "metropolitan" if args.network == "metro" else "regional"
     package = f"annual-{mode}-train-station-patronage-station-entries"
     url = f"{BASE}/api/3/action/package_show?id={package}"
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True))
     if data["success"] is not True or data.get("error") or data["result"]["name"] != package:
         raise ValueError("Unexpected station entries catalogue")
     today = datetime.now(ZoneInfo(ZONE)).date()
@@ -74,12 +75,7 @@ def resource(args, meta):
             raise ValueError("Unexpected, duplicate or incomplete reporting period")
         choices[year] = item
     if not choices:
-        if data["result"].get("num_resources") != 0:
-            raise ValueError("No annual releases")
-        meta.update(source_url=BASE + "/dataset/" + package, network=args.network, financial_year=args.year,
-                    total=0, returned=0, paging_complete=True,
-                    warning="No annual releases are listed. Station entries unknown.")
-        return None
+        raise ValueError("No annual releases")
     year = args.year or max(choices)
     if year not in choices:
         raise InputError(f"Unknown financial year. Available: {', '.join(sorted(choices))}")
@@ -124,8 +120,8 @@ def select(raw, args, meta):
         rows.append(dict(stop_id=key, station=name, longitude=x, latitude=y, annual_entries=int(numbers[0]),
                          daily_averages=dict(zip(AVERAGES, map(int, numbers[1:]))) or None))
     if not seen:
-        meta["warning"] += " This release lists no stations. Station entries unknown."
-    elif not rows:
+        raise ValueError("The release lists no stations")
+    if not rows:
         raise InputError("No matching station in this network, area and year")
     meta.update(total=len(seen), returned=len(rows), paging_complete=True)
     return envelope(rows, args, meta)
@@ -153,7 +149,7 @@ def run(argv):
             raise InputError("Use a nonblank station or year")
         raw = resource(args, meta)
         meta["retrieved_at"] = provenance(meta["source_url"], OWNER)["retrieved_at"]
-        return envelope([], args, meta) if raw is None else select(raw, args, meta)
+        return select(raw, args, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)
     except ZoneInfoNotFoundError:

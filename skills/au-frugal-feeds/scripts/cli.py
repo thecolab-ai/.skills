@@ -13,6 +13,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 ROOT = "https://www.frugalfeeds.com.au/"
@@ -57,13 +58,15 @@ def recent(reply, start, end):
     require(isinstance(reply, dict) and reply["status"] == 200 and "error" not in reply)
     posts, headers = reply["body"], reply["headers"]
     total, pages = headers["X-WP-Total"], headers["X-WP-TotalPages"]
-    require(type(total) is int and type(pages) is int and total >= 0 and pages == (total + 99) // 100)
+    # WordPress also answers with no posts when the category itself is gone.
+    require(type(total) is int and type(pages) is int and total > 0 and pages == (total + 99) // 100)
     require(isinstance(posts, list) and len(posts) == min(total, 100))
     require((pages > 1) == ('rel="next"' in str(headers.get("Link") or "")))
     seen, links = set(), set()
     rows = []
     previous = end
     for post in posts:
+        require(isinstance(post["categories"], list) and 10 in post["categories"])
         published = utc(post["date_gmt"])
         require(published <= previous)
         previous = published
@@ -74,7 +77,6 @@ def recent(reply, start, end):
         key = post["id"]
         require(type(key) is int and key > 0 and key not in seen)
         seen.add(key)
-        require(isinstance(post["categories"], list) and 10 in post["categories"])
         link = post["link"]
         require(re.fullmatch(re.escape(ROOT) + r"\d{4}/[a-zA-Z0-9_%.-]+/", link) and link not in links)
         links.add(link)
@@ -102,7 +104,7 @@ def lookup(argv, now=None):
         term = plain(args.query) if args.query is not None else ""
         if args.query is not None and not term:
             raise InputError("Supply headline text or omit the query")
-        posts = nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000, same_page=True)
+        posts = empty_page.no_error(nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000, same_page=True))
         end = (now or datetime.now(timezone.utc)).replace(microsecond=0)
         start = end - timedelta(days=7)
         rows = recent(posts, start, end)

@@ -23,7 +23,7 @@ AWST = timezone(timedelta(hours=8))
 
 
 def current_file(html, now):
-    empty_page.no_next_page(html)
+    empty_page.whole_list(html)
     links = re.findall(r'<a\s+href="([^"]+)"', html, re.I)
     links = [link for link in links if link != ROOT]
     if len(links) != 1 or not html.rstrip().lower().endswith("</html>"):
@@ -45,7 +45,7 @@ WARNING = ("Signed facility SCADA energy, not settlement data. Coverage outside 
 
 
 def parse(text, start):
-    payload = json.loads(text, parse_float=Decimal, parse_int=Decimal)
+    payload = empty_page.no_error(json.loads(text, parse_float=Decimal, parse_int=Decimal))
     if (not isinstance(payload, dict) or any(payload.get(k) != [] for k in ("errors", "warnings", "infos"))
             or not isinstance(payload.get("data"), dict)
             or set(payload["data"]) != {"facilityScadaDispatchIntervals"}):

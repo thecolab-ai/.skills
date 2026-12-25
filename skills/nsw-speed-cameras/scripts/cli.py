@@ -63,7 +63,7 @@ def clean(s):
 
 def notices(page):
     require(BASE + "map/speed-cameras.html" in page and "</html>" in page and "\ufffd" not in page)
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     section, = re.findall(r"Our interactive map shows the locations of fixed speed cameras and red-light speed cameras in NSW\.(.*?)<iframe", page, re.S)
     if not clean(section):
         return []
@@ -121,7 +121,7 @@ def listings(raw, collection):
             require(tunnel == "TRUE" and not lat and not lon)
         rows.append(dict(id=key, road=road, note=note or None, type=kind, school_zone=school == "TRUE",
                          tunnel=tunnel == "TRUE", suburb=suburb, council=council, geometry=geom, mapped=True))
-    require(not geometries)
+    require(rows and not geometries)  # an empty export does not show that there are no cameras
     return rows
 
 
@@ -152,7 +152,7 @@ def lookup(args):
     if any(v is not None and not plain(v) for v in (args.road, args.suburb, args.council)):
         raise Invalid("supply nonblank filters")
     extra = notices(fetch(PAGE))
-    rows = listings(fetch(CSV), json.loads(fetch(GEO))) + extra
+    rows = listings(fetch(CSV), empty_page.no_error(json.loads(fetch(GEO)))) + extra
     selected = []
     for r in rows:
         if args.kind and TYPES[args.kind] != r["type"]:
@@ -165,14 +165,12 @@ def lookup(args):
         if args.bbox and not intersects(r["geometry"], args.bbox):
             continue
         selected.append(r)
-    if rows and not selected:
+    if not selected:
         raise Invalid("no matching published locations, coverage unknown. " + WARNING)
     meta = provenance(PAGE, OWNER, licence=LICENCE)
     meta.update(csv_url=CSV, geometry_url=GEO, data_date=None, total=len(rows), unmapped=len(extra),
                 returned=len(selected), paging_complete=True, partial=True, warning=WARNING,
                 coordinates="WGS84 longitude, latitude in degrees")
-    if not rows:
-        meta["warning"] += " No cameras are listed. Whether any camera operates is unknown."
     if args.format == "geojson":
         return geojson_envelope([dict(type="Feature", geometry=r["geometry"],
                                       properties={k: v for k, v in r.items() if k != "geometry"})

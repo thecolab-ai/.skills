@@ -41,26 +41,35 @@ def main():
         assert check(0, first, *args)["meta"]["next_page"] == 2
         last = check(0, LIST.replace("1</span>", "2</span>"), *args, "--page", "2")
         assert last["meta"]["paging_complete"] and not last["meta"]["complete"]
-    empty = '<input name="keywords" value="Test"><p>No results were found</p></html>'
+    box = '<input type="search" name="keywords" value="Test">'
+    notice = '<div class="mb-24 no-results"><p class="heading-4">No results were found</p></div>'
+    empty = f'<html><body><main><form>{box}</form>{notice}</main></body></html>'
     data = check(0, empty, *args)
     assert data["results"] == []
     from contract_test import assert_empty_text
     with patch.object(cli, "lookup", return_value=data):
         assert_empty_text(cli.main, [], "No shows listed for this search")
-    check(6, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), *args)
+    for bad in (f"<!--{notice}-->", f"<template>{notice}</template>", f"<div hidden>{notice}</div>", "<div hidden/>" + notice,
+                f"<details><summary>More</summary>{notice}</details>", "<style>.no-results{display:none}</style>" + notice,
+                notice + "<p>The search is still loading</p>", notice + '<button data-href="?page=2">Next</button>'):
+        check(6, empty.replace(notice, bad), *args)
+    for bad in (box.replace("search", "hidden", 1), box.replace("value=", "placeholder="), box.replace("Test", "Other"),
+                f"<div hidden>{box}</div>"):
+        check(6, empty.replace(box, bad), *args)
     for link in ("<a rel='next' href='/p2'>2</a>", '<a aria-label="Next" href="/p2">2</a>',
                  "<a href='/p2'><b>Next</b></a>"):
         check(6, empty.replace("</html>", link + "</html>"), *args)
         check(6, LIST.replace("</html>", link + "</html>"), *args)
     for bad in ("<p>Unable to load shows</p>", "</div>", "<div>"):
         check(6, empty.replace("</html>", bad + "</html>"), *args)
-    check(6, empty.replace("<p>", "<div hidden><p>").replace("</p>", "</p></div>"), *args)
     missing = LIST.split("<article>")[0]
     check(6, missing + '<!--<p>No results were found</p>--></html>', *args)
     check(6, missing + '<p>No results were found</p></html>', *args)
     check(2, LIST, "sessions", "../other")
-    check(2, "<h1>Voucher</h1></html>", "sessions", "voucher")
+    check(6, "<h1>Voucher</h1></html>", "sessions", "voucher")
     check(6, LIST, "search", "wrong")
+    for name in ("<input type=\"hidden\" name", "<div hidden><input name"):
+        check(6, LIST.replace("<input name", name), *args)
     for bad in (LIST[:-10], LIST.replace("27-01-04", "27-01-01"), LIST.replace("card__link", "link"),
                 LIST.replace("1</span> results", "2</span> results")):
         check(6, bad, *args)

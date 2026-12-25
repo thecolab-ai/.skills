@@ -15,6 +15,7 @@ import time
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "www.data.act.gov.au"
@@ -47,7 +48,7 @@ def plain(text):
 
 
 def fetch(url):
-    return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True))
 
 
 def metadata(view, now):
@@ -72,6 +73,9 @@ def metadata(view, now):
 def parse(data, updated, counts, today):
     if not isinstance(data, list) or len(data) != counts["reg_no"]:
         raise ValueError("Incomplete register")
+    # The portal has been recorded answering a populated register with no rows and zero counts.
+    if not data:
+        raise ValueError("The portal returned an empty register, which cannot be confirmed")
     seen = set()
     rows = []
     for item in data:
@@ -120,9 +124,7 @@ def lookup(args, meta):
             matches.append(dict(row, rows_with_number=occurrences[number]))
     meta.update(retrieved_at=now.isoformat().replace("+00:00", "Z"), register_total=len(rows),
                 matched=len(matches), paging_complete=True, expiry_timezone="Australia/Sydney")
-    if not rows:
-        meta["notice"] += " No premises listed. Current registration and availability are unknown."
-    elif not matches:
+    if not matches:
         raise InputError("No matching premise in this snapshot. Registration unknown.")
     return result_envelope(matches, meta)
 

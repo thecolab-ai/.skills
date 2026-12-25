@@ -125,23 +125,22 @@ def read_page(params, page):
     if page > 1:
         values["page"] = page - 1
     url = SOURCE + ("?" + urlencode(values) if values else "")
-    document = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=12, same_page=True)
-    document = re.sub(r"<!--.*?-->", "", document, flags=re.S)
+    source = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=12, same_page=True)
+    document = re.sub(r"<!--.*?-->", "", source, flags=re.S)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", document, re.S)
     if plain(heading) != "Acquisitions register" or not re.search(r"<footer\b[^>]*>.*?</footer>", document, re.S):
         raise ValueError("incomplete register page")
+    tree = empty_page.read(source)
     for key, value in params.items():
-        echo, = re.findall(r'<input [^>]*name="' + key + r'" value="([^"]*)"', document)
-        if html.unescape(echo) != value:
+        echoes = tree.field(key)
+        if (value, True) not in echoes or any(echo not in ("", value) for echo, _ in echoes):
             raise ValueError("search filter not applied")
     blocks = document.split('</h1>', 1)[1].split('<div class="views-row">')[1:]
     listing = document.split("</h1>", 1)[1].split("<footer", 1)[0]
     empty = re.findall(r'<div class="view-empty">\s*(?:<(?:p|strong)>)?\s*'
                        r'Couldn(?:\x27|&#039;|&apos;)t find any matches\.', listing)
     if empty:
-        main, = re.findall(r"<main\b.*?</main>", document, re.S)
-        empty_page.check(document, region=main, notice="Couldn't find any matches.",
-                         query=next(iter(params.values()), None))
+        empty_page.check(source, region="main", notice="Couldn't find any matches.", fields=params)
         count = re.findall(r"\b([\d,]+) results?\b", plain(re.sub(r"<[^>]+>", " ", listing)))
         if (len(empty) != 1 or blocks or "accc-collapsed-card" in listing or "view-content" in listing
                 or "page-link" in listing or any(int(n.replace(",", "")) for n in count)):
@@ -150,8 +149,9 @@ def read_page(params, page):
             raise InvalidInput("Page outside matching acquisition results")
         return url, [], 1, []
     last = page_numbers(document, params, page)
+    empty_page.loaded(source)
     if page == last:
-        empty_page.no_next_page(document)
+        empty_page.whole_list(source, current=page)
     if (not 1 <= len(blocks) <= SIZE or (last > page and len(blocks) != SIZE)
             or len(blocks) != document.count('class="accc-collapsed-card__header"')):
         raise ValueError("incomplete register rows")

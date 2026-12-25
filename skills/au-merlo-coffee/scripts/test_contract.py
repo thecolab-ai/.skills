@@ -18,12 +18,10 @@ def tests():
     assert bad.returncode == 2 and json.loads(bad.stdout)["error"]["code"] == 2
     for args in (("  ",), ("missing",), ("--pack", "bag"), ("--grind", "unknown")):
         assert sample(*args)["error"]["code"] == 2
-    empty = sample(pages=[END])
-    assert "error" not in empty and empty["results"] == []
-    assert "No coffee products listed" in empty["meta"]["note"]
-    from contract_test import assert_empty_text
-    with patch.object(cli, "lookup", return_value=empty):
-        assert_empty_text(cli.main, [], "Availability is unknown")
+    for pages in ([END], [{"products": [{}] * 100}, END]):
+        unproven = sample(pages=pages)
+        assert unproven["error"]["code"] == 6 and unproven["results"] == []
+        assert "no count" in unproven["error"]["message"]
     for pages in (({},), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"})):
         assert sample(pages=pages)["error"]["code"] == 6
     other = deepcopy(PAGE)

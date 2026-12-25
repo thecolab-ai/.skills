@@ -55,7 +55,7 @@ if __name__ == "__main__":
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     fixtures()
-    assert check(0, "departures", "6665")["results"] == []  # City terminus still carries pickup_type=0
+    check(2, "departures", "6665")  # City terminus still carries pickup_type=0
     assert check(0, *BOARD)["meta"]["service_date"] == "2026-12-23"
     feature = check(0, "stops", "16494", "--bbox", "138,-35,139,-34", "--format", "geojson")["features"][0]
     assert feature["geometry"]["coordinates"] == [138.632404, -34.998108]
@@ -67,8 +67,7 @@ if __name__ == "__main__":
     check(2, "stops", "Belair", "--bbox", "NaN,-35,139,-34")
     check(2, "departures", "16494")
     check(2, *BOARD, "--date", "2027-07-14")
-    empty = check(0, *BOARD, "--date", "2026-12-25")
-    assert empty["results"] == [] and "No scheduled pickups listed" in empty["meta"]["warning"]
+    assert "No scheduled pickups listed" in check(2, *BOARD, "--date", "2026-12-25")["error"]["message"]
     sample = json.loads(SAMPLE.read_text())
     loop = dict(sample["stop_times"][0], stop_id="6665", stop_sequence="9")
     sample["stop_times"].append(loop)  # revisit the stop, out of file order

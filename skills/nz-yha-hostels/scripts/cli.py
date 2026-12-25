@@ -12,6 +12,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "New Zealand Youth Hostel Association"
@@ -94,6 +95,8 @@ def parse(data):
     if (data["status"] != 200 or "error" in data or not isinstance(pages, list)
             or headers["X-WP-TotalPages"] != (1 if pages else 0) or headers["X-WP-Total"] != len(pages)):
         raise ValueError("Directory unavailable, truncated or paginated")
+    if not pages:  # WordPress answers the same way when the parent pages have moved.
+        raise ValueError("No hostel pages under the known directory pages")
     rows = [hostel(page) for page in pages]
     if len({r["town"] for r in rows}) != len(rows):
         raise ValueError("Duplicate listing")
@@ -113,10 +116,10 @@ def main(argv=None):
             town = plain(args.town)
             if not re.fullmatch("[a-z]+( [a-z]+)*", town):
                 raise InputError("Supply a town name or omit it for all YHA listings")
-        data = nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"}, same_page=True)
+        data = empty_page.no_error(nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"}, same_page=True))
         rows = parse(data)
         results = [r for r in rows if town is None or town == plain(r["town"])]
-        if rows and not results:
+        if not results:
             raise InputError("No matching YHA listing. Available towns: " + ", ".join(r["town"] for r in rows))
     except InputError as exc:
         code, message, retry = 2, str(exc), None
@@ -127,8 +130,7 @@ def main(argv=None):
         code, message, retry = 6, f"Unable to verify YHA directory: {exc}", None
     else:
         meta.update(total=len(rows), returned=len(results), paging_complete=True,
-                    notice=NOTICE if rows else NOTICE + " No hostel pages listed. YHA hostels may be published elsewhere.",
-                    latest_data=max((r["page_modified"] for r in results), default=None))
+                    notice=NOTICE, latest_data=max(r["page_modified"] for r in results))
         if args.json:
             print(json.dumps(result_envelope(results, meta), ensure_ascii=False))
         else:

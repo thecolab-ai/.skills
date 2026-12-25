@@ -21,7 +21,7 @@ SOURCE = BASE + "/collections/coffee"
 NOTE = ("NZD per bag, one-time price. Product publication date only, price update unknown. "
         "Online variant flag only. No cafe stock, shipping or subscription discounts.")
 
-NONE_LISTED = " No bags with both Grind and Weight options are listed. Other sizes and stock are unknown."
+NONE_LISTED = " The shop shows no products in this collection. Stock is unknown."
 
 
 def plain(text):
@@ -30,6 +30,11 @@ def plain(text):
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
     return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
+# Faults in the shop's own header and price tables, seen on every collection page.
+SHOP_DAMAGE = ("<span> not closed before </a> in <a>", "<span> not closed before </a> in <span>",
+               *("<th> outside its table in <thead>",) * 10)
 
 
 class InputError(ValueError):
@@ -48,7 +53,7 @@ def parse(page):
     main, = re.findall(r'<main\b[^>]*>(.*?)</main>', page, re.S)
     if re.search(r'[?&]page=|>\s*Load more', page, re.I):
         raise ValueError("Unexpected pagination")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     links = set(re.findall(r'href="/products/([^"]+)"', main))
     labels = {}
     for text, value in re.findall(r'data-variant-name="([^"]*)"[^>]*value="(\d+)"', main):
@@ -58,6 +63,7 @@ def parse(page):
     seen, used, rows = set(), set(), []
     for match in re.finditer(r"window\.productData\['(\d+)'\] = ", main):
         product, end = json.JSONDecoder().raw_decode(main, match.end())
+        empty_page.no_error(product)
         handle = product["handle"]
         if (main[end:end+1] != ";" or str(product["id"]) != match[1] or handle in seen
                 or not re.fullmatch(r"[a-z0-9-]+", handle)):
@@ -91,11 +97,14 @@ def parse(page):
                              published_at=product["published_at"], url=f"{BASE}/products/{handle}?variant={vid}"))
         if min(prices) != product["price_min"] or max(prices) != product["price_max"]:
             raise ValueError("Variant prices disagree with product range")
+    if not seen and not links and not labels:
+        empty_page.check(page, region="main", notice="No products found", damage=SHOP_DAMAGE)
+        return rows
     if not seen or links != seen or any(re.search(r" / \d+(?:\.\d+)?k?g$", s)
                                         for i, s in labels.items() if i not in used):
         raise ValueError("Incomplete or changed collection")
     if not rows:
-        empty_page.check(page, region=main)
+        raise ValueError("The collection lists products, but none as a bag with a grind and weight")
     return rows
 
 

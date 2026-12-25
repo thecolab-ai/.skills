@@ -31,7 +31,7 @@ def check():
                  ("1", "--round", " "), ("1", "--club", "Hawks"), ("1", "--round", "Round 2")):
         run(*args, code=2)
     for old, new in (("2017", "2018"), ("round_number", "unknown"), ("</html>", ""),
-                     ("<html>", '<a rel="next">'),
+                     ("<html>", '<a rel="next">'), ("<html>", '<html><!--><a href="/two">Next</a><!-- -->'),
                      ("<html>", '<html><a href="/two"><span>Next</span></a>'), ("/matches/1", "/matches/2")):
         run("1", page=PAGE.replace(old, new), code=6)
     for old, new in (("7.1", "7.2"), (">43<", ">0<"), ("Crows by 6", "Crows by 4"),

@@ -9,6 +9,20 @@ import cli
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 
+# The shape of the council's own page for a beach with no patrols, with the spans its menu leaves open.
+UNPATROLLED = """<!DOCTYPE html>
+<html lang="en"><head><title>Example</title></head><body>
+<div class="sc-captcha-description"><span class="sc-captcha-description-text"><span></div>
+<main><div id="beachID" class="example"></div>
+<div data-parse="true" data-order="1"><p>Example is popular with surfers.</p></div><hr />
+<div data-parse="true" data-order="2">
+<h2>Swimming</h2>
+<p><strong>Note:</strong> The beaches are not patrolled. Swimming is not recommended.</p>
+</div><hr />
+<div data-parse="true" data-order="3"><h2>Facilities</h2><p>Toilets</p></div>
+</main></body></html>
+"""
+
 
 def run(*args, expected=0):
     out = io.StringIO()
@@ -43,14 +57,28 @@ def check_fixtures():
         feed.return_value = [dict(report, towerStatus=report["towerStatus"][1:])]
         partial = run(*args)
         assert not partial["meta"]["complete"] and partial["results"][0]["towers"][0]["reported_status"] is None
-        fetch.side_effect = [index, page.split("<h2>")[0] + "<h2>Swimming</h2>Example is not patrolled.<h2>More</h2></html>"]
+        fetch.side_effect = [index, UNPATROLLED]
         feed.side_effect = AssertionError("no report expected")
         unpatrolled = run(*args)["results"][0]
         assert not unpatrolled["towers"] and "not patrolled" in unpatrolled["notice"]
-        for body in ("Example is not patrolled. Unable to load patrol data.",
-                     "<script>x = '>Example is not patrolled.<'</script>"):
-            fetch.side_effect = [index, page.split("<h2>")[0] + f"<h2>Swimming</h2>{body}<h2>More</h2></html>"]
+        note = "<p><strong>Note:</strong> The beaches are not patrolled. Swimming is not recommended.</p>"
+        area = '<div data-parse="true" data-order="2">'
+        for old, new in ((note, f"<!-- {note} -->"), (note, f"<template>{note}</template>"), (note, f"<div hidden>{note}</div>"),
+                         (note, f"<details><summary>Patrols</summary>{note}</details>"), (note, f"<div hidden/>{note}"),
+                         (note, f"<script>x = '{note}'</script>"), (area, area.replace(">", " hidden>")),
+                         ("</html>", "<style>[data-order='2'] { display: none }</style></html>"),
+                         (note, note + "<p>The search is still loading</p>"), (note, note + "<p>Unable to load patrol data.</p>"),
+                         (note, note + '<button data-href="?page=2">Next</button>'), (area, "<div>"), ("</main>", ""),
+                         ("</html>", ""),
+                         (note, "<p>Example has two patrol locations. The northern end is not patrolled.</p>"),
+                         (note, "<p>Example has two patrol locations. The beach is not patrolled in winter.</p>"),
+                         (note, "<p>Lifeguards patrol daily 8am to 5pm. Areas outside the flags are not patrolled.</p>"),
+                         (note, note + "<h3>Station 1</h3><p>8am to 5pm</p>")):
+            assert old in UNPATROLLED
+            fetch.side_effect = [index, UNPATROLLED.replace(old, new)]
             run(*args, expected=6)
+        fetch.side_effect = [index, page.replace("<h2>Swimming", "<p>Unable to load more listings</p><h2>Swimming")]
+        run(*args, expected=6)
         for link in ("<link href='?page=2' rel=next>", '<a href="?page=2"><span>Next</span></a>'):
             fetch.side_effect = [index.replace("</html>", link + "</html>")]
             run("beaches", expected=6)

@@ -56,7 +56,7 @@ def month(page, label):
 def parse(page, url, code, today):
     if "</html>" not in page or re.search(r'class="pagination', page):
         raise ValueError("Incomplete or paginated project")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     if one(page, r'<link rel="canonical" href="([^"]+)"', "project URL").lower() != url:
         raise ValueError("Unexpected project URL")
     heading, = re.findall(r"<h1>(.*?)</h1>", page, re.S)

@@ -137,11 +137,11 @@ def card(fragment, state):
 
 
 def listings(body, state):
+    empty_page.whole_list(body)
     body = published(body)
     page(body, INDEX + state.lower() + "/", "Explore " + STATES[state] + " with YHA")
     require(not re.search(r'''rel=["']next|load more|show more|pagination''', body, re.I),
             "unexpected paging on state page")
-    empty_page.no_next_page(body)
     parts = re.split(r'(?=<div\b[^>]*class="hostelListingTile )', body)[1:]
     require(parts and len(parts) >= max(body.count('data-partial="HostelListingTile"'),
                                         body.count('class="hostelListingTile-detailsBtn ')), "cannot account for all listing cards")

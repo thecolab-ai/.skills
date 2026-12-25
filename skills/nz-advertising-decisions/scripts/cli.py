@@ -86,7 +86,7 @@ def parse(body, keyword, page):
     source = body
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     echo = re.findall(r'"values":(\[(?:"(?:[^"\\]|\\.)*")?\]),"uid":\d+,"urlName":"s"', body)
-    if len(echo) != 1 or json.loads(echo[0]) != ([keyword] if keyword else []):
+    if len(echo) != 1 or empty_page.no_error(json.loads(echo[0])) != ([keyword] if keyword else []):
         raise ValueError("The search did not confirm the requested keyword")
     stats = re.findall(r'"currentPage":(\d+),"maxPages":(\d+),"postsPerPage":(\d+),"foundPosts":(\d+)', body)
     if len(stats) != 1:
@@ -94,15 +94,19 @@ def parse(body, keyword, page):
     current, pages, size, total = map(int, stats[0])
     if size != 20 or current != page or pages != (total + size - 1) // size:
         raise ValueError("Inconsistent ASA search page or totals")
+    empty_page.loaded(source)
     if page >= pages:
-        empty_page.no_next_page(source)
+        empty_page.whole_list(source, current=page)
     body = re.sub(r"<(script|style|template)\b[^>]*>.*?</\1>", "", body, flags=re.I | re.S)
     cards = re.findall(r'<article class="search-filter-result [^"]* type-decision [^"]*">(.*?)</article>', body, re.S)
     empty = re.search(r"<(p|div)\b[^>]*>\s*No results found\.\s*</\1>", body)
     if empty:
         if page != 1 or total or re.search(r"<article\b|search-filter-result|type-decision", body):
             raise ValueError("Conflicting ASA search results")
-        empty_page.check(source, notice="No results found.")
+        if keyword:
+            # The keyword is only in the page's scripts. Nothing displayed says what was searched for.
+            raise ValueError("ASA shows no results, but not for which keyword")
+        empty_page.check(source, region="div.search-filter-query", notice="No results found.")
         return [], 0, 0
     if page > pages or len(cards) != min(size, total - size * (page - 1)) or len(cards) != body.count("<article "):
         raise ValueError("Incomplete ASA decision listing")
@@ -136,7 +140,7 @@ def run(argv):
                     paging_complete=pages <= 1, next_page=args.page + 1 if args.page < pages else None,
                     listing_update_date="unknown", note=NOTE)
         if not rows:
-            meta["note"] += " No decisions listed for this search. Check the ASA for other decisions."
+            meta["note"] += " No decisions listed. Check the ASA for other decisions."
         return result_envelope(rows, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)

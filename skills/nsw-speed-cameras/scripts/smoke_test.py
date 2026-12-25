@@ -46,17 +46,11 @@ def exercise_fixtures(suburb="Milsons Point"):
                 dict(geo, features=geo["features"] * 2)):
         run(6, "--json", collection=bad)
     header, none = raw.splitlines()[0] + "\n", dict(geo, features=[])
-    only = run(0, "--json", csv=header, collection=none)
-    assert only["meta"]["total"] == only["meta"]["unmapped"] == 1
+    run(6, "--json", csv=header, collection=none)
     start, end = page.index(" Please note"), page.index("<iframe")
     bare = page[:start] + page[end:]
     for args in (["--json"], ["--road", "Parry", "--json"], ["--format", "geojson"]):
-        empty = run(0, *args, html=bare, csv=header, collection=none)
-        assert not (empty.get("features") or empty.get("results")) and "any camera operates is unknown" in empty["meta"]["warning"]
-    text = io.StringIO()
-    with redirect_stdout(text), patch.object(cli.nzfetch, "fetch_text", side_effect=[bare, header, json.dumps(none)]):
-        assert cli.main([]) == 0
-    assert "any camera operates is unknown" in text.getvalue()
+        run(6, *args, html=bare, csv=header, collection=none)
     for csv, collection in ((raw, none), (header, geo), (header, dict(geo, features=None)), (header, dict(none, error="offline")),
                             ("", none)):
         run(6, "--json", html=bare, csv=csv, collection=collection)

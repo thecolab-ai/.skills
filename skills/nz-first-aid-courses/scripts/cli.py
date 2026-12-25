@@ -20,7 +20,6 @@ URL = f"https://{HOST}/book-course/"
 OWNER = "New Zealand Red Cross"
 NOTE = ("Published timetable only. Spaces, changes, update date and coverage beyond these rows "
         "are unknown. Listed duration may exclude online learning.")
-NONE_LISTED = "Sorry but there are no results for the given date."
 
 
 class Invalid(Exception):
@@ -46,7 +45,6 @@ def one(pattern, text):
 def options(page):
     if "</html>" not in page or "Book a first aid course" not in page:
         raise ValueError("Missing or incomplete course page")
-    empty_page.no_next_page(page)
     rows = []
     for kind in ("region", "course"):
         body, = re.findall(fr'<select [^>]*id="id_{kind}"[^>]*>(.*?)</select>', page, re.S)
@@ -103,7 +101,8 @@ def listings(page, region, course, choices, meta):
             or re.search(r"[?&]page=", page)):
         raise ValueError("Unexpected tables or pagination")
     if not blocks:
-        empty_page.check(page, notice=NONE_LISTED)
+        # The notice is about "the given date" and only a script says which region and course were chosen.
+        raise ValueError("The page shows no courses, but not for which region")
     rows = []
     for block in blocks:
         venue = one(r"^(.*?)</h3>", block)
@@ -116,18 +115,16 @@ def listings(page, region, course, choices, meta):
         rows.extend(dict(venue=venue, address=address, **session(item)) for item in items)
     if len(rows) != page.count('class="course-date"'):
         raise ValueError("Missing course dates")
-    if blocks and not rows:
-        empty_page.check(page)
+    if not rows:
+        raise ValueError("The venues have no session rows and the page does not say that there are none")
     rows.sort(key=lambda r: r["start"])
     today = datetime.now(NZ).date().isoformat()
     for row in rows:
         row["past_start_date"] = row["start"][:10] < today
-    if rows and rows[-1]["past_start_date"]:
+    if rows[-1]["past_start_date"]:
         raise ValueError("Only past start dates found")
     meta.update(labels, cost_nzd=fee[1:], duration=duration, timezone="Pacific/Auckland",
-                latest_data=rows[-1]["start"][:10] if rows else None, notice=NOTE)
-    if not rows:
-        meta["notice"] += " No sessions listed for this course and region. Future dates and availability are unknown."
+                latest_data=rows[-1]["start"][:10], notice=NOTE)
     return rows
 
 
@@ -148,6 +145,7 @@ def run(argv):
                 raise Invalid("Use --options or supply --region and --course codes")
             url += "?" + urlencode(dict(course=args.course, region=args.region))
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=3000000, timeout=16, same_page=True)
+        empty_page.whole_list(page)
         page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
         meta = provenance(url, OWNER)
         rows = options(page)

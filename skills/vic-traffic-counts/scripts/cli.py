@@ -16,6 +16,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -49,7 +50,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_000_000, same_page=True))
     if data["success"] is not True or data.get("error"):
         raise ValueError("unsuccessful CKAN reply")
     return data["result"]
@@ -90,9 +91,7 @@ def archive(info, day, today):
             raise ValueError("changed monthly archive listing")
         options[start] = r
     if not options:
-        if info.get("num_resources") != 1:
-            raise ValueError("no monthly archives")
-        return None
+        raise ValueError("no monthly archives")
     month = day.replace(day=1) if day else max(options)
     if month not in options:
         raise Invalid("month outside listed telemetry archives")
@@ -145,7 +144,9 @@ def volumes(body, site, day):
         seen.add(identity)
         periods[heading].add(clock)
         classes[heading][kind] += int(volume)
-    if listed and not seen:
+    if not listed:
+        raise ValueError("the daily file has no rows and does not say that there are none")
+    if not seen:
         raise Invalid(f"site {site} has no observations for {day}")
     return [dict(heading=heading, vehicles=sum(counts.values()), observed_quarter_hours=len(periods[heading]),
                  vehicles_by_class=counts) for heading, counts in sorted(classes.items())]
@@ -163,28 +164,25 @@ def lookup(args):
     today = datetime.now(ZoneInfo("Australia/Melbourne")).date()
     info = fetch(PACKAGE)
     sites, stamp = directory(info, today)
-    found = selected = None
-    if args.command == "sites" or not sites:
-        search = args.search if args.command == "sites" else None
-        query = plain(search) if search is not None else None
-        rows = [v for k, v in sites.items() if query is None or (search or "").strip() == k or query in plain(v["description"])]
+    selected = None
+    if args.command == "sites":
+        query = plain(args.search) if args.search is not None else None
+        rows = [v for k, v in sites.items() if query is None or args.search.strip() == k or query in plain(v["description"])]
         if (sites and not rows) or query == "":
             raise Invalid("give a listed site ID or part of a description")
         meta = provenance(SITES, OWNER, licence="CC BY 4.0", latest_data=stamp)
     else:
+        if not sites:
+            raise ValueError("the site directory lists no sites")
         if args.site not in sites:
             raise Invalid("unknown site, check sites")
-        found = archive(info, day, today)
-        body, selected, url, updated = found or (None, None, PACKAGE, None)
-        rows = volumes(body, args.site, selected) if found else []
+        body, selected, url, updated = archive(info, day, today)
+        rows = volumes(body, args.site, selected)
         meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=selected)
         meta.update(**sites[args.site], archive_updated=updated, site_source=SITES, site_updated=stamp)
     meta.update(total=len(rows), listed_sites=len(sites), paging_complete=True, partial=True, warning=WARNING)
     if not sites:
         meta["warning"] += " No sites listed in the directory. Traffic coverage is unknown."
-    elif not rows:
-        meta["warning"] += (" The daily file lists no observations. Traffic is unknown." if found else
-                            " No monthly archives are listed. Traffic is unknown.")
     if (today - date.fromisoformat(stamp)).days > 180:
         meta["warning"] += " Site directory over 180 days old."
     if selected and not day and (today - date.fromisoformat(selected)).days > 14:
@@ -213,7 +211,7 @@ def main(argv=None):
             print(OWNER, "| CC BY 4.0 |", m.get("latest_data", "date unknown"), "| retrieved", m["retrieved_at"], m["source_url"])
             print(m["warning"])
             if "site" in m:
-                print(m["site"], m["description"] or "unknown", "| headings", m["total"], "| archive updated", m["archive_updated"] or "unknown")
+                print(m["site"], m["description"] or "unknown", "| headings", m["total"], "| archive updated", m["archive_updated"])
                 print("Site directory", m["site_updated"], SITES)
                 for r in data["results"]:
                     print(r["heading"], r["vehicles"], "vehicles across", r["observed_quarter_hours"],

@@ -85,7 +85,7 @@ def runs(block):
 
 def parse(doc, today):
     require("</html>" in doc and "\ufffd" not in doc)
-    empty_page.no_next_page(doc)
+    empty_page.whole_list(doc)
     updated = datetime.strptime(one(r"Last updated: ([^<]+)<", doc), "%d %B %Y").date()
     require(updated <= today)
     count = int(one(r"LIFTS OPEN</strong></p>\s*<p>([0-9]+)</p>", doc))

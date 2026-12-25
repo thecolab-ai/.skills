@@ -37,11 +37,7 @@ def check_index():
     with patch.object(cli, "datetime", Clock):
         import re
         empty_feed = re.sub(r"<item>.*?</item>", "", sample, flags=re.S)
-        empty = invoke([], empty_feed)
-        assert empty["results"] == [] and "No judgments listed" in empty["meta"]["note"]
-        from contract_test import assert_empty_text
-        with patch.object(cli.nzfetch, "fetch_text", return_value=empty_feed):
-            assert_empty_text(cli.main, [], "No judgments listed")
+        invoke([], empty_feed, expected=6)
         invoke([], sample.replace("<item>", "<entry>").replace("</item>", "</entry>"), expected=6)
         assert "14 days" in invoke(["--search", "Sübject"], sample.replace("Dec", "Jan"))["meta"]["note"]
         latest = invoke(["--limit", "1"], sample)
@@ -52,7 +48,7 @@ def check_index():
         found = invoke(["--search", "SUBJECT"], sample)
         assert "Partial" in found["meta"]["note"] and found["results"][0]["matched_in"] == ["description"]
         assert "description" not in found["results"][0]
-        assert "No matching" in invoke(["--search", "absent"], sample)["meta"]["note"]
+        assert "not searched: 1" in invoke(["--search", "absent"], sample, expected=2)["error"]["message"]
         assert invoke(["--court", "fca"], sample)["meta"]["in_scope"] == 1
         for args in (["--offset", "2"], ["--court", "HCA"], ["--search", " "],
                      ["--limit", "0"], ["--citation", "[2026] FCA 9999"]):
@@ -64,7 +60,7 @@ def check_index():
                              (link, "<link>https://example.org/feed</link>"), (about, about + "Service unavailable")):
                 assert old in shell
                 invoke([], shell.replace(old, new, 1), expected=6)
-        invoke([], empty_feed.replace("Lastest Judgments", "Unable to load judgments"), expected=6)
+        invoke([], sample.replace("Lastest Judgments", "Unable to load judgments"), expected=6)
         for old, new in (("2026fcafc0169", "2026fcafc0170"), ("pubDate", "issued"),
                          ("+1100", ""), ("23 Dec", "30 Dec"),
                          ("</rss>", ""), ("<channel>", '<channel><link rel="next"/>'),

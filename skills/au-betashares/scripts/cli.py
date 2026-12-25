@@ -71,7 +71,7 @@ def record(row):
 def parse(page, today):
     if "</html>" not in page:
         raise ValueError("truncated page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     heading, = re.finditer(r"<h2\b[^>]*>\s*All funds\s*\((\d+)\)</h2>", page)
     expected = int(heading[1])
     start = page.index('<table class="funds-table', heading.end())
@@ -91,8 +91,9 @@ def parse(page, today):
                 raise ValueError("duplicate fund code")
             funds[item["code"]] = item
     if not expected:
-        empty_page.check(page, notice="All funds (0)")
-    elif not funds:
+        # The page's markup is too damaged for a zero in its heading to be proof.
+        raise ValueError("the page lists no funds, which cannot be confirmed")
+    if not funds:
         raise ValueError("no published fund codes")
     stamp, = re.findall(r"All fund performance is current as of (\d{1,2} \w+ 20\d\d)\.", page)
     day = datetime.strptime(stamp, "%d %B %Y").date()
@@ -123,16 +124,14 @@ def lookup(argv):
         page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=6_000_000, same_page=True)
         today = datetime.now(zone).date()
         funds, total, stamp = parse(page, today)
-        if total and code not in funds:
+        if code not in funds:
             raise Invalid("No matching code in the Betashares All funds table")
         details = meta()
         details.update(latest_data=stamp, cost_date=None, source_count=total, uncoded=total - len(funds),
-                       total=len(funds and [code]), returned=len(funds and [code]), paging_complete=True, return_basis=BASIS, cost_basis=COST)
+                       total=1, returned=1, paging_complete=True, return_basis=BASIS, cost_basis=COST)
         if (today - datetime.fromisoformat(stamp).date()).days > 62:
             details["return_basis"] += " Performance data is over 62 days old."
-        if not funds:
-            details["note"] = "The All funds table lists no funds. Whether this code exists is unknown."
-        return result_envelope([funds[code]] if funds else [], details)
+        return result_envelope([funds[code]], details)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())
     except ZoneInfoNotFoundError:
@@ -155,8 +154,6 @@ def main(argv):
     else:
         info = data["meta"]
         print("{licence} | {source_url} | performance {latest_data} | retrieved {retrieved_at}".format(**info))
-        if not data["results"]:
-            print(info["note"])
         print("{returned} match in {source_count} rows ({uncoded} without codes), listing complete".format(**info))
         for row in data["results"]:
             print("{code} | {fund} | management cost {management_cost_pa} p.a.".format(**row))

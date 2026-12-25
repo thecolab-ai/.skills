@@ -19,7 +19,9 @@ def checks():
         for bad in ("", PAGE[:-8], PAGE + '<a rel="next">',
                     PAGE + "<link href='/parking/2/' rel=next>", PAGE + '<a href="/parking/2/"><b>Next</b></a>', PAGE.replace("Length of Stay", "Time"),
                     PAGE.replace("2026-", "2099-"), PAGE.replace("Online Saver", "Terminal Pre-Book"),
-                    PAGE.replace("</tr>", "", 1), PAGE.replace("</tbody>", "")):
+                    PAGE.replace("</tr>", "", 1), PAGE.replace("</tbody>", ""),
+                    # A browser ends "<!-->" at once, so this link is shown.
+                    PAGE.replace("</html>", '<!--><a href="/two">Next</a><!-- -->' + "</html>")):
             fetch.return_value = bad
             assert call()[0] == 6
         fetch.return_value = PAGE.replace("2026-", "2001-")

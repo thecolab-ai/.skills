@@ -64,7 +64,7 @@ def visit(line, heading):
 def parse(page):
     if page.count(INTRO) != 1 or page.count(END) != 1 or "</html>" not in page:
         raise ValueError("Missing or incomplete dental schedule")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     section = page.split(INTRO)[1].split(END)[0]
     lists = re.split(r"<ul\b[^>]*>(.*?)</ul>", section, flags=re.S)
     if len(lists) < 3 or text(lists[-1]):
@@ -80,17 +80,14 @@ def parse(page):
         elif index:
             raise ValueError("Missing year heading")
         entries = re.findall(r"<li\b[^>]*>(.*?)</li>", block, re.S)
+        if not entries:
+            raise ValueError("The schedule has a list without visits and does not say that there are none")
         if len(entries) != block.count("<li") or text(block).replace(" ", "") != "".join(
                 text(e).replace(" ", "") for e in entries):
             raise ValueError("Missing visit or unrecognised notes")
         rows.extend(visit(text(entry), heading) for entry in entries)
     if len({(r["town"], r["year"], r["start_day"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate visit")
-    if not rows:
-        shown = empty_page.visible(page)
-        if INTRO not in shown or END not in shown:
-            raise ValueError("The empty schedule is not shown on the page")
-        empty_page.no_failure(page)
     return rows
 
 
@@ -109,11 +106,11 @@ def main(argv=None):
         listed = len(rows)
         if args.town:
             rows = [r for r in rows if plain(r["town"]) == plain(args.town)]
-            if listed and not rows:
+            if not rows:
                 raise InputError("No matching town listed. Omit --town to see all visits.")
         meta = provenance(URL, OWNER, licence=LICENCE)
         meta.update(timezone="Australia/Brisbane", listed=listed, returned=len(rows), paging_complete=True,
-                    unknown_year_returned=sum(r["year"] is None for r in rows), warning=NOTE if listed else NOTE + " No visits listed. Check RFDS for availability.")
+                    unknown_year_returned=sum(r["year"] is None for r in rows), warning=NOTE)
     except InputError as exc:
         code, message = 2, str(exc)
     except nzfetch.FetchError as exc:

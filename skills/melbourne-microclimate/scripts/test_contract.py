@@ -28,8 +28,7 @@ def check_page():
     with patch.object(cli.nzfetch, "fetch_json", return_value=sample["sensors"]) as fetch:
         empty = cli.read([], NOW)
     fetch.assert_called_once()
-    assert "error" not in empty and empty["results"] == []
-    assert "No sensor readings listed" in empty["meta"]["note"]
+    assert empty["error"]["code"] == 6 and empty["results"] == []
     for page in ("sensors", "latest"):
         for expected in [0, 2, 4, 100]:
             data = deepcopy(SAMPLE)

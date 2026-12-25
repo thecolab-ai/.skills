@@ -89,13 +89,13 @@ def main():
     check_fixture()
     nav = F["nav"].split("</a>", 1)[0].replace('class="button "', 'class="button current"') + "</a>"
     blank = nav + F["head"] + "</ul>" + nav + "</html>"
-    empty = invoke(0, blank, "list", "--query", "test")
+    for args in ((), ("--query", "test")):
+        assert "does not say" in invoke(6, blank, "list", *args)["error"]["message"]
     following = "<a rel='next' href='/rulings/?index=100'>More</a></html>"
     for bad in (blank.replace("</ul>", "Unable to load rulings</ul>"), blank.replace("</html>", "<tr></html>"),
                 blank.replace("</html>", following), "<div hidden>" + blank.replace("</html>", "</div></html>")):
         invoke(6, bad, "list")
     invoke(6, INDEX.replace("</html>", following), *LIST)
-    assert empty["results"] == [] and empty["meta"]["paging_complete"] and "no rulings" in empty["meta"]["warning"]
     check_archive_links()
     check_optional_fields()
     invoke(2, INDEX, *LIST, "--query", "unlisted")

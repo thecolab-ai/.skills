@@ -11,6 +11,7 @@ from urllib.parse import urlencode, urlsplit
 from provenance import provenance, result_envelope, error_envelope, add_spatial_arguments, geojson_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch
 
 DATASET = "trees-with-species-and-dimensions-urban-forest"
@@ -36,7 +37,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url):
-    data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=12, max_bytes=500_000, same_page=True))
     if isinstance(data, dict) and ("error" in data or "error_code" in data):
         raise ValueError("the source reported an error")
     return data

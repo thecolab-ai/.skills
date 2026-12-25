@@ -48,9 +48,7 @@ def fixtures():
         assert check(body=bad)[0] == 6
     lines = page.splitlines()
     empty = "\n".join(lines[:3] + lines[5:]).replace("(2)", "(0)")
-    code, data = check(body=empty)
-    assert code == 0 and data["results"] == [] and "unknown" in data["meta"]["note"]
-    for bad in (empty.replace("(0)", "(1)"), empty.replace("</table>", "</table><p>Unable to load funds</p>")):
+    for bad in (empty, empty.replace("(0)", "(1)"), empty.replace("</table>", "</table><p>Unable to load funds</p>")):
         assert check(body=bad)[0] == 6
     assert check(failure=cli.nzfetch.Blocked("403"))[0] == 4
     assert check(failure=cli.nzfetch.FetchError("timeout"))[0] == 5

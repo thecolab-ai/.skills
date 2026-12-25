@@ -46,7 +46,7 @@ def visible(page):
     body = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S)
     if re.search(r"[?&]page=\d|load more", body, re.I):
         raise ValueError("paged listing")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     return body
 
 
@@ -68,11 +68,7 @@ def handles(page, url):
     body = visible(page)
     found = set(re.findall(r'href="/products/([a-z0-9-]+)"', body))
     if not found and "MORE INFO" not in body and "/products/" not in body:
-        # An app adds its scripts after the closing tag. They must stay invisible.
-        store, _, extra = page.rpartition("</html>")
-        if empty_page.visible(extra):
-            raise ValueError("unexpected text after the collection page")
-        empty_page.check(store + "</html>", notice="Sorry, there are no products in this collection")
+        empty_page.check(page, region="main", notice="Sorry, there are no products in this collection")
         return found
     if not 0 < len(found) < LIMIT or len(found) != body.count("MORE INFO"):
         raise ValueError("incomplete or paged school collection")
@@ -150,7 +146,7 @@ def lookup(argv):
         url = school["url"]
         expected = handles(nzfetch.fetch_text(url, **OPTIONS, same_page=True), url)
         feed = url + f"/products.json?limit={LIMIT}"
-        rows = parse(nzfetch.fetch_json(feed, **OPTIONS, same_page=True), expected)
+        rows = parse(empty_page.no_error(nzfetch.fetch_json(feed, **OPTIONS, same_page=True)), expected)
         matches = [r for r in rows if plain(args.item) in plain(r["title"])
                    and (not args.size or args.size.strip().casefold() == r["options"].get("Size", "").casefold())]
         if rows and not matches:

@@ -10,6 +10,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Electoral Commission of Queensland"
@@ -130,7 +131,7 @@ def run(argv):
 
     def fetch(url):
         urls.append(url)
-        return nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=300_000, same_page=True)
+        return empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=15, max_bytes=300_000, same_page=True))
 
     try:
         stub = key(parser.parse_args(argv).district)

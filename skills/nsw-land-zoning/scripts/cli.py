@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/EPI_Primary_Planning_Layers/MapServer/2"
@@ -34,8 +35,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def fetch(url, **params):
-    data = nzfetch.fetch_json(url + "?" + urlencode(params), allowed_hosts={"mapprod3.environment.nsw.gov.au"},
-                              max_bytes=8_000_000, timeout=15, same_page=True)
+    data = empty_page.no_error(nzfetch.fetch_json(url + "?" + urlencode(params), allowed_hosts={"mapprod3.environment.nsw.gov.au"},
+                              max_bytes=8_000_000, timeout=15, same_page=True))
     if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
         raise ValueError("service error or transfer limit reached")
     return data
@@ -143,6 +144,10 @@ def lookup(argv):
         if not ids:
             if data["features"] != []:
                 raise ValueError("polygons returned without identifiers")
+            # Two empty lists prove nothing, so ask the service to state its own count.
+            count = fetch(URL + "/query", **params, returnCountOnly="true", f="json")["count"]
+            if type(count) is not int or count != 0:
+                raise ValueError("empty intersection not confirmed by the service count")
             meta.update(layer=NAME, total=0, returned=0, paging_complete=True, stale=False,
                         warning="No mapped intersection listed. Coverage and zone unknown. " + NOTICE)
             return geojson_envelope([], meta) if geo else result_envelope([], meta)

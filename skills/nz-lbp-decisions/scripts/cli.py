@@ -77,6 +77,9 @@ def decision(card, number):
                 grounds=values["Disciplinary grounds"], penalties=values.get("Penalty", []))
 
 
+NO_MATCH = "There are no results that match your search"
+
+
 def parse(source, number):
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", source, flags=re.I | re.S)
     if (page.count("</html>") != 1 or "<h1>Past complaint decisions</h1>" not in page
@@ -90,7 +93,7 @@ def parse(source, number):
                 or (not counts and "js-listing-numshowing" in page)
                 or re.search(r"processlist-item|process-title", page)):
             raise ValueError("Conflicting complaint search results.")
-        empty_page.check(source, notice="There are no results that match your search", query=number)
+        empty_page.check(source, region="main", notice=NO_MATCH, fields={"q": number})
         return []
     if not counts or not cards:
         raise ValueError("No verifiable matches for this complaint number.")
@@ -98,7 +101,7 @@ def parse(source, number):
     if (len(cards) != int(total) or shown != total
             or page.count('class="process-title"') != len(cards)):
         raise ValueError("Empty, paged or incomplete search. Check the index directly.")
-    empty_page.no_next_page(source)
+    empty_page.whole_list(source)
     rows = [decision(card, number) for card in cards]
     if len({(r["citation"], r["decision_date"], r["stage"]) for r in rows}) != len(rows):
         raise ValueError("Cannot distinguish repeated entries.")

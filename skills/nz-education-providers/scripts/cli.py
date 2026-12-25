@@ -80,13 +80,10 @@ def search(page, query):
         raise ValueError("Missing NZQA provider search")
     if 'matching <b>' in page:
         raise ValueError("Unexpected filter on the NZQA register")
-    empty_page.no_next_page(page)
-    if "There are no providers found using those search criteria." in empty_page.visible(page):
-        empty_page.check(page)
-        if re.search(r"There are \d+ Education Organisations|providerId=|providerTable", page):
-            raise ValueError("Provider results disagree with empty notice")
-        return [], []
+    empty_page.whole_list(page)
     total = int(field(r"There are (\d+) Education Organisations", page))
+    if not total:
+        raise ValueError("NZQA lists no providers at all, which cannot be confirmed")
     tables = re.findall(r'<table class="tableData providerTable" id="ap">(.*?)</table>', page, re.S)
     if len(tables) != 1 or re.findall(r"<th\b[^>]*>(.*?)</th>", tables[0]) != ["Name", "Location", ""]:
         raise ValueError("Changed NZQA provider columns")
@@ -102,9 +99,9 @@ def search(page, query):
             continue
         if query in plain(item["name"]):
             matches.append(item)
-    if total and len(skipped) == total:
+    if len(skipped) == total:
         raise ValueError("Unreadable NZQA register")
-    if total and not matches:
+    if not matches:
         if skipped:
             raise ValueError(f"No readable match, but {len(skipped)} register rows could not be read")
         raise InputError("No matching provider name")
@@ -114,7 +111,10 @@ def search(page, query):
 def details(page, provider_id):
     """The provider's published details, or None when NZQA says the ID has no provider."""
     if "No provider was found with the given provider ID." in empty_page.visible(page):
-        empty_page.check(page)
+        # NZQA prints the whole answer inside its page template, after the template's own end.
+        empty_page.check(page, region="#mainPage > html + p", notice="No provider was found with the given provider ID.",
+                         damage=("second <html> in <div#mainPage>", "second <body> in <html>",
+                                 "content after the end of the page in <div#mainPage>"))
         if (not re.search(r"<h1>Organisations >> NZQA -\s*</h1>", page) or "<h2>Statutory Actions</h2>" not in page
                 or re.search(r"Education Organisation\s+(?:number|location)</span>|[=?](?:org|providerId)=", page)):
             raise ValueError("Provider details disagree with empty notice")
@@ -170,9 +170,8 @@ def run(argv):
             limit = 1
         meta = provenance(url, OWNER, licence=LICENCE)
         note = NOTE
-        if not rows and not skipped:
-            note += (" No providers listed for this search. Check NZQA for current information." if args.name else
-                     " NZQA lists no provider under this detail ID. Use a provider_id from a name search. "
+        if not rows:
+            note += (" NZQA lists no provider under this detail ID. Use a provider_id from a name search. "
                      "This does not show whether an organisation is registered.")
         if skipped:
             note += f" Skipped {len(skipped)} unreadable register rows at positions {skipped}. Matches may be missing."

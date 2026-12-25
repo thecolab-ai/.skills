@@ -18,6 +18,7 @@ import nzfetch
 
 HOST = "psw.com.au"
 ROOT = "https://" + HOST
+STRAY = ("</div> not opened in <main#MainContent>",)  # in the shop's own template, after the list
 INDEX = ROOT + "/collections"
 MIN_SCHOOLS = 340
 PAGE_SIZE = 24
@@ -63,7 +64,7 @@ def directory(html):
     if (len(cards) < MIN_SCHOOLS or len(cards) != html.count('<article class="az-card"')
             or handles != [h for h, _ in cards] or len(cards) != html.count('class="az-card-body"')):
         raise ValueError("Incomplete school directory")
-    empty_page.no_next_page(html)
+    empty_page.whole_list(html)
     rows = {h: dict(handle=h, school=clean(name), url=INDEX + "/" + h) for h, name in cards}
     if len(rows) != len(cards):
         raise ValueError("Duplicate school handle")
@@ -89,7 +90,7 @@ def uniforms(html, school, url, number):
     canonical, = re.findall(r'rel="canonical"\s+href="([^"]+)"', html)
     name, = re.findall(r'<h1 class="school-name">([^<]+)</h1>', html)
     currency, = re.findall(r'Shopify.currency = (\{[^}]+\});', html)
-    if canonical != url or clean(name) != school["school"] or json.loads(currency)["active"] != "AUD":
+    if canonical != url or clean(name) != school["school"] or empty_page.no_error(json.loads(currency))["active"] != "AUD":
         raise ValueError("Unexpected school, page or currency")
     count, = re.findall(r'class="TotalCountNumber">([0-9]+) items?</span>', html)
     total = int(count)
@@ -105,10 +106,8 @@ def uniforms(html, school, url, number):
     if len(cards) != min(PAGE_SIZE, total - PAGE_SIZE * (number - 1)) or len(cards) != html.count('ref="cards[]"'):
         raise ValueError("Incomplete product grid")
     if not total:
-        # The rest of the page has a stray closing tag, so only the list itself must be well formed.
-        region, = re.findall(r"<results-list\b.*?</results-list>", html, re.S)
-        empty_page.check(html, region=region, notice="No products found.")
-        empty_page.no_failure(html)
+        empty_page.check(html, region="results-list", notice="No products found.", damage=STRAY,
+                         aside=("Skip to results list", "Shop By", "Sort By Most relevant", "View", "Shopping Options", "Filter"))
     rows = [item(card, school["handle"], number) for card in cards]
     if len({r["url"].split("?")[0] for r in rows}) != len(rows):
         raise ValueError("Duplicate product")

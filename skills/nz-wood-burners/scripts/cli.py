@@ -90,7 +90,7 @@ def appliance(row):
 def parse(page, today):
     if (page.count("</html>") != 1 or "\ufffd" in page or re.search(r'class="[^"]*pagin', page)):
         raise ValueError("Unexpected or incomplete list page")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     if clean(heading) != "Authorised wood burners list":
         raise ValueError("Unexpected page title")

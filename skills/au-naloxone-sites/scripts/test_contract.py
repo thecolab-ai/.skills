@@ -12,9 +12,11 @@ from contract_test import run_contract_test
 
 
 def tests():
-    empty = fixture("--postcode", "0800", samples=[SAMPLES[0], {"count": 0}])
+    empty = fixture("--postcode", "0800", samples=[SAMPLES[0], {"count": 0}, {"features": []}])
     assert "error" not in empty and empty["results"] == []
     assert "Naloxone availability is unknown" in empty["meta"]["warning"]
+    # A zero count beside rows that are still listed is not an empty directory.
+    assert fixture("--postcode", "0800", samples=[SAMPLES[0], {"count": 0}, SAMPLES[3]])["error"]["code"] == 6
     check()
     for argv in [[], ["--postcode", "800"], ["--postcode", "9999"], ["--locality", " "],
                  ["--locality", "Richmond", "--state", "XY"], ["--locality", "missing"]]:

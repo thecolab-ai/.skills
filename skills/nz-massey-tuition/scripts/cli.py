@@ -89,7 +89,7 @@ def read_table(section, body, url):
 
 
 def parse(page, audience):
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     intro, *groups = page.split(ITEM)
     if (f"Tuition fees for {audience} students" not in clean(intro)
             or 'id="Feesdisclaimer"' not in page or "</html>" not in page

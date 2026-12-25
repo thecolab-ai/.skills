@@ -76,7 +76,7 @@ def report(page, today):
 def parse(page, today):
     if not page.strip().endswith("</html>") or "\ufffd" in page:
         raise ValueError("Incomplete trail list")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     meta = report(page, today)
     entries = re.findall(LABEL, page, re.S)
     cards = re.split(HEADING, page, flags=re.S)

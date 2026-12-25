@@ -181,7 +181,7 @@ def parse(page):
     if (f"rel='canonical' href='{BASE}'" not in page or not page.rstrip().endswith("</html>")
             or re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) != ["NZD"]):
         raise ValueError("unexpected page or currency")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     main, = re.findall(r"<main\b.*?</main>", page, re.S)
     tables = re.findall(r"<table\b.*?</table>", main, re.S)
     if len(tables) != 3 or main.count("<table") != 3 or main.count("</table>") != 3:

@@ -12,7 +12,7 @@ The public tracker at https://salt.parliament.sa.gov.au/ sends a GET to
 https://prod-internet-salt-functionapp.azurewebsites.net/api/SearchByKeyword/
 with a repeated keywords parameter for each word. It links results to
 /bill/<id> and /motion/<id>. The array has no paging or completeness
-metadata. An empty source array returns a successful empty result. A local filter that excludes every source row returns code 2. A missing
+metadata. An empty source array exits 6, because it has no count or message to confirm it. A local filter that excludes every source row returns code 2. A missing
 title value is reported as null with a warning. Malformed records,
 duplicate type and ID pairs and future dates make results partial.
 An unreadable response or no verified result after skips gives 6.

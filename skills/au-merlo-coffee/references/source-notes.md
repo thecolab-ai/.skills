@@ -9,7 +9,8 @@
 - Last verified: 2026-12-23
 
 Read /collections/coffee-beans/products.json with limit=100 and page
-starting at 1. Require an empty terminating page within six requests.
+starting at 1. Require an empty terminating page within six requests,
+after a page with fewer than 100 products.
 Reject repeated products. Pack and grind are the first two options.
 Check each title against them. Do not generate missing combinations.
 Treat gaps in positions or a possible 250-variant cap as uncertain
@@ -22,8 +23,8 @@ Availability is the variant available flag. Refresh cadence unknown.
 
 
 The fixture uses trimmed feed fields with synthetic names and values.
-JSON uses scripts/provenance.py. An empty collection succeeds
-with no results and a note. Exit 2 for invalid input or no match among
+JSON uses scripts/provenance.py. An empty collection exits 6,
+because the feed gives no count to confirm it. Exit 2 for invalid input or no match among
 listed products,
 4 for access or rate limits, 5 for outage, 6 for unverifiable data
 including a search with no match in a partial response.

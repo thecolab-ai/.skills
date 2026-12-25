@@ -135,7 +135,7 @@ def entries(section, table, notes, skipped):
 
 def parse(page, today):
     require("Summary of offences and penalties" in page and "</html>" in page and "\ufffd" not in page and not re.search(r"""rel=['"]next""", page))
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     summary = page.split("Summary of offences and penalties")[-1]
     summary, end, _ = summary.partition("Penalties for drink and drug driving")
     require(end and summary.count("<table") == summary.count("</table>") == 4)

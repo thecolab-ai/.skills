@@ -47,8 +47,9 @@ python3 scripts/cli.py expiry --bbox 153.023,-27.471,153.029,-27.466 --json
 - Report **partial coverage** every time. The finder gives no revision
   timestamp, overall total or paging information. Return the number
   listed, full names, addresses, service labels, source URL and UTC
-  retrieval time. Queensland uses AEST (UTC+10) year-round. No result
-  means unknown. Never infer hours, eligibility, stock or current service.
+  retrieval time. Queensland uses AEST (UTC+10) year-round. An empty
+  list exits 6, as the finder gives no count or message to confirm it. Say
+  retailers there are unknown, not that there are none. Never infer hours, eligibility, stock or current service.
 - [Translink copyright](https://app.translink.com.au/legal/copyright)
   allows unaltered State of Queensland material for personal non-commercial
   or internal organisational use. Other reproduction or commercial reuse

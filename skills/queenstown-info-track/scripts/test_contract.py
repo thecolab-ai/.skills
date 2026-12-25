@@ -17,6 +17,8 @@ def checks():
     old = check("--from", "Glénorchy", "--to", "Dart", today="2027-05-02")
     assert old["results"] and "Expired" in old["meta"]["note"]
     for page in ("", PAGE[:-8], PAGE + '<a rel="next">', PAGE + '<a href="/two"><span>Next</span></a>',
+                 # A browser ends "<!-->" at once and shows this link.
+                 PAGE.replace("</html>", '<!--><a href="?page=2">Next</a><!-- --></html>'),
                  PAGE.replace("vehicle change", "other"),
                  PAGE.replace("NZD", "AUD"), PAGE.replace("Service 2", "Fare")):
         check(page=page, code=6)

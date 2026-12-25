@@ -168,7 +168,7 @@ def lookup(argv):
         url = URL
         fleet = Fleet()
         page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, same_page=True)
-        empty_page.no_next_page(page)
+        empty_page.whole_list(page)
         fleet.feed(page)
         fleet.close()
         rows, skipped = fleet.rows()

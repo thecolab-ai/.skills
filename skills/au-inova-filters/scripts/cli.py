@@ -53,7 +53,7 @@ def clean(text):
 def cards(page, url, title):
     require(f'rel="canonical" href="{url}"' in page and "</html>" in page, "Wrong or truncated collection")
     require('Shopify.currency = {"active":"AUD"' in page, "Unverified currency")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     require('class="pagination__list' not in page, "Unexpected pagination")
     heading, = re.findall(r'<h1 class="collection-hero__title">(.*?)</h1>', page, re.S)
     require(clean(heading) == "Collection: " + title, "Changed collection heading")
@@ -62,8 +62,8 @@ def cards(page, url, title):
                             r'<div class="loading-overlay gradient"></div>\s*'
                             r'<div class="title-wrapper center">.*?</div>\s*</div>', page, re.S)
         require(page.count('id="product-grid"') == 1 and 'class="grid__item' not in page, "Conflicting card grid")
-        empty_page.check(page, notice="No products found")
-        empty_page.check(page, region=empty, notice="No products found")
+        require("No products found" in clean(empty), "Changed empty notice")
+        empty_page.check(page, region="#product-grid", notice="No products found")
         return []
     grid, = re.findall(r'<ul\b[^>]*id="product-grid"[^>]*>(.*?)</ul>', page, re.S)
     items = re.findall(r'<li\s+class="grid__item[^"]*"[^>]*>(.*?)</li>', grid, re.S)
@@ -133,7 +133,7 @@ def lookup(argv):
         feed = url + "/products.json?limit=250"
         meta.update(source_url=url, feed_url=feed)
         page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=15, max_bytes=1_500_000, same_page=True)
-        payload = nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=1_500_000, same_page=True)
+        payload = empty_page.no_error(nzfetch.fetch_json(feed, allowed_hosts={HOST}, timeout=15, max_bytes=1_500_000, same_page=True))
         now = datetime.now(timezone.utc)
         rows, skipped, uncertain = parse(page, payload, args.series)
         note = NOTE

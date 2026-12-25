@@ -30,6 +30,7 @@ def checks():
     for old, new in (("Per day", "Per hour"), ("Per Month", "Per Week"), ("per metre", "per foot"),
                      ("$7,000.00", "$7,0.00"), ("$595.00", ""), ("<td>Permanent</td>", ""),
                      ("</html>", ""), ("</html>", '<a rel="next">Next</a></html>'),
+                     ("</html>", "<!--><a rel='next' href='/more'>Next</a>--></html>"),
                      ("</html>", "<a class='next' href='/picton/2/'>2</a></html>")):
         assert old in SAMPLE
         invoke(SAMPLE.replace(old, new), 6, "picton")

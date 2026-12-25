@@ -59,7 +59,7 @@ def documents(page):
 
 def parse(page, url):
     require(page.strip().endswith("</html>") and "\ufffd" not in page, "Incomplete HTML")
-    empty_page.no_next_page(page)
+    empty_page.whole_list(page)
     model = one(r'<span\b[^>]*\sclass="code"[^>]*>([^<]+)</span>', page)
     name = plain(one(r"<h1\b[^>]*>(.*?)</h1>", page))
     require(name and ROOT + model == url and one(r'<link rel="canonical" href="([^"]+)"', page) == url,

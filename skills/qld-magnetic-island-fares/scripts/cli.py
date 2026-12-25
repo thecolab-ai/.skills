@@ -88,7 +88,7 @@ def parse(page):
 
 
 def search(args):
-    page = nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=12, max_bytes=150000, same_page=True)
+    page = empty_page.no_error(nzfetch.fetch_json(API, allowed_hosts={HOST}, timeout=12, max_bytes=150000, same_page=True))
     rows, updated = parse(page)
     matches = [r for r in rows if not args.kind or r["kind"] == args.kind]
     meta = provenance(URL, PUBLISHER, latest_data=updated, licence="Copyright Magnetic Island Ferries")

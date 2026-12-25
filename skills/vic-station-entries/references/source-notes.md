@@ -25,8 +25,8 @@ to match each trimmed CSV. Run scripts/test_contract.py for missing
 fields, time periods, spatial output and network failures. The live
 check in scripts/smoke_test.py reads the latest metro file.
 
-An unmatched station, area or year exits 2. A complete release with no
-stations, or a catalogue that states no releases, succeeds with no results
-and leaves station entries unknown.
+An unmatched station, area or year exits 2. A release with no
+stations, or a catalogue with no releases, exits 6 and leaves station
+entries unknown.
 
 The open data portal’s robots.txt excludes search and filter queries such as ?q= and ?tags=. These lookups use dataset and resource URLs.
