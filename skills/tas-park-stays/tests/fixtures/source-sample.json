@@ -1,0 +1,4 @@
+{
+  "card": "<div class=\"listing__single focus-watch-filter\"><div class=\"listing__single__text\"><div class=\"text-wrapper\"><p class=\"pws-pretitle\">Sample Park</p><h3>Sample Huts</h3></div></div><a href=\"/Pages/Sample-Huts.aspx\" ><span>Read more</span></a></div>",
+  "panel": "<div class=\"pws--walk-info-box\"><div class=\"pws--walk-info-box__wrapper\"><div class=\"text\"><div class=\"track-info\"><span>Hut &nbsp;</span></div><div class=\"track-info\"><span><strong>Fees: </strong><table><tbody><tr><td><p>Berth size<br></p></td><td><p>Per night<br></p></td></tr><tr><td>Small</td><td>$12</td></tr></tbody></table><div><p>Limited season</p></div></span></div><div class=\"track-info\"><span><strong>Bookings: </strong><p>Required</p><p><a>Book now</a></p></span></div></div></div></div><h2 class=\"off-left\">About</h2>"
+}

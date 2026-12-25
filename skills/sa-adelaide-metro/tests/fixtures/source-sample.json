@@ -1,0 +1,247 @@
+{
+  "feed_info": [
+    {
+      "feed_publisher_name": "Adelaide Metro",
+      "feed_publisher_url": "https://www.adelaidemetro.com.au/",
+      "feed_lang": "EN",
+      "feed_start_date": "20261222",
+      "feed_end_date": "20270409",
+      "feed_version": "1734"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "8501",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261222",
+      "end_date": "20270409"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "8501",
+      "date": "20261225",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "8501",
+      "date": "20261228",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "8501",
+      "date": "20270101",
+      "exception_type": "2"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "BEL",
+      "service_id": "8501",
+      "trip_id": "683663",
+      "trip_headsign": "City",
+      "trip_short_name": "",
+      "direction_id": "0",
+      "block_id": "BR301",
+      "shape_id": "10960",
+      "wheelchair_accessible": "1"
+    },
+    {
+      "route_id": "BEL",
+      "service_id": "8501",
+      "trip_id": "683664",
+      "trip_headsign": "City",
+      "trip_short_name": "",
+      "direction_id": "0",
+      "block_id": "BR302",
+      "shape_id": "10960",
+      "wheelchair_accessible": "1"
+    },
+    {
+      "route_id": "BEL",
+      "service_id": "8501",
+      "trip_id": "683665",
+      "trip_headsign": "City",
+      "trip_short_name": "",
+      "direction_id": "0",
+      "block_id": "BR303",
+      "shape_id": "10960",
+      "wheelchair_accessible": "1"
+    },
+    {
+      "route_id": "BEL",
+      "service_id": "8501",
+      "trip_id": "683666",
+      "trip_headsign": "City",
+      "trip_short_name": "",
+      "direction_id": "0",
+      "block_id": "BR304",
+      "shape_id": "15016",
+      "wheelchair_accessible": "1"
+    }
+  ],
+  "stop_times": [
+    {
+      "trip_id": "683663",
+      "arrival_time": "05:52:00",
+      "departure_time": "05:52:00",
+      "stop_id": "6669",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683664",
+      "arrival_time": "06:22:00",
+      "departure_time": "06:22:00",
+      "stop_id": "6669",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683665",
+      "arrival_time": "06:52:00",
+      "departure_time": "06:52:00",
+      "stop_id": "6669",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683666",
+      "arrival_time": "07:02:00",
+      "departure_time": "07:02:00",
+      "stop_id": "6669",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683663",
+      "arrival_time": "06:29:00",
+      "departure_time": "06:29:00",
+      "stop_id": "6665",
+      "stop_sequence": "999",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "21.451729",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683664",
+      "arrival_time": "06:59:00",
+      "departure_time": "06:59:00",
+      "stop_id": "6665",
+      "stop_sequence": "999",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "21.451729",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683665",
+      "arrival_time": "07:29:00",
+      "departure_time": "07:29:00",
+      "stop_id": "6665",
+      "stop_sequence": "999",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "21.451729",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    },
+    {
+      "trip_id": "683666",
+      "arrival_time": "07:44:00",
+      "departure_time": "07:44:00",
+      "stop_id": "6665",
+      "stop_sequence": "999",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "21.451729",
+      "timepoint": "1",
+      "pickup_booking_rule_id": "",
+      "drop_off_booking_rule_id": ""
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "BEL",
+      "agency_id": "2",
+      "route_short_name": "BEL",
+      "route_long_name": "Belair to City",
+      "route_desc": "Train service. Travels via Blackwood, Torrens Park, Mitcham and Goodwood",
+      "route_type": "2",
+      "route_url": "https://www.adelaidemetro.com.au/routes/bel",
+      "route_color": "509E2F",
+      "route_text_color": "ffffff",
+      "RouteGroup": "BEL"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "6669",
+      "stop_code": "16494",
+      "stop_name": "Belair Railway Station",
+      "stop_desc": "48 Sheoak Rd, Belair",
+      "stop_lat": "-34.998108",
+      "stop_lon": "138.632404",
+      "zone_id": "",
+      "stop_url": "http://www.adelaidemetro.com.au/stops/view/16494",
+      "location_type": "",
+      "parent_station": "50037",
+      "stop_timezone": "",
+      "wheelchair_boarding": ""
+    },
+    {
+      "stop_id": "6665",
+      "stop_code": "16490",
+      "stop_name": "Adelaide Railway Station",
+      "stop_desc": "125 North Tce, Adelaide",
+      "stop_lat": "-34.9209",
+      "stop_lon": "138.596794",
+      "zone_id": "",
+      "stop_url": "http://www.adelaidemetro.com.au/stops/view/16490",
+      "location_type": "",
+      "parent_station": "",
+      "stop_timezone": "",
+      "wheelchair_boarding": ""
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+[
+  {
+    "name": "queensland-government-investment-portal-expenditure-data-consolidated-view",
+    "license_id": "CC-BY-4.0",
+    "num_resources": 1,
+    "resources": [
+      {
+        "id": "1c1786e3-16b7-4fc0-ac3f-4d9314e59bdf",
+        "name": "2024-25 consolidated QGIP expenditure",
+        "format": "CSV",
+        "datastore_active": true,
+        "last_modified": "2025-12-18T04:49:22.401834"
+      }
+    ]
+  },
+  {
+    "resource_id": "1c1786e3-16b7-4fc0-ac3f-4d9314e59bdf",
+    "limit": 25,
+    "offset": 0,
+    "q": "Palm Island",
+    "sort": "_id asc",
+    "total_was_estimated": false,
+    "total": 1,
+    "records": [
+      {
+        "_id": 1,
+        "Funding agency": "DCSODSFB",
+        "Program title": "Palm Island Digital Service Centre",
+        "Sub-program title": "Digital Services",
+        "Legal entity name": "PALM ISLAND COMMUNITY COMPANY LTD",
+        "Service provider name": null,
+        "Recipient type": "Local government",
+        "Service delivery LGA": "Townsville (C)",
+        "Statewide": "No",
+        "Purpose": "To support the establishment of the Palm Island Digital Service Centre",
+        "Assistance type1": "Grant",
+        "Funding source": "Queensland Government",
+        "Funding use": "Operational",
+        "Financial year expenditure": 150000,
+        "Total funding under this agreement to date": 309000,
+        "Total funding under this agreement notes": "$159,000 paid in 2023-24."
+      }
+    ],
+    "fields": [
+      {
+        "id": "_id",
+        "type": "int"
+      },
+      {
+        "id": "Legal entity name",
+        "type": "text"
+      },
+      {
+        "id": "Service provider name",
+        "type": "text"
+      },
+      {
+        "id": "Service delivery LGA",
+        "type": "text"
+      },
+      {
+        "id": "Funding agency",
+        "type": "text"
+      },
+      {
+        "id": "Program title",
+        "type": "text"
+      },
+      {
+        "id": "Sub-program title",
+        "type": "text"
+      },
+      {
+        "id": "Statewide",
+        "type": "text"
+      },
+      {
+        "id": "Purpose",
+        "type": "text"
+      },
+      {
+        "id": "Recipient type",
+        "type": "text"
+      },
+      {
+        "id": "Assistance type1",
+        "type": "text"
+      },
+      {
+        "id": "Funding source",
+        "type": "text"
+      },
+      {
+        "id": "Funding use",
+        "type": "text"
+      },
+      {
+        "id": "Financial year expenditure",
+        "type": "numeric"
+      },
+      {
+        "id": "Total funding under this agreement to date",
+        "type": "numeric"
+      },
+      {
+        "id": "Total funding under this agreement notes",
+        "type": "text"
+      }
+    ]
+  }
+]

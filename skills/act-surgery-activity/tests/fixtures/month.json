@@ -1,0 +1,200 @@
+[
+  {
+    "measure": "Additions to the elective surgery waiting list",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "1758",
+    "financial_year_to_date_outcome": "3506",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Additions to the elective surgery waiting list",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "904",
+    "financial_year_to_date_outcome": "1857",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Additions to the elective surgery waiting list",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "854",
+    "financial_year_to_date_outcome": "1649",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for reasons other than surgery",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "198",
+    "financial_year_to_date_outcome": "428",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for reasons other than surgery",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "114",
+    "financial_year_to_date_outcome": "259",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for reasons other than surgery",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "84",
+    "financial_year_to_date_outcome": "169",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "1510",
+    "financial_year_to_date_outcome": "3142",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "Urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "653",
+    "financial_year_to_date_outcome": "1342",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "Semi-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "472",
+    "financial_year_to_date_outcome": "945",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "clinical_urgency_category": "Non-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "385",
+    "financial_year_to_date_outcome": "855",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "840",
+    "financial_year_to_date_outcome": "1783",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "Urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "406",
+    "financial_year_to_date_outcome": "819",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "Semi-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "275",
+    "financial_year_to_date_outcome": "553",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "clinical_urgency_category": "Non-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "159",
+    "financial_year_to_date_outcome": "411",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "All",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "670",
+    "financial_year_to_date_outcome": "1359",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "Urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "247",
+    "financial_year_to_date_outcome": "523",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "Semi-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "197",
+    "financial_year_to_date_outcome": "392",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  },
+  {
+    "measure": "Removals from the elective surgery waiting list for surgery",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "clinical_urgency_category": "Non-urgent",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "226",
+    "financial_year_to_date_outcome": "444",
+    ":updated_at": "2026-12-07T01:11:52.714Z"
+  }
+]

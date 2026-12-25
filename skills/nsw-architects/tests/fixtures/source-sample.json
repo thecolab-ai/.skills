@@ -1,0 +1,12 @@
+{
+  "firms": {
+    "heading": "<h3 class=\"title\">Business entities&nbsp; <strong>with Name</strong> \"ARCHITECTS\"&nbsp; </h3>",
+    "table": "<table id=\"arbresults\" class=\"uk-table uk-table-striped uk-table-small\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"> <thead> <tr> <th align=\"left\">Business Entity Name</th> <th align=\"left\">Nominated Architect</th> <th align=\"left\">Suburb</th> <th align=\"left\">Postcode</th> <th align=\"left\" nowrap=\"nowrap\">Telephone</th> </tr> </thead> <tbody>",
+    "row": "<tr class=\"odd\"> <td>Example Firm<br />T/A &quot;Example Architects&quot;</td> <td><a class=\"architects\" href=\"/architects-register/architect/111\">Example Nominee</a></td> <td>EXAMPLE</td> <td>2000</td> <td nowrap=\"nowrap\"></td> <td nowrap=\"nowrap\" width=\"20\"></td> </tr>"
+  },
+  "individual": {
+    "heading": "<h3 class=\"title \">Individuals <strong>with registration number</strong> \"00001\"&nbsp; </h3>",
+    "table": "<table id=\"arbresults\" class=\"uk-table uk-table-striped uk-table-small\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"> <thead> <tr> <th align=\"left\">Full name</th> <th align=\"left\">Reg No.</th> <th align=\"left\" width=\"100\" nowrap=\"nowrap\">Category</th> <th align=\"left\">Suburb</th> <th align=\"left\">Postcode</th> <th align=\"left\">PII</th> </tr> </thead> <tbody>",
+    "row": "<tr class=\"odd\"> <td><a class=\"architects\" href=\"/architects-register/architect/111\">Example Nominee</a></td> <td>00001</td> <td width=\"100\" nowrap=\"nowrap\">Practising / Active</td> <td>EXAMPLE</td> <td>2000</td> <td></td> </tr>"
+  }
+}

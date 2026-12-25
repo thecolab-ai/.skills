@@ -1,0 +1,87 @@
+{
+  "sensors": {
+    "total_count": 3,
+    "results": [
+      {
+        "device_id": "aws5-0999",
+        "last_time": "2026-12-23T11:33:49+00:00"
+      },
+      {
+        "device_id": "ICTMicroclimate-04",
+        "last_time": "2026-10-20T07:26:39+00:00"
+      },
+      {
+        "device_id": "ICTMicroclimate-08",
+        "last_time": "2026-12-23T11:37:50+00:00"
+      }
+    ]
+  },
+  "latest": {
+    "total_count": 3,
+    "results": [
+      {
+        "device_id": "aws5-0999",
+        "received_at": "2026-12-23T11:33:49+00:00",
+        "sensorlocation": "Royal Park Asset ID: COM2707",
+        "latlong": {
+          "lon": 144.9519007,
+          "lat": -37.7956167
+        },
+        "minimumwinddirection": 0.0,
+        "averagewinddirection": 74.0,
+        "maximumwinddirection": 349.0,
+        "minimumwindspeed": 0.0,
+        "averagewindspeed": 0.7,
+        "gustwindspeed": 1.8,
+        "airtemperature": 12.1,
+        "relativehumidity": 98.8,
+        "atmosphericpressure": 1008.2,
+        "pm25": null,
+        "pm10": null,
+        "noise": null
+      },
+      {
+        "device_id": "ICTMicroclimate-04",
+        "received_at": "2026-10-20T07:26:39+00:00",
+        "sensorlocation": "Batman Park",
+        "latlong": {
+          "lon": 144.9562225,
+          "lat": -37.8221828
+        },
+        "minimumwinddirection": 0.0,
+        "averagewinddirection": 0.0,
+        "maximumwinddirection": 0.0,
+        "minimumwindspeed": 0.0,
+        "averagewindspeed": 0.0,
+        "gustwindspeed": 0.4,
+        "airtemperature": 23.1,
+        "relativehumidity": 51.5,
+        "atmosphericpressure": 911.5,
+        "pm25": 3.0,
+        "pm10": 3.0,
+        "noise": 52.1
+      },
+      {
+        "device_id": "ICTMicroclimate-08",
+        "received_at": "2026-12-23T11:37:50+00:00",
+        "sensorlocation": "Swanston St - Tram Stop 13 adjacent Federation Sq & Flinders St Station",
+        "latlong": {
+          "lon": 144.9678474,
+          "lat": -37.8184515
+        },
+        "minimumwinddirection": 0.0,
+        "averagewinddirection": 268.0,
+        "maximumwinddirection": 359.0,
+        "minimumwindspeed": 0.0,
+        "averagewindspeed": 1.9,
+        "gustwindspeed": 6.1,
+        "airtemperature": 14.3,
+        "relativehumidity": 71.6,
+        "atmosphericpressure": 1011.1,
+        "pm25": 3.0,
+        "pm10": 3.0,
+        "noise": 69.3
+      }
+    ]
+  }
+}

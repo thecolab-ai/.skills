@@ -1,0 +1,39 @@
+{
+  "data": {
+    "facilityScadaDispatchIntervals": [
+      {
+        "dispatchInterval": "2026-12-22T08:00:00+08:00",
+        "code": "ALBANY_WF1",
+        "quantity": 0.6765278
+      },
+      {
+        "dispatchInterval": "2026-12-22T08:05:00+08:00",
+        "code": "ALBANY_WF1",
+        "quantity": 0.663250148
+      },
+      {
+        "dispatchInterval": "2026-12-22T08:10:00+08:00",
+        "code": "ALBANY_WF1",
+        "quantity": 0.6306667
+      },
+      {
+        "dispatchInterval": "2026-12-22T08:00:00+08:00",
+        "code": "YANDIN_WF1",
+        "quantity": 15.225667
+      },
+      {
+        "dispatchInterval": "2026-12-22T08:05:00+08:00",
+        "code": "YANDIN_WF1",
+        "quantity": 15.0089178
+      },
+      {
+        "dispatchInterval": "2026-12-22T08:10:00+08:00",
+        "code": "YANDIN_WF1",
+        "quantity": 14.98278
+      }
+    ]
+  },
+  "errors": [],
+  "warnings": [],
+  "infos": []
+}

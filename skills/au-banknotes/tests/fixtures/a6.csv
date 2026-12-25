@@ -1,0 +1,16 @@
+A6 RESERVE BANK OF AUSTRALIA – BANKNOTES ON ISSUE BY DENOMINATION
+Title,$1 notes,$2 notes,$5 notes,$10 notes,$20 notes,$50 notes,$100 notes,All banknotes
+Description,"$1 banknotes on issue, by value","$2 banknotes on issue, by value","$5 banknotes on issue, by value","$10 banknotes on issue, by value","$20 banknotes on issue, by value","$50 banknotes on issue, by value","$100 banknotes on issue, by value","Total banknotes on issue, by value"
+Frequency,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly
+Type,Month-end,Month-end,Month-end,Month-end,Month-end,Month-end,Month-end,Month-end
+Units,$ million,$ million,$ million,$ million,$ million,$ million,$ million,$ million
+
+
+Source,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA
+Publication date,01-Dec-2026,01-Dec-2026,01-Dec-2026,01-Dec-2026,01-Dec-2026,01-Dec-2026,01-Dec-2026,01-Dec-2026
+Series ID,ARBAB1M,ARBAB2M,ARBAB5M,ARBAB10M,ARBAB20M,ARBAB50M,ARBAB100M,ARBABTM
+25-Jan-1984,88,162,178,517,2227,3661,,6833
+29-Feb-1984,87,162,177,513,2230,3649,,6819
+28-Mar-1984,89,164,179,516,2236,3668,56,6909
+31-Oct-2026,,,1087,1479,3773,49940,53499,109778
+30-Nov-2026,,,1100,1495,3813,50809,54648,111865

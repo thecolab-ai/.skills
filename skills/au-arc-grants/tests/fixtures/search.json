@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "requested-page-number": 2, "requested-page-size": 20,
+    "actual-page-size": 1, "total-pages": 2, "total-size": 21,
+    "search-description": {"ast": {"Name": "ExpressionOnly", "TokenText": "rail"}}
+  },
+  "links": {"self": "http://dataportal.arc.gov.au/NCGP/API/grants?page%5Bnumber%5D=2&page%5Bsize%5D=20&filter=rail"},
+  "data": [{
+    "type": "grants",
+    "id": "XY260000000",
+    "attributes": {
+      "code": "XY260000000",
+      "scheme-name": "Example scheme",
+      "grant-status": "Not yet accepted",
+      "funding-commencement-year": 2026,
+      "announced-funding-amount": 11000,
+      "current-funding-amount": 11000.0,
+      "announcement-admin-organisation": "University B"
+    }
+  }]
+}

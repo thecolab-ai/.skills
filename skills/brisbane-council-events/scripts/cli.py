@@ -66,12 +66,12 @@ def event(row):
 
 
 def load_events():
-    options = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=3_500_000)
+    options = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=3_500_000, same_page=True)
     info = nzfetch.fetch_json(SOURCE, **options)
     default, custom = info["metas"]["default"], info["metas"]["custom"]
     count = default["records_count"]
-    if (info["dataset_id"] != DATASET or default["license"] != "CC BY 4.0"
-            or type(count) is not int or not 1 <= count <= 2000):
+    if ("error" in info or info["dataset_id"] != DATASET or default["license"] != "CC BY 4.0"
+            or type(count) is not int or not 0 <= count <= 2000):
         raise ValueError("unexpected event dataset, licence or count")
     updated = date.fromisoformat(custom["last-updated-custom"])
     due = date.fromisoformat(custom["update-due-custom"])
@@ -112,14 +112,14 @@ def search(args):
                                   for k in ("venue", "location", "address", "suburb")):
             continue
         matches.append(row)
-    if not matches:
+    if events and not matches:
         raise InputError(f"no match in the partial {updated} extract of {len(events)} events. Other events unknown")
     matches.sort(key=lambda r: (r["first_date"], r["start_local"] or "", r["title"], r["url"]))
     kept = matches[:args.limit]
     meta = provenance(EXPORT, PUBLISHER, licence="CC BY 4.0", latest_data=updated.isoformat())
-    meta.update(source_records=len(events), latest_start_date=max(r["first_date"] for r in events),
+    meta.update(source_records=len(events), latest_start_date=max((r["first_date"] for r in events), default=None),
                 on=day, matched=len(matches), returned=len(kept), truncated=len(matches) > len(kept),
-                export_complete=True, calendar_complete=False, scope=SCOPE)
+                export_complete=True, calendar_complete=False, scope=SCOPE + ("" if events else " No events listed in this extract. Whether any are on is unknown."))
     return result_envelope(kept, meta)
 
 
@@ -127,7 +127,7 @@ def display(payload):
     meta = payload["meta"]
     print(f"{PUBLISHER} | {meta['returned']} of {meta['matched']} matches | updated {meta['latest_data']}")
     print(f"{EXPORT} (retrieved {meta['retrieved_at']})")
-    print(SCOPE)
+    print(meta["scope"])
     for row in payload["results"]:
         print(f"\n{row['title']} | {row['schedule']}")
         print(row["address"] or row["venue"] or row["location"] or "Venue unknown")

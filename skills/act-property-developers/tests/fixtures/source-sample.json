@@ -1,0 +1,17 @@
+[
+  {
+    "registered_business_name": "EXAMPLE ONE PTY LTD",
+    "business_trading_name": "Sample Group",
+    "licence_number": "00000000001", "abn": "00000000002", "acn": "000000003",
+    "term_of_licence": "2027-12-01", "status": "Active",
+    "conditions": "Sample condition A.\nSample condition B.",
+    ":id": "row-a", ":updated_at": "2026-12-23T06:35:45.488Z"
+  },
+  {
+    "registered_business_name": "EXAMPLE TWO PTY LTD",
+    "licence_number": "00000000004",
+    "term_of_licence": "2026-09-01", "status": "Expired",
+    "regulatory_action": "Example notice about an associated entity.",
+    ":id": "row-b", ":updated_at": "2026-12-23T06:35:45.488Z"
+  }
+]

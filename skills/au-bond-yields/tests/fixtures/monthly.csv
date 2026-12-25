@@ -1,0 +1,15 @@
+﻿F2.1 CAPITAL MARKET YIELDS – GOVERNMENT BONDS
+Title,Australian Government 2 year bond,Australian Government 3 year bond,Australian Government 5 year bond,Australian Government 10 year bond,Australian Government Indexed Bond
+Description,"Yields on Australian government bonds, interpolated, 2 years maturity","Yields on Australian government bonds, interpolated, 3 years maturity","Yields on Australian government bonds, interpolated, 5 years maturity","Yields on Australian government bonds, interpolated, 10 years maturity","Yields on Australian government indexed bonds, interpolated, 10 years maturity"
+Frequency,Monthly,Monthly,Monthly,Monthly,Monthly
+Type,Original,Original,Original,Original,Original
+Units,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum
+
+
+Source,RBA,RBA,RBA,RBA,RBA
+Publication date,04-Dec-2026,04-Dec-2026,04-Dec-2026,04-Dec-2026,04-Dec-2026
+Series ID,FCMYGBAG2,FCMYGBAG3,FCMYGBAG5,FCMYGBAG10,FCMYGBAGI
+31-May-2013,,,,3.324
+30-Sep-2026,4.922,4.910,4.958,5.283,2.893
+31-Oct-2026,4.898,4.879,4.937,5.265,2.907
+30-Nov-2026,4.737,4.653,4.684,4.993,2.738

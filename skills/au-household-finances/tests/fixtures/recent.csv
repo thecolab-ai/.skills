@@ -1,0 +1,17 @@
+﻿E2 HOUSEHOLD FINANCES – SELECTED RATIOS
+Title,Household debt to assets,Housing debt to housing assets,Household debt to income,Housing debt to income,Owner-occupier housing debt to income,Household assets to income,Housing assets to income,Household financial assets to income
+Description,Ratio of household debt to household assets,Ratio of housing debt to housing assets,Ratio of household debt to annualised household disposable income,Ratio of housing debt to annualised household disposable income,Ratio of owner-occupier housing debt to annualised household disposable income,Ratio of total household assets to annualised household disposable income,Ratio of housing assets to annualised household disposable income,Ratio of financial assets to annualised household disposable income
+Frequency,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly
+Type,Original,Original,Original,Original,Seasonally adjusted,Original,Original,Original
+Units,Per cent,Per cent,Per cent,Per cent,Per cent,Per cent,Per cent,Per cent
+
+
+Source,ABS,ABS,ABS,ABS,RBA,ABS,ABS,ABS
+Publication date,18-Dec-2026,18-Dec-2026,18-Dec-2026,18-Dec-2026,18-Dec-2026,18-Dec-2026,18-Dec-2026,18-Dec-2026
+Series ID,BHFDA,BHFHDHA,BHFDDIT,BHFDDIH,BHFDDIO,BHFADIT,BHFHDI,BHFADIFA
+31/03/2026,16.0,21.2,177.2,133.5,99.5,1106.3,628.5,447.3
+30/06/2026,16.3,22.1,178.5,134.4,99.5,1094.8,608.5,455.9
+30/09/2026,16.7,23.1,178.0,134.3,99.5,1068.4,581.2,456.9
+31/12/2026
+31/03/2027
+30/06/2027

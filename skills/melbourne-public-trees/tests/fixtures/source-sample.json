@@ -1,0 +1,94 @@
+{
+  "catalogue": {
+    "dataset_id": "trees-with-species-and-dimensions-urban-forest",
+    "metas": {
+      "default": {
+        "records_count": 82064,
+        "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+        "data_processed": "2025-09-22T01:33:55+00:00"
+      }
+    },
+    "fields": [
+      {
+        "name": "com_id"
+      },
+      {
+        "name": "common_name"
+      },
+      {
+        "name": "scientific_name"
+      },
+      {
+        "name": "genus"
+      },
+      {
+        "name": "family"
+      },
+      {
+        "name": "precinct"
+      },
+      {
+        "name": "located_in"
+      },
+      {
+        "name": "year_planted"
+      },
+      {
+        "name": "date_planted"
+      },
+      {
+        "name": "geolocation"
+      }
+    ]
+  },
+  "records": {
+    "total_count": 3,
+    "results": [
+      {
+        "com_id": "1023218",
+        "common_name": "London Plane",
+        "scientific_name": "Platanus x acerifolia",
+        "genus": "Platanus",
+        "family": "Platanaceae",
+        "precinct": "Carlton",
+        "located_in": "Street",
+        "year_planted": "1900",
+        "date_planted": "1900-01-01",
+        "geolocation": {
+          "lon": 144.968114,
+          "lat": -37.80498629
+        }
+      },
+      {
+        "com_id": "1286315",
+        "common_name": "Peppercorn Tree",
+        "scientific_name": "Schinus molle",
+        "genus": "Schinus",
+        "family": "Anacardiaceae",
+        "precinct": "Kensington",
+        "located_in": "Park",
+        "year_planted": "2008",
+        "date_planted": "2008-07-16",
+        "geolocation": {
+          "lon": 144.92585958,
+          "lat": -37.78896816
+        }
+      },
+      {
+        "com_id": "1942600",
+        "common_name": "Drooping sheoak",
+        "scientific_name": "Allocasuarina verticillata",
+        "genus": "Allocasuarina",
+        "family": "Casuarinaceae",
+        "precinct": "West Melbourne",
+        "located_in": "Street",
+        "year_planted": "2025",
+        "date_planted": "2025-12-08",
+        "geolocation": {
+          "lon": 144.91674898,
+          "lat": -37.79892302
+        }
+      }
+    ]
+  }
+}

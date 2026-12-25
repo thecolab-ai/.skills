@@ -1,0 +1,10 @@
+{
+  "jobs": [
+    {":id":"row-a",":updated_at":"2026-12-21T19:31:52.906Z","suburb":"Majura","date_of_inspection":"2023-05-31T00:00:00.000","date_prepared":"2023-06-01T00:00:00.000","inspection_type":"Building Report, Pest, EER","inspector":"Example","address":"1 Example Street"},
+    {":id":"row-b",":updated_at":"2026-12-16T03:44:52.710Z","suburb":"Majura ","date_of_inspection":"2024-10-23T00:00:00.000","date_prepared":"2024-10-22T00:00:00.000","inspection_type":"Building Report, Pest, EER","inspector":"Example","address":"2 Sample Road"}
+  ],
+  "directory": [
+    {":id":"row-c",":updated_at":"2026-12-19T18:09:12.787Z","inspector_number":"000","company_name":"Example Inspections","first_name":" ","last_name":" "},
+    {":id":"row-d",":updated_at":"2026-12-19T18:09:12.787Z","inspector_number":"000","company_name":"Example Inspectors","first_name":"Example","last_name":"Sample"}
+  ]
+}

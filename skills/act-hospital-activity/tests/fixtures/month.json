@@ -1,0 +1,160 @@
+{
+  "crxv-vjeh": [
+    {
+      "measure_name": "Babies born",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "424",
+      "financial_year_to_date_outcome": "878",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Caesarean Sections",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "205",
+      "financial_year_to_date_outcome": "409",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Hospitalisations",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "13,177",
+      "financial_year_to_date_outcome": "26741",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Hospitalisations",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Same-day",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "7,212",
+      "financial_year_to_date_outcome": "14828",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Hospitalisations",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Overnight",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "5,965",
+      "financial_year_to_date_outcome": "11913",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Overnight patient days",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "34,222",
+      "financial_year_to_date_outcome": "69518",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Overnight patient days",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Acute",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "22,296",
+      "financial_year_to_date_outcome": "44821",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Overnight patient days",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Subacute and non-acute",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "9,016",
+      "financial_year_to_date_outcome": "18773",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Overnight patient days",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Mental health",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "2,910",
+      "financial_year_to_date_outcome": "5924",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    },
+    {
+      "measure_name": "Total patient days",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "41,434",
+      "financial_year_to_date_outcome": "84346",
+      ":updated_at": "2026-12-07T01:14:05.475Z"
+    }
+  ],
+  "6bf8-craa": [
+    {
+      "measure_name": "Average length of stay for overnight patients",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "5.7",
+      "financial_year_to_date_outcome": "5.8",
+      ":updated_at": "2026-12-07T01:13:36.896Z"
+    },
+    {
+      "measure_name": "Average length of stay for overnight patients",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Acute",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "4.2",
+      "financial_year_to_date_outcome": "4.3",
+      ":updated_at": "2026-12-07T01:13:36.896Z"
+    },
+    {
+      "measure_name": "Average length of stay for overnight patients",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Subacute and non-acute",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "19",
+      "financial_year_to_date_outcome": "19.4",
+      ":updated_at": "2026-12-07T01:13:36.896Z"
+    },
+    {
+      "measure_name": "Average length of stay for overnight patients",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "Mental health",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "12",
+      "financial_year_to_date_outcome": "12",
+      ":updated_at": "2026-12-07T01:13:36.896Z"
+    }
+  ]
+}

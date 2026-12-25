@@ -1,0 +1,7 @@
+{
+  "fixture": "trimmed listing and selector structure with synthetic content",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "listing": "<input name=\"keywords\" value=\"Test\">Showing <span>1</span>&ndash;<span>1</span> of <span>1</span> results<article><a\n class=\"card__link\" href=\"https://www.adelaidefestivalcentre.com.au/whats-on/example\"><h3 class=\"card__heading\">Test &amp; Example</h3></a><button aria-label=\"Example label\" data-tag>EX</button><time datetime=\"27-01-03\">3</time><time datetime=\"27-01-04\">4 Jan '27</time><p>Example Theatre</p></article></html>",
+  "sessions": "<h1>Test &amp; Example</h1><span>2 shows</span><div x-data=\"performancesWidgetData({ timeOptions: [{&quot;day&quot;:&quot;03-01-2027&quot;,&quot;options&quot;:[{&quot;label&quot;:&quot;1:30pm&quot;},{&quot;label&quot;:&quot;7:00pm&quot;}]}], showAccessibility: [] })\"><select id=\"dateId\"><option value=\"03-01-2027\" selected>Sunday, 03 January 2027</option></select></div></html>"
+}

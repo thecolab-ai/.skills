@@ -1,0 +1,86 @@
+[
+  {
+    "data_format": "Pre May 16",
+    "development_key": "X000311",
+    "status": "COMPLETED",
+    "year_completed": "2012",
+    "clue_small_area": "Melbourne (CBD)",
+    "street_address": "Zen Apartments 23-39 Therry Street MELBOURNE VIC 3000",
+    "floors_above": 49,
+    "resi_dwellings": 427,
+    "student_accommodation_units": 0,
+    "hotels_serviced_apartments": 0,
+    "office_flr": 42,
+    "retail_flr": 0,
+    "car_spaces": 157,
+    "bike_spaces": 0,
+    "town_planning_application": "0",
+    "geopoint": {
+      "lon": 144.9610325,
+      "lat": -37.80709644
+    }
+  },
+  {
+    "data_format": "Post Oct 2022",
+    "development_key": "X0016702",
+    "status": "UNDER CONSTRUCTION",
+    "year_completed": null,
+    "clue_small_area": "Docklands",
+    "street_address": "24 Little Docklands Drive DOCKLANDS VIC 3008",
+    "floors_above": 19,
+    "resi_dwellings": 299,
+    "student_accommodation_units": 0,
+    "hotels_serviced_apartments": 0,
+    "office_flr": 0,
+    "retail_flr": 373,
+    "car_spaces": 36,
+    "bike_spaces": 316,
+    "town_planning_application": "TPM-2023-13/A",
+    "geopoint": {
+      "lon": 144.9399098,
+      "lat": -37.81204031
+    }
+  },
+  {
+    "data_format": "Post Oct 2022",
+    "development_key": "X0016703",
+    "status": "UNDER CONSTRUCTION",
+    "year_completed": null,
+    "clue_small_area": "Docklands",
+    "street_address": "24 Little Docklands Drive DOCKLANDS VIC 3008",
+    "floors_above": 24,
+    "resi_dwellings": 626,
+    "student_accommodation_units": 0,
+    "hotels_serviced_apartments": 0,
+    "office_flr": 0,
+    "retail_flr": 454,
+    "car_spaces": 51,
+    "bike_spaces": 670,
+    "town_planning_application": "TPM-2023-13/A",
+    "geopoint": {
+      "lon": 144.9399098,
+      "lat": -37.81204031
+    }
+  },
+  {
+    "data_format": "Post Oct 2022",
+    "development_key": "X0018601",
+    "status": "APPLIED",
+    "year_completed": null,
+    "clue_small_area": "North Melbourne",
+    "street_address": "77-169 Laurens Street, NORTH MELBOURNE VIC 3051",
+    "floors_above": 49,
+    "resi_dwellings": 1850,
+    "student_accommodation_units": 0,
+    "hotels_serviced_apartments": 0,
+    "office_flr": 0,
+    "retail_flr": 0,
+    "car_spaces": null,
+    "bike_spaces": null,
+    "town_planning_application": "ID-2026-4",
+    "geopoint": {
+      "lon": 144.94121199,
+      "lat": -37.80201865
+    }
+  }
+]

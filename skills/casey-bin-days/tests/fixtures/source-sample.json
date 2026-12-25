@@ -1,0 +1,48 @@
+[
+  {
+    "dataset_id": "waste-collection-area",
+    "metas": {
+      "default": {
+        "data_processed": "2026-12-21T07:01:12+00:00",
+        "license": "CC BY 3"
+      }
+    }
+  },
+  {
+    "total_count": 4,
+    "results": [
+      {
+        "suburb": "Berwick",
+        "postcode": "3806",
+        "ward": "Grevillea",
+        "zonename": "Monday_1B",
+        "zonedesc": "Monday: Recycling Week 1; Garden(FOGO) Week 2; Glass Week 4",
+        "day": "Monday"
+      },
+      {
+        "suburb": "Berwick",
+        "postcode": "3806",
+        "ward": "Akoonah",
+        "zonename": "Monday_1B",
+        "zonedesc": "Monday: Recycling Week 1; Garden(FOGO) Week 2; Glass Week 4",
+        "day": "Monday"
+      },
+      {
+        "suburb": "Berwick",
+        "postcode": "3806",
+        "ward": "Akoonah",
+        "zonename": "Monday_1B",
+        "zonedesc": "Monday: Recycling Week 1; Garden(FOGO) Week 2; Glass Week 4",
+        "day": "Monday"
+      },
+      {
+        "suburb": "Berwick",
+        "postcode": "3806",
+        "ward": "Dillwynia",
+        "zonename": "Tuesday_2A",
+        "zonedesc": "Tuesday: Recycling Week 2; Garden(FOGO) Week 1; Glass Week 1",
+        "day": "Tuesday"
+      }
+    ]
+  }
+]

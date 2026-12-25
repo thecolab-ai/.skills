@@ -1,0 +1,13 @@
+{
+  "lines": [
+    "<h2>All funds (2)</h2>",
+    "<table class=\"funds-table\">",
+    "<tr><th></th><th>Code</th><th>Fund name</th><th>3m Performance 3 months</th><th>1y Performance 1 year</th><th>3y Performance 3 years</th><th>5y Performance 5 years</th><th>10y Performance 10 years</th><th title=\"Management Costs (p.a.)*\">Cost* Cost*</th><th></th></tr>",
+    "<tr data-name=\"Example X123\" data-shortcode=\"X123\"><th></th><td>X123</td><th>Example X123</th><td data-metric=\"3m\">-2.0%</td><td data-metric=\"1y\">0.0%</td><td data-metric=\"3y\">2.3%</td><td data-metric=\"5y\">-</td><td data-metric=\"10y\">-</td><td data-metric=\"cost\">0.60%</td><td></td><td></td></tr>",
+    "<tr data-name=\"Example Private\" data-shortcode=\"\"><th></th><td></td><th>Example Private</th><td data-metric=\"3m\">-2.0%</td><td data-metric=\"1y\">0.0%</td><td data-metric=\"3y\">2.3%</td><td data-metric=\"5y\">-</td><td data-metric=\"10y\">-</td><td data-metric=\"cost\">0.60%</td><td></td><td></td></tr>",
+    "</table>",
+    "All fund performance is current as of 30 November 2026.",
+    "Australian dollars, after fund fees and costs, reinvestment assumed. Periods longer than one year are annualised. Geared Australian Equity Fund gross asset value, others net asset value.",
+    "</html>"
+  ]
+}

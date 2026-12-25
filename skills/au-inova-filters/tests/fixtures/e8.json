@@ -1,0 +1,36 @@
+{
+  "products": [
+    {
+      "handle": "e8-h13-medical-grade-hepa-filter",
+      "id": 3754863171,
+      "title": "Elevate/E7/E8/V9 H13 Medical Grade HEPA filter",
+      "updated_at": "2026-12-24T01:36:19+11:00",
+      "variants": [
+        {
+          "id": 10812395075,
+          "product_id": 3754863171,
+          "title": "Default Title",
+          "price": "195.00",
+          "sku": "HEPA_E7_E8",
+          "available": true
+        }
+      ]
+    },
+    {
+      "handle": "e8-filter-bundle",
+      "id": 7767565435116,
+      "title": "E8 Filter Bundle",
+      "updated_at": "2026-12-24T01:36:19+11:00",
+      "variants": [
+        {
+          "id": 43281875042540,
+          "product_id": 7767565435116,
+          "title": "Default Title",
+          "price": "325.00",
+          "sku": "E8_FILTER_BUNDLE",
+          "available": true
+        }
+      ]
+    }
+  ]
+}

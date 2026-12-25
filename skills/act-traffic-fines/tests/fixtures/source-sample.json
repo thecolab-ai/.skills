@@ -1,0 +1,136 @@
+[
+  [
+    {
+      "records": "208435",
+      "infringements": "611760",
+      "counted": "208435",
+      "priced": "204949",
+      "amount": "291719698",
+      "first_day": "2021-07-01T00:00:00.000",
+      "last_day": "2026-12-17T00:00:00.000"
+    }
+  ],
+  [
+    {
+      "records": "25",
+      "infringements": "68",
+      "counted": "25",
+      "priced": "24",
+      "amount": "38181",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    }
+  ],
+  [
+    {
+      "infringement_type": "TRF_DSB",
+      "offence_description": "264 (1) (c) Driver not wear properly adjusted/fastened seatbelt                                                                                                                                         ",
+      "records": "1",
+      "infringements": "1",
+      "counted": "1",
+      "priced": "1",
+      "amount": "641",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_MDDC",
+      "offence_description": "300 (1) Driver using mobile device",
+      "records": "3",
+      "infringements": "5",
+      "counted": "3",
+      "priced": "3",
+      "amount": "5095",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_PSB",
+      "offence_description": "265A (1) Driver not ensure passenger complying with seatbelt or seating position requirements                                                                                                           ",
+      "records": "1",
+      "infringements": "1",
+      "counted": "1",
+      "priced": "1",
+      "amount": "641",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_RLC",
+      "offence_description": "20 Non-School Zone Exceed Speed Limit > 15 But <= 30 Km/H",
+      "records": "2",
+      "infringements": "2",
+      "counted": "2",
+      "priced": "2",
+      "amount": "1126",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_RLC",
+      "offence_description": "20 Non-school zone exceed speed limit by <= 15km/h",
+      "records": "12",
+      "infringements": "50",
+      "counted": "12",
+      "priced": "12",
+      "amount": "26516",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_TIN",
+      "offence_description": "109 (2) Driver/Operator Motor Vehicle (other than motorbike, motor trike or moped) vehicle Not Comply With Standard-interior partition/Glazing",
+      "records": "1",
+      "infringements": "1",
+      "counted": "1",
+      "priced": "1",
+      "amount": "279",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_TIN",
+      "offence_description": "20 Non-School Zone Exceed Speed Limit > 15 But <= 30 Km/H",
+      "records": "2",
+      "infringements": "4",
+      "counted": "2",
+      "priced": "1",
+      "amount": "1689",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_TIN",
+      "offence_description": "20 Non-school zone exceed speed limit by <= 15km/h",
+      "records": "1",
+      "infringements": "2",
+      "counted": "1",
+      "priced": "1",
+      "amount": "788",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_TIN",
+      "offence_description": "299 (1) (b) Drive vehilce with TV/VDU image likely to distract",
+      "records": "1",
+      "infringements": "1",
+      "counted": "1",
+      "priced": "1",
+      "amount": "336",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    },
+    {
+      "infringement_type": "TRF_TIN",
+      "offence_description": "5B (2) (a) improper use of motor vehicle- prohibited substance on surface",
+      "records": "1",
+      "infringements": "1",
+      "counted": "1",
+      "priced": "1",
+      "amount": "1070",
+      "first_day": "2026-11-01T00:00:00.000",
+      "last_day": "2026-11-01T00:00:00.000"
+    }
+  ]
+]

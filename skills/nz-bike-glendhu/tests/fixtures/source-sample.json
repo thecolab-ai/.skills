@@ -1,0 +1,19 @@
+[
+  "<html><div><h2>Park Report</h2></div><p>23/12/2026</p>",
+  "<p>Trail Report</p><div><p><strong>Christmas Eve 24th December</strong></p></div>",
+  "<p>Park status</p><p class=\"park-status__value\">Open</p>",
+  "<p>Lower mountain</p><p class=\"park-status__value\">Open</p>",
+  "<p>Upper mountain</p><p class=\"park-status__value\">Open</p>",
+  "<p>Trails Open</p><p class=\"park-status__value\">1/2</p>",
+  "<li class=\"trail-ul__trail-li\" data-trail-level=\"Beginner - Grade 2\" data-slide-number=\"0\" data-status=\"Open\"><div>1. Kākāriki Climb</div></li>",
+  "<h3 class=\"trial-slider__heading\">1. Kākāriki Climb</h3><p class=\"trial-slider__grade\">Beginner - Grade 2</p>",
+  "<p class=\"trial-slider__item\"><strong>Status /</strong> Open</p>",
+  "<p class=\"trial-slider__item\"><strong>Length /</strong> 3.6km</p>",
+  "<p class=\"trial-slider__item\"><strong>Elevation /</strong> 149m climb</p>",
+  "<li class=\"trail-ul__trail-li\" data-trail-level=\"Advanced - Grade 4\" data-slide-number=\"1\" data-status=\"Closed\"><div>2. Volume 2</div><p>Closed</p></li>",
+  "<h3 class=\"trial-slider__heading\">2. Volume 2</h3><p class=\"trial-slider__grade\">Advanced - Grade 4</p>",
+  "<p class=\"trial-slider__item\"><strong>Status /</strong> Closed</p>",
+  "<p class=\"trial-slider__item\"><strong>Length /</strong> 692m</p>",
+  "<p class=\"trial-slider__item\"><strong>Elevation /</strong> 72m descent</p>",
+  "</html>"
+]

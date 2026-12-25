@@ -26,5 +26,6 @@ Fixtures are selected fields and rows from the 23 December 2026 snapshot,
 with the metadata count adjusted to the sample. Brisbane City Council,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Run scripts/test_contract.py offline and scripts/smoke_test.py for those
-checks and a live lookup. Invalid filters or no match exit 2, blocked or
-rate limited 4, network failure 5, invalid source schema or date 6.
+checks and a live lookup. A verified empty extract exits 0 with no
+results. Invalid filters or no match in a listed extract exit 2,
+blocked or rate limited 4, network failure 5, invalid source schema or date 6.

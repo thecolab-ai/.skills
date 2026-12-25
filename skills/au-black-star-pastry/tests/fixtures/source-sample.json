@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "id": 101,
+      "title": "Sample Cake",
+      "handle": "sample-cake",
+      "options": [{"name": "Size", "position": 1, "values": ["01 Portion (06x05cm)", "04 Portion (10x12cm)"]}],
+      "variants": [
+        {"id": 11, "product_id": 101, "title": "01 Portion (06x05cm)", "option1": "01 Portion (06x05cm)", "price": "13.00", "available": true, "updated_at": "2026-12-24T05:56:58+11:00"},
+        {"id": 12, "product_id": 101, "title": "04 Portion (10x12cm)", "option1": "04 Portion (10x12cm)", "price": "45.00", "available": false, "updated_at": "2026-12-23T09:00:00+11:00"}
+      ]
+    },
+    {
+      "id": 102,
+      "title": "Example Box",
+      "handle": "example-box",
+      "options": [{"name": "Title", "position": 1, "values": ["Default Title"]}],
+      "variants": [
+        {"id": 21, "product_id": 102, "title": "Default Title", "option1": "Default Title", "price": "90.00", "available": true, "updated_at": "2026-12-24T04:05:00+11:00"}
+      ]
+    }
+  ]
+}

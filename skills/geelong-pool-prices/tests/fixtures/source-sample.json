@@ -1,0 +1,14 @@
+{
+  "title": "Entry prices at Leisurelink - City of Greater Geelong",
+  "table": [
+    "<tr><th colspan=\"2\">Casual&nbsp;Aquatics Entry</th></tr>",
+    "<tr><td>Sample child</td><td>Free</td></tr>",
+    "<tr><td>Swim Concession</td><td>$5.01</td></tr>",
+    "<tr><td>Swim Adult</td><td>$6.02</td></tr>",
+    "<tr><th colspan=\"2\">Example class (seasonal)</th></tr>",
+    "<tr><td>Swim Adult</td><td>$8.04</td></tr>"
+  ],
+  "expiry": "Prices valid until 30 June 2027.",
+  "updated": "Page last updated: Wednesday, 1 July 2026",
+  "notice": "Concession holders need evidence. Accepted cards include: example."
+}

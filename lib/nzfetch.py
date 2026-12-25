@@ -61,6 +61,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -256,6 +257,14 @@ class UnexpectedReply(FetchError):
     """
 
 
+class WrongPage(ValueError):
+    """With ``same_page``: a redirect answered with something other than what was asked for.
+
+    A ``ValueError``, like any other reply whose content cannot be trusted: the source was
+    reached and did not block, but reading its reply would answer a different question.
+    """
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 
@@ -265,7 +274,8 @@ class InvalidCompressedBody(FetchError):
 
 
 class IncompleteResponse(FetchError):
-    """The connection closed before the declared Content-Length arrived.
+    """Only part of the reply arrived: the connection closed before the declared
+    Content-Length, or the source sent 206 Partial Content to a request for all of it.
 
     ``fetch_bytes`` retries it like any other truncated read; a caller that
     reads responses itself should treat it as the source being unavailable.
@@ -618,6 +628,60 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
         return following
 
 
+_ESCAPED = re.compile("%([0-9a-fA-F]{2})")
+_UNRESERVED = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+
+def _canonical_path(path: str) -> str:
+    """The path with only equivalent escapes made equal (RFC 3986, 6.2.2). "%2F" is not "/"."""
+
+    def one(found: re.Match) -> str:
+        char = chr(int(found[1], 16))
+        return char if char in _UNRESERVED else found[0].upper()
+
+    # Characters sent raw by one side and escaped by the other, other than the ones with a meaning.
+    path = urllib.parse.quote(path, safe="/%:@!$&'()*+,;=~")
+    path = _ESCAPED.sub(one, path)
+    return path[:-1] if path.endswith("/") else path
+
+
+def _is_same_page(url: str, final_url: str) -> bool:
+    """Whether *final_url* is only another way of writing *url*.
+
+    The changes allowed are the ones a site makes to its own canonical address: ``www.`` added
+    or dropped, http to https, one trailing slash, and equivalent escapes. The path keeps its
+    letter case and its encoded separators, and the query keeps every name and value with none
+    added. The fragment is never sent, so it does not count.
+    """
+    old, new = urllib.parse.urlsplit(url), urllib.parse.urlsplit(final_url)
+    if (old.scheme.lower(), new.scheme.lower()) not in {("http", "http"), ("http", "https"), ("https", "https")}:
+        return False
+
+    def site(parsed: urllib.parse.SplitResult) -> tuple[str, int | None]:
+        usual = {"http": 80, "https": 443}[parsed.scheme.lower()]
+        port = parsed.port
+        return (parsed.hostname or "").lower().rstrip(".").removeprefix("www."), None if port in (None, usual) else port
+
+    def query(parsed: urllib.parse.SplitResult) -> list[tuple[str, str]]:
+        # Sorted by name only, so repeated values stay in the order they were sent.
+        return sorted(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True, errors="surrogateescape"), key=lambda pair: pair[0])
+
+    try:
+        return (site(old), _canonical_path(old.path), query(old)) == (site(new), _canonical_path(new.path), query(new))
+    except ValueError:
+        return False
+
+
+def _check_whole_reply(response, headers_sent: dict) -> None:
+    """Refuse part of a reply when all of it was asked for."""
+    if any(name.lower() == "range" for name in headers_sent):
+        return
+    status = getattr(response, "status", None)
+    headers = getattr(response, "headers", None)
+    if status == 206 or (headers is not None and headers.get("Content-Range")):
+        raise IncompleteResponse("the source sent part of the reply to a request for all of it")
+
+
 def proxy_url() -> str:
     """The configured rotating-proxy URL, or "" for direct. A SECRET — read from
     the env only, never returned to logs by callers."""
@@ -719,6 +783,7 @@ def fetch_bytes(
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
     is_challenge: Callable[[str], bool] | None = None,
+    same_page: bool = False,
     _wait: _Wait | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
@@ -757,6 +822,11 @@ def fetch_bytes(
     - ``is_challenge`` — optional extra test of a successful reply's decoded text.
       True means a block page the built-in fingerprints miss; it is then retried
       through the proxy and reported like any other challenge.
+    - ``same_page`` — ``True`` raises ``WrongPage`` when a redirect ends anywhere but another
+      way of writing the same address: another site, path or letter case, or a query value
+      lost, changed or added. It also refuses a 202, 204 or 205. Use it wherever the reply
+      itself does not prove which question it answers: a search that redirects to a blank
+      form would otherwise read as no results.
     - ``max_bytes`` — optional positive per-call cap for both wire/compressed and
       decoded bytes. It can only tighten, never relax, the global safety ceilings.
 
@@ -852,6 +922,7 @@ def fetch_bytes(
             final_url = resp.geturl()
             if allowed is not None:
                 _validate_outbound_url(final_url, allowed)
+            _check_whole_reply(resp, hdrs)
             body = _read_response_limited(resp, wire_limit)
             # A HEAD or 204 reply describes an encoding without sending a body.
             if body or not _has_no_body(resp):
@@ -933,6 +1004,11 @@ def fetch_bytes(
             last_status = None
             last_was_block = True
             continue  # rotate and retry
+        if same_page and getattr(resp, "status", None) in (202, 204, 205):
+            # Accepted, or finished with nothing to send, is not an answer to a question.
+            raise WrongPage(f"{url} answered HTTP {resp.status}, which is not a finished reply")
+        if same_page and not _is_same_page(url, final_url):
+            raise WrongPage(f"{url} was answered by a different page: {final_url[:300]}")
         return body, content_type, final_url
     retry_after = wait.left()
     if last_status == 429:

@@ -1,0 +1,23 @@
+{
+  "products": [
+    {
+      "id": 101, "handle": "example", "title": "Example Blend",
+      "options": [
+        {"name": "Select an option", "position": 1},
+        {"name": "Select a grind", "position": 2}
+      ],
+      "variants": [
+        {
+          "id": 201, "product_id": 101, "position": 1, "title": "1kg Bag / Whole Beans",
+          "option1": "1kg Bag", "option2": "Whole Beans", "option3": null,
+          "price": "45.50", "available": true, "updated_at": "2026-10-10T07:05:46+10:00"
+        },
+        {
+          "id": 202, "product_id": 101, "position": 2, "title": "200g Tin / Plunger (6.2)",
+          "option1": "200g Tin", "option2": "Plunger (6.2)", "option3": null,
+          "price": "14.00", "available": false, "updated_at": "2026-10-09T23:00:00Z"
+        }
+      ]
+    }
+  ]
+}

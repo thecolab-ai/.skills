@@ -1,0 +1,180 @@
+[
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "TOYOTA",
+    "model": "CAMRY",
+    "emissions_category": "CO2 - B",
+    "count": "16"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "TOYOTA",
+    "model": "C-HR",
+    "emissions_category": "CO2 - B",
+    "count": "12"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "TOYOTA",
+    "model": "RAV4",
+    "emissions_category": "CO2 - B",
+    "count": "38"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "TOYOTA",
+    "model": "YARIS",
+    "emissions_category": "CO2 - B",
+    "count": "108"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "GUNGAHLIN",
+    "make": "TESLA",
+    "model": "MODEL Y",
+    "emissions_category": "CO2 - AAA",
+    "count": "74"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "WANNIASSA",
+    "make": "HOME-BUILT",
+    "model": "",
+    "count": "22"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "HOME-BUILT",
+    "model": "",
+    "count": "29"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "EVATT",
+    "make": "HOME-BUILT",
+    "model": "",
+    "count": "14"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "MACGREGOR",
+    "make": "HOME-BUILT",
+    "model": "",
+    "count": "11"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "HOME-BUILT",
+    "model": "6 X 4",
+    "count": "15"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "LDK",
+    "model": "7X4",
+    "count": "11"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "DUNLOP",
+    "make": "HOLDEN",
+    "model": "COMMODORE",
+    "emissions_category": "Unrated",
+    "count": "19"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "MAZDA",
+    "model": "323",
+    "emissions_category": "Unrated",
+    "count": "12"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "HOLT",
+    "make": "HOLDEN",
+    "model": "COMMODORE",
+    "emissions_category": "Unrated",
+    "count": "27"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "WANNIASSA",
+    "make": "HOLDEN",
+    "model": "COMMODORE",
+    "emissions_category": "Unrated",
+    "count": "25"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "O'CONNOR",
+    "make": "MAZDA",
+    "model": "3",
+    "emissions_category": "CO2 - B",
+    "count": "71"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "O'CONNOR",
+    "make": "MAZDA",
+    "model": "CX-5",
+    "emissions_category": "CO2 - B",
+    "count": "33"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "O'CONNOR",
+    "make": "MAZDA",
+    "model": "CX-3",
+    "emissions_category": "CO2 - B",
+    "count": "31"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "O'CONNOR",
+    "make": "MAZDA",
+    "model": "2",
+    "emissions_category": "CO2 - B",
+    "count": "17"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "NGUNNAWAL",
+    "make": "BYD",
+    "model": "SEAL",
+    "emissions_category": "CO2 - AAA",
+    "count": "11"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "BONNER",
+    "make": "BYD",
+    "model": "SEAL",
+    "emissions_category": "CO2 - AAA",
+    "count": "19"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "DICKSON",
+    "make": "BYD",
+    "model": "SEAL",
+    "emissions_category": "CO2 - AAA",
+    "count": "12"
+  },
+  {
+    "data_as_at": "2026-12-01T00:00:00.000",
+    "suburb": "KAMBAH",
+    "make": "BYD",
+    "model": "SEAL",
+    "emissions_category": "CO2 - AAA",
+    "count": "21"
+  }
+]

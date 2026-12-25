@@ -1,0 +1,102 @@
+{
+  "resource": {
+    "url": "https://www.data.qld.gov.au/dataset/1ecaa802-6a5c-4d87-a32d-307f1b61798d/resource/04a51e04-b9aa-4517-b26b-b7f4d40b024c/download/20260629-1609-dataset-save_me_money-dataset.csv",
+    "last_modified": "2026-06-29T06:10:03.432870",
+    "id": "04a51e04-b9aa-4517-b26b-b7f4d40b024c",
+    "state": "active",
+    "format": "CSV"
+  },
+  "rows": [
+    [
+      "Funding agency",
+      "Service ID",
+      "Sub-program title",
+      "Program title",
+      "Eligibility",
+      "Website",
+      "Purpose",
+      "Status",
+      "Opening date (date format)",
+      "Closing date (date format)",
+      "How can I apply or get more information?"
+    ],
+    [
+      "QG",
+      "98002",
+      "Reduced boarding costs",
+      "Spinifex State College - Mount Isa Student Residential Facility",
+      "",
+      "",
+      "Providing a residential schooling option in Mount Isa for students from the North Western area of the state whose home community does not provide secondary schooling. The concession provides wages for the residential college, allowing the accommodation rates charged to students to be more affordable. ",
+      "",
+      "",
+      "",
+      "Find out more about the [reducing boarding costs](https://spinifexsc.eq.edu.au/facilities/campuses/residential-campus) at the Mount Isa Student Residential Facility."
+    ],
+    [
+      "QG",
+      "98008",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    [
+      "QG",
+      "98034",
+      "Discounted taxi fares",
+      "Taxi Subsidy Scheme",
+      "To be eligible you must be a permanent resident of Queensland and meet one of the following criteria:\n\n- Physical disability requiring dependence on a wheelchair for all mobility outside the home.\n- Severe ambulatory problem that cannot functionally be improved and restricts walking to an extremely limited distance.\n- Total loss of vision or severe visual impairment (both eyes).\n- Severe and uncontrollable epilepsy with seizures involving loss of consciousness.\n- Intellectual impairment or dementia resulting in the need to be accompanied by another person at all times for travel on public transport.\n- Severe emotional and/or behaviour disorders with a level of disorganisation resulting in the need to be accompanied by another person at all times for travel on public transport.",
+      "",
+      "Provides a 50% concession fare up to a maximum subsidy of $30 per trip for eligible Queenslanders with severe disabilities.",
+      "",
+      "",
+      "",
+      "Find out more about the [Taxi Subsidy Scheme](https://www.qld.gov.au/disability/out-and-about/subsidies-concessions-passes/taxi-subsidy)."
+    ],
+    [
+      "QG",
+      "98042",
+      "Free dental for children",
+      "Oral Health Scheme",
+      "For children to be eligible for free public dental care, they must be:\n\n- a Queensland resident, or attending a school in Queensland; and\n- be eligible for Medicare; and\n- aged four years or older and have not completed year 10.\n\nChildren younger than four or who have completed year 10 may still be eligible for free public dental care if they are:\n\n- eligible for the Medicare Child Dental Benefits Schedule; or\n- listed as a dependent on a valid Centrelink concession card, or are the holder of a valid Centrelink concession card.",
+      "",
+      "The Oral Health Scheme provides free dental care to eligible clients. This includes appointments for check-ups, preventive care, fillings and toothaches or accidents or emergencies.",
+      "",
+      "",
+      "",
+      "Find out more about the [Oral Health Scheme](https://www.qld.gov.au/health/services/oral-eye-ear/dental-services/)."
+    ],
+    [
+      "QG",
+      "98043",
+      "Free dental for adults",
+      "Oral Health Scheme",
+      "For adults to be eligible for free publicly funded dental care they must be:\n\n- a Queensland resident and be eligible for Medicare, \n- receiving benefits from one of the following concession cards:\n     - Pension Concession Card Issued by the Department of Veterans\u2019 Affairs;\n     - Commonwealth Pensioner Concession Card;\n     - Commonwealth Health Care Card;\n     - Commonwealth Seniors Health Card; or,\n     - Queensland Seniors Card.",
+      "",
+      "The Oral Health Scheme provides free dental care to eligible clients. This includes appointments for check-ups, preventive care, fillings and toothaches or accidents or emergencies.",
+      "",
+      "",
+      "",
+      "Find out more about the [Oral Health Scheme](https://www.qld.gov.au/health/services/oral-eye-ear/dental-services/)."
+    ],
+    [
+      "QG",
+      "98054",
+      "$386 per year off electricity costs",
+      "Electricity Rebate Scheme",
+      "Rebates are available to people who have any of the below:\n\n- Commonwealth Pensioner Concession Card\n- Department of Veterans' Affairs Veteran Gold Card \n- Queensland Seniors Card\n- Commonwealth Health Care Card \n- Asylum seeker status (residents will need to provide their ImmiCard details).\n\n",
+      "",
+      "Queensland pensioners, veterans and seniors may be eligible for an annual rebate of $386.34 on their electricity bill. Customers must apply for their rebate through their electricity provider.",
+      "",
+      "",
+      "",
+      "Find out more about the [Electricity Rebate Scheme](https://www.qld.gov.au/community/cost-of-living-support/concessions/energy-concessions/electricity-gas-rebates) including how to apply. Alternatively contact your electricity retailer. \n"
+    ]
+  ]
+}

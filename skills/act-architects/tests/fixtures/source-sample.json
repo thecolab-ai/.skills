@@ -1,0 +1,22 @@
+[
+  {
+    "surname": "EXAMPLE",
+    "given_names": "FIRST TEST",
+    "registration_number": "990",
+    "expiry_date": "12 DECEMBER 2027"
+  },
+  {
+    "surname": "EXAMPLE",
+    "given_names": "SECOND",
+    "business_location": "O'CONNOR ACT",
+    "registration_number": "991",
+    "expiry_date": "16 JULY 2027"
+  },
+  {
+    "surname": "EXAMPLE",
+    "given_names": "THIRD",
+    "business_location": "KINGSTON ACT 2604",
+    "registration_number": "992",
+    "expiry_date": "29 JANUARY 2027"
+  }
+]

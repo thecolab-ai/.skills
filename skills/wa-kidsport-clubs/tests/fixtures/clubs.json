@@ -1,0 +1,21 @@
+{
+  "keyword": "Example",
+  "page": 1,
+  "clubs": {
+    "totalcount": 2, "morerecords": false,
+    "data": [
+      {
+        "Id": "A", "KidSport": "Approved", "Status": "Complete",
+        "PreferredName": "Example%27s Swim %26 Dive", "Sports1": "Swimming Lessons", "Sports2": "Swimming",
+        "Sports3": "", "Sports4": "", "Sports5": "", "Season": "All year",
+        "Suburb": "Sample", "LocalGovernment": "Example, City of"
+      },
+      {
+        "Id": "B", "KidSport": "Approved", "Status": "Complete",
+        "PreferredName": "Example Racquets", "Sports1": "Tennis", "Sports2": "",
+        "Sports3": "", "Sports4": "", "Sports5": "", "Season": "Summer",
+        "Suburb": "", "LocalGovernment": "Sample, Shire of"
+      }
+    ]
+  }
+}

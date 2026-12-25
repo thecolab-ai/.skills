@@ -1,0 +1,66 @@
+[
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.071854424622,
+        -35.238917001029
+      ]
+    },
+    "objectid": "39",
+    "asset_type": "PUBLIC TOILET",
+    "asset_sub_type": "MANUAL STYLE ABLUTION BLOCK",
+    "asset_id": "TOLT1",
+    "asset_name": "EMU BANK PEDESTRIAN PARKLAND MANUAL STYLE ABLUTION BLOCK",
+    "location": "EMU BANK PEDESTRIAN PARKLAND",
+    "disabled_cubicle": "DISABLED ACCESS",
+    "male_cubicle_number": "2",
+    "female_cubicle_number": "2",
+    "unisex_cubicle_number": "0",
+    "disabled_cubicle_number": "1",
+    "urinal_number": "0",
+    "total_no_of_cubicles": "5",
+    "sink_number": "0",
+    "toilet_access": "AEST 7AM TO 8PM, AEDT 7AM TO 10PM",
+    "suburb": "BELCONNEN",
+    "address": "BELCONNEN,ACT,2617,AUSTRALIA",
+    "ownership": "PLACE MANAGEMENT",
+    "maintained_by": "PM - BELCONNEN OPERATIONS",
+    "globalid": "6c224b72-c211-4975-9c3e-261f30da4fa0",
+    "last_edited_date": "2024-07-11T23:10:20.000Z",
+    "operational_state": "ACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.05473212662,
+        -35.425618176876
+      ]
+    },
+    "objectid": "97",
+    "asset_type": "PUBLIC TOILET",
+    "asset_sub_type": "MANUAL STYLE ABLUTION BLOCK",
+    "asset_id": "TOLT106",
+    "asset_name": "PINE ISLAND NORTH TOILET BLOCK",
+    "location": "PINE ISLAND / POINT HUT",
+    "disabled_cubicle": "DISABLED ACCESS",
+    "male_cubicle_number": "1",
+    "female_cubicle_number": "1",
+    "unisex_cubicle_number": "0",
+    "disabled_cubicle_number": "1",
+    "urinal_number": "1",
+    "total_no_of_cubicles": "4",
+    "sink_number": "1",
+    "toilet_access": "OPEN DURING RESERVE OPENING HOURS",
+    "water_supply": "POTABLE TOWN WATER",
+    "toilet_system": "SEPTIC SYSTEM",
+    "suburb": "GREENWAY",
+    "address": "GREENWAY,ACT,2900,AUSTRALIA",
+    "ownership": "PARKS AND CONSERVATION SERVICE",
+    "maintained_by": "PARKS AND CONSERVATION SERVICE",
+    "globalid": "1dec36cf-d6d4-4e46-a5fe-b8e9255bd911",
+    "last_edited_date": "2024-07-18T00:23:43.000Z",
+    "operational_state": "ACTIVE"
+  }
+]

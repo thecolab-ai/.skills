@@ -1,0 +1,90 @@
+{
+  "parking-zones-linked-to-street-segments": [
+    {
+      "parkingzone": 7776,
+      "onstreet": "Royal Parade",
+      "streetfrom": "Bayles Street",
+      "streetto": "Degraves Street",
+      "segment_id": 22605
+    },
+    {
+      "parkingzone": 7776,
+      "onstreet": "Royal Parade",
+      "streetfrom": "Gatehouse Street",
+      "streetto": "Degraves Street",
+      "segment_id": 22607
+    },
+    {
+      "parkingzone": 7005,
+      "onstreet": "Grey Street",
+      "streetfrom": "Powlett Street",
+      "streetto": "Clarendon Street",
+      "segment_id": 21864
+    },
+    {
+      "parkingzone": 7981,
+      "onstreet": "Victoria Street",
+      "streetfrom": "Leveson Street",
+      "streetto": "Errol Street",
+      "segment_id": 20983
+    },
+    {
+      "parkingzone": 7776,
+      "onstreet": "Royal Parade",
+      "streetfrom": "Royal Parade",
+      "streetto": "Degraves Street",
+      "segment_id": 22606
+    },
+    {
+      "parkingzone": 7776,
+      "onstreet": "College Crescent",
+      "streetfrom": "Royal Parade",
+      "streetto": "Cemetery Road West",
+      "segment_id": 22599
+    }
+  ],
+  "sign-plates-located-in-each-parking-zone": [
+    {
+      "parkingzone": 7500,
+      "restriction_days": "Mon-Fri",
+      "time_restrictions_start": "07:00:00",
+      "time_restrictions_finish": "19:00:00",
+      "restriction_display": "MP2P"
+    },
+    {
+      "parkingzone": 7981,
+      "restriction_days": "Sat",
+      "time_restrictions_start": "07:30:00",
+      "time_restrictions_finish": "12:30:00",
+      "restriction_display": "2P"
+    },
+    {
+      "parkingzone": 7500,
+      "restriction_days": "Mon-Fri",
+      "time_restrictions_start": "19:00:00",
+      "time_restrictions_finish": "22:00:00",
+      "restriction_display": "MP2P"
+    },
+    {
+      "parkingzone": 7500,
+      "restriction_days": "Sat-Sun",
+      "time_restrictions_start": "07:00:00",
+      "time_restrictions_finish": "22:00:00",
+      "restriction_display": "MP2P"
+    },
+    {
+      "parkingzone": 7776,
+      "restriction_days": "Mon-Sat",
+      "time_restrictions_start": "07:30:00",
+      "time_restrictions_finish": "18:30:00",
+      "restriction_display": "4P"
+    },
+    {
+      "parkingzone": 7981,
+      "restriction_days": "Mon-Fri",
+      "time_restrictions_start": "07:30:00",
+      "time_restrictions_finish": "18:30:00",
+      "restriction_display": "2P"
+    }
+  ]
+}

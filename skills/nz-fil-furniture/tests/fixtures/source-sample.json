@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "headers": {"X-WP-Total": 2, "X-WP-TotalPages": 1, "Last-Modified": 1797795455},
+  "body": [
+    {
+      "id": 1, "name": "Task Chair", "sku": "CH1", "type": "simple",
+      "permalink": "https://filfurniture.co.nz/product/task-chair/",
+      "prices": {"price": "30000", "price_range": null, "currency_code": "NZD", "currency_minor_unit": 2},
+      "attributes": [
+        {"taxonomy": "pa_condition", "terms": [{"name": "Pre-owned"}]},
+        {"taxonomy": "pa_location", "terms": [{"name": "Christchurch"}]}
+      ],
+      "stock_availability": {"text": "7 in stock"}
+    },
+    {
+      "id": 2, "name": "Desk &#8211; From $460", "sku": "", "type": "simple",
+      "permalink": "https://filfurniture.co.nz/product/desk/",
+      "prices": {"price": "46000", "price_range": null, "currency_code": "NZD", "currency_minor_unit": 2},
+      "attributes": [{"taxonomy": "pa_location", "terms": [{"name": "Auckland"}, {"name": "Wellington"}]}],
+      "stock_availability": {"text": "Available on back-order"}
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "contacts": [
+    {
+      "I": "Adelaide Hills Council",
+      "J": "PO Box 44",
+      "K": "Woodside  SA",
+      "L": "5244",
+      "P": "08",
+      "Q": "8408 0400",
+      "S": "www.ahc.sa.gov.au",
+      "T": "mail@ahc.sa.gov.au"
+    },
+    {
+      "I": "Adelaide Plains Council",
+      "J": "PO Box 18",
+      "K": "Mallala  SA",
+      "L": "5502",
+      "P": "08",
+      "Q": "8527 0200",
+      "S": "www.apc.sa.gov.au",
+      "T": "info@apc.sa.gov.au"
+    },
+    {
+      "I": "City of Adelaide",
+      "J": "GPO Box 2252",
+      "K": "Adelaide  SA",
+      "L": "5001",
+      "P": "08",
+      "Q": "8203 7203",
+      "S": "www.cityofadelaide.com.au",
+      "T": "city@cityofadelaide.com.au"
+    },
+    {
+      "I": "City of Mitcham",
+      "J": "PO Box 21",
+      "K": "Torrens Park  SA",
+      "L": "5062",
+      "P": "08",
+      "Q": "1300 133 466",
+      "S": "www.mitchamcouncil.sa.gov.au",
+      "T": "mitcham@mitchamcouncil.sa.gov.au"
+    }
+  ],
+  "places": [
+    {
+      "A": "Aberfoyle Park",
+      "B": "City Of Onkaparinga"
+    },
+    {
+      "A": "Adelaide",
+      "B": "Corporation Of The City Of Adelaide"
+    },
+    {
+      "A": "Prospect",
+      "B": "City of Prospect & City Of Port Adelaide Enfield"
+    },
+    {
+      "A": "Somerton Park",
+      "B": "City Of Holdfast Bay"
+    },
+    {
+      "A": "Somerton Park",
+      "B": "City Of Holdfast Bay"
+    },
+    {
+      "A": "Woodside",
+      "B": "Adelaide Hills Council"
+    },
+    {
+      "A": "Woodside",
+      "B": "Mount Barker District Council"
+    },
+    {
+      "A": "Yunta",
+      "B": "Out Of Council"
+    },
+    {
+      "A": "Zadows Landing",
+      "B": "Mid Murray Council"
+    }
+  ]
+}
