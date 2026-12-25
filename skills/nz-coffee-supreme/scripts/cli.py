@@ -98,7 +98,9 @@ def parse(page):
         if min(prices) != product["price_min"] or max(prices) != product["price_max"]:
             raise ValueError("Variant prices disagree with product range")
     if not seen and not links and not labels:
-        empty_page.check(page, region="main", notice="No products found", damage=SHOP_DAMAGE)
+        # The menu of coffee types and a script's blank product card are always in the main part.
+        empty_page.check(page, region="main", notice="No products found", damage=SHOP_DAMAGE,
+                         beside=("div.collection-headings", "div.filtered-products"), aside=("We eat it for breakfast",))
         return rows
     if not seen or links != seen or any(re.search(r" / \d+(?:\.\d+)?k?g$", s)
                                         for i, s in labels.items() if i not in used):

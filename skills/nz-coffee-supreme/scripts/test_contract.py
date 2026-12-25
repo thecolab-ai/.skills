@@ -55,7 +55,9 @@ def check_fixtures():
         assert "none as a bag" in run(args, 6, others)["message"]
     # The shop's own notice for the whole collection, with the damage its header always has.
     notice = '<div class="collection-empty"><p class="note">No products found</p></div>'
-    empty = re.sub("(<main[^>]*>).*(</main>)", lambda m: m[1] + notice + m[2], source, flags=re.S).replace(
+    around = ('<div class="collection-headings"><a href="#espresso-blends">Espresso Blends</a></div><div class="collection-wrap '
+              'filtered-products js" rv-if="current.collection.products"><a rv-href="product.url">product.title</a> - Add to cart</div><p>We eat it for breakfast</p>')
+    empty = re.sub("(<main[^>]*>).*(</main>)", lambda m: m[1] + around + notice + m[2], source, flags=re.S).replace(
         "<main", '<a href="/cart"><span>Cart</a><main')
     with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
         for args in ([], ["--coffee", "blend"]):
@@ -64,7 +66,7 @@ def check_fixtures():
         assert_empty_text(cli.main, [], "Stock is unknown")
     for bad in ("<!--" + notice + "-->", "<template>" + notice + "</template>", "<div hidden>" + notice + "</div>",
                 "<details><summary>More</summary>" + notice + "</details>", "<style>.note{display:none}</style>" + notice,
-                notice + "<p>The search is still loading</p>", notice + "<p>Unable to load results</p>",
+                notice + "<p>The search is still loading</p>", notice + "<div class='card'><a href='/products/new'>New Blend</a> $20.00</div>", notice + "<p>Unable to load results</p>",
                 "<div hidden/>" + notice, notice + '<button data-href="?p=2">Next</button>', "<p><span>" + notice):
         run(code=6, page=empty.replace(notice, bad))
     run(code=6, page=re.sub("(<main[^>]*>).*(</main>)", r"\1\2", source, flags=re.S))
