@@ -15,13 +15,26 @@ PAGES = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text(encodi
 STUDIO = "55-symonds"
 
 
-def check(slug=STUDIO, code=0, year=2027, source=None):
+def check(slug=STUDIO, code=0, year=2027, source=None, *, human=False):
     if source is None:
         source = [PAGES["index"], PAGES.get(slug)]
     out = io.StringIO()
-    with patch.object(cli.nzfetch, "fetch_text", side_effect=source), redirect_stdout(out), \
+    replies = iter(source)
+
+    def reply(url, **kwargs):
+        value = next(replies)
+        if isinstance(value, Exception):
+            raise value
+        if isinstance(value, tuple):
+            return value
+        return value.encode(), "text/html", url
+
+    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=reply), redirect_stdout(out), \
             patch.object(cli.nztime, "now", return_value=datetime(year, 1, 1, tzinfo=cli.nztime.NZ)):
-        actual = cli.main([slug, "--json"])
+        actual = cli.main([slug] if human else [slug, "--json"])
+    if human:
+        assert actual == code
+        return out.getvalue()
     data = json.loads(out.getvalue())
     assert actual == code, data.get("error")
     meta = data["meta"]
@@ -29,7 +42,7 @@ def check(slug=STUDIO, code=0, year=2027, source=None):
     if code:
         assert data["results"] == [] and data["error"]["code"] == code
         return data["error"]
-    assert len(data["results"]) == meta["returned"] == meta["total"]
+    assert len(data["results"]) == meta["returned"] <= meta["total"]
     assert meta["latest_data"] == "2027" and meta["paging_complete"]
     return data
 
@@ -48,12 +61,38 @@ def check_fixtures():
     assert len(apt["results"][0]["residential_periods"]) == 2 and "allocation unknown" in apt["meta"]["note"]
     assert check("waiparuru-hall")["results"][1]["weekly_rates_nzd"] == [610]
     assert "medical needs" in check("stuart-mccutcheon-house")["meta"]["room_notes"][0]
-    for key, old, new in (("index", "10 minutes", "-"), (STUDIO, "21 weeks", ""),
+    index, studio = PAGES["index"], PAGES[STUDIO]
+    check("“Waipārūrū—Hall”", source=[index, PAGES["waiparuru-hall"]])
+    ororke = PAGES["waiparuru-hall"].replace("Waipārūrū Hall", "O’Rorke Hall")
+    assert check("O’Rorke Hall", source=[index, ororke])["meta"]["residence"] == "O'Rorke Hall"
+    fields = ("<tr><td>Location</td><td>Example street</td></tr>"
+              "<tr><td>Catering</td><td>Self-catered</td></tr>"
+              "<tr><td>Student type</td><td>Postgraduate</td></tr>")
+    rich = check(source=[index, studio.replace("<tbody>", "<tbody>" + fields, 1)])
+    assert rich["meta"]["catering"] == "Self-catered" and rich["meta"]["location"] == "Example street"
+    assert rich["meta"]["student_type"] == "Postgraduate" and rich["results"][0]["features"] == "Example"
+    output = check(source=[index, studio.replace("<tbody>", "<tbody>" + fields, 1).replace("$515.00", "")],
+                   human=True)
+    assert "1 of 2 room types" in output and "Studio Deluxe)" in output and "Self-catered" in output
+    cents = check(source=[index, studio.replace("$465.00", "$465.50")])
+    assert cents["results"][0]["weekly_rates_nzd"] == [465.50, 515]
+    for old, new in (("$515.00", ""), (">52 weeks<", ">42 weeks<"), ("$465.00", "$x")):
+        partial = check(source=[index, studio.replace(old, new, 1)])
+        assert partial["meta"]["skipped_count"] == 1 and not partial["meta"]["complete"]
+        assert "Studio Deluxe" in partial["meta"]["skipped"][0] and partial["meta"]["total"] == 2
+        assert partial["results"][0]["weekly_rates_nzd"] == [520, 570] and partial["meta"]["returned"] == 1
+    for old in ("10-15 minutes", "grafton-hall"):
+        meta = check(source=[index.replace(old, "-", 1), studio])["meta"]
+        assert meta["skipped_count"] == 1 and "Grafton Hall" in meta["skipped"][0]
+    check(code=6, source=[index, studio.replace(".00", "")])
+    check(code=6, source=[(index.encode(), "text/html", cli.BASE + "?next")])
+    check(code=6, source=[index, (studio.encode(), "text/html", cli.BASE)])
+    check(code=6, source=[(index.encode(), "text/plain", cli.BASE)])
+    for key, old, new in (("index", "8 minutes", "-"), (STUDIO, "21 weeks", ""), (STUDIO, "52 weeks", "42 weeks"),
                           (STUDIO, "<p>**Preference test</p>", ""),
                           (STUDIO, "Residential agreement period", "unknown"), ("index", "(2027)", "(2025)"),
-                          ("index", "grafton-hall", "unknown"), (STUDIO, "couples only", "other"),
-                          (STUDIO, "$515.00", ""), (STUDIO, "52 weeks", "42 weeks"),
-                          (STUDIO, "$465.00", "$465.50"), (STUDIO, "weekly rate", "monthly rate"),
+                          ("index", "55-symonds", "unknown"), (STUDIO, "couples only", "other"),
+                          (STUDIO, "weekly rate", "monthly rate"),
                           (STUDIO, "</html>", ""), (STUDIO, "</html>", '<a rel="next"></a></html>')):
         assert old in PAGES[key]
         check(code=6, source=[PAGES[k].replace(old, new, 1) if k == key else PAGES[k] for k in ("index", STUDIO)])

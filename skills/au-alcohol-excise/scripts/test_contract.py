@@ -12,13 +12,22 @@ from contract_test import audit_skill
 from smoke_test import check_fixtures
 
 
-def invoke(args, source, expected):
-    options = {"side_effect": source} if isinstance(source, Exception) else {"return_value": source}
-    with patch.object(cli.nzfetch, "fetch_text", **options) as fetch, patch.object(cli, "datetime", wraps=datetime) as clock:
+def invoke(args, source, expected, *, human=False):
+    def reply(url, **kwargs):
+        if isinstance(source, Exception):
+            raise source
+        if isinstance(source, tuple):
+            return source
+        return source.encode(), "text/html", url
+
+    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=reply) as fetch, patch.object(cli, "datetime", wraps=datetime) as clock:
         clock.now.return_value = datetime(2026, 12, 23)
         output = io.StringIO()
         with redirect_stdout(output):
-            code = cli.main([*args, "--json"])
+            code = cli.main(args if human else [*args, "--json"])
+        if human:
+            assert code == expected
+            return output.getvalue()
         result = json.loads(output.getvalue())
         assert code == expected, result
         assert result["meta"]["retrieved_at"].endswith("Z")
@@ -48,15 +57,38 @@ def check():
     for invalid in ("2026-12-24", "2026-02-30", "20261010", ""):
         invoke([invalid], None, 2)
     invoke(["2026-08-03", "--tariff", "1.3"], None, 2)
-    for key, replacement in (("litre", "kg"), ("1.15%", "2%"), ("55.83", ""), ("10.57", "10.59"),
-                             ("1.11", "1.1"), ("Free", "0"), ("Description", "Rate"),
+    quoted = invoke(["“2026–08–03”", "--tariff", "‘1.10’"], page.replace("8&ndash;", "8—"), 0)
+    row, = quoted["results"]
+    assert row["category"] == "beer" and row["previous_rate"] == "63.75" and row["current_rate"] == "65.03"
+    assert quoted["meta"]["previous_period"].endswith("2 August 2026")
+    assert quoted["meta"]["current_period"] == "From 3 August 2026"
+    for old, new, code in (("55.83", "", "1.1"), ("less than", "", "1.1"), ("Free", "0", "3.5")):
+        partial = page.replace(old, new, 1)
+        meta = invoke([args[0]], partial, 0)["meta"]
+        assert not meta["complete"] and meta["skipped_count"] == 1 and meta["returned"] == 18
+        assert code in meta["skipped"][0] and meta["skipped"][0] in meta["warning"]
+        invoke([args[0], "--tariff", code], partial, 6)
+    partial = invoke(args, page.replace("1.11", "1.1", 1), 0)
+    assert partial["meta"]["returned"] == partial["meta"]["skipped_count"] == 1
+    conflict = page.replace("10.57", "10.59", 1)
+    assert invoke(args, conflict, 0)["meta"]["skipped_count"] == 2
+    invoke([args[0], "--tariff", "1.2"], conflict, 6)
+    for key, replacement in (("litre", "kg"), ("1.15%", "2%"),
+                             ("Description", "Rate"),
                              ("3&nbsp;August", "4&nbsp;August"), ("8 December", "28 December"),
-                             ("less than", ""), ("</table>", "")):
+                             ("</table>", "")):
         assert key in page
         invoke(args, page.replace(key, replacement, 1), 6)
+    invoke(args, page.replace("</html>", "<a rel='next'></a></html>"), 6)
+    assert invoke(args, page.replace("<tr>", '<tr class="row">'), 0)["meta"]["complete"]
     for broken in ("", page + page, page.replace("2026", "2025"), page.split("</tr>")[0],
                    page.replace("</html>", '<a rel="next">Next</a></html>')):
         invoke(args, broken, 6)
+    output = invoke(args, page.replace("55.83", "", 1), 0, human=True)
+    assert "previous 43.39 | current 43.39" in output and "Skipped 1" in output and "tariff 1.1)" in output
+    url = result["meta"]["source_url"]
+    invoke(args, (page.encode(), "text/html", url + "/other"), 6)
+    invoke(args, (page.encode(), "text/plain", url), 6)
     invoke(args, cli.nzfetch.Blocked("blocked"), 4)
     invoke(args, cli.nzfetch.FetchError("timeout"), 5)
     limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")

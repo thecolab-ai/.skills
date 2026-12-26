@@ -6,12 +6,19 @@
 - Declared outbound hosts: www.ato.gov.au
 - Access mode: html-readonly
 - Authentication: none
-- Last verified: 2026-12-23
+- Last verified: 2026-12-26
 
-The ATO updates each page independently. Read the selected July–June year,
-requiring both the corresponding guarantee period and base (tables 21 and
-23 or 24), or both annual caps and the balance restriction (tables 1.1 and 4).
-These are separate lookups. The age-specific historical cap rows are excluded.
+The two ATO pages have independent update dates. Table 21 includes
+a combined July 2002 to June 2013 percentage period. Tables 23 and 24
+only list bases from 2021–22 to 2026–27 at verification. For earlier
+years and the starting year of the open percentage period, allow
+percentages alone, with `complete=false` and a base note. Never infer
+an unpublished base or extend a percentage to an unlisted future year.
+
+Read both all-age annual caps (tables 1.1 and 4) and the balance restriction.
+Exclude the earlier age-specific rows. Table 6 supplies the separate
+lifetime CGT cap. A bad supplementary amount leaves that field null
+with a warning. A broken required row for the requested year is an error.
 
 Fixtures preserve the update stamps, basis, headers and recent rows, with
 whitespace trimmed. Live checks covered both sides of the July 2026 base

@@ -18,7 +18,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol"
   thecolab.allowed_domains: "www.ato.gov.au"
-  thecolab.last_verified: "2026-12-23"
+  thecolab.last_verified: "2026-12-26"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -42,11 +42,17 @@ python3 skills/au-alcohol-excise/scripts/cli.py 2026-12-08 --tariff 3.5
   Omit `--tariff` for all 19 rows. One page contains three rate tables.
   Some beer codes have two container descriptions. Retain both. A slash
   separates list entries in a container description.
+- Use `rate` and `meta.period` for the supplied date. For comparisons,
+  pair `previous_rate` and `current_rate` with `meta.previous_period` and
+  `meta.current_period`. Current means the later published column. Each
+  row includes its table category. Typographic date dashes are accepted.
 - Rates are AUD per litre of alcohol. Preserve the beer note about alcohol
   content above 1.15% by volume. Keep “Free” and the full description
   together. Do not select a classification, infer an approval, calculate
   duty or extend results to wine equalisation tax. The ATO publishes
   simplified tables. Check [source notes](references/source-notes.md).
+
+Report `meta.skipped_count` and `meta.skipped` whenever rows were skipped.
 
 © Australian Taxation Office for the Commonwealth of Australia. The
 [ATO copyright notice](https://www.ato.gov.au/about-ato/using-our-website/copyright-notice)
