@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-23",
+  "last_verified": "2026-12-26",
   "skill_count": 672,
   "skills": [
     {
@@ -723,7 +723,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -3176,7 +3176,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -3226,7 +3226,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -3903,7 +3903,7 @@
       "allowed_domains": [
         "www.auckland.ac.nz"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
