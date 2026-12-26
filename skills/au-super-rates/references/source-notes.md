@@ -17,8 +17,10 @@ an unpublished base or extend a percentage to an unlisted future year.
 
 Read both all-age annual caps (tables 1.1 and 4) and the balance restriction.
 Exclude the earlier age-specific rows. Table 6 supplies the separate
-lifetime CGT cap. A bad supplementary amount leaves that field null
-with a warning. A broken required row for the requested year is an error.
+lifetime CGT cap. If Table 6 is missing, has changed columns or lacks
+a unique verified amount, keep the annual caps and flag the null CGT
+field. A changed lifetime condition on a quoted amount or a broken
+required row for the requested year is an error.
 
 Fixtures preserve the update stamps, basis, headers and recent rows, with
 whitespace trimmed. Live checks covered both sides of the July 2026 base

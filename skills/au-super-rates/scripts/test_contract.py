@@ -52,6 +52,8 @@ def check():
     invoke(["caps", "2016-17"], None, 2)
     old = invoke(["guarantee", "2020-21"], page, 0)
     assert old["results"][0]["norfolk_island_percent"] == "5" and not old["meta"]["complete"]
+    old = invoke(["guarantee", "2020-21"], page.replace("$62,500", "?"), 0)
+    assert old["results"][0]["general_percent"] == "9.50" and old["meta"]["skipped_count"] == 1
     old = invoke(["guarantee", "2010/11"], page, 0)["results"][0]
     assert old["general_percent"] == "9.00" and "2016" in old["norfolk_island_note"]
     invoke(["guarantee", "2001-02"], None, 2)
@@ -69,6 +71,18 @@ def check():
     invoke(args, page.replace("<h1>Super guarantee", "<h1>Unavailable"), 6)
     invoke(args, page.replace("</html>", ""), 6)
     invoke(["caps", "2026-27"], caps.replace("during your lifetime", "annually"), 6)
+    missing_cgt = caps.split("<p>Under the CGT cap")[0] + "</html>"
+    duplicate_cgt = caps.replace("2025&ndash;26</td><td>$1,865,000", "2026&ndash;27</td><td>$1,865,000")
+    damaged_cgt = caps.replace("<th>Amount of cap</th>", "<th>Other amount</th>")
+    for damaged in (damaged_cgt, missing_cgt, duplicate_cgt):
+        partial = invoke(["caps", "2026-27"], damaged, 0)
+        row, = partial["results"]
+        assert row["general_non_concessional_cap_aud"] == "$130,000" and "nil" in row["balance_condition"]
+        assert row["lifetime_cgt_cap_aud"] is None and not partial["meta"]["complete"]
+        assert "CGT" in partial["meta"]["skipped"][0]
+    for link in ('<link rel = "alternate next" href="/2">', '<a rel=next href="/2">Next</a>',
+                 '<a href="?page=2">Next</a>'):
+        invoke(args, page.replace("</html>", link + "</html>"), 6)
     for damaged in (caps.replace("$1,935,000", "0"), caps.replace("<tr><td>2026&ndash;27</td><td>$1,935,000</td></tr>", "")):
         partial = invoke(["caps", "2026-27"], damaged, 0)
         assert partial["results"][0]["lifetime_cgt_cap_aud"] is None and partial["meta"]["skipped_count"] == 1

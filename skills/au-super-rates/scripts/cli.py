@@ -15,6 +15,7 @@ import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
 BASE = "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/"
+PAGING = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"'<>]*\s)?next(?=[\s"'])|next(?=[\s>]))|[?&]page=""", re.I)
 OWNER = "Australian Taxation Office"
 TERMS = "ATO copyright notice https://www.ato.gov.au/about-ato/using-our-website/copyright-notice"
 PAGES = {"guarantee": "super-guarantee", "caps": "contributions-caps"}
@@ -78,10 +79,10 @@ def select(tables, caption, header, period, patterns, skipped, *, optional=False
             if not bad:
                 skipped.append(f"{caption} ({period} missing)")
             return None
-        if bad:
-            raise ValueError("Cannot verify requested year in " + ", ".join(bad))
         if optional:
             return None
+        if bad:
+            raise ValueError("Cannot verify requested year in " + ", ".join(bad))
         raise InputError(f"No exact row for {period} in {caption}")
     result, = matches
     return result
@@ -136,9 +137,15 @@ def caps(tables, year, page, skipped):
                                 year, [YEAR, "n/a", "All ages", DOLLARS], skipped, caps=True)
     other, = select(tables, "Table 4: Non-concessional contributions cap", ["Income year", "Amount of cap"],
                     year, [YEAR, DOLLARS + r",? see Note 1"], skipped, caps=True)
-    cgt = select(tables, "Table 6: CGT cap amount", ["Income year", "Amount of cap"],
-                  year, [YEAR, DOLLARS], skipped, caps=True, supplement=True)
-    if "Under the CGT cap, you can during your lifetime, exclude non-concessional super contributions" not in page:
+    caption = "Table 6: CGT cap amount"
+    try:
+        cgt = select(tables, caption, ["Income year", "Amount of cap"],
+                     year, [YEAR, DOLLARS], skipped, caps=True, supplement=True)
+    except ValueError:
+        # Table 6 is independent of the two verified annual caps.
+        skipped.append(f"{caption} ({year} missing, ambiguous or changed)")
+        cgt = None
+    if cgt and "Under the CGT cap, you can during your lifetime, exclude non-concessional super contributions" not in page:
         raise ValueError("Cannot verify CGT lifetime scope")
     note = ("From 1 July 2017, your non-concessional cap is nil for a financial year if, at the end of the "
             "previous financial year, you have a total superannuation balance greater than or equal to "
@@ -148,7 +155,8 @@ def caps(tables, year, page, skipped):
     return dict(income_year=year, general_concessional_cap_aud=concessional,
                 general_non_concessional_cap_aud=other.split()[0].rstrip(","), balance_condition=note,
                 lifetime_cgt_cap_aud=cgt[0] if cgt else None,
-                scope="CGT cap is a separate lifetime limit. Personal limits can differ with carry-forward or bring-forward rules.")
+                scope=("CGT cap is a separate lifetime limit. " if cgt else "General annual caps only. ")
+                      + "Personal limits can differ with carry-forward or bring-forward rules.")
 
 
 def parse_page(page, command, year, today):
@@ -158,7 +166,7 @@ def parse_page(page, command, year, today):
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     if (clean(heading) != PAGES[command].replace("-", " ").capitalize()
             or not page.rstrip().endswith("</html>") or updated > today or not tables
-            or len(tables) != page.count("<table") or re.search(r"""rel=["']next""", page, re.I)):
+            or len(tables) != page.count("<table") or PAGING.search(page)):
         raise ValueError("Future page date or incomplete tables")
     reader = guarantee if command == "guarantee" else caps
     skipped = []

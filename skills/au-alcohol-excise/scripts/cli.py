@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 URL = ("https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/"
        "excise-on-alcohol/excise-duty-rates-for-alcohol")
+PAGING = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"'<>]*\s)?next(?=[\s"'])|next(?=[\s>]))|[?&]page=""", re.I)
 OWNER = "Australian Taxation Office"
 TERMS = "ATO copyright notice https://www.ato.gov.au/about-ato/using-our-website/copyright-notice"
 BEER = "Excise duty on beer is payable on the alcohol content above 1.15% by volume in your finished product."
@@ -78,15 +79,28 @@ def read_table(table, number, name, codes, skipped):
     if (unit != f"Tariff {label} Unit: $ per litre of alcohol" or description != "Description"
             or table.count("<tr") != len(rows) + 1):
         raise ValueError("Changed tariff unit, column or row")
-    rates = []
+    rates = {}
+    errors = {}
+    published = {}
     expected = codes.split()
     if len(rows) != len(expected):
         raise ValueError("Changed tariff row count")
     for index, (code, row) in enumerate(zip(expected, rows)):
         try:
             item, text, before, after = cells(row)
-            if item != code or not text.endswith(".") or len(text) < 20:
-                raise ValueError("Unexpected tariff or missing description")
+            if item != code:
+                raise ValueError("Unexpected tariff")
+            # Compare readable cells even if the other column or description is damaged.
+            valid = True
+            for column, rate in enumerate((before, after)):
+                if re.fullmatch(r"[1-9]\d{0,3}\.\d\d|Free", rate):
+                    published.setdefault((item, column), set()).add(rate)
+                else:
+                    valid = False
+            if not valid:
+                raise ValueError("Invalid excise rate")
+            if not text.endswith(".") or len(text) < 20:
+                raise ValueError("Missing description")
             if item in ("1.1", "1.5", "1.10"):
                 if "less than 8 litres / 8 48 litres (inclusive) and not" not in plain(text):
                     raise ValueError("Changed beer container list")
@@ -95,17 +109,17 @@ def read_table(table, number, name, codes, skipped):
                           else "8 48 litres (inclusive) and designed")
                 if marker not in plain(text):
                     raise ValueError("Changed beer container")
-            if not all(re.fullmatch(r"[1-9]\d{0,3}\.\d\d|Free", rate) for rate in (before, after)):
-                raise ValueError("Invalid excise rate")
+            rates[index] = (item, text, before, after, name)
         except ValueError as exc:
-            skipped.append(f"Table {number} row {index + 1} (tariff {code}): {exc}")
-            continue
-        if rates and rates[-1][0] == item and rates[-1][2:4] != (before, after):
-            rates.pop()
-            skipped.extend(f"Table {number} row {n} (tariff {code}): conflicting rates" for n in (index, index + 1))
-            continue
-        rates.append((item, text, before, after, name))
-    return (previous, current), rates
+            errors[index] = str(exc)
+    conflicts = {item for (item, _), values in published.items() if len(values) > 1}
+    for index, code in enumerate(expected):
+        if code in conflicts:
+            errors[index] = "conflicting rates"
+        if index in errors:
+            skipped.append(f"Table {number} row {index + 1} (tariff {code}): {errors[index]}")
+            rates.pop(index, None)
+    return (previous, current), list(rates.values())
 
 
 def parse_page(page, delivered, today):
@@ -113,7 +127,7 @@ def parse_page(page, delivered, today):
     updated = datetime.strptime(clean(stamp), "Last updated %d %B %Y").date()
     title, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     tables = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
-    if (clean(title) != "Excise duty rates for alcohol" or updated > today or re.search(r"""rel=["']next""", page, re.I)
+    if (clean(title) != "Excise duty rates for alcohol" or updated > today or PAGING.search(page)
             or not page.rstrip().endswith("</html>") or BEER not in clean(page.split("<table", 1)[0])
             or len(tables) != page.count("<table")):
         raise ValueError("Changed ATO page, date or beer note")

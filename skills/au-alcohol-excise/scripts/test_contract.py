@@ -73,6 +73,14 @@ def check():
     conflict = page.replace("10.57", "10.59", 1)
     assert invoke(args, conflict, 0)["meta"]["skipped_count"] == 2
     invoke([args[0], "--tariff", "1.2"], conflict, 6)
+    for damaged in (conflict.replace("10.57", "?", 1),
+                    conflict.replace("over 48", "over ?", 1),
+                    conflict.replace("and designed", "?", 1)):
+        invoke([args[0], "--tariff", "1.2"], damaged, 6)
+        assert invoke(args, damaged, 0)["meta"]["skipped_count"] == 2
+    for link in ('<link rel = "alternate next" href="/2">', '<a rel=next href="/2">Next</a>',
+                 '<a href="?page=2">Next</a>'):
+        invoke(args, page.replace("</html>", link + "</html>"), 6)
     for key, replacement in (("litre", "kg"), ("1.15%", "2%"),
                              ("Description", "Rate"),
                              ("3&nbsp;August", "4&nbsp;August"), ("8 December", "28 December"),

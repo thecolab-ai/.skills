@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
+PAGING = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"'<>]*\s)?next(?=[\s"'])|next(?=[\s>]))|[?&]page=""", re.I)
 OWNER = "University of Auckland"
 HOST = "www.auckland.ac.nz"
 ROOT = "/en/on-campus/accommodation/accommodation-options/"
@@ -72,7 +73,7 @@ def clean(source):
 
 def title(page):
     require(page.rstrip().endswith("</html>") and "\ufffd" not in page
-            and not re.search(r'rel=["\x27]next|[?&]page=', page, re.I))
+            and not PAGING.search(page))
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     return clean(heading)
 
@@ -109,10 +110,19 @@ def directory(page, skipped):
     return result
 
 
+def check_periods(terms, expected):
+    require(len(terms) == expected)
+    weeks = set()
+    for term in terms:
+        duration, = re.findall(r"(?<![\w.\-−])[1-9]\d* weeks\b", term, re.I)
+        weeks.add(duration.lower())
+    require(len(weeks) == expected)
+
+
 def profile(page, slug):
     section, = re.findall(r'<h2 id="(?:Residence|Hall)-profile">[^<]+</h2>(.*?)(?=<h2)', page, re.S)
     table, tail = section.split("</table>")
-    rows = re.findall(r"<tr>(.*?)</tr>", table, re.S)
+    rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", table, re.S)
     distance, agreement = ([clean(c) for c in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)]
                            for row in rows[-2:])
     require(len(distance) == len(agreement) == 2 and "walk" in distance[1])
@@ -122,9 +132,8 @@ def profile(page, slug):
     notes = [clean(p) for p in re.findall(r"<p>(.*?)</p>", tail, re.S) if clean(p)]
     expected = 3 if slug == "55-symonds" else max(1, HALLS[slug][1])
     expected_notes = 2 if slug == "55-symonds" else int(expected == 3 or slug == "waikohanga-house")
-    require(" ".join(terms) == agreement[1] and len(set(terms)) == len(terms) == expected
-            and all(re.search(r"\d+ weeks", t, re.I) for t in terms))
-    require(len(set(re.findall(r"(\d+) weeks", agreement[1], re.I))) == expected)
+    require(" ".join(terms) == agreement[1])
+    check_periods(terms, expected)
     require(" ".join(notes) == clean(tail) and len(notes) == expected_notes)
     fields = {}
     for row in rows[:-2]:
@@ -158,8 +167,8 @@ def detail(page, slug, name, skipped):
             terms = []
             if periods:
                 terms = [clean(v) for v in re.findall(r"<p\b[^>]*>(.*?)</p>", cells[1], re.S)]
-                require(" ".join(terms) == clean(cells[1]) and all(re.search(r"\d+ weeks", v, re.I) for v in terms))
-            require(len(set(map(plain, terms))) == len(terms) == periods)
+                require(" ".join(terms) == clean(cells[1]))
+            check_periods(terms, periods)
         except ValueError:
             skipped.append(f"Room row {index} ({room or 'unnamed'})")
             continue

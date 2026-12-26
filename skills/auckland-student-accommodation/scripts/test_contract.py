@@ -71,12 +71,20 @@ def check_fixtures():
     rich = check(source=[index, studio.replace("<tbody>", "<tbody>" + fields, 1)])
     assert rich["meta"]["catering"] == "Self-catered" and rich["meta"]["location"] == "Example street"
     assert rich["meta"]["student_type"] == "Postgraduate" and rich["results"][0]["features"] == "Example"
+    styled = fields.replace("<tr>", '<tr class="profile">')
+    assert check(source=[index, studio.replace("<tbody>", "<tbody>" + styled, 1)])["meta"]["location"] == "Example street"
+    for link in ('<link rel = "alternate next" href="/2">', '<a rel=next href="/2">Next</a>',
+                 '<a href="?page=2">Next</a>'):
+        check(code=6, source=[index.replace("</html>", link + "</html>"), studio])
+        check(code=6, source=[index, studio.replace("</html>", link + "</html>")])
     output = check(source=[index, studio.replace("<tbody>", "<tbody>" + fields, 1).replace("$515.00", "")],
                    human=True)
     assert "1 of 2 room types" in output and "Studio Deluxe)" in output and "Self-catered" in output
     cents = check(source=[index, studio.replace("$465.00", "$465.50")])
     assert cents["results"][0]["weekly_rates_nzd"] == [465.50, 515]
-    for old, new in (("$515.00", ""), (">52 weeks<", ">42 weeks<"), ("$465.00", "$x")):
+    for old, new in (("$515.00", ""), (">52 weeks<", ">42 weeks<"), ("$465.00", "$x"),
+                     (">52 weeks<", ">-52 weeks<"), (">52 weeks<", ">0 weeks<"),
+                     (">52 weeks<", ">42 weeks*<")):
         partial = check(source=[index, studio.replace(old, new, 1)])
         assert partial["meta"]["skipped_count"] == 1 and not partial["meta"]["complete"]
         assert "Studio Deluxe" in partial["meta"]["skipped"][0] and partial["meta"]["total"] == 2

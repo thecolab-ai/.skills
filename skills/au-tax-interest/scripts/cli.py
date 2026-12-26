@@ -16,6 +16,7 @@ import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
 BASE = "https://www.ato.gov.au/tax-rates-and-codes/"
+PAGING = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"'<>]*\s)?next(?=[\s"'])|next(?=[\s>]))|[?&]page=""", re.I)
 OWNER = "Australian Taxation Office"
 TERMS = "ATO copyright notice https://www.ato.gov.au/about-ato/using-our-website/copyright-notice"
 PAGES = {"gic": "general", "sic": "shortfall"}
@@ -90,13 +91,14 @@ def parse_page(page, kind, requested, today):
     title, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     fragments = re.findall(r"<table\b.*?</table>", page, re.S)
     if (title != f"{PAGES[kind].capitalize()} interest charge ({charge}) rates" or updated > today
-            or not page.rstrip().endswith("</html>") or re.search(r"""rel=["']next""", page, re.I)
+            or not page.rstrip().endswith("</html>") or PAGING.search(page)
             or not fragments or page.count("<table") != len(fragments)):
         raise ValueError("Changed page, date or table count")
     rows = []
     skipped = []
     positions = []
     total = 0
+    expected_year = None
     for fragment in fragments:
         # Parse each bounded row independently so a broken cell cannot
         # invalidate the XML for unrelated quarters.
@@ -113,8 +115,14 @@ def parse_page(page, kind, requested, today):
         header = ET.fromstring(html.unescape(raw_rows[0]))
         if [clean(c) for c in header] != ["Quarter", charge + " annual rate", charge + " daily rate"]:
             raise ValueError("Changed rate headings")
-        if not re.fullmatch(charge.lower() + r" rates for \d{4} (?:\d{2}|2000) income year", plain(caption)):
+        match = re.fullmatch(charge.lower() + r" rates for (\d{4}) (?:\d{2}|2000) income year", plain(caption))
+        if not match:
             raise ValueError("Changed income year caption")
+        year = int(match[1])
+        if (expected_year is not None and year != expected_year) or plain(caption) != plain(
+                f"{charge} rates for {income_year(year)} income year"):
+            raise ValueError("Missing, repeated or inconsistent income year")
+        expected_year = year - 1
         for index, raw in enumerate(raw_rows[1:], 1):
             total += 1
             label = ""

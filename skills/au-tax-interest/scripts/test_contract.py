@@ -67,6 +67,12 @@ def check():
     full = invoke(["sic", "2025-26"], pages["sic"], 0)
     assert full["meta"]["complete_income_year"] and full["meta"]["first_quarter_start"] == "2025-07-01"
     invoke(["sic", "2026-28"], None, 2)
+    # Verify the caption sequence before discarding individual malformed rows.
+    invoke(args, page.replace("2025&ndash;26 income year", "2026&ndash;27 income year"), 6)
+    invoke(args, page.replace("2025&ndash;26 income year", "2023&ndash;24 income year"), 6)
+    for link in ('<link rel = "alternate next" href="/2">', '<a rel=next href="/2">Next</a>',
+                 '<a href="?page=2">Next</a>'):
+        invoke(args, page.replace("</html>", link + "</html>"), 6)
     for old in ("11.51%", "11.51%</p>", "October &ndash; December 2026", '<td><p class="alignRight">0.03153425%</p></td>'):
         assert old in page
         broken = page.replace(old, "")
