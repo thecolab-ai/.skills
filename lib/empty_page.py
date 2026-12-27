@@ -54,7 +54,7 @@ HIDING_STYLE = re.compile(
     r"|(?:max-)?(?:height|width):0(?:[a-z%]+)?(?=;|!|$)|font-size:0(?:[a-z%]+)?(?=;|!|$)|(?:left|right|top|bottom|"
     r"text-indent|margin-left|margin-top|margin):-?\d{4,}|(?:left|right|top|bottom|text-indent|margin-left|margin-top|margin):-\d{3,}|clip:rect\((?:[01](?:px)?[, ]?){4}\)|clip-path:(?:inset\((?:50|100)%|"
     r"circle\(0)|(?:transform:[^;]*)?scale(?:[xy3]d?)?(?:\(|:)0*\.?0*(?=[,);!]|$)|transform:[^;]*translate[^;]*-?\d{4,}|font:0|clip-path:polygon\(0[a-z%]*(?:[, ]0[a-z%]*)*\)|color:(?:transparent|#[0-9a-f]{3}0(?=;|!|$)|#[0-9a-f]{6}00(?=;|!|$)|(?:rgb|hsl)a?\([^;)]*[,/]0*\.?0*%?\))|mix-blend-mode:[^;]*;?display:none)")
-LOADING_CLASSES = frozenset("loading is-loading busy is-busy pending is-pending skeleton is-skeleton".split())
+LOADING_CLASSES = frozenset("loading is-loading busy is-busy pending is-pending skeleton is-skeleton loading-skeleton".split())
 
 FAILURE = re.compile(
     r"\bunavailable\b|\bunable to\b(?! (?:attend|travel))"
@@ -386,7 +386,7 @@ def _selectors(css: str) -> list[tuple[str, str]]:
 
 
 _SIMPLE = re.compile(r"""\s*([>+~\s])\s*|([a-z][\w-]*|\*)|\#((?:\\.|[\w-])+)|\.((?:\\.|[\w-]|[^\x00-\x7f])+)
-                     |\[\s*([\w:-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\]\s]+)\s*[is]?\s*)?\]|(::?[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?)""", re.I | re.X)
+                     |\[\s*([\w:-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\]\s]+)\s*([is]?)\s*)?\]|(::?[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?)""", re.I | re.X)
 
 
 def _compile(selector: str) -> list[tuple[str, list[tuple]]]:
@@ -398,7 +398,7 @@ def _compile(selector: str) -> list[tuple[str, list[tuple]]]:
         if not found or found.end() == at:
             raise ValueError(f"Unreadable selector: {selector[:80]}")
         at = found.end()
-        joint, tag, ident, token, attr, operator, value, pseudo = found.groups()
+        joint, tag, ident, token, attr, operator, value, flag, pseudo = found.groups()
         if joint:
             if steps[-1][1]:
                 steps.append((joint.strip() or " ", []))
@@ -411,7 +411,7 @@ def _compile(selector: str) -> list[tuple[str, list[tuple]]]:
         elif token:
             steps[-1][1].append(("~=", "class", token.replace("\\", "")))
         elif attr:
-            steps[-1][1].append((operator or "has", attr.lower(), (value or "").strip("\"'")))
+            steps[-1][1].append((operator or "has", attr.lower(), (value or "").strip("\"'"), flag))
         else:
             steps[-1][1].append(("pseudo", pseudo))
     return steps
@@ -427,10 +427,12 @@ def _is(node: Node, parts: list[tuple]) -> bool:
             if rest[0] not in ("*", node.tag):
                 return False
             continue
-        name, want = rest
+        name, want, *flags = rest
         if name not in node.attrs:
             return False
         have = node.attrs[name]
+        if flags and flags[0] in ("i", "I"):
+            have, want = have.lower(), want.lower()
         if not {"has": True, "=": have == want, "~=": want in have.split(), "^=": bool(want) and have.startswith(want),
                 "$=": bool(want) and have.endswith(want), "*=": bool(want) and want in have,
                 "|=": have == want or have.startswith(want + "-")}[kind]:
@@ -496,7 +498,7 @@ class Page:
                             self._hiding.append([(" ", [("tag", "*")])] if not one.strip() else _loose(one))
         return self._hiding
 
-    def _hides(self, node: Node, certain: bool) -> bool:
+    def _hides(self, node: Node, certain: bool, *, control: bool = False) -> bool:
         """Whether *node* itself is not displayed. ``certain`` leaves out what only may hide it."""
         tokens = [token.lower() for token in node.classes()]
         if "hidden" in tokens and any(SHOWN_WIDE.fullmatch(token) for token in tokens):
@@ -508,7 +510,7 @@ class Page:
             return True
         if certain:
             return False
-        if node.tag in NOT_TEXT or HIDING_STYLE.search(style) or node.get("aria-hidden").lower() == "true" or SCRIPTED & set(node.attrs):
+        if (node.tag in NOT_TEXT and not control) or HIDING_STYLE.search(style) or node.get("aria-hidden").lower() == "true" or SCRIPTED & set(node.attrs):
             return True
         if node.tag == "dialog" and "open" not in node.attrs:
             return True
@@ -567,15 +569,15 @@ class Page:
     # -- the search that was answered -----------------------------------------------------
 
     def field(self, name: str) -> list[tuple[str, bool]]:
-        """(current value, displayed) of every form control called *name*."""
+        """(current value, displayed and enabled) of every form control called *name*."""
         out = []
         for node in self.root.walk():
             if node.get("name") != name or node.tag not in ("input", "select", "textarea") or node.inside("template"):
                 continue
             kind = node.get("type").lower()
-            shown = kind != "hidden" and (node.parent is None or self.displayed(node.parent)) and not any(
-                _matches(node, steps) for steps in self._rules()) and "hidden" not in node.attrs and not HIDING_STYLE.search(
-                _style(node.get("style"))) and not HIDDEN_CLASSES & set(node.get("class").lower().split())
+            shown = (not self._hides(node, False, control=True) and self.displayed(node.parent)
+                     and not self._off(node) and not any("inert" in n.attrs or
+                         (n.tag == "fieldset" and "disabled" in n.attrs) for n in node.up()))
             if node.tag == "select":
                 options = [one for one in node.walk() if one.tag == "option"]
                 chosen = [one for one in options if "selected" in one.attrs]
@@ -605,8 +607,10 @@ class Page:
         for node in self.root.walk():
             if node.tag == "noscript":
                 found += Page("".join(c for c in node.children if isinstance(c, str))).next_links(current, strict=strict)
-            onward = next((node.get(name).strip() for name in ("data-next-page", "data-next-url", "data-next") if node.get(name).strip()), "")
-            if onward and not node.inside("template") and not self._in_slides(node) and not self._off(node) and re.search(r"[/?=]|^\d+$", onward):
+            keys = ("data-next-cursor", "data-next-page", "data-next-url", "data-next")
+            onward = next((node.get(name).strip() for name in keys if node.get(name).strip()), "")
+            if (onward and not node.inside("template") and not self._in_slides(node) and not self._off(node)
+                    and (re.search(r"[/?=]|^\d+$", onward) or node.get("data-next-cursor"))):
                 found.append(onward)
                 continue
             if strict and node.tag == "select" and re.fullmatch(r"(?:.*[-_])?(?:page|paged|pg|page_?(?:no|num|number))", node.get("name"), re.I) and any(
@@ -663,6 +667,10 @@ class Page:
             number = re.fullmatch(r"\W*(?:(?:go to )?page )?(\d{1,6})\W*", text, re.I) or re.fullmatch(
                 r"\W*(?:go to )?page (\d{1,6})\W*", _words(node.get("aria-label")), re.I)
             paged = PAGED.search(target)
+            if re.search(r"[?&](?:cursor|after)=[^&#\s]+", target, re.I) and "prev" not in node.get("rel").split() and not any(
+                    BACK.search(_words(label)) for label in labels if label):
+                found.append(target)
+                continue
             if number and int(number[1]) > current:
                 scripted = strict and re.match(r"javascript:", target, re.I) and re.search(rf"\b{number[1]}\b", target)
                 if pager or scripted or (paged and paged[1] == number[1]) or re.search(rf"Page\${number[1]}\b", target):
@@ -675,6 +683,10 @@ class Page:
             if not back and (any(label and ONWARD.fullmatch(_words(label)) for label in labels) and (pager or later) or strict and (
                     later or (pager and "current" not in " ".join(node.classes()) and not node.get("aria-current")))):
                 found.append(target)
+        for line in self.lines(certain=True):
+            for number, total in re.findall(r"\bPage (\d+) of (\d+)\b", line, re.I):
+                if int(number) < int(total):
+                    found.append(f"Page {number} of {total}")
         return found
 
     def _current_page(self) -> int:
@@ -766,12 +778,16 @@ def next_page(markup: str, *, current: int | None = None, aside: tuple[str, ...]
 
 def whole_list(markup: str, *, current: int | None = None, aside: tuple[str, ...] = ()) -> None:
     """Refuse a populated page that is cut off or is not all of its list: see ``next_page``."""
-    if not Page(markup).ended:
+    page = Page(markup)
+    if not page.ended or page.damaged_text or any(
+            re.search(r"not closed before (?:</(?:html|body|main)>|the end)|page ends inside", fault)
+            for fault in page.faults):
         raise ValueError("Incomplete page")
-    link = next_page(markup, current=current, aside=aside)
-    if link is not None:
-        raise ValueError(f"Unread next page: {link[:120]}")
-    for line in Page(markup).lines(certain=True):
+    _loaded(page, aside)
+    links = page.next_links(current)
+    if links:
+        raise ValueError(f"Unread next page: {links[0][:120]}")
+    for line in page.lines(certain=True):
         shown = RANGE.search(line) if line not in aside else None
         if shown:
             last, total = (int(number.replace(",", "")) for number in shown.groups() if number)
@@ -855,6 +871,8 @@ def check(page: str, *, region: str, notice: str, fields: dict[str, str] | None 
             raise ValueError("The page is drawn from a template that cannot be read")
         if area in node.up() and node.tag in ("iframe", "embed", "object") and tree.displayed(node.parent):
             raise ValueError("The results area holds another page")
+        if area in node.up() and LOADING_CLASSES.intersection(t.lower() for t in node.classes()) and tree.displayed(node):
+            raise ValueError("The results area has not finished loading")
         near = area in node.up() or node in area.up()
         for label in (node.get("alt"), node.get("aria-label"), node.get("title")):
             if label and label not in aside and (PENDING.search(_words(label)) or near and FAILURE.search(_words(label))) and tree.displayed(node):
@@ -952,7 +970,7 @@ def no_error(data, *, ignore: tuple[str, ...] = ()):
             nothing = item is None or item is False or item in ("", [], {}, 0, "0", "none", "None", "null", "false", "False",
                                                                 "ok", "OK", "Success", "success", "NoError")
             # A timeout that is a setting, not an event, is a number.
-            setting = key == "timeout" and not isinstance(item, bool)
+            setting = key == "timeout" and (type(item) in (float, int) or str(item).isdigit())
             if (key in _ERROR_KEYS or (envelope and key in _BAD_KEYS and not setting)) and not nothing:
                 raise ValueError(f"The reply reports a problem: {name}: {str(item)[:120]}")
             if envelope and isinstance(item, list) and item and all(isinstance(one, str) for one in item):
@@ -962,7 +980,7 @@ def no_error(data, *, ignore: tuple[str, ...] = ()):
                 raise ValueError(f"The reply reports a problem: {name}: {item}")
             if key == "shards" and isinstance(item, dict) and (item.get("failed") or item.get("skipped_failed")):
                 raise ValueError("The reply reports a problem: a part of the index failed")
-            if envelope and isinstance(item, (str, bool)):
+            if envelope and isinstance(item, (str, bool, int)):
                 word = str(item).strip().lower()
                 if (key in _GOOD_KEYS and word in ("false", "0", "no")) or (
                         key in ("status", "state", "result", "outcome") and word in _BAD_STATES) or (

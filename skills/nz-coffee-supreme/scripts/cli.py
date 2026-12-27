@@ -54,7 +54,9 @@ def parse(page):
     if re.search(r'[?&]page=|>\s*Load more', page, re.I):
         raise ValueError("Unexpected pagination")
     empty_page.whole_list(page)
-    links = set(re.findall(r'href="/products/([^"]+)"', main))
+    links = {node.get("href").strip().removeprefix("/products/")
+             for node in empty_page.read(main).find("a[href]")
+             if node.get("href").strip().startswith("/products/")}
     labels = {}
     for text, value in re.findall(r'data-variant-name="([^"]*)"[^>]*value="(\d+)"', main):
         if int(value) in labels:

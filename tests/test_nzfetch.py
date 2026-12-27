@@ -82,6 +82,12 @@ def local_server(headers: list, sent: bytes, status: int = 200, stall: float = 0
             time.sleep(stall)
             self.close_connection = True
 
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(303)
+            self.send_header("Location", self.path)
+            self.end_headers()
+
         do_HEAD = do_GET
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -970,6 +976,11 @@ class NzfetchTests(unittest.TestCase):
         message = str(caught.exception)
         self.assertNotIn("user:secret", message)
         self.assertNotIn("proxy.test", message)
+
+    def test_same_page_rejects_post_redirect_to_get_at_same_url(self):
+        with local_server([], b"empty") as url:
+            with self.assertRaises(nzfetch.WrongPage):
+                nzfetch.fetch_bytes(url, data=b"q=kea", same_page=True)
 
     def test_same_page_refuses_an_answer_to_a_different_question(self):
         asked = "https://www.example.test/find?name=kea&page=2"

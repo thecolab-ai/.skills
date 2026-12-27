@@ -81,6 +81,9 @@ def parse(data, page):
     if (type(total) is not int or type(pages) is not int or total < 0
             or pages != (total + SIZE - 1) // SIZE):
         raise ValueError("Inconsistent catalogue totals")
+    if not total and (set(data) != {"status", "headers", "body"} or
+                      set(headers) - {"X-WP-Total", "X-WP-TotalPages", "Last-Modified", "Allow"}):
+        raise ValueError("Unexpected pagination or state on empty catalogue")
     modified = headers.get("Last-Modified")
     if type(modified) is not int or not 0 < modified < 10**10:
         raise ValueError("Invalid catalogue date")

@@ -57,7 +57,8 @@ def check_fixtures():
         with redirect_stdout(io.StringIO()) as shown:
             assert cli.main(args) == 0
         assert "No events listed" in shown.getvalue()
-        for pair in ([none, rows], [{**none, "error": "Service unavailable"}, []]):
+        for pair in ([none, rows], [dict(none, errors=["timeout"]), []], [dict(none, partial=True), []],
+                     [{**none, "error": "Service unavailable"}, []]):
             fetch.side_effect = pair
             run(*args, expected=6)
         fetch.side_effect = AssertionError("invalid input should not use the network")

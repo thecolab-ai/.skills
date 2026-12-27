@@ -33,6 +33,27 @@ class Case(unittest.TestCase):
                 self.refused(text, message, **kw)
 
 
+class CompletionTests(Case):
+    def test_hidden_or_pending_notice(self):
+        answer = ANSWER.replace("<p>", "<p class=note>")
+        self.refused(page(answer, head='<style>[class="NOTE" i]{display:none}</style>'))
+        check(page(answer, head='<style>[class="NOTE" s]{display:none}</style>'))
+        self.refused(page(ANSWER.replace("</div>", "<section><div class=skeleton></div></section></div>")))
+
+    def test_unfinished_list(self):
+        for extra in ("<p>Page 1 of 3</p>", "<div data-next-cursor=abc123></div>", "<a href='?cursor=abc123'>Older</a>", "<section><div>"):
+            self.refused(page(after=extra))
+            with self.assertRaises(ValueError):
+                empty_page.whole_list(page("<article>One</article>", after=extra))
+        empty_page.whole_list(page(after="<p>Page 3 of 3</p>"))
+
+    def test_failure_flags(self):
+        for flag in ({"success": 0}, {"timeout": "true"}):
+            with self.assertRaises(ValueError):
+                empty_page.no_error(flag)
+        empty_page.no_error({"success": 1, "timeout": 30})
+
+
 class AcceptedTests(Case):
     def test_a_displayed_finished_empty_answer_passes(self):
         check(page())
@@ -105,7 +126,7 @@ class DisplayedTests(Case):
     def test_a_contradicting_count_is_refused(self):
         for line in ("35 results", "Showing 1 to 10 of 35 results", "1 record found", "Page 1 of 3 results", "12 products",
                      "Results 1 - 10 of 57", "Found 57", "57 matching records"):
-            self.refused(page(f"<div id=answer><p>{line}</p><p>{NOTICE}</p></div>"), "also")
+            self.refused(page(f"<div id=answer><p>{line}</p><p>{NOTICE}</p></div>"), "also|Unread next page")
         self.refused(page(before="<p>57 results found</p>"), "and also")
         for line in ("35 results for kea", "We found 35 results for kea", "35+ results", "Results: 35", "Total results: 35", "35 cameras found",
                      "Showing 1-10 of 35 cameras"):
@@ -286,6 +307,7 @@ class NextPageTests(Case):
         links = "<nav class=pagination>" + "".join(f"<a href='?page={n}'>{n}</a>" for n in (1, 2, 3)) + "</nav>"
         self.assertEqual(empty_page.next_page(page(after=links), current=2), "?page=3")
         self.assertIsNone(empty_page.next_page(page(after=links), current=3))
+        self.assertEqual(empty_page.next_page(page(after="Page 1 of 3" + links)), "?page=2")
         marked = links.replace(">3<", " aria-current=page>3<")
         self.assertIsNone(empty_page.next_page(page(after=marked)))
 

@@ -59,6 +59,8 @@ def check_fixtures():
               'filtered-products js" rv-if="current.collection.products"><a rv-href="product.url">product.title</a> - Add to cart</div><p>We eat it for breakfast</p>')
     empty = re.sub("(<main[^>]*>).*(</main>)", lambda m: m[1] + around + notice + m[2], source, flags=re.S).replace(
         "<main", '<a href="/cart"><span>Cart</a><main')
+    card = "<a href='/products/new'>New Blend</a> $20.00"
+    run(code=6, page=empty.replace(" - Add to cart", card))
     with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
         for args in ([], ["--coffee", "blend"]):
             answer = cli.lookup(args)

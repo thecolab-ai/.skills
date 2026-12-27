@@ -56,7 +56,7 @@ def check_fixtures():
         assert variant["results"][0]["stage"] == exp_stage
     notice = "<p>There are no results that match your search</p>"
     field = '<input type="search" name="q" value="CB00001" class="text" />'
-    no_match = f"<html><body><main><h1>Past complaint decisions</h1><form>{field}</form>{notice}</main></body></html>"
+    no_match = f"<html><body><main><h1>Past complaint decisions</h1><p>Summaries of past complaint decisions by the Board.</p><form>{field}</form>{notice}</main></body></html>"
     empty = check(no_match)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
     following = "<a rel='next' href='?q=CB00001&amp;start=10'>More</a>"
@@ -68,6 +68,9 @@ def check_fixtures():
             (notice, notice + following), (notice, notice + "</tr>"), (notice, notice + "<div><a href="),
             ("<body>", "<body><style>main p {display: none}</style>"),
             (field, field.replace('"CB00001"', '"CB00002"')), (field, field.replace("/>", "hidden />")),
+            *((field, field.replace("/>", attr + " />")) for attr in
+              ('aria-hidden="true"', 'disabled', 'aria-disabled="true"', 'inert')),
+            (field, f"<fieldset disabled>{field}</fieldset>"),
             (field, f"<div hidden>{field}</div>"),
             (field, '<input type="hidden" name="q" value="CB00001" />'),
             (field, '<input type="search" name="q" value="" placeholder="CB00001" />')):

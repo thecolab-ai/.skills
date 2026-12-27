@@ -8,6 +8,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope
 
@@ -67,7 +68,7 @@ def event(row):
 
 def load_events():
     options = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=3_500_000, same_page=True)
-    info = nzfetch.fetch_json(SOURCE, **options)
+    info = empty_page.no_error(nzfetch.fetch_json(SOURCE, **options))
     default, custom = info["metas"]["default"], info["metas"]["custom"]
     count = default["records_count"]
     if ("error" in info or info["dataset_id"] != DATASET or default["license"] != "CC BY 4.0"

@@ -93,7 +93,8 @@ def parse(source, number):
                 or (not counts and "js-listing-numshowing" in page)
                 or re.search(r"processlist-item|process-title", page)):
             raise ValueError("Conflicting complaint search results.")
-        empty_page.check(source, region="main", notice=NO_MATCH, fields={"q": number})
+        empty_page.check(source, region="main", notice=NO_MATCH, fields={"q": number},
+                         aside=("Summaries of past complaint decisions by the Board.",))
         return []
     if not counts or not cards:
         raise ValueError("No verifiable matches for this complaint number.")

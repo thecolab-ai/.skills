@@ -37,6 +37,7 @@ def checks():
     empty = run(query, 0, dict(PAGE, body=[], headers=dict(headers, **{"X-WP-Total": 0, "X-WP-TotalPages": 0})))
     assert empty["results"] == [] and empty["meta"]["paging_complete"]
     none = dict(PAGE, body=[], headers=dict(headers, **{"X-WP-Total": 0, "X-WP-TotalPages": 0}))
+    run(query, 6, dict(none, pagination={"next": "?page=2"}))
     for bad in (None, {}, dict(none, error={"message": "Service unavailable"}), dict(PAGE, body=[]), dict(PAGE, body=[None, {}]),
                 dict(PAGE, headers=dict(headers, **{"X-WP-TotalPages": 4})),
                 dict(PAGE, headers=dict(headers, **{"Last-Modified": 4000000000}))):

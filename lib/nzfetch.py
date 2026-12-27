@@ -583,9 +583,11 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
         self,
         allowed_hosts: frozenset[str] | None,
         *,
+        same_page: bool = False,
         sensitive_headers: Iterable[str] | None = None,
     ):
         super().__init__()
+        self.same_page = same_page
         self.allowed_hosts = allowed_hosts
         self.sensitive_headers = SENSITIVE_REDIRECT_HEADERS | frozenset(
             str(name).strip().lower()
@@ -621,6 +623,10 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
                 "cross-origin redirect with credential headers is not allowed"
             )
         following = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if self.same_page and following and (following.get_method() != req.get_method() or following.data != req.data):
+            if fp is not None:
+                fp.close()
+            raise WrongPage("Redirect changed the request method or body")
         # urllib reads the redirect's own body to the end before following it. That body is not
         # needed, and one that stalls would look like a server that never answered.
         if following is not None and fp is not None:
@@ -824,7 +830,7 @@ def fetch_bytes(
       through the proxy and reported like any other challenge.
     - ``same_page`` — ``True`` raises ``WrongPage`` when a redirect ends anywhere but another
       way of writing the same address: another site, path or letter case, or a query value
-      lost, changed or added. It also refuses a 202, 204 or 205. Use it wherever the reply
+      lost, changed or added. It also refuses method or body loss and HTTP 202, 204 or 205. Use it wherever the reply
       itself does not prove which question it answers: a search that redirects to a blank
       form would otherwise read as no results.
     - ``max_bytes`` — optional positive per-call cap for both wire/compressed and
@@ -874,11 +880,13 @@ def fetch_bytes(
         expect_json if expect_json is not None else ("json" in (accept or "").lower())
     )
     proxy = proxy_url()
-    if allowed is None and not caller_has_sensitive_headers:
+    guard_redirect = allowed is not None or caller_has_sensitive_headers or (
+        same_page and (data is not None or method == "POST"))
+    if not guard_redirect:
         openers: list = [None]  # attempt 1 = direct urlopen for backwards compatibility
     else:
         direct_handlers: list = [
-            _AllowlistRedirectHandler(allowed, sensitive_headers=protected_headers)
+            _AllowlistRedirectHandler(allowed, sensitive_headers=protected_headers, same_page=same_page)
         ]
         if context is not None:
             direct_handlers.append(urllib.request.HTTPSHandler(context=context))
@@ -889,8 +897,8 @@ def fetch_bytes(
         # OpenerDirector.open() does NOT accept a context= kwarg (passing it raises
         # TypeError), so it can't be forwarded per-call like urlopen's.
         extra = (
-            [_AllowlistRedirectHandler(allowed, sensitive_headers=protected_headers)]
-            if allowed is not None or caller_has_sensitive_headers
+            [_AllowlistRedirectHandler(allowed, sensitive_headers=protected_headers, same_page=same_page)]
+            if guard_redirect
             else []
         )
         if context is not None:
@@ -966,6 +974,8 @@ def fetch_bytes(
             last_status = None
             last_was_block = False
             continue
+        except WrongPage:
+            raise
         except ValueError as e:
             # http.client may raise this itself for a Content-Length too long to parse.
             failure = FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}")
