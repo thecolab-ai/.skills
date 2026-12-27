@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-26",
-  "skill_count": 960,
+  "skill_count": 959,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -5287,31 +5287,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.statewideapp.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-stihl-service-kits",
-      "description": "Look up numbered STIHL service kits in Australia by kit number, including the published part number, AUD price and machine-number notes for chainsaws, blowers and other equipment. No fit verdict, stock or maintenance advice.",
-      "path": "skills/au-stihl-service-kits",
-      "category": "retail",
-      "source_owner": "STIHL Australia",
-      "source_type": "commercial",
-      "source_url": "https://www.stihl.com.au/sitemap.xml",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.stihl.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

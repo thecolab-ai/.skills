@@ -136,6 +136,9 @@ def parse(page):
     end = "<h3>Important Things to Know</h3>"
     require(page.count(start) == page.count(end) == 1 and "</html>" in page
             and not re.search("load more|pagination", page, re.I), "Missing or paged plan grid")
+    # The publisher leaves this outer wrapper open at the end of the body.
+    if "<div#page> not closed before </body> in <body>" in empty_page.read(page).faults:
+        page = page.replace("</body>", "</div></body>", 1)
     empty_page.whole_list(page)
     grid, _, after = page.partition(end)
     before, _, body = grid.partition(start)

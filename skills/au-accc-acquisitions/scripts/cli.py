@@ -151,7 +151,10 @@ def read_page(params, page):
     last = page_numbers(document, params, page)
     empty_page.loaded(source)
     if page == last:
-        empty_page.whole_list(source, current=page)
+        # A corrupt header is isolated and reported per listing below.
+        checked = re.sub(r'(<div class="views-row">.*?</a>)',
+                         lambda m: m[0].replace("�", "&#xfffd;"), source, flags=re.S)
+        empty_page.whole_list(checked, current=page)
     if (not 1 <= len(blocks) <= SIZE or (last > page and len(blocks) != SIZE)
             or len(blocks) != document.count('class="accc-collapsed-card__header"')):
         raise ValueError("incomplete register rows")

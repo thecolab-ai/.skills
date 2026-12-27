@@ -111,6 +111,9 @@ def parse(page):
     if (page.count(start) != 1 or "</html>" not in page
             or "passengers being ready to disembark" not in page):
         raise ValueError("missing, paged or changed Napier cruise schedule")
+    # The publisher leaves this outer wrapper open at the end of the body.
+    if "<div#page> not closed before </body> in <body>" in empty_page.read(page).faults:
+        page = page.replace("</body>", "</div></body>", 1)
     empty_page.whole_list(page)
     header, opening, body = page.partition(start)[2].partition('<div class="divtable-body asd tablefortabs clear">')
     table, end, _ = body.partition('<div class="not-data"')

@@ -100,6 +100,9 @@ def routes(section, origin, skipped):
 
 
 def parse(page, today, meta):
+    # The publisher leaves this outer wrapper open at the end of the body.
+    if "<div#it-global-footer> not closed before </body> in <body>" in empty_page.read(page).faults:
+        page = page.replace("</body>", "</div></body>", 1)
     empty_page.whole_list(page)
     page = re.sub(r"<!--.*?-->|<(script|svg|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if "</html>" not in page or re.search(r"""rel=['"]next|pagination|load more""", page, re.I):

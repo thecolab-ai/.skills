@@ -84,7 +84,10 @@ def parse(text, year, today):
     if (not text.rstrip().endswith("</html>") or f'<h1 class="page-title">{title}</h1>' not in text
             or re.search(r'rel="next"|[?&]page=|class="pager\b', text)):
         raise ValueError("unexpected annual page, pagination or incomplete response")
-    empty_page.whole_list(text)
+    # Keep the original citation for record() to flag a missing closing quote.
+    checked = re.sub(r'(<strong>Decision:</strong>\s*<a [^<>]*?href=")[^"<>]*(?=>)',
+                     r'\1"', text)
+    empty_page.whole_list(checked)
     stamp, = re.findall(r"Content last updated:\s*(\d{4}-\d{2}-\d{2})<br", text)
     updated = date.fromisoformat(stamp)
     if not date(year, 7, 1) <= updated <= today:

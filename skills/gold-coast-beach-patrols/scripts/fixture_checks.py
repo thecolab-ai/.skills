@@ -73,6 +73,7 @@ def check_fixtures():
                          (note, "<p>Example has two patrol locations. The northern end is not patrolled.</p>"),
                          (note, "<p>Example has two patrol locations. The beach is not patrolled in winter.</p>"),
                          (note, "<p>Lifeguards patrol daily 8am to 5pm. Areas outside the flags are not patrolled.</p>"),
+                         (note, note.replace("Swimming is not recommended.", "Patrols operate daily.")),
                          (note, note + "<h3>Station 1</h3><p>8am to 5pm</p>")):
             assert old in UNPATROLLED
             fetch.side_effect = [index, UNPATROLLED.replace(old, new)]

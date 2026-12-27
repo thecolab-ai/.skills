@@ -58,6 +58,9 @@ def table_rows(raw):
 
 
 def parse(page, route, today):
+    # The publisher leaves this outer wrapper open at the end of the body.
+    if "<div#PageContainer> not closed before </body> in <body>" in empty_page.read(page).faults:
+        page = page.replace("</body>", "</div></body>", 1)
     empty_page.whole_list(page)
     island = route == "somes"
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S)

@@ -137,7 +137,10 @@ def card(fragment, state):
 
 
 def listings(body, state):
-    empty_page.whole_list(body)
+    # Preserve replacement characters for visible() to reject the affected card.
+    checked = re.sub(r'<div class="hostelListingTile .*?Details</a>',
+                     lambda m: m[0].replace("�", "&#xfffd;"), body, flags=re.S)
+    empty_page.whole_list(checked)
     body = published(body)
     page(body, INDEX + state.lower() + "/", "Explore " + STATES[state] + " with YHA")
     require(not re.search(r'''rel=["']next|load more|show more|pagination''', body, re.I),

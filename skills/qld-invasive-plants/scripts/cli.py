@@ -56,6 +56,9 @@ def parse(page, section, today):
     if (f">{title}</h1>" not in page or len(dates) != 1 or len(set(schedules)) != 2 or not listing
             or "</html>" not in page):
         raise ValueError(f"{section} directory changed or incomplete")
+    # The publisher leaves this outer wrapper open at the end of the body.
+    if "<div#page-wrapper> not closed before </body> in <body>" in empty_page.read(page).faults:
+        page = page.replace("</body>", "</div></body>", 1)
     empty_page.whole_list(page)
     updated = datetime.strptime(dates[0], "%d %b %Y").date()
     if updated > today or f"Last updated: {dates[0]}" not in page:

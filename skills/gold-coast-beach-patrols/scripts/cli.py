@@ -77,6 +77,7 @@ def schedule(page):
                 or re.search(r"\b(?:lifeguards?|patrol locations?|flags)\b", intro, re.I)):
             raise ValueError("unclear patrol coverage")
         empty_page.check(page, region=f'div[data-order="{order}"]', notice=notice,
+                         aside=(notice + " Swimming is not recommended.",),
                          beside=(f'div[data-order="{order}"] > p + p', f'div[data-order="{order}"] > h3 + p'),
                          damage=("<span> not closed before </div> in <div>", "<span> not closed before </div> in <span>"))
         return identifier[1], intro, [], 0

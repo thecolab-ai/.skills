@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 216,
+  "skill_count": 215,
   "skills": [
     "adelaide-central-market",
     "adelaide-festival-centre",
@@ -48,7 +48,6 @@
     "au-smeg",
     "au-spotlight",
     "au-statewide-appliance-spares",
-    "au-stihl-service-kits",
     "au-sunshower",
     "au-terminal-gate-prices",
     "au-tool-kit-depot",
