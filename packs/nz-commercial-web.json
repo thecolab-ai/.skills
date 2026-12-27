@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 217,
+  "skill_count": 216,
   "skills": [
     "adelaide-central-market",
     "adelaide-festival-centre",
@@ -116,7 +116,6 @@
     "nz-airports",
     "nz-asb-credit-cards",
     "nz-asb-unit-prices",
-    "nz-auckland-camera",
     "nz-axial-appliance-parts",
     "nz-bank-branch-register",
     "nz-beds4u",

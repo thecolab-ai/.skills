@@ -102,6 +102,8 @@ SIZE = 20  # concerts on a full page
 
 def calendar():
     rows = []
+    promised = 1
+    total = 0
     for number in range(1, 12):
         url = URL if number == 1 else f"{URL}page/{number}/"
         if number > 1:
@@ -109,7 +111,18 @@ def calendar():
         page = nzfetch.fetch_text(url, allowed_hosts={"aucklandphil.nz"}, timeout=15, max_bytes=1_000_000, same_page=True)
         batch = parse(page, number)
         if not batch:
+            if number <= promised or len(rows) < total:
+                raise ValueError("Calendar ended before all advertised performances were read")
             return rows, number - 1, last < SIZE
+        # A later page may drop links or counts shown on an earlier one.
+        tree = empty_page.Page(page)
+        for link in tree.next_links(number, strict=True):
+            target = re.fullmatch(r"(?:page \d+ of |page )?(\d+)", link, re.I) or empty_page.PAGED.search(link)
+            promised = max(promised, number + 1, int(target[1]) if target and target[1].isdigit() else 0)
+        for line in tree.lines(certain=True):
+            shown = empty_page.RANGE.search(line)
+            if shown:
+                total = max(total, int((shown[2] or shown[4]).replace(",", "")))
         last = len(batch)
         rows.extend(batch)
         if (len(rows) != len({r["url"] for r in rows})

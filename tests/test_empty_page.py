@@ -34,6 +34,12 @@ class Case(unittest.TestCase):
 
 
 class CompletionTests(Case):
+    def test_notice_sharing_a_line(self):
+        notice = NOTICE + "."
+        for text in ("Kea Lodge. No results found.", "No results found. Kea Lodge."):
+            self.refused(page(ANSWER.replace(NOTICE, text)), "also shows", notice=notice)
+        check(page(ANSWER.replace(NOTICE, "No results found. Try different keywords.")), notice=notice)
+
     def test_hidden_or_pending_notice(self):
         answer = ANSWER.replace("<p>", "<p class=note>")
         self.refused(page(answer, head='<style>[class="NOTE" i]{display:none}</style>'))

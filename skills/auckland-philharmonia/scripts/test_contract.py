@@ -45,6 +45,14 @@ def checks():
                      ("</html>", '<a href="/page/4/"><span>Next</span></a></html>')):
         assert old in third
         check([page, second, third.replace(old, new)], 6)
+    def advertised(number):
+        return page.replace("</html>", f'<a href="/page/{number}/">{number}</a></html>')
+
+    for label in ("Page 1 of 3", "Showing 1 of 3 performances"):
+        check([page.replace("</html>", f"<p>{label}</p></html>"), second, third], 6)
+    check([advertised(3), second, third], 6)
+    check([advertised(2), second, third], 0)
+    check([page, second.replace("</html>", '<a rel="next" href="?page=3">Next</a></html>'), third], 6)
     pages = [page, second, third]
     # Every page counts, not only the last.
     failed = "<p>Unable to load more events.</p></html>"

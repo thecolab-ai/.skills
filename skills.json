@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-23",
-  "skill_count": 971,
+  "last_verified": "2026-12-26",
+  "skill_count": 960,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -957,32 +957,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "adelaide-metro-facilities",
-      "description": "Find Adelaide Metro park and ride, accessible parking, bike cages, lockers, public toilets and metroCARD sales or recharge points in South Australia by name, address or map area. Directory listings only. No live capacity, fees, hours, availability or transactions.",
-      "path": "skills/adelaide-metro-facilities",
-      "category": "transport",
-      "source_owner": "Adelaide Metro, Department for Infrastructure and Transport, South Australia",
-      "source_type": "official",
-      "source_url": "https://www.adelaidemetro.com.au/how-to-use-public-transport/retailers-and-facilities",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.adelaidemetro.com.au",
-        "search.adelaidemetro.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "adelaide-upark",
       "description": "Check how many available car parking spaces City of Adelaide UPark reports in South Australia by car park name or map area. Includes locations and unknown counts. No guaranteed vacancy, on-street bays, pricing or reservations.",
       "path": "skills/adelaide-upark",
@@ -1499,7 +1473,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1598,31 +1572,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.apsc.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-arc-grants",
-      "description": "Look up Australian Research Council (ARC) grants by project code or search topic in Australia. Returns announced and current funding amounts, scheme, administering organisations, status and funding commencement year. Excludes funding applications, grant advice and full research records.",
-      "path": "skills/au-arc-grants",
-      "category": "government",
-      "source_owner": "Australian Research Council",
-      "source_type": "official",
-      "source_url": "https://dataportal.arc.gov.au/NCGP/API/grants",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "dataportal.arc.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -5489,7 +5438,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5564,7 +5513,7 @@
       "allowed_domains": [
         "www.ato.gov.au"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -6516,7 +6465,7 @@
       "allowed_domains": [
         "www.auckland.ac.nz"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-26",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -10894,31 +10843,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nelson-shipping",
-      "description": "Look up Port Nelson shipping in New Zealand by vessel, with ships listed in port, due to arrive or recently departed, local dates and times, berths, purposes and operator codes. No live positions, navigation or cargo cutoffs.",
-      "path": "skills/nelson-shipping",
-      "category": "transport",
-      "source_owner": "Port Nelson",
-      "source_type": "commercial",
-      "source_url": "https://www.portnelson.co.nz/port-users/shipping-schedule/",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.portnelson.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nelson-tasman-bus-fares",
       "description": "Look up Nelson and Tasman eBus fares in New Zealand on routes 1 to 6. Returns Bee Card and cash prices by zone count, passenger labels, transfer rules and published zone descriptions. No Late Late Bus pricing, trip calculations, timetable or eligibility decisions.",
       "path": "skills/nelson-tasman-bus-fares",
@@ -12217,32 +12141,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nsw-state-election",
-      "description": "Look up a New South Wales Legislative Assembly district at the 2023 state election. Returns the elected candidate, first preferences, final distribution of preferences, exhausted votes and informal ballots. Excludes later by-elections, current members and Legislative Council results.",
-      "path": "skills/nsw-state-election",
-      "category": "government",
-      "source_owner": "NSW Electoral Commission",
-      "source_type": "official",
-      "source_url": "https://pastvtr.elections.nsw.gov.au/SG2301/LA/results",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "pastvtr.elections.nsw.gov.au",
-        "elections.nsw.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nsw-state-electorates",
       "description": "Identify New South Wales, Australia state electoral districts at a point or in a bounding box. Return Spatial Services names, record dates and optional GeoJSON boundaries. Excludes federal divisions, voter enrolment and polling places.",
       "path": "skills/nsw-state-electorates",
@@ -12935,31 +12833,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.asb.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-auckland-camera",
-      "description": "Find second-hand camera listings at Auckland Camera Centre in New Zealand. Match individual SKUs to GST-inclusive NZD price, online stock, condition, warranty and shutter count where given. No tax-free quotes or inspections.",
-      "path": "skills/nz-auckland-camera",
-      "category": "retail",
-      "source_owner": "Auckland Camera Centre",
-      "source_type": "commercial",
-      "source_url": "https://aucklandcamera.co.nz/product-category/second-hand-dept/used-cameras/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "aucklandcamera.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -17057,32 +16930,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-immunisation-coverage",
-      "description": "Look up New Zealand quarterly childhood immunisation coverage by age milestone, district or region and published ethnicity group. Returns eligible counts, fully immunised counts and percentages. No individual records, vaccine advice or annual coverage.",
-      "path": "skills/nz-immunisation-coverage",
-      "category": "health",
-      "source_owner": "Health New Zealand | Te Whatu Ora",
-      "source_type": "official",
-      "source_url": "https://www.healthnz.govt.nz/about-us/health-data/data-sets-and-collections/immunisation-data-and-statistics/immunisation-coverage",
-      "auth": "none",
-      "access_mode": "public-download",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-download",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "static.info.content.health.nz",
-        "www.healthnz.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-import-co2",
       "description": "Look up CO₂ 3PWLTP values for a make, model and year of manufacture in Fuelsaver’s reference file of vehicles imported into New Zealand. Covers NZ New, Japan and Other sheets, including test cycle, engine type code, tare and class. No VIN lookup, charges, fuel economy or compliance assessment.",
       "path": "skills/nz-import-co2",
@@ -17362,31 +17209,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.ird.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-kiwisaver-funds",
-      "description": "Search New Zealand KiwiSaver funds by scheme or keyword and look up a fund’s published annual fees on NZD 40,000, five-year returns after fees and tax, and risk indicator from Sorted Smart Investor. No personalised fees, projections, rankings or advice.",
-      "path": "skills/nz-kiwisaver-funds",
-      "category": "finance",
-      "source_owner": "Office of the Retirement Commissioner (Sorted Smart Investor)",
-      "source_type": "official",
-      "source_url": "https://www.smartinvestor.sorted.org.nz/kiwisaver-and-managed-funds/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.smartinvestor.sorted.org.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -19760,31 +19582,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-tenancy-bonds",
-      "description": "Read New Zealand Tenancy Services guidance on rental bonds. Look up general and pet bond limits, what they cover, paying or lodging a bond and changes after rent increases or decreases. No bond records, market rent statistics, applications or legal advice.",
-      "path": "skills/nz-tenancy-bonds",
-      "category": "property",
-      "source_owner": "Tenancy Services (Ministry of Business, Innovation and Employment)",
-      "source_type": "official",
-      "source_url": "https://www.tenancy.govt.nz/rent-bond-and-bills/bond/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.tenancy.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-the-meat-box",
       "description": "Check New Zealand online butcher The Meat Box for NZD prices and listed availability of beef, chicken, lamb, pork, seafood, small goods, meat boxes and specials. Look up a product's displayed pack size. Excludes delivery, subscriptions and checkout.",
       "path": "skills/nz-the-meat-box",
@@ -20431,31 +20228,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-wellbeing-support",
-      "description": "Look up Access and Choice mental wellbeing support providers in New Zealand by name, address, coverage notes or map area. Returns Health NZ youth, GP, kaupapa Māori and Pacific service listings. No triage, recommendations, enrolment or availability.",
-      "path": "skills/nz-wellbeing-support",
-      "category": "health",
-      "source_owner": "Health New Zealand | Te Whatu Ora",
-      "source_type": "official",
-      "source_url": "https://www.healthnz.govt.nz/health-topics/mental-health/where-to-get-help/wellbeing-support",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.healthnz.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-whakapapa-report",
       "description": "Read Whakapapa’s latest summer mountain report in New Zealand for Sky Waka gondola hours, Bruce Road status, summer trails, facilities and closure notices. No winter lift coverage, real-time access or safety assessment.",
       "path": "skills/nz-whakapapa-report",
@@ -20506,31 +20278,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-wood-burners",
-      "description": "Search New Zealand’s Ministry for the Environment list of authorised wood and pellet burners by model, manufacturer or council authorisation number. Returns emissions, efficiency, fuel, water heater and testing caveats. No local installation or compliance decision.",
-      "path": "skills/nz-wood-burners",
-      "category": "government",
-      "source_owner": "Ministry for the Environment",
-      "source_type": "official",
-      "source_url": "https://environment.govt.nz/guides/authorised-wood-burners/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "environment.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-wool-prices",
       "description": "Look up Wools of New Zealand national auction prices by wool type and grade, the previous sale and the Strong Wool Indicator (SWI) for the current sale season. Includes missing price cells. No individual lots or grower quotes.",
       "path": "skills/nz-wool-prices",
@@ -20551,31 +20298,6 @@
       "allowed_domains": [
         "woolsnz.com",
         "docs.google.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-yellow-fever-centres",
-      "description": "Look up authorised yellow fever vaccination centres in New Zealand by name, address or region, with Health NZ patient restrictions and areas explicitly listed without centres. No bookings, vaccine stock, travel requirements or clinical advice.",
-      "path": "skills/nz-yellow-fever-centres",
-      "category": "health",
-      "source_owner": "Health New Zealand | Te Whatu Ora",
-      "source_type": "official",
-      "source_url": "https://www.healthnz.govt.nz/health-topics/immunisations/vaccines-aotearoa/yellow-fever-vaccine/authorised-yellow-fever-vaccination-centres",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.healthnz.govt.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

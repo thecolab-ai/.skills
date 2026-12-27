@@ -890,7 +890,7 @@ def check(page: str, *, region: str, notice: str, fields: dict[str, str] | None 
     others = [node for selector in beside for node in tree.find(selector)]
     for line in tree.lines(area, skip=lambda node: node in others or _furniture(node)):
         parts = [same(part) for part in re.split(r"(?<=[.!?])\s+", line)]
-        if line not in aside and same(line) not in wanted and wanted not in parts and not all(
+        if line not in aside and same(line) not in wanted and not all(
                 part in wanted or ADVICE.fullmatch(part) for part in parts):
             raise ValueError(f"The results area also shows {line[:80]!r}")
     shown = tree.lines()
