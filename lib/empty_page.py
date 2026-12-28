@@ -57,7 +57,7 @@ HIDING_STYLE = re.compile(
 LOADING_CLASSES = frozenset("loading is-loading busy is-busy pending is-pending skeleton is-skeleton loading-skeleton".split())
 
 FAILURE = re.compile(
-    r"\bunavailable\b|\bunable to\b(?! (?:attend|travel))"
+    r"\berror\s*:|\bunavailable\b|\bunable to\b(?! (?:attend|travel))"
     r"|\b(?:critical|fatal|unexpected|unknown|internal|runtime|syntax) error\b|\bbad gateway\b|\brate limit|\blimit (?:reached|exceeded)\b"
     r"|\b(?:has|have|is|are|was|were) (?:currently |temporarily )?(?:been )?(?:blocked|disabled|suspended|down|broken|turned off|switched off)\b"
     r"|\b(?:minimum|must (?:be|contain|have)|at least)\b[^.!?]{0,30}\b(?:characters?|letters?)\b|\b(?:search )?(?:term|query|keyword)s? (?:is |are )?too (?:short|long|broad)\b"
@@ -65,7 +65,7 @@ FAILURE = re.compile(
     r"|\b(?:only|just) (?:the )?first \d"
     r"|\b(?:could ?n[o']t|could not|cannot|can ?not|can't|did ?n[o']t|did not|was ?n[o']t|not|failed to|failure to|fails to"
     r"|error|problems?|trouble|issues?)\b[^.!?]{0,40}"
-    r"\b(?:load|loading|loaded|retriev\w*|fetch\w*|display\w*|connect\w*|process\w*|complet\w*)\b"
+    r"\b(?:load|loading|loaded|retriev\w*|fetch\w*|display\w*|connect\w*|process\w*|complet\w*|run|execut\w*|query|search)\b"
     r"|\b(?:loading|load|search|server|database|service|system|application|connection|request|query|data|network|gateway) "
     r"(?:has |have |is |was )?(?:error|failed|failure|timed out|timeout|interrupted|cancelled|aborted)\b"
     r"|\btry(?:ing)? (?:(?:your|the|this) \w+ )?again\b|\btechnical (?:difficult|issue|problem|error|fault)|\berror (?:has )?occurred\b"
@@ -125,7 +125,6 @@ RANGE = re.compile(r"\b(?:showing|displaying|viewing|displayed|shown|results?|it
 ADVICE = re.compile(
     r"\W*(?:(?:please |you (?:can|could|may) )?(?:try|adjust(?:ing)?|broaden(?:ing)?|widen(?:ing)?|check|clear|remove|reset|change|use (?:fewer|different|other|less))\b[^\d]{0,90}"
     r"\b(?:filters?|search|searching|spelling|keywords?|terms?|words?|selections?|criteria|all)\b[^\d]{0,30}|(?:clear|reset|remove) (?:all|filters?)|home|back|(?:showing |found )?0 (?:[a-z]+ )?(?:results?|items?|products?|records?|matches|entries)(?: found)?)\W*", re.I)
-_FURNITURE = re.compile(r"breadcrumb|filter|facet|(?:^|[-_ ])sort", re.I)
 
 ANSWERED = re.compile(
     r"\b(?:results?|match(?:es|ed|ing)?|found|search(?:ed)?(?: results?)?|searching)\s+for\b:?\s*(.+)$"
@@ -779,7 +778,9 @@ def next_page(markup: str, *, current: int | None = None, aside: tuple[str, ...]
 def whole_list(markup: str, *, current: int | None = None, aside: tuple[str, ...] = ()) -> None:
     """Refuse a populated page that is cut off or is not all of its list: see ``next_page``."""
     page = Page(markup)
-    if not page.ended or page.damaged_text or any(
+    # Populated lists can isolate and report unreadable rows. Empty answers
+    # still require undamaged text throughout the document in _whole.
+    if not page.ended or "\0" in markup or any(
             re.search(r"not closed before (?:</(?:html|body|main)>|the end)|page ends inside", fault)
             for fault in page.faults):
         raise ValueError("Incomplete page")
@@ -879,45 +880,51 @@ def check(page: str, *, region: str, notice: str, fields: dict[str, str] | None 
                 raise ValueError(f"The page reports a problem: {label[:80]}")
     lines = tree.lines(area)
     wanted = same(notice)
-    said = [same(" ".join(lines[start:end])) for start in range(len(lines)) for end in range(start + 1, min(start + 7, len(lines) + 1))]
-    said += [same(part) for line in lines for part in re.split(r"(?<=[.!?])\s+", line)]
-    if wanted not in said:
+    notice_lines = {same(line) for start in range(len(lines))
+                    for end in range(start + 1, min(start + 7, len(lines) + 1))
+                    if same(" ".join(lines[start:end])) == wanted for line in lines[start:end]}
+    if not notice_lines and not any(same(part) == wanted for line in lines for part in re.split(r"(?<=[.!?])\s+", line)):
         raise ValueError("The page does not visibly say that nothing is listed")
     for line in lines:
         counted = COUNTED.search(line)
-        if counted and not other_list and same(line) not in wanted and line not in aside:
+        if counted and not other_list and line not in aside:
             raise ValueError(f"The page says nothing is listed and also {line[:80]!r}")
     others = [node for selector in beside for node in tree.find(selector)]
     for line in tree.lines(area, skip=lambda node: node in others or _furniture(node)):
         parts = [same(part) for part in re.split(r"(?<=[.!?])\s+", line)]
-        if line not in aside and same(line) not in wanted and not all(
-                part in wanted or ADVICE.fullmatch(part) for part in parts):
+        if line not in aside and same(line) not in notice_lines and not all(
+                part == wanted or ADVICE.fullmatch(part) for part in parts):
             raise ValueError(f"The results area also shows {line[:80]!r}")
     shown = tree.lines()
     for line in [] if other_list else shown:
-        if (RESULTS.search(line) or CONTRARY.search(line)) and same(line) not in wanted and line not in aside:
+        if line in aside:
+            continue
+        positive_range = any(int(n.replace(",", "")) for match in RANGE.finditer(line)
+                             for n in match.groups() if n)
+        if positive_range or RESULTS.search(line) or CONTRARY.search(line):
             raise ValueError(f"The page says nothing is listed and also {line[:80]!r}")
     if heading is not None and same(heading) not in map(same, shown):
         raise ValueError("The page answers a different search")
-    asked = [same(value) for value in (fields or {}).values()]
+    asked = {same(value) for value in (fields or {}).values() if value}
+    if not asked and heading and (echo := ANSWERED.search(heading)):
+        asked.add(same(echo[1] or echo[2]))
     for name, value in (fields or {}).items():
         now = tree.field(name)
         if not any(on and same(current) == same(value) for current, on in now) or any(
                 current and same(current) != same(value) for current, _ in now):
             raise ValueError("The page answers a different search")
     if asked:
-        for line in lines:
+        for line in shown:
             answered = ANSWERED.search(line)
-            if answered and not any(one and re.search(rf"(?<!\w){re.escape(one)}(?!\w)", same(answered[1] or answered[2])) for one in asked):
+            if answered and same(answered[1] or answered[2]) not in asked:
                 raise ValueError("The page answers a different search")
 
 
 def _furniture(node: Node) -> bool:
-    """A control, a menu or a heading that is not a link, rather than an entry in a list."""
+    """A control or a heading that is not a link, rather than an entry in a list."""
     if node.tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
         return not any(one.tag == "a" for one in node.walk())
-    return node.tag in ("label", "select", "button", "legend", "summary", "nav") or bool(
-        _FURNITURE.search(f'{node.get("class")} {node.get("id")} {node.get("aria-label")}'))
+    return node.tag in ("label", "select", "button", "legend", "summary")
 
 
 def blank(markup: str, *, region: str, damage: tuple[str, ...] = ()) -> None:

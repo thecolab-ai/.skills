@@ -34,6 +34,40 @@ class Case(unittest.TestCase):
 
 
 class CompletionTests(Case):
+    def test_populated_rows_can_recover_from_damaged_text(self):
+        text = page("<article>Dam�ged</article><article>Good</article>")
+        empty_page.whole_list(text)
+        self.assertRaises(ValueError, empty_page.whole, text)
+        self.refused(page(after="<p>�</p>"), "Incomplete")
+
+    def test_query_errors_outside_the_notice(self):
+        for message in ("Error: Could not run query.", "Could not execute the search.", "Error: Invalid parameter"):
+            self.refused(page(before=f"<p>{message}</p>"), "loading problem")
+
+    def test_json_query_errors(self):
+        with self.assertRaises(ValueError):
+            empty_page.no_error({"results": [], "message": "Error: Could not run query."})
+
+    def test_positive_range_anywhere_contradicts_empty(self):
+        for line in ("Results 1 - 10 of 10", "Items 1–2 of 20", "Products 0 of 15"):
+            self.refused(page(after=f"<p>{line}</p>"), "also")
+        check(page(after="<p>Results 0 of 0</p>"))
+
+    def test_search_echo_must_match_in_full(self):
+        self.refused(page(f"<div id=answer><h2>Results for kea bird</h2>{NOTICE}</div>"), "different search")
+
+    def test_conflicting_headings_outside_results(self):
+        text = page(before="<h1>Results for kea</h1><h2>Results for tui</h2>")
+        self.refused(text, "different search")
+        self.refused(text, "different search", fields=None, heading="Results for kea")
+
+    def test_filter_container_cannot_hide_listings(self):
+        listing = '<div class="filtered-results"><article><a href="/1">Kea Lodge</a></article></div>'
+        self.refused(page(ANSWER.replace("</div>", listing + "</div>")), "also shows")
+
+    def test_notice_fragment_is_not_a_second_notice(self):
+        self.refused(page(ANSWER.replace("</div>", "<a href='/1'>Found</a></div>")), "also shows")
+
     def test_notice_sharing_a_line(self):
         notice = NOTICE + "."
         for text in ("Kea Lodge. No results found.", "No results found. Kea Lodge."):
