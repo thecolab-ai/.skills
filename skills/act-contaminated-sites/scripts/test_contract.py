@@ -42,6 +42,9 @@ def main():
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     check_fixture()
+    first, *rest = VIEW["columns"]
+    invalid = dict(first, cachedContents=dict(first["cachedContents"], null=False))
+    invoke("--place", "kingston", view=dict(VIEW, columns=[invalid, *rest]), expected=6)
     result = invoke("--place", "strathnairn")
     assert result["meta"]["matched"] == 1 and result["meta"]["register_total"] == 4
     assert result["meta"]["paging_complete"] and result["meta"]["latest_data"] == "2026-06-03T03:31:21Z"

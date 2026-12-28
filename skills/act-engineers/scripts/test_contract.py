@@ -89,6 +89,11 @@ def main() -> int:
 from smoke_test import offline
 
 def check_empty_source():
+    def invalid_count(view, rows):
+        view["columns"][0]["cachedContents"]["null"] = False
+
+    assert offline("--name", "person", change=invalid_count)["error"]["code"] == 6
+
     def remove_rows(view, rows):
         rows.clear()
         for column in view["columns"]:

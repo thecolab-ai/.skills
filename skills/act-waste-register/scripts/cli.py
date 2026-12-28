@@ -54,7 +54,7 @@ def snapshot(base, field, limit):
     total, = fetch(base + "?$select=count(*),max(:updated_at)")
     time.sleep(1)
     data = fetch(base + f"?$select={','.join(IDENTITY)},{field},:updated_at&$limit={limit+1}")
-    if not isinstance(data, list) or len(data) > limit or int(total["count"]) != len(data):
+    if not isinstance(data, list) or len(data) > limit or total["count"] != str(len(data)):
         raise ValueError(f"Incomplete snapshot for {field}")
     stamp = total.get("max_updated_at")
     if not data and stamp is None:

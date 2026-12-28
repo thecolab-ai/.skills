@@ -56,6 +56,7 @@ def checks():
     duplicate = dict(PAGE, body=[a, a, b], headers=dict(headers, **{"X-WP-Total": 3}))
     assert run(query, 0, duplicate)["meta"]["skipped_count"] == 2
     run(query, 4, {"status": 429})
+    run(query, 4, {"status": 429, "body": {"message": "Rate limit exceeded", "error": "quota"}})
     run(query, 4, cli.nzfetch.Blocked("403"))
     run(query, 5, cli.nzfetch.FetchError("timeout"))
     assert run(query, 4, cli.nzfetch.RateLimited("429", retry_after="60"))["error"]["retry_after"] == "60"

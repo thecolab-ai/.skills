@@ -51,8 +51,8 @@ def parse(view, data, today):
         raise ValueError("empty or truncated register")
     stats = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     for key in ("date", "vehicle_body_type", "motive_power", "count"):
-        if (int(stats[key]["count"]) != len(data)
-                or int(stats[key]["non_null"]) != sum(r.get(key) is not None for r in data)):
+        if (stats[key]["count"] != str(len(data))
+                or stats[key]["non_null"] != str(sum(r.get(key) is not None for r in data))):
             raise ValueError(f"incomplete {key} column")
     values = {}
     for row in data:

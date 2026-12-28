@@ -58,6 +58,9 @@ def metadata(view, now):
     if updated - now > timedelta(minutes=5):
         raise ValueError("Future snapshot update")
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
+    if any(not re.fullmatch("[0-9]+", columns[key][field])
+           for key in FIELDS for field in ("non_null", "null") if field in columns[key]):
+        raise ValueError("Invalid column count")
     counts = {key: int(columns[key]["non_null"]) for key in FIELDS}
     size = counts["reg_no"]
     if (not 0 <= size <= 500

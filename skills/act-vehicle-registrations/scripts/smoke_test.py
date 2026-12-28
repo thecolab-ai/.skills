@@ -49,6 +49,10 @@ def exercise_fixtures():
     for bad in (rows + rows[:1], [dict(rows[0], count="-1"), *rows[1:]], [{}]):
         run(6, data=bad)
     run(6, data=rows[:-1], view=metadata(rows))
+    missing = [{k: v for k, v in rows[1].items() if k != "motive_power"}]
+    invalid = metadata(missing)
+    invalid["columns"][2]["cachedContents"]["non_null"] = False
+    run(6, data=missing, view=invalid)
     old = run(0, today=datetime(2027, 3, 10))
     run(4, error=cli.nzfetch.Blocked("403"))
     run(5, error=cli.nzfetch.FetchError("timeout"))

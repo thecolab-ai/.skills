@@ -137,11 +137,10 @@ def lookup(argv):
         if not term or len(term) > 100 or not term.isprintable() or not 1 <= args.page <= 9999:
             raise Invalid("Use 1–100 printable search characters and a page from 1 to 9999")
         url += "?" + urlencode(dict(search=term, per_page=SIZE, page=args.page, _envelope=1))
-        data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=15, max_bytes=2000000, same_page=True),
-                                   ignore=("status",))
+        data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=15, max_bytes=2000000, same_page=True)
         if isinstance(data, dict) and data.get("status") in (401, 403, 429):
             raise nzfetch.Blocked(f"Store API refused request (HTTP {data['status']})")
-        rows, detail = parse(data, args.page)
+        rows, detail = parse(empty_page.no_error(data), args.page)
         return result_envelope(rows, dict(meta(), **detail))
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

@@ -22,7 +22,8 @@ def tests():
         unproven = sample(pages=pages)
         assert unproven["error"]["code"] == 6 and unproven["results"] == []
         assert "no count" in unproven["error"]["message"]
-    for pages in (({},), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"})):
+    for pages in (({},), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"}),
+                  (PAGE, {"products": [], "next_page": 3}), (dict(PAGE, total=100), END)):
         assert sample(pages=pages)["error"]["code"] == 6
     other = deepcopy(PAGE)
     p = other["products"][0]

@@ -57,6 +57,7 @@ def main():
                  ["--category", "unknown"], ["--kind", "truck", "--number", "R0005"]):
         invoke(*args, expected=2)
     query = ["--name", "Mitchell"]
+    invoke(*query, categories=[], counts=[{"count": False}], expected=6)
     for rows in ([], REGISTER[:-1], [REGISTER[0]] * len(REGISTER)):
         invoke(*query, register=rows, expected=6)
     for rows in ([], CATEGORIES[:-1], [CATEGORIES[0]] * len(CATEGORIES)):

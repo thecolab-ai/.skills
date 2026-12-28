@@ -28,6 +28,7 @@ def main():
                     {"data": []}, {"data": [a["data"][0]]}):
         invoke(pages=[a, {**b, **changes}], expected=6)
     page = dict(a, data=[], totalCount=0, totalPages=0, hasNextPage=False)
+    invoke(pages=[dict(page, totalPages=False)], expected=6)
     empty = invoke(pages=[page])
     assert empty["results"] == [] and "No grants listed" in empty["meta"]["notice"]
     assert invoke("--search", "hall", "--region", "Pilbara", pages=[page])["results"] == []

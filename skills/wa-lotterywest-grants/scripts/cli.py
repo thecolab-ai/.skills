@@ -61,6 +61,7 @@ def fetch():
             total = data["totalCount"]
             verify(type(total) is int and 0 <= total <= SIZE * 10)
             pages = (total + SIZE - 1) // SIZE
+        verify(all(type(data[key]) is int for key in ("totalCount", "totalPages", "pageSize", "page")))
         verify(data["totalCount"] == total and data["totalPages"] == pages and data["pageSize"] == SIZE
                and data["page"] == page and data["hasNextPage"] is (page < pages)
                and data["hasPreviousPage"] is (page > 1))

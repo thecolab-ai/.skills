@@ -81,7 +81,7 @@ def metadata(view, today):
     if coverage["Update Frequency"] != "Monthly":
         raise ValueError("reporting frequency changed")
     dates = columns["payment_date"]["cachedContents"]
-    empty = not dates.get("largest") and int(dates["non_null"]) == int(dates["null"]) == 0
+    empty = not dates.get("largest") and dates["non_null"] == dates["null"] == "0"
     latest = None if empty else calendar(dates["largest"])
     updated = datetime.fromtimestamp(view["rowsUpdatedAt"], timezone.utc)
     # Publication is due within 21 days after each month ends.

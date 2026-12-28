@@ -83,7 +83,9 @@ def parse(view, data, now):
         raise ValueError("Future register update")
     stats = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     if not isinstance(data, list) or len(data) > 5000 or any(
-            int(stats[k]["non_null"]) + int(stats[k]["null"]) != len(data) for k in FIELDS):
+            not re.fullmatch("[0-9]+", stats[k][field]) for k in FIELDS for field in ("null", "non_null")):
+        raise ValueError("Invalid register or column count")
+    if any(int(stats[k]["non_null"]) + int(stats[k]["null"]) != len(data) for k in FIELDS):
         raise ValueError("Incomplete, empty or oversized register")
     # The portal has been recorded answering a populated register with no rows and zero counts.
     if not data:

@@ -47,7 +47,7 @@ def read_collection():
     for page in range(1, 7):
         payload = empty_page.no_error(nzfetch.fetch_json(FEED + str(page), timeout=12, max_bytes=5000000, allowed_hosts={HOST}, same_page=True))
         rows = payload.get("products") if isinstance(payload, dict) else None
-        if not isinstance(rows, list) or "errors" in payload or "error" in payload:
+        if not isinstance(rows, list) or set(payload) != {"products"}:
             raise ValueError(f"Unverified collection page {page}")
         if not rows:
             # The feed gives no count. A blank page only ends the list after a page that was not full.

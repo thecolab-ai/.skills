@@ -63,7 +63,7 @@ def fixtures():
     nothing = run(meta=bare, total=zero, page=[])
     assert nothing["results"] == [] and "error" not in nothing and nothing["meta"]["latest_data"] is None
     assert run(meta=bare)["error"]["code"] == 6
-    for unusable in ({}, None):
+    for unusable in ({}, None, {"non_null": False, "null": "0"}):
         column["cachedContents"] = unusable
         assert run(meta=bare, total=zero, page=[])["error"]["code"] == 6
     from contract_test import assert_empty_text
