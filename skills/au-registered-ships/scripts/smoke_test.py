@@ -103,5 +103,8 @@ if __name__ == "__main__":
     else:
         meta = data["meta"]
         assert meta["workbook_rows"] == meta["total"] + meta["skipped_count"]
-        assert meta["total"] >= meta["returned"] > 0
+        if meta["workbook_rows"]:
+            assert meta["total"] >= meta["returned"] > 0
+        else:
+            assert not data["results"] and "No ships listed" in meta["warning"]
         print("[PASS] live", meta["latest_data"], meta["total"], "ships, skipped", meta["skipped_count"])

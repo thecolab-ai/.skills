@@ -97,7 +97,7 @@ def worksheet(blob):
         table = xml("xl/tables/table1.xml")
     data = root.find("{*}sheetData")
     dimension = root.find("{*}dimension")
-    if (data is None or len(data) < 2 or dimension is None
+    if (data is None or len(data) < 1 or dimension is None
             or dimension.get("ref") != f"A1:H{len(data)}" or table.get("ref") != dimension.get("ref")
             or [c.get("name") for c in table.findall("{*}tableColumns/{*}tableColumn")] != COLUMNS):
         raise ValueError("Unexpected columns, empty or truncated worksheet")
@@ -213,6 +213,9 @@ def lookup(args):
                 partial=bool(skipped), skipped_count=len(skipped), skipped=skipped,
                 total=len(matches), returned=len(selected), page=args.page, pages=pages,
                 next_page=args.page + 1 if args.page < pages else None, paging_complete=pages == 1, warning=warning)
+    if not rows and not skipped and args.page == 1:
+        meta["warning"] += " No ships listed in this workbook. Registration unknown."
+        return result_envelope([], meta)
     if not selected:
         if skipped:
             return error_envelope(6, "Cannot verify requested results in partial register. Registration unknown.", meta)

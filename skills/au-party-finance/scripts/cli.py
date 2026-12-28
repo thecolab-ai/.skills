@@ -93,7 +93,9 @@ def parse(body, skipped=None):
             csv_row=number, financial_year=row[0], name=row[1], party_group=row[2].strip() or None,
             **amounts))
     if not periods:
-        raise ValueError("Missing annual party returns")
+        if skipped:
+            raise ValueError("No readable annual party returns")
+        return {}
     if set(range(min(periods), max(periods) + 1)) - known_years:
         raise ValueError("Gap in AEC financial years")
     return periods
@@ -120,13 +122,13 @@ def run(argv):
         periods = parse(body, skipped)
         if skipped and not periods.get(target):
             raise ValueError("Incomplete download. Requested year unknown.")
-        if target not in periods:
+        if periods and target not in periods:
             raise InputError(f"Published years start in {min(periods)} through {max(periods)}")
-        rows = periods[target]
+        rows = periods.get(target, [])
         names = Counter(r["name"].casefold() for r in rows)
         groups = sorted({r["party_group"] for r in rows if r["party_group"]})
         selected = rows
-        if args.group:
+        if rows and args.group:
             selected = [r for r in rows if r["party_group"] and
                         plain(r["party_group"]) == plain(args.group)]
             if not selected:
@@ -136,7 +138,7 @@ def run(argv):
                                  + (", ".join(groups) or "none listed"))
         if args.name:
             selected = [r for r in selected if plain(args.name) in plain(r["name"])]
-        if not selected:
+        if rows and not selected:
             if skipped:
                 raise ValueError("Incomplete download. Party name match unknown.")
             raise InputError("No matching published party returns. Missing filings remain unknown.")
@@ -151,13 +153,16 @@ def run(argv):
     for row in selected:
         row["same_name_records_in_year"] = names[row["name"].casefold()]
     note = NOTE
+    if not periods:
+        note += " No returns listed in the download. Filing status and year coverage unknown."
     if skipped:
         note += " Partial results. Year and duplicate counts cover readable rows only."
     if any(row["same_name_records_in_year"] > 1 for row in selected):
         note += " Repeated names in this year. Identities and overlap unknown. Do not combine."
     meta = provenance(URL, OWNER, licence="AEC CC BY 4.0 with exclusions")
     meta.update(member=MEMBER, currency="AUD", start_date=f"{target}-07-01", end_date=f"{target+1}-06-30",
-                latest_year_ending=f"{max(periods)+1}-06-30", file_rows=sum(map(len, periods.values())) + len(skipped),
+                latest_year_ending=f"{max(periods)+1}-06-30" if periods else None,
+                file_rows=sum(map(len, periods.values())) + len(skipped),
                 party_groups=groups, skipped=skipped, skipped_count=len(skipped),
                 total=len(rows), returned=len(selected), paging_complete=not skipped, note=note)
     return result_envelope(selected, meta)

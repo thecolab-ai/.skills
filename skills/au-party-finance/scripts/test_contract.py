@@ -54,7 +54,16 @@ def check_index():
 
 def check_empty():
     sample = smoke_test.SAMPLE.read_text()
-    invoke(["2024-25"], smoke_test.archive(sample.splitlines(keepends=True)[0]), expected=6)
+    header = sample.splitlines(keepends=True)[0]
+    empty = smoke_test.archive(header)
+    result = invoke(["2024-25", "--group", "Liberal"], empty)
+    assert result["results"] == [] and result["meta"]["latest_year_ending"] is None
+    assert result["meta"]["file_rows"] == 0 and "No returns listed" in result["meta"]["note"]
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(empty, "", cli.URL)), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["2024-25"]) == 0
+    assert "No returns listed" in out.getvalue() and cli.URL in out.getvalue()
+    for bad in (header + "Unavailable", header.replace("Total Debts", "Debts")):
+        invoke(["2024-25"], smoke_test.archive(bad), expected=6)
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(smoke_test.archive(sample), "", cli.URL + "Other")):
         assert cli.run(["2024-25"])["error"]["code"] == 6
 

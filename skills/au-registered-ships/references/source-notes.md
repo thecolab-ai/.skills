@@ -25,4 +25,4 @@ blocked or throttled requests, 5 for fetch errors and 6 for unverifiable data.
 
 AMSA robots.txt excludes /search/ and requests at least 10 seconds between requests, including across runs.
 
-A header-only register exits 6 even when worksheet and table bounds agree. Registration remains unknown.
+A header-only register exits 0 on page one when the worksheet and table bounds agree and both sets of headers match. Registration remains unknown.

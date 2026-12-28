@@ -29,4 +29,4 @@ The fixture selects four 2024-25 rows from the Australian Electoral
 Commission export. See [copyright](https://www.aec.gov.au/footer/Copyright.htm).
 Run `scripts/test_contract.py` offline and `scripts/smoke_test.py` live.
 
-A CSV with the expected header and no rows exits 6. A filter that misses in a populated file still exits 2.
+A complete archive with only the expected CSV header exits 0. Filing status and year coverage remain unknown. A filter that misses in a populated file still exits 2.

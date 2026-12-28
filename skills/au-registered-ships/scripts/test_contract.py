@@ -17,8 +17,16 @@ assert not cli.plain(" ’ ")
 
 def check_empty():
     header = json.dumps(json.loads(BLOCK)[:1])
-    fixture(6, blob=workbook(header))
-    fixture(6, "--page", "2", blob=workbook(header))
+    empty = workbook(header)
+    data = fixture(0, "--official", "863879", blob=empty)
+    assert data["results"] == [] and data["meta"]["workbook_rows"] == 0
+    assert "No ships listed" in data["meta"]["warning"]
+    with (patch.object(cli.time, "sleep"), patch.object(cli, "fetch_text", return_value=PAGE),
+          patch.object(cli.nzfetch, "fetch_bytes", side_effect=lambda url, **kw: (empty, "", url)),
+          redirect_stdout(io.StringIO()) as out):
+        assert cli.main([]) == 0
+    assert "No ships listed" in out.getvalue() and data["meta"]["source_url"] in out.getvalue()
+    fixture(2, "--page", "2", blob=empty)
     fixture(6, redirect=cli.URL)
     fixture(6, blob=workbook(header, bounds="A1:H8"))
 

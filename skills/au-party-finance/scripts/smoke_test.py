@@ -32,6 +32,10 @@ def main():
             return 0
         print("[FAIL]", error)
         return 1
+    if not data["meta"]["file_rows"]:
+        assert not data["results"] and "No returns listed" in data["meta"]["note"]
+        print("[PASS] live header-only returns file")
+        return 0
     row = next(r for r in data["results"] if r["name"] == "Liberal Party of Australia")
     assert row["financial_year"] == "2024-25" and row["receipts_aud"] >= 0
     print("[PASS] live:", data["meta"]["file_rows"], "returns, Liberal Party of Australia receipts AUD",

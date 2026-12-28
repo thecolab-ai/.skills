@@ -55,7 +55,7 @@ source, UTC retrieval time, year boundaries, latest year end, file rows,
 year total and number returned. The full file is scanned without paging.
 If rows are unreadable, report `skipped_count` and `skipped`. Year and duplicate
 counts then cover verified rows only. A miss in a partial file exits 6.
-Unknown years, filters or absent names exit 2, access refusals 4, network
+Unknown years, filters or absent names in a populated file exit 2, access refusals 4, network
 failures 5 and invalid downloads 6. See [source notes](references/source-notes.md).
 
 Credit the Australian Electoral Commission, © Commonwealth of Australia
@@ -65,4 +65,4 @@ otherwise noted. Exclusions include AEC logos and maps, the Commonwealth
 Coat of Arms and third-party material. Identify selection and reformatting,
 check third-party rights before reuse and avoid implying endorsement.
 
-A CSV with the expected header and no rows exits 6. A filter that misses in a populated file still exits 2.
+A complete archive with only the expected CSV header exits 0. Filing status and year coverage remain unknown. A filter that misses in a populated file still exits 2.
