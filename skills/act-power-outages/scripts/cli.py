@@ -144,7 +144,9 @@ def parse(text, suburb, current, incident=None, *, skipped=None):
         else:
             rows.append(row)
     if not rows:
-        raise ValueError("No verifiable outage records. Coverage unknown.")
+        if skipped:
+            raise ValueError("No verifiable outage records. Coverage unknown.")
+        return None, [], 0
     selected = rows
     if incident:
         # Include skipped IDs so a bad exact match cannot redirect the
@@ -219,6 +221,8 @@ def main(argv=None):
     meta.update(total_events=total, returned=len(rows), paging_complete=not skipped, notice=NOTICE,
                 skipped=len(skipped), skipped_records=skipped,
                 date_basis="Latest actual start or end among valid CSV records. Export time unknown.")
+    if not total:
+        meta["notice"] += " No outages listed. Supply unknown."
     if skipped:
         meta["notice"] += f" Incomplete results. Skipped {len(skipped)}: {', '.join(skipped)}."
     if stamp and now - stamp > timedelta(days=3):

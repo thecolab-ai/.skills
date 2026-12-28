@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline offer integrity checks."""
+from contextlib import redirect_stdout
+import io
 import re
 from datetime import date
 import json
@@ -22,7 +24,12 @@ def cases():
         data = cli.request([])
         assert data["results"] == [] and data["meta"]["partial"]
         assert "No current offers listed" in data["meta"]["note"]
-        assert cli.request(["coffee"])["error"]["code"] == 6
+        with redirect_stdout(io.StringIO()) as out:
+            assert cli.main(["coffee", "--json"]) == 0
+        assert json.loads(out.getvalue())["results"] == []
+        with redirect_stdout(io.StringIO()) as out:
+            assert cli.main(["coffee"]) == 0
+        assert "No current offers listed" in out.getvalue() and cli.URL in out.getvalue()
     card = page.split("<section>")[1].split("</section>")[0]
     other = card.replace("779", "780").replace("tea &amp; coffee", "juice")
     for broken in (other.replace("02.01", "30.02"), other.replace("data-offer-tile-termsandconditions", "other"),

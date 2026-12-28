@@ -29,7 +29,9 @@ def main():
             return 0
         print("[FAIL] live", data["error"]["message"])
         return 1
-    assert len(data["results"]) == data["meta"]["total"] > 0
+    if not data["results"]:
+        assert "No current offers listed" in data["meta"]["note"]
+    assert len(data["results"]) + data["meta"].get("skipped_count", 0) == data["meta"]["total"]
     print("[PASS] live", data["meta"]["total"], "cards")
     return 0
 

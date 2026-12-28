@@ -73,7 +73,13 @@ def fixtures():
     run(2, "--suburb", "")
     assert "over three days" in run(0, feed=FEED.replace("2026", "2025"))["meta"]["notice"]
     run(6, feed=FEED.splitlines()[0])
-    run(6, feed=FEED.splitlines(keepends=True)[0])
+    empty = FEED.splitlines(keepends=True)[0]
+    missing = run(0, "--suburb", "Example", feed=empty)
+    assert missing["results"] == [] and "No outages listed" in missing["meta"]["notice"]
+    with patch.object(cli, "fetch_page", return_value=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main([]) == 0
+    assert "No outages listed" in out.getvalue() and cli.URL in out.getvalue()
+    run(6, feed=empty + "Service unavailable\n")
     for bad in ("", FEED[:-5], FEED.replace("Outage Id", "id"), FEED.replace("TEST1", "TEST2"),
                 FEED.replace("2026", "2027"), FEED.replace("planned", "other")):
         run(6, feed=bad)

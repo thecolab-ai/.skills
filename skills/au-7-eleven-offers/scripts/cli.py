@@ -132,8 +132,6 @@ def request(argv):
             meta["note"] += " " + warning
             if not results:
                 return error_envelope(6, warning, meta)
-        if not rows and term:
-            raise ValueError("Empty offers section, cannot verify search")
         if not rows:
             meta["partial"] = True
             meta["note"] += " No current offers listed in this section. Coverage and availability unknown."

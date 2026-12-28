@@ -44,8 +44,8 @@ Preserve pack sizes, quantities, app requirements, exclusions and delivery limit
 Skip banners, New in-store, app listings and store-specific prices. Stock and
 redemption at any given store are unknown. If `meta.partial` is set, report
 the coverage warning and any `meta.skipped_count` and `meta.skipped` names.
-The total includes skipped cards. A filtered search with no verifiable match
-in an empty or partial section exits 6.
+The total includes skipped cards. An intact empty section returns no offers and exit 0.
+A filtered miss with skipped cards exits 6.
 
 The source gives a calendar end date (`valid_to`), without an exact time.
 `past_end_date_in_sydney` compares with Australia/Sydney for reference only.

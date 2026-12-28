@@ -16,8 +16,8 @@ complete affected suburbs field. Match the entire outage ID locally. Keep the pu
 
 Dates follow month/day/year and a 12-hour clock, as confirmed by dates
 with day above 12. Interpret local times with Australia/Sydney rules.
-Reject redirects, an incomplete final line, changed columns and unavailable downloads. Skip rows with invalid counts, ambiguous or nonexistent local times, future actual times or other malformed fields. Skip repeated copies and both versions of a conflicting ID. Report skipped row numbers and available IDs. If no rows are usable or skipped rows could hide the only match, exit 6. A verified miss in a complete export exits 2.
-A header alone cannot verify the export. Supply remains unknown (exit 6).
+Reject redirects, an incomplete final line, changed columns and unavailable downloads. Skip rows with invalid counts, ambiguous or nonexistent local times, future actual times or other malformed fields. Skip repeated copies and both versions of a conflicting ID. Report skipped row numbers and available IDs. If skipped rows could hide the only match, exit 6. A verified miss in a populated export exits 2.
+An export with just the complete, newline-terminated header exits 0. Supply remains unknown.
 Warn when the latest actual start or end is over three days old. This local freshness check cannot establish whether an outage is ongoing.
 Keep a published planned start even when an unplanned event has no actual start in an export containing other actual times. If the entire file lacks actual times, accept only planned events with planned starts. Skip a planned restoration earlier than the planned start.
 

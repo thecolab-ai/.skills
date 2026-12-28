@@ -20,7 +20,9 @@ def main():
         return 0
     assert code == 0, data.get("error")
     rows = data["results"]
-    assert 0 < len(rows) == data["meta"]["total_events"] - data["meta"]["skipped"]
+    if not rows:
+        assert "No outages listed" in data["meta"]["notice"]
+    assert len(rows) == data["meta"]["total_events"] - data["meta"]["skipped"]
     assert all(r["affected_suburbs"] and r["reported_status"] for r in rows)
     print("[PASS] live Evoenergy CSV events", len(rows))
     return 0

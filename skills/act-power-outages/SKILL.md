@@ -49,7 +49,8 @@ python3 scripts/cli.py --suburb "O’Connor" --json
   Missing times and counts are unknown. Times are interpreted as Canberra
   local time with daylight saving. The CSV omits offsets.
 - `meta.latest_data` is the latest actual start or end among valid records.
-  It is omitted if only planned times are available.
+  It is omitted if only planned times are available or the file lists no events.
+  A complete header-only export returns no events and exit 0.
   Feed refresh time and coverage are unknown. Retrieval is UTC.
   [Source details](references/source-notes.md).
 
