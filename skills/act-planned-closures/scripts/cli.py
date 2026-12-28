@@ -72,6 +72,12 @@ class Parser(argparse.ArgumentParser):
 
 def fetch(url):
     data = fetch_json(url)
+    if isinstance(data, dict) and isinstance(data.get("error"), dict):
+        code = data["error"].get("code")
+        if code in (401, 403, 429, 498, 499):
+            raise nzfetch.Blocked(f"ArcGIS denied access ({code})")
+        if type(code) is int and 500 <= code < 600:
+            raise nzfetch.FetchError(f"ArcGIS unavailable ({code})")
     if ("error" in data or data.get("exceededTransferLimit", False) is not False
             or any(k in data for k in ("next", "nextPage", "nextRecord"))):
         raise ValueError("unavailable or incomplete layer")

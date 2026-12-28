@@ -107,6 +107,11 @@ if __name__ == "__main__":
     invoke(layer=dict(SAMPLE, exceededTransferLimit=True), expected=6)
     invoke(layer=dict(SAMPLE, features=[]), expected=6)
     invoke(layer=dict(error="unavailable"), expected=6)
+    for status, expected in ((429, 4), (503, 5), (400, 6)):
+        body = json.dumps({"error": {"code": status}}).encode()
+        with patch.object(cli.nzfetch, "fetch_bytes", side_effect=lambda url, **kw: (body, "", url)) as fetch:
+            assert cli.lookup([])["error"]["code"] == expected
+            fetch.assert_called_once()
     row, = invoke("--state", "Tāsmānia", "--kind", "Nātural")["results"]
     assert row["source_links"] == [SAMPLE["features"][4]["attributes"]["URL"]]
     layer = deepcopy(SAMPLE)

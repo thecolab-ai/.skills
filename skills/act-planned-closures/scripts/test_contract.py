@@ -111,6 +111,8 @@ if __name__ == "__main__":
         for bad in ({"features": []}, dict(blank, next=2), dict(blank, objectIdFieldName="other")):
             run(6, kind, "--json", data=bad, count=0)
     run(6, "road", "--json", data=blank, count=1)
+    for status, expected in ((429, 4), (503, 5), (400, 6)):
+        run(expected, "road", "--json", data={"error": {"code": status}})
     for flags in (["--json"], []):
         args = ["road"] + flags
         with patch.object(cli, "fetch_json", side_effect=[summary, blank]), redirect_stdout(io.StringIO()) as out:

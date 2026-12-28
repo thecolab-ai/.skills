@@ -159,7 +159,15 @@ def get(params):
                                         accept="application/json,*/*", expect_json=True)
     if request_key(final) != request_key(url):
         raise ValueError("Redirect changed the requested resource or parameters")
-    return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    if isinstance(data, dict) and isinstance(data.get("error"), dict):
+        code = data["error"].get("code")
+        if code in (401, 403, 429, 498, 499):
+            raise nzfetch.Blocked(f"ArcGIS denied access ({code})")
+        if type(code) is int and 500 <= code < 600:
+            raise nzfetch.FetchError(f"ArcGIS unavailable ({code})")
+        raise ValueError(f"ArcGIS rejected the query ({code})")
+    return data
 
 
 def lookup(argv):
