@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-26",
-  "skill_count": 959,
+  "skill_count": 958,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -9122,32 +9122,6 @@
         " services2.arcgis.com"
       ],
       "last_verified": "2026-12-22",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "gold-coast-beach-patrols",
-      "description": "Look up City of Gold Coast, Queensland, Australia beach patrol schedules, tower locations and reported tower status by beach name. Includes seasonal and surveillance-only notes. No live confirmation or safety verdict.",
-      "path": "skills/gold-coast-beach-patrols",
-      "category": "outdoors",
-      "source_owner": "City of Gold Coast",
-      "source_type": "official",
-      "source_url": "https://www.goldcoast.qld.gov.au/Things-to-do/Gold-Coast-beaches/Beach-locations",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.goldcoast.qld.gov.au",
-        "mobileapp.goldcoast.qld.gov.au"
-      ],
-      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

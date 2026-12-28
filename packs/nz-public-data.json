@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 733,
+  "skill_count": 732,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -277,7 +277,6 @@
     "gisborne-summer-camping",
     "gns-auckland-geology",
     "gns-hazards-nz",
-    "gold-coast-beach-patrols",
     "gold-coast-swimming-water",
     "gtfs-nz",
     "gwrc-hilltop-nz",
