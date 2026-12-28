@@ -37,6 +37,8 @@ def check_log():
     smoke_test.check_fixture()
     text = smoke_test.SAMPLE.read_text(encoding="utf-8")
     args = []
+    withdrawn = text.replace('<div class="views-row">', '<!--<div class="views-row">', 1)
+    invoke([], withdrawn.replace("<h2>Older disclosure logs", "-->Unavailable<h2>Older disclosure logs"), expected=6)
     result = invoke(["--limit", "1", "--offset", "1"], text)
     assert result["meta"]["total"] == 3 and result["meta"]["next_offset"] == 2
     assert result["results"][0]["reference"] == "LEX13895"

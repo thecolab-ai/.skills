@@ -85,6 +85,7 @@ def airport(r, now):
 
 
 def parse(page, text, now, skipped=None):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or re.search(r"""\brel\s*=\s*['"]?next\b""", page, re.I):
         raise ValueError("Incomplete country page or CSV")
     count, = re.findall(r'<a href="/countries/AU/airports.html">\s*Airports\s*'
@@ -93,8 +94,12 @@ def parse(page, text, now, skipped=None):
     if reader.fieldnames != HEADERS:
         raise ValueError("Changed airport columns")
     records = list(reader)
-    if not records or len(records) != int(count.replace(",", "")):
-        raise ValueError("Empty airport export or count mismatch with the Australian directory")
+    if not re.fullmatch(r"0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+", count) or len(records) != int(count.replace(",", "")):
+        raise ValueError("Airport export count mismatch with the Australian directory")
+    if not records:
+        if re.search(r"unavailable|unable to load|maintenance|access denied", page, re.I):
+            raise ValueError("Unverified directory count")
+        return []
     ids = Counter(r["ident"] for r in records)
     if skipped is None:
         skipped = []
@@ -155,7 +160,9 @@ def run(argv):
         warning += f" Partial directory. Skipped {len(skipped)} invalid or duplicate entries: {', '.join(skipped)}."
         if not selected:
             raise ValueError(warning + " Cannot verify a match.")
-    if not selected:
+    if not records:
+        warning += " No airports listed in the export. Directory coverage and service unknown."
+    elif not selected:
         raise Invalid("No matching Australian directory entries. Coverage unknown.")
     rows = selected[:args.limit]
     meta = provenance(URL, OWNER, licence="Public Domain", retrieved_at=now.isoformat(),

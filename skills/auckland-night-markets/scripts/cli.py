@@ -60,7 +60,7 @@ def weekday(value):
 def content(page):
     if page.count("</html>") != 1:
         raise ValueError("Incomplete page")
-    page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
+    page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
     if re.search(r"""pagination|""" + NEXT_REL + r"""|load[- ]more|next page|[?&]page=""", page, re.I):
         raise ValueError("Unexpected pagination")
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)

@@ -122,6 +122,7 @@ def verify_open_draw(source, path, draw, date):
 
 
 def parse(page, game, draw, url):
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     source = page
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)
     path, code = GAMES[game]

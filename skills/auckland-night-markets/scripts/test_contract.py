@@ -99,6 +99,9 @@ def check_empty_listing():
     empty = remove(0)
     check(empty[:1], 6)
     monday = remove(1)
+    hidden = monday[0].replace("<main>", "<!--<main>").replace("</main>", "</main>-->Unavailable")
+    with patch.object(cli, "fetch_text", side_effect=[hidden, monday[1]]):
+        assert cli.lookup(["--day", "Monday"]).get("error", {}).get("code") == 6
     data = check(monday, 0, "--day", "Monday")
     assert data["results"] == [] and data["meta"]["listed"] == 7
     assert "No Auckland venues listed for MONDAY" in data["meta"]["warnings"][-1]

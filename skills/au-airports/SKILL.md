@@ -53,11 +53,11 @@ python3 skills/au-airports/scripts/cli.py --bbox 144.78,-37.76,144.88,-37.63 --f
   `--limit` returns the first 20 by default (1–200) in source order.
   Report truncation and any skipped rows from `meta.warning`.
   The country count includes skips. A miss with skipped rows exits 6.
-  A miss on a fully readable directory or invalid input exits 2, blocked
+  A miss on a populated, fully readable directory or invalid input exits 2, blocked
   or rate limited 4, network failure 5 and inconsistent data 6.
 
 [OurAirports downloads](https://ourairports.com/data/) release the data
 to the Public Domain with no guarantee of accuracy or fitness for use.
 See [source notes](references/source-notes.md).
 
-A header-only export or a count mismatch exits 6. No empty Australian directory has been verified.
+A header-only export with a matching zero country count exits 0. Coverage remains unknown. A count mismatch exits 6.

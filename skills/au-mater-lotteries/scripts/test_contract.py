@@ -23,6 +23,9 @@ def check_open_draw():
     path = cli.BASE + "/mater-prize-home/draw/329"
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(page.encode(), "", path)):
         assert cli.lookup(args)["error"]["code"] == 6
+    hidden = page.replace("<body>", "<body><!--").replace("</body>", "-->Unavailable</body>")
+    with patch.object(cli, "fetch", return_value=hidden):
+        assert cli.lookup(args).get("error", {}).get("code") == 6
     paged = page.replace("</body>", "<a rel='next' href='?page=2'>Next</a></body>")
     with patch.object(cli, "fetch", return_value=paged):
         assert cli.lookup(args)["error"]["code"] == 6

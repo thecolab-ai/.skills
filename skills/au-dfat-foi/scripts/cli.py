@@ -91,6 +91,7 @@ def parse_entry(block):
 def parse_log(page, archive, skipped=None, today=None):
     if skipped is None:
         skipped = []
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     if (not page.rstrip().endswith("</html>") or "\ufffd" in page
             or re.search(r"""\brel\s*=\s*['"]?next\b|\bpager__item\b""", page, re.I)):
         raise ValueError("Incomplete or paginated disclosure log")

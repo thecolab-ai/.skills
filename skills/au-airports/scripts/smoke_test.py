@@ -30,7 +30,10 @@ def main():
     if run.returncode:
         print("[FAIL]", data["error"]["message"])
         return 1
-    assert any(r["icao_code"] == "YSSY" and r["state"] == "NSW" for r in data["results"])
+    if data["meta"]["country_rows"]:
+        assert any(r["icao_code"] == "YSSY" and r["state"] == "NSW" for r in data["results"])
+    else:
+        assert not data["results"] and "No airports listed" in data["meta"]["warning"]
     print("[PASS] live SYD and country count", data["meta"]["country_rows"])
     return 0
 

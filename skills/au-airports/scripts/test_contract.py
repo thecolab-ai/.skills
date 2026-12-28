@@ -81,7 +81,15 @@ def check_empty():
     data = fixture()
     page = data["html"].replace(">4<", ">0<")
     header = data["csv"].splitlines()[0]
-    probe(6, dict(data, html=page, csv=header), "--scheduled")
+    empty = dict(data, html=page, csv=header)
+    result = probe(0, empty, "--scheduled")
+    assert result["results"] == [] and "No airports listed" in result["meta"]["warning"]
+    with patch.object(cli, "fetch_text", side_effect=[page, header + "\r\n"]), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["--code", "SYD"]) == 0
+    assert "No airports listed" in out.getvalue() and cli.URL in out.getvalue()
+    for message in ("Service unavailable", "<link rel='next' href='?page=2'>"):
+        probe(6, dict(empty, html=page.replace("</html>", message + "</html>")), "--scheduled")
+    probe(6, dict(empty, csv=header + "\nBroken"), "--scheduled")
     probe(6, dict(fixture(), csv=header), "--scheduled")
     probe(6, dict(fixture(), html=page), "--scheduled")
 

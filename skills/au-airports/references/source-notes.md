@@ -18,4 +18,4 @@ The fixture uses four public domain records, omitting links and keywords,
 with a reduced badge count. Run scripts/test_contract.py offline and
 scripts/smoke_test.py for a live code and country count check with Python 3.
 
-A header-only export or a count mismatch exits 6. No empty Australian directory has been verified.
+A header-only export with a matching zero country count exits 0. Coverage remains unknown. A count mismatch exits 6.
