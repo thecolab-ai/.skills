@@ -1,0 +1,53 @@
+{
+  "source": "Moneysmart website, moneysmart.gov.au, 23/12/2026. Trimmed fields and rows.",
+  "notice": "The Investor Alert List is not exhaustive and is based on the information available to ASIC at the time of publication.",
+  "records": [
+    {
+      "uniqueIdentifier": 64,
+      "nameMandatory": "ARAM Wealth Management Ltd",
+      "investorAlertCategoryMandatory": "Unlicensed (Legacy)",
+      "dateAdded": null,
+      "dateUpdated": "2019-08-23",
+      "websites": [
+        "www.arambinaryoptions.com"
+      ],
+      "otherInformationAliases": [
+        "ARAM Binary Options"
+      ]
+    },
+    {
+      "uniqueIdentifier": 1250,
+      "nameMandatory": "Asset Recovery Group Inc",
+      "investorAlertCategoryMandatory": "Unlicensed (Legacy)",
+      "dateAdded": "2020-09-04",
+      "dateUpdated": "2020-09-04",
+      "websites": [
+        "https://arg-ltd.com"
+      ],
+      "otherInformationAliases": null
+    },
+    {
+      "uniqueIdentifier": 1504,
+      "nameMandatory": "Impersonation of Alara Pty Ltd and Alara Funds Management Pty Ltd",
+      "investorAlertCategoryMandatory": "Imposter",
+      "dateAdded": "2024-01-15",
+      "dateUpdated": "2024-06-18",
+      "websites": [
+        "www.alarafundsmanagement.com",
+        "www.alaragroup.au"
+      ],
+      "otherInformationAliases": null
+    },
+    {
+      "uniqueIdentifier": 2000,
+      "nameMandatory": "Impersonation of Mercer (Australia) Pty Ltd",
+      "investorAlertCategoryMandatory": "Imposter",
+      "dateAdded": "2024-07-05",
+      "dateUpdated": "2024-07-05",
+      "websites": [
+        "https://app-mercer.com"
+      ],
+      "otherInformationAliases": null
+    }
+  ]
+}

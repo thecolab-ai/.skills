@@ -1,0 +1,42 @@
+[
+  {
+    "A": "AUSTRALIA - List of Aged Care Homes and Branches - Operational, as at 30 June 2026"
+  },
+  {
+    "A": "ARCH/Branch name",
+    "B": "Program payment type",
+    "C": "ARCH/Branch physical address- line 1",
+    "D": "ARCH/Branch physical address- line 2",
+    "E": "ARCH/Branch physical suburb",
+    "F": "ARCH/Branch physical state",
+    "G": "ARCH/Branch physical postcode",
+    "V": "2023 LGA name",
+    "W": "Organisation type",
+    "X": "Registered Provider name",
+    "Y": "RCH operational beds"
+  },
+  {
+    "A": "Regis Tiwi",
+    "B": "Residential Care",
+    "C": "11 Creswell STREET",
+    "E": "TIWI",
+    "F": "NT",
+    "G": "0810",
+    "V": "Darwin",
+    "W": "Private Incorporated Body",
+    "X": "Regis Aged Care Pty Ltd",
+    "Y": "135"
+  },
+  {
+    "A": "Juninga Centre",
+    "B": "Residential Care",
+    "C": "113 Dick Ward DRIVE",
+    "E": "NIGHTCLIFF",
+    "F": "NT",
+    "G": "0810",
+    "V": "Darwin",
+    "W": "Community Based",
+    "X": "Australian Regional and Remote Community Services Limited",
+    "Y": "26"
+  }
+]

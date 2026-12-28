@@ -1,0 +1,16 @@
+[
+  {
+    "title": "Sample Film", "url": "sample-film", "classification": null, "duration": "103",
+    "sessionTimes": [
+      {"_id": "test1", "date": "2026-12-27", "time": "12:45pm", "isSoldOut": false,
+       "attributes": [{"shortName": "Cinema 4", "description": "Movie Lounge"}]},
+      {"_id": "test2", "date": "2026-12-28", "time": "12:00am", "isSoldOut": true, "attributes": []}
+    ]
+  },
+  {
+    "title": "Another Film", "url": "another-film", "classification": "PG", "duration": "117",
+    "sessionTimes": [
+      {"_id": "test3", "date": "2026-12-27", "time": "5:00pm", "isSoldOut": false, "attributes": []}
+    ]
+  }
+]

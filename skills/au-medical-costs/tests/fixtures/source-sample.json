@@ -1,0 +1,209 @@
+[
+  {
+    "data": {
+      "Service": {
+        "id": "H98765",
+        "name": "Sample service",
+        "hasInHospitalAggregateFees": true,
+        "aggregateInHospitalFee": {
+          "__typename": "AggregateInHospitalFee",
+          "financialYear": "2022-23",
+          "fee50Percentile": 321,
+          "oop50Percentile": 123,
+          "noGapPercent": 37,
+          "granularity": "National",
+          "granularityLocation": "National",
+          "showAlert": "false",
+          "costByState": [
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 400,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "SA"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 401,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "NSW"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 402,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "WA"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 403,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "QLD"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 404,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "VIC"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 405,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "ACT"
+              }
+            },
+            {
+              "__typename": "AggregateInHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 406,
+              "oop50Percentile": 123,
+              "noGapPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "TAS"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "data": {
+      "Service": {
+        "id": "Q98765",
+        "name": "Sample service",
+        "hasOutHospitalAggregateFees": true,
+        "aggregateOutHospitalFee": {
+          "__typename": "AggregateOutHospitalFee",
+          "financialYear": "2022-23",
+          "fee50Percentile": 321,
+          "oop50Percentile": 123,
+          "bulkBilledPercent": 37,
+          "granularity": "National",
+          "granularityLocation": "National",
+          "showAlert": "false",
+          "costByState": [
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 400,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "NSW"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 401,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "NT"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 402,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "ACT"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 403,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "VIC"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 404,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "SA"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 405,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "WA"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 406,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "TAS"
+              }
+            },
+            {
+              "__typename": "AggregateOutHospitalFee",
+              "financialYear": "2022-23",
+              "fee50Percentile": 407,
+              "oop50Percentile": 123,
+              "bulkBilledPercent": 37,
+              "state": {
+                "__typename": "State",
+                "abbr": "QLD"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+]

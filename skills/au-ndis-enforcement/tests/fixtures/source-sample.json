@@ -1,0 +1,9 @@
+{
+  "note": "Trimmed NDIS Commission search structure. Synthetic names, numbers and dates.",
+  "start": "<main><input name=\"prov\" class=\"form-control form-text\" type=\"text\" value=\"Care\"/>",
+  "summary": "<div id=\"cea-results\" tabindex=\"-1\"><span>Showing 1-2 of 2 enforcement actions</span><span>Data last updated: 22 December 2026</span></div>",
+  "row": "<div class=\"views-row\"><article class=\"node node--type-er-compliance-notice node--view-mode-full clearfix\"><ul id=\"list-provider-register-results\"><li><div class=\"provider__status\">No longer in force: Compliance notice  - from  5pm 25 Jan 2019</div><h3 class=\"provider__title\">Example Care &amp; Support</h3><div class=\"provider__abn\"><h4 class=\"provider__abn--number\">00000000000</h4></div><div class=\"provider__description\"><p>Example</p></div></li></ul></article></div>",
+  "empty": "<div class=\"view-empty\">No enforcement actions were found matching this search. Try broadening your search or removing filters.</div>",
+  "next": "<a href=\"?prov=Care&amp;title=Care&amp;page=1\" title=\"Go to next page\" rel=\"next\" class=\"page-link\">Next</a>",
+  "end": "</main></html>"
+}

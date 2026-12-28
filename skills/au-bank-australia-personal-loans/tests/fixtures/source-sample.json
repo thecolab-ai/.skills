@@ -1,0 +1,77 @@
+{
+  "brand": "Bank Australia",
+  "productId": "fixture",
+  "name": "Fixed Car Loan",
+  "lastUpdated": "2025-01-02T00:00:00Z",
+  "effectiveFrom": "2020-01-01T00:00:00Z",
+  "isTailored": false,
+  "productCategory": "PERS_LOANS",
+  "description": "Fixture vehicle loan",
+  "features": [],
+  "additionalInformation": {
+    "eligibilityUri": "https://www.bankaust.com.au/banking/car-loans/used-car-loan"
+  },
+  "constraints": [
+    {
+      "constraintType": "MIN_LIMIT",
+      "additionalValue": "1000.00"
+    }
+  ],
+  "eligibility": [
+    {
+      "eligibilityType": "OTHER",
+      "additionalInfo": "Registered vehicles only"
+    }
+  ],
+  "fees": [
+    {
+      "feeType": "UPFRONT",
+      "feeMethodUType": "fixedAmount",
+      "fixedAmount": {
+        "amount": "100.00"
+      },
+      "name": "Establishment Fee",
+      "discounts": [
+        {
+          "discountMethodUType": "fixedAmount",
+          "fixedAmount": {
+            "amount": "100.00"
+          },
+          "eligibility": [
+            {
+              "additionalInfo": "Fully electric only"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lendingRates": [
+    {
+      "applicationFrequency": "P1M",
+      "applicationType": "PERIODIC",
+      "calculationFrequency": "P1D",
+      "interestPaymentDue": "IN_ARREARS",
+      "lendingRateType": "FIXED",
+      "loanPurpose": "OTHER",
+      "repaymentType": "PRINCIPAL_AND_INTEREST",
+      "additionalValue": "P7Y",
+      "rate": "0.06",
+      "comparisonRate": "0.06",
+      "additionalInfo": "Electric vehicles only"
+    },
+    {
+      "applicationFrequency": "P1M",
+      "applicationType": "PERIODIC",
+      "calculationFrequency": "P1D",
+      "interestPaymentDue": "IN_ARREARS",
+      "lendingRateType": "FIXED",
+      "loanPurpose": "OTHER",
+      "repaymentType": "PRINCIPAL_AND_INTEREST",
+      "additionalValue": "P7Y",
+      "rate": "0.07",
+      "comparisonRate": "0.08",
+      "additionalInfo": "Used combustion engine vehicles only"
+    }
+  ]
+}

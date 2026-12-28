@@ -1,0 +1,14 @@
+{
+  "data": {
+    "products": []
+  },
+  "links": {
+    "self": "https://api.macquariebank.io/cds-au/v1/banking/products?page=1&page-size=100",
+    "first": "https://api.macquariebank.io/cds-au/v1/banking/products?page=1&page-size=100",
+    "last": "https://api.macquariebank.io/cds-au/v1/banking/products?page=0&page-size=100"
+  },
+  "meta": {
+    "totalRecords": 0,
+    "totalPages": 0
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 841491,
+        "ASSET_ID": "TREE46",
+        "ASSET_SUB_TYPE": "OPEN SPACE TREE",
+        "SUBURB": "KALEEN",
+        "LOCATION": "SHANNON CIRCUIT PEDESTRIAN PARKLAND",
+        "OPERATIONAL_STATE": "ACTIVE",
+        "BOTANICAL_NAME": "Eucalyptus polyanthemos subsp. polyanthemos",
+        "GENUS": "Eucalyptus",
+        "SPECIES": "polyanthemos",
+        "NATIVE_OR_EXOTIC": "NATIVE",
+        "LAST_EDITED_DATE": 1666305315000
+      },
+      "geometry": {
+        "x": 149.10658288711156,
+        "y": -35.23787361059672
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 841500,
+        "ASSET_ID": "TREE78",
+        "ASSET_SUB_TYPE": "OPEN SPACE TREE",
+        "SUBURB": "KALEEN",
+        "LOCATION": "SHANNON CIRCUIT PEDESTRIAN PARKLAND",
+        "OPERATIONAL_STATE": "ACTIVE",
+        "BOTANICAL_NAME": "Eucalyptus polyanthemos subsp. polyanthemos",
+        "GENUS": "Eucalyptus",
+        "SPECIES": "polyanthemos",
+        "NATIVE_OR_EXOTIC": "NATIVE",
+        "LAST_EDITED_DATE": 1666305315000
+      },
+      "geometry": {
+        "x": 149.1067739539148,
+        "y": -35.2376475292945
+      }
+    }
+  ]
+}

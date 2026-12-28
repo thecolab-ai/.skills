@@ -1,0 +1,57 @@
+{
+  "categories": [
+    {
+      "__typename": "Category",
+      "displayName": "SAMPLE",
+      "displayAsBundles": false,
+      "bundleIds": [],
+      "productIds": [
+        "1",
+        "2"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "__typename": "Product",
+      "displayName": "Sample Fruit",
+      "id": "1",
+      "variationIds": [
+        "10",
+        "11"
+      ]
+    },
+    {
+      "__typename": "Product",
+      "displayName": "Sample Bar",
+      "id": "2",
+      "variationIds": [
+        "12"
+      ]
+    }
+  ],
+  "variations": [
+    {
+      "__typename": "Variation",
+      "id": "10",
+      "displayName": "Orig",
+      "price": 955,
+      "energy": "1461 KJ"
+    },
+    {
+      "__typename": "Variation",
+      "id": "11",
+      "displayName": "Med ",
+      "price": 805,
+      "energy": "1049 KJ"
+    },
+    {
+      "__typename": "Variation",
+      "id": "12",
+      "displayName": "Sample Bar",
+      "price": 455,
+      "energy": null
+    }
+  ],
+  "__typename": "MenuContent"
+}

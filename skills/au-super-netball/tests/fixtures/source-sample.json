@@ -1,0 +1,9 @@
+{
+  "fixture": "Synthetic values in the public JSON view schema",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "rows": [
+    {"MatchNumber":1,"RoundNumber":1,"DateUtc":"2025-03-15 06:00:00Z","Location":"Example Hall","HomeTeam":"Blue","AwayTeam":"Gold","Group":null,"HomeTeamScore":0,"AwayTeamScore":3,"Winner":"Gold"},
+    {"MatchNumber":1,"RoundNumber":2,"DateUtc":"2025-07-14 08:00:00Z","Location":"Example Arena","HomeTeam":"Green","AwayTeam":"Blue","Group":null,"HomeTeamScore":null,"AwayTeamScore":null,"Winner":null}
+  ]
+}

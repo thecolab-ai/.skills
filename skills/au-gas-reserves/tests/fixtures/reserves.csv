@@ -1,0 +1,13 @@
+FieldId,FieldName,FieldInterestId,DevelopedReserve1P,DevelopedReserve2P,DevelopedReserve3P,UndevelopedReserve1P,UndevelopedReserve2P,UndevelopedReserve3P,Resources2C,ProductionChangeReserve2P,ProvedAreaExtensionReserve2P,PercentageChangeReserve2P,UpwardRevisionFrom3PReserveTo2P,DownwardRevisionFrom2PReserveTo3P,OtherRevisionsReserve2P,MaturitySubClass2P,MaturitySubClass2C,MinDate2P,MaxDate2P,MinDate2C,MaxDate2C,ExpectedBarriers2C,ResourcesEstimateMethod,ConversionFactorQtyTCFtoPJ,EconomicAssumption,UpdateReason,PreparedBy,PreparationIndependenceStatement,EffectiveDate,VersionDateTime
+750109,Moomba,850109,1.362,2.643,3.536,0.000,0.000,0.000,87.901,,,,,,,,,,,,,,,,,,,,31 Dec 2024 00:00:00,27 Feb 2025 11:15:16
+750109,Moomba,850109,0.699,2.100,2.916,0.000,0.000,0.000,92.658,,,,,,,,,,,,,,,,,,,,26 Feb 2026 00:00:00,27 Feb 2026 13:36:48
+750109,Moomba,850268,0.000,0.000,0.000,0.000,0.000,0.000,0.000,,,,,,,,,,,,,,,,,,,,30 Jun 2026 00:00:00,21 Aug 2026 15:35:21
+750109,Moomba,850268,0.000,0.000,0.000,0.000,0.000,0.000,0.000,,,,,,,,,,,,,,,,,,,,30 Jun 2026 00:00:00,24 Aug 2026 07:50:36
+730012,Turrum,830013,115.162,164.537,164.537,39.420,65.557,65.557,66.484,,,,,,,,,,,,,,,,,,,,31 Mar 2025 00:00:00,08 Jul 2025 17:12:29
+730012,Turrum,830013,92.065,134.874,134.874,39.420,65.557,65.557,72.736,,,,,,,,,,,,,,,,,,,,31 Dec 2025 00:00:00,26 Feb 2026 13:47:48
+720000,Bando,820000,0.000,0.000,0.000,0.000,0.000,0.000,191.457,,,,,,,,,,,,,,,,,,,,31 Dec 2024 00:00:00,27 Feb 2025 11:15:16
+720000,Bando,820000,0.202,0.202,0.202,0.000,0.000,0.000,191.252,,,,,,,,,,,,,,,,,,,,26 Feb 2026 00:00:00,27 Feb 2026 13:36:48
+730008,Scallop,830009,0.000,0.000,0.000,0.000,0.000,0.000,0.000,,,,,,,,,,,,,,,,,,,,31 Dec 2023 00:00:00,26 Feb 2024 21:56:04
+730032,Speculant,830039,0.000,0.670,0.662,0.000,0.000,0.000,2.958,,,,,,,,,,,,,,,,,,,,30 Jun 2026 00:00:00,24 Aug 2026 07:50:36
+740403,Snowball,845034,0.252,0.414,0.654,0.000,0.000,0.000,0.000,,,,,,,,,,,,,,,,,,,,26 Feb 2026 00:00:00,27 Feb 2026 13:36:48
+740412,Snowball,845043,0.006,0.051,0.210,0.000,0.000,0.000,0.000,,,,,,,,,,,,,,,,,,,,30 Jun 2026 00:00:00,24 Aug 2026 07:50:36

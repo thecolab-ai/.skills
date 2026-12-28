@@ -1,0 +1,70 @@
+<html><input type="date" class="arm-form__input" name="filter_from_date" id="filter_from_date" placeholder="From Date" value="2026-12-23"/><select name="filter_from_period" id="filter_from_period" class="arm-form__input width-160">
+<option value="1 months" selected="selected">1 month</option>
+<option value="3 months">3 months</option>
+<option value="6 months">6 months</option>
+<option value="12 months">12 months</option>
+</select><table id="register_events_table" class="arm-table js-responsiveTable">
+<thead class="arm-table__head">
+<tr class="js-responsiveTable__headingRow">
+<th class="arm-table__heading">ID</th>
+<th class="arm-table__heading">Region</th>
+<th class="arm-table__heading">Name</th>
+<th class="arm-table__heading">Date</th>
+<th class="arm-table__heading">Ride Organiser</th>
+<th class="arm-table__heading">Event Status</th>
+<th class="arm-table__heading -center-nowrap">Action</th>
+</tr>
+</thead>
+<tbody class="arm-table__body">
+<tr class="arm-table__row">
+<td class="arm-table__cell">101</td>
+<td class="arm-table__cell">VIC</td>
+<td class="arm-table__cell">Sample Ride</td>
+<td class="arm-table__cell arm-table-moon-icon">
+2027-01-04 08:00					<span class="tooltip-trigger -tooltip-end" style="font-size:12px;" autofocus >&#127768;<span class="tooltip" role="tooltip">Waning Crescent Moon</span></span>								</td>
+<td class="arm-table__cell">Example</td>
+<td class="arm-table__cell">
+<div class="event-status-container">
+<div class="event-status-progress-bar">
+<label>Open</label>
+<div class="event-progress" style="color: var(--status-open)">
+&#9724;&#9724;&#9724;&#9723;&#9723;&#9723;					</div>
+</div>
+<div>
+</div>
+</div>
+</td>
+<td class="arm-table__cell -center-nowrap">
+<button type="button" class="arm-iconbtn tooltip-trigger view-event-detail-dialog" data-id="101" data-title="Sample Ride" aria-describedby="arm-tooltip-5">
+<i class="arm-iconbtn__icon"></i>
+<span id="arm-tooltip-5" class="tooltip" role="tooltip">View</span>
+</button>
+<button type="button" data-id="101" class="arm-iconbtn tooltip-trigger event-registration-dialog" aria-describedby="arm-tooltip-6"><i class="arm-iconbtn__icon"></i><span id="arm-tooltip-6" class="tooltip" role="tooltip">Register</span></button>
+</td>
+</tr><tr class="arm-table__row">
+<td class="arm-table__cell">123</td>
+<td class="arm-table__cell">NSW</td>
+<td class="arm-table__cell">Example &amp; Test</td>
+<td class="arm-table__cell arm-table-moon-icon">
+2026-12-31 06:30					<span class="tooltip-trigger -tooltip-end" style="font-size:12px;" autofocus >&#127767;<span class="tooltip" role="tooltip">Last Quarter Moon</span></span>								</td>
+<td class="arm-table__cell">Example</td>
+<td class="arm-table__cell">
+<div class="event-status-container">
+<div class="event-status-progress-bar">
+<label>Scheduled</label>
+<div class="event-progress" style="color: var(--status-scheduled)">
+&#9724;&#9724;&#9723;&#9723;&#9723;&#9723;					</div>
+</div>
+<div>
+<i class="tooltip-trigger" style="color: var(--red_c)"><span class="tooltip" role="tooltip">Cancelled</span></i>
+</div>
+</div>
+</td>
+<td class="arm-table__cell -center-nowrap">
+<button type="button" class="arm-iconbtn tooltip-trigger view-event-detail-dialog" data-id="123" data-title="Example &amp; Test" aria-describedby="arm-tooltip-67">
+<i class="arm-iconbtn__icon"></i>
+<span id="arm-tooltip-67" class="tooltip" role="tooltip">View</span>
+</button>
+<button type="button" data-id="123" class="arm-iconbtn tooltip-trigger event-registration-dialog" aria-describedby="arm-tooltip-68"><i class="arm-iconbtn__icon"></i><span id="arm-tooltip-68" class="tooltip" role="tooltip">Register</span></button>
+</td>
+</tr></tbody></table></html>

@@ -1,0 +1,116 @@
+{
+  "fixture": "Trimmed Cricsheet BBL index and match fields, Open Data Commons Attribution License 1.0",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "matches": [
+    [
+      "2026-12-21 - club - BBL - male - 1545505 - Melbourne Stars vs Brisbane Heat",
+      {
+        "info": {
+          "teams": [
+            "Melbourne Stars",
+            "Brisbane Heat"
+          ],
+          "event": {
+            "name": "Big Bash League",
+            "match_number": 8
+          },
+          "gender": "male",
+          "match_type": "T20",
+          "dates": [
+            "2026-12-21"
+          ],
+          "venue": "Junction Oval, Melbourne",
+          "season": "2026/27",
+          "outcome": {
+            "winner": "Brisbane Heat",
+            "by": {
+              "wickets": 5
+            }
+          }
+        }
+      }
+    ],
+    [
+      "2026-12-19 - club - BBL - male - 1545503 - Sydney Thunder vs Sydney Sixers",
+      {
+        "info": {
+          "teams": [
+            "Sydney Thunder",
+            "Sydney Sixers"
+          ],
+          "event": {
+            "name": "Big Bash League",
+            "match_number": 6
+          },
+          "gender": "male",
+          "match_type": "T20",
+          "dates": [
+            "2026-12-19"
+          ],
+          "venue": "ENGIE Stadium, Sydney",
+          "season": "2026/27",
+          "outcome": {
+            "winner": "Sydney Thunder",
+            "by": {
+              "runs": 5
+            },
+            "method": "D/L"
+          }
+        }
+      }
+    ],
+    [
+      "2026-01-11 - club - BBL - male - 1493268 - Sydney Sixers vs Hobart Hurricanes",
+      {
+        "info": {
+          "teams": [
+            "Sydney Sixers",
+            "Hobart Hurricanes"
+          ],
+          "event": {
+            "name": "Big Bash League",
+            "match_number": 31
+          },
+          "gender": "male",
+          "match_type": "T20",
+          "dates": [
+            "2026-01-11"
+          ],
+          "venue": "Sydney Cricket Ground",
+          "season": "2025/26",
+          "outcome": {
+            "result": "no result"
+          }
+        }
+      }
+    ],
+    [
+      "2019-12-28 - club - BBL - male - 1195586 - Sydney Sixers vs Sydney Thunder",
+      {
+        "info": {
+          "teams": [
+            "Sydney Sixers",
+            "Sydney Thunder"
+          ],
+          "event": {
+            "name": "Big Bash League",
+            "match_number": 14
+          },
+          "gender": "male",
+          "match_type": "T20",
+          "dates": [
+            "2019-12-28"
+          ],
+          "venue": "Sydney Cricket Ground",
+          "season": "2019/20",
+          "outcome": {
+            "result": "tie",
+            "eliminator": "Sydney Sixers"
+          }
+        }
+      }
+    ]
+  ]
+}

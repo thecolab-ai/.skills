@@ -1,0 +1,107 @@
+[
+  {
+    "the_geom": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              149.151600163156,
+              -35.240049493434
+            ],
+            [
+              149.151753185311,
+              -35.240049797238
+            ],
+            [
+              149.151752784001,
+              -35.240186136439
+            ],
+            [
+              149.151600615323,
+              -35.24018666216
+            ],
+            [
+              149.151600163156,
+              -35.240049493434
+            ]
+          ]
+        ]
+      ]
+    },
+    "asset_type": "RECREATION COURT",
+    "asset_sub_type": "BASKETBALL COURT",
+    "asset_id": "BSKT58",
+    "asset_name": "BURTON STREET COMMUNITY RECREATION IRRIGATED PARK HALF COURT",
+    "location": "BURTON STREET COMMUNITY RECREATION IRRIGATED PARK",
+    "surface_type": "ASPHALT",
+    "surface_area": "210.76191897",
+    "surface_area_unit": "Square Metre",
+    "suburb": "WATSON",
+    "address": "WINDEYER STREET,WATSON,2602,ACT,AUSTRALIA",
+    "last_edited_date": "2026-04-24T00:00:01.000Z",
+    "operational_state": "ACTIVE",
+    "court_type": "HALF COURT",
+    ":updated_at": "2026-09-07T19:06:09.303Z"
+  },
+  {
+    "the_geom": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              149.151380637338,
+              -35.240363260024
+            ],
+            [
+              149.151380095788,
+              -35.240052594005
+            ],
+            [
+              149.151564321961,
+              -35.240052378293
+            ],
+            [
+              149.151564864642,
+              -35.240363060505
+            ],
+            [
+              149.151476485803,
+              -35.240363155632
+            ],
+            [
+              149.151476481161,
+              -35.240360443118
+            ],
+            [
+              149.151469010441,
+              -35.240360452473
+            ],
+            [
+              149.151469014845,
+              -35.240363155976
+            ],
+            [
+              149.151380637338,
+              -35.240363260024
+            ]
+          ]
+        ]
+      ]
+    },
+    "asset_type": "RECREATION COURT",
+    "asset_sub_type": "MULTI USE COURT",
+    "asset_id": "BSKT59",
+    "asset_name": "BURTON STREET COMMUNITY RECREATION IRRIGATED PARK MULTI USE COURT",
+    "location": "BURTON STREET COMMUNITY RECREATION IRRIGATED PARK",
+    "surface_type": "ASPHALT",
+    "surface_area": "577.84571973",
+    "surface_area_unit": "Square Metre",
+    "suburb": "WATSON",
+    "address": "WINDEYER STREET,WATSON,2602,ACT,AUSTRALIA",
+    "last_edited_date": "2026-10-22T04:52:38.000Z",
+    "operational_state": "ACTIVE",
+    ":updated_at": "2026-11-08T01:12:16.838Z"
+  }
+]

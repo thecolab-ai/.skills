@@ -1,0 +1,58 @@
+{
+  "generated_at": "2025-01-01T04:00:00+00:00",
+  "ttl_seconds": 300,
+  "from_unix": 1735689600,
+  "to_unix": 1736899200,
+  "directions": {
+    "geelong-to-devonport": {
+      "departs_from": "Geelong",
+      "travels_to": "Devonport",
+      "departs_from_code": "GEX",
+      "travels_to_code": "DPO",
+      "sailings": [
+        {
+          "date": "2025-01-01",
+          "date_unix": 1735689600,
+          "day": null,
+          "night": {
+            "scheduled_depart": "2025-01-01T20:00:00",
+            "scheduled_arrive": "2025-01-02T07:00:00",
+            "estimated_depart": null,
+            "estimated_arrive": null,
+            "depart_delayed": false,
+            "arrive_delayed": false,
+            "cancelled": false,
+            "checkin_start": null,
+            "checkin_end": null,
+            "status_label": "Scheduled"
+          }
+        }
+      ]
+    },
+    "devonport-to-geelong": {
+      "departs_from": "Devonport",
+      "travels_to": "Geelong",
+      "departs_from_code": "DPO",
+      "travels_to_code": "GEX",
+      "sailings": [
+        {
+          "date": "2025-01-01",
+          "date_unix": 1735689600,
+          "day": null,
+          "night": {
+            "scheduled_depart": "2025-01-01T20:00:00",
+            "scheduled_arrive": "2025-01-02T07:00:00",
+            "estimated_depart": null,
+            "estimated_arrive": null,
+            "depart_delayed": true,
+            "arrive_delayed": false,
+            "cancelled": true,
+            "checkin_start": null,
+            "checkin_end": null,
+            "status_label": "Cancelled"
+          }
+        }
+      ]
+    }
+  }
+}

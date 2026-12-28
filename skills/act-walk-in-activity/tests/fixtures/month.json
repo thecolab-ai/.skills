@@ -1,0 +1,158 @@
+{
+  "5yvp-n5nr": [
+    {
+      "measure": "Walk-in centre presentations",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "12003",
+      "financial_year_to_date_outcome": "22736",
+      ":updated_at": "2026-12-07T01:11:16.843Z"
+    },
+    {
+      "measure": "Walk-in centre presentations",
+      "unit_of_measure": "Number",
+      "location": "Weston Creek",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "2935",
+      "financial_year_to_date_outcome": "5455",
+      ":updated_at": "2026-12-07T01:11:16.843Z"
+    }
+  ],
+  "d5kk-wen7": [
+    {
+      "measure_name": "Median wait time to treatment in walk-in centre",
+      "unit_of_measure": "Number",
+      "location": "ACT",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "57",
+      "financial_year_to_date_outcome": "51",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Median wait time to treatment in walk-in centre",
+      "unit_of_measure": "Number",
+      "location": "Weston Creek",
+      "group_description": "All",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "61",
+      "financial_year_to_date_outcome": "50",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "ACT",
+      "group_description": "Did not wait",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "4.5",
+      "financial_year_to_date_outcome": "4.1",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "ACT",
+      "group_description": "GP referral",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "6.4",
+      "financial_year_to_date_outcome": "6.6",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "ACT",
+      "group_description": "Left at own risk",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "0.1",
+      "financial_year_to_date_outcome": "0.1",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "ACT",
+      "group_description": "Referred home",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "80.5",
+      "financial_year_to_date_outcome": "80.6",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "ACT",
+      "group_description": "Referred to ED",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "8.4",
+      "financial_year_to_date_outcome": "8.7",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "Weston Creek",
+      "group_description": "Did not wait",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "2.9",
+      "financial_year_to_date_outcome": "2.7",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "Weston Creek",
+      "group_description": "GP referral",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "4.7",
+      "financial_year_to_date_outcome": "4.9",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "Weston Creek",
+      "group_description": "Left at own risk",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "0.1",
+      "financial_year_to_date_outcome": "0.1",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "Weston Creek",
+      "group_description": "Referred home",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "85.3",
+      "financial_year_to_date_outcome": "85.5",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    },
+    {
+      "measure_name": "Walk-in centre presentation outcomes",
+      "unit_of_measure": "Percentage",
+      "location": "Weston Creek",
+      "group_description": "Referred to ED",
+      "financial_year": "2026-27",
+      "time_period": "Aug 2026",
+      "monthly_outcome": "7",
+      "financial_year_to_date_outcome": "6.9",
+      ":updated_at": "2026-12-07T01:07:54.794Z"
+    }
+  ]
+}

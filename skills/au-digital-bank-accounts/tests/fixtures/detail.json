@@ -1,0 +1,15 @@
+{
+  "data": {
+    "productId": "example", "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+    "name": "Example Saver", "brand": "Up", "isTailored": false,
+    "lastUpdated": "2026-12-01T10:00:00+11:00", "effectiveFrom": "2024-03-01T01:00:00Z",
+    "depositRates": [
+      {"depositRateType": "VARIABLE", "rate": "0.00"},
+      {"depositRateType": "BONUS", "rate": "0.0100", "applicationFrequency": "P1M",
+       "tiers": [{"name": "Example tier", "unitOfMeasure": "DOLLAR", "minimumValue": "0.00", "maximumValue": "1000.00", "rateApplicationMethod": "PER_TIER"}],
+       "applicabilityConditions": [{"rateApplicabilityType": "MIN_PURCHASES", "additionalValue": "3"}],
+       "additionalValue": "Example condition"}
+    ],
+    "fees": [{"name": "Example fee", "feeType": "PERIODIC", "feeMethodUType": "fixedAmount", "currency": "AUD", "fixedAmount": {"amount": "1.00"}, "additionalValue": "P1M"}]
+  }
+}

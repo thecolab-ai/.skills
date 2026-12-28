@@ -1,0 +1,12 @@
+{
+  "resources": {"results": {"products": [{"handle": "narex-paring-chisels-245mm-blade"}]}},
+  "product": {
+    "handle": "narex-paring-chisels-245mm-blade",
+    "title": "Narex Paring Chisels 245mm Blade",
+    "variants": [
+      {"sku":"N-813207","id":45922863808679,"title":"6.4mm (1/4in)","price":7990,"available":true},
+      {"sku":"N-813219","id":45922863874215,"title":"19.0mm (3/4in)","price":8290,"available":true},
+      {"sku":"N-813225","id":45922863906983,"title":"25.4mm (1in)","price":8490,"available":false}
+    ]
+  }
+}

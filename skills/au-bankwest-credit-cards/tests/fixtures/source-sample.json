@@ -1,0 +1,28 @@
+{
+  "productId": "example",
+  "name": "Bankwest Example Card",
+  "brand": "Bankwest",
+  "productCategory": "CRED_AND_CHRG_CARDS",
+  "lastUpdated": "2025-01-01T00:00:00.000Z",
+  "isTailored": false,
+  "additionalInformation": {"overviewUri": "https://www.bankwest.com.au/credit-cards"},
+  "features": [{"featureType": "INTEREST_FREE", "additionalValue": "P30D", "additionalInfo": "Conditions apply"}],
+  "constraints": [{"constraintType": "MIN_LIMIT", "additionalValue": "800.00"}],
+  "eligibility": [{"eligibilityType": "NATURAL_PERSON"}],
+  "lendingRates": [
+    {"lendingRateType": "PURCHASE", "rate": "0.11", "additionalInfo": "Ongoing purchases"},
+    {"lendingRateType": "CASH_ADVANCE", "rate": "0.20", "additionalInfo": "Cash withdrawals"},
+    {"lendingRateType": "BALANCE_TRANSFER", "rate": "0.12", "additionalInfo": "After promotional period"},
+    {"lendingRateType": "INTRODUCTORY", "rate": "0", "additionalValue": "P4M", "additionalInfo": "Transfers only"},
+    {"lendingRateType": "INTRODUCTORY", "rate": "0", "additionalValue": "P4M", "additionalInfo": "Purchases only"}
+  ],
+  "fees": [
+    {"name": "Annual Fee", "feeType": "PERIODIC", "feeMethodUType": "fixedAmount", "currency": "AUD",
+     "fixedAmount": {"amount": "40.00"}, "additionalValue": "P1Y", "additionalInfo": "Annual charge",
+     "discounts": [{"discountMethodUType": "fixedAmount", "fixedAmount": {"amount": "40.00"}, "description": "Eligible package only"}]},
+    {"name": "Cash Advance Fee", "feeType": "CASH_ADVANCE", "feeMethodUType": "rateBased", "currency": "AUD",
+     "rateBased": {"rateType": "TRANSACTION", "rate": "0.02", "amountRange": {"feeMinimum": "5.00"}}, "additionalInfo": "Minimum applies"},
+    {"name": "Balance Transfer Fee", "feeType": "EVENT", "feeMethodUType": "rateBased", "currency": "AUD",
+     "rateBased": {"rateType": "TRANSACTION", "rate": "0"}, "additionalInfo": "Promotional transfers"}
+  ]
+}

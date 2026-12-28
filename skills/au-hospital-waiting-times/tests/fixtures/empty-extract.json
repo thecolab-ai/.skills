@@ -1,0 +1,16 @@
+{
+  "result": {
+    "data": [],
+    "pagination": {
+      "results_returned": 0,
+      "starting_result_index": 1,
+      "total_results_available": 0
+    }
+  },
+  "version_information": {
+    "api_version": "1.6.4.0",
+    "data_version": 2026120902,
+    "date_uploaded": "2026-12-09T00:00:00",
+    "requested_time_stamp": "2026-12-27T05:33:54.0554188+11:00"
+  }
+}

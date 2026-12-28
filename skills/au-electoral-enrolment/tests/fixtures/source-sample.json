@@ -1,0 +1,5 @@
+{
+  "index": "<h1>Monthly enrolment statistics by state and division</h1>\n<!--li><a href=\"2026/12.htm\">Enrolment statistics as at 31 December</a></li> -->\n<li><a href=\"2026/11.htm\">Enrolment statistics as at 30 November</a></li>\n<!-- InstanceEnd --></html>",
+  "report": "<h1>Gazetted enrolment (30 November 2026)</h1>\n<div id=\"lastupdate\"><strong>Updated:</strong> 11 December 2026</div>\nparseData(\"/Enrolling_to_vote/Enrolment_stats/gazetted/2026/files/11-build.csv\", buildTable);\n<!-- InstanceEnd --></html>",
+  "csv": "state,division,enrolment,percent,date\nNT,LINGIARI,76628,-2.02,30-Nov-26\nNT,SOLOMON,79795,2.02,30-Nov-26\nNT,Total,156423,,30-Nov-26\nNT,Average,78211,,30-Nov-26"
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "crash_id": "327250",
+    "crash_date": "2025-01-06T00:00:00.000",
+    "suburb_location": "BELCONNEN",
+    "crash_type": "Right angle collision",
+    "crash_severity": "Property damage only",
+    "road_condition": "Good dry surface",
+    "weather_condition": "Fine",
+    "lighting_condition": "Daylight",
+    "intersection": "YES",
+    "midblock": "NO"
+  },
+  {
+    "crash_id": "327414",
+    "crash_date": "2025-01-10T00:00:00.000",
+    "suburb_location": "BELCONNEN",
+    "crash_type": "Rear end collision",
+    "crash_severity": "Property damage only",
+    "road_condition": "Wet surface",
+    "weather_condition": "Light rain",
+    "lighting_condition": "Semi-darkness",
+    "intersection": "NO",
+    "midblock": "YES"
+  },
+  {
+    "crash_id": "329080",
+    "crash_date": "2025-02-21T00:00:00.000",
+    "crash_type": "Right angle collision",
+    "crash_severity": "Property damage only",
+    "road_condition": "Good dry surface",
+    "weather_condition": "Fine",
+    "lighting_condition": "Dark - good street lighting",
+    "intersection": "YES",
+    "midblock": "NO"
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "total": 2, "offset": 0, "limit": 25,
+  "items": [
+    {"entity": "Play", "arid": "sampleB", "service_id": "triplej", "played_time": "2026-04-04T16:01:00+00:00",
+     "summary": {"artist": "Example Duo", "title": "Sample B"}},
+    {"entity": "Play", "arid": "sampleA", "service_id": "triplej", "played_time": "2026-04-04T15:59:00+00:00",
+     "summary": {"artist": "Example Band", "title": "Sample A"}}
+  ]
+}

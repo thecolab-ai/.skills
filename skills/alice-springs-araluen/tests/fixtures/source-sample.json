@@ -1,0 +1,19 @@
+{
+  "fixture": "Trimmed grid and detail fields with sample listings and illustrative terms",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "card": "<div class=\"views-row views-row-{number} {flag}\"><div class=\"event-grid\"><p class=\"event-date\">{day}</p><p class=\"event-main-img\"><a href=\"/whats-on/{slug}\"></a></p><div class=\"b-overlay\"><p class=\"event-genre\">{genre}</p><h3 class=\"event-title\">{title}</h3></div></div></div>",
+  "events": [
+    ["14 Aug - 31 Dec", "art", "Exhibitions", "Art &amp; Country"],
+    ["12<span class=\"month\"> Mar </span>", "early", "Theatre / Children", "Early Show"],
+    ["12 Mar", "late", "", "Late Show"]
+  ],
+  "field": "<div class=\"field field-name-field-event-{name} field-type-text-long field-label-above\"><h2 class=\"field-label\">{heading}&nbsp;</h2><div class=\"field-item\">{body}</div></div>",
+  "fields": [
+    ["dates", "Dates", "<span class=\"date-display-single\">Friday 12 March 2027</span>"],
+    ["times", "Times", "<p>10am</p><p><strong>Duration</strong><br />60 minutes</p>"],
+    ["prices", "Prices", "<p><strong>Students</strong><br />$25</p><p>One teacher free per 10 students</p>"],
+    ["extra", "Extra information", "<h3>Seating</h3><p>School groups only</p><h3>Booking Fee</h3><p>$2 per transaction</p>"]
+  ]
+}

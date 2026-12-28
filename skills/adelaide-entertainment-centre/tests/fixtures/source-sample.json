@@ -1,0 +1,12 @@
+{
+  "fixture": "Trimmed event card markup and date labels with illustrative titles and links",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "card": "<div class=\"col-6 col-md-3 d-flex align-items-stretch\"><div class=\"card post-card full-width-image is-link\"><div class=\"card-body\"><p class=\"card-subtitle\">{label}</p><h6 class=\"card-title\"><a href=\"https://www.adelaideentertainmentcentre.com.au/events/{slug}/\">{title}</a></h6></div></div></div>",
+  "events": [
+    ["Thu 24 Dec 2026 ARENA", "game", "Home &amp; Away"],
+    ["Fri 9 Jul 2027", "ice", "Ice Game"],
+    ["Fri 16 Jul 2027 — Sat 17 Jul 2027 THEATRE", "show", "Show"]
+  ]
+}

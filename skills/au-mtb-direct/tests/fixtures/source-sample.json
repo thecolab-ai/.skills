@@ -1,0 +1,41 @@
+{
+  "page": {
+    "@type": "Product",
+    "name": "DERT Shimano Deore Disc Pads",
+    "url": "https://www.mtbdirect.com.au/products/dert-shimano-deore-disc-pads",
+    "offers": [
+      {
+        "@type": "Offer",
+        "sku": "10052875",
+        "availability": "http://schema.org/InStock",
+        "price": 19.95,
+        "priceCurrency": "AUD",
+        "url": "https://www.mtbdirect.com.au/products/dert-shimano-deore-disc-pads-semi-metallic"
+      },
+      {
+        "@type": "Offer",
+        "sku": "10052876",
+        "availability": "http://schema.org/InStock",
+        "price": 29.95,
+        "priceCurrency": "AUD",
+        "url": "https://www.mtbdirect.com.au/products/dert-shimano-deore-disc-pads-sintered"
+      }
+    ]
+  },
+  "grid": [
+    "15413553496109, variantid: 67642818854957, sku: \"10052875\", mpn: null,\n                title: \"DERT Shimano Deore Disc Pads - Semi-Metallic\",\n                price: \"$19.95\",\n available: true,",
+    "15413553758253, variantid: 67642819117101, sku: \"10052876\", mpn: null,\n                title: \"DERT Shimano Deore Disc Pads - Sintered\",\n                price: \"$29.95\",\n available: true,"
+  ],
+  "suggestions": [
+    {
+      "handle": "shimano-deore-rd-m6000-shadow-plus-10-speed-derailleur-long-cage-10-speed",
+      "title": "Shimano Deore RD-M6000 Shadow Plus 10 Speed Derailleur - Long Cage - 10 Speed",
+      "url": "/products/shimano-deore-rd-m6000-shadow-plus-10-speed-derailleur-long-cage-10-speed"
+    },
+    {
+      "handle": "dert-shimano-deore-disc-pads-sintered",
+      "title": "DERT Shimano Deore Disc Pads - Sintered",
+      "url": "/products/dert-shimano-deore-disc-pads-sintered"
+    }
+  ]
+}

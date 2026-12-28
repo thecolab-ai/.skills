@@ -1,0 +1,62 @@
+[
+  [
+    {
+      "id": 45018
+    }
+  ],
+  [
+    {
+      "id": 46992,
+      "modified_gmt": "2026-12-16T04:26:18",
+      "link": "https://arena.gov.au/projects/alchemy-charge-pty-ltd-strata-assist-project/",
+      "title": {
+        "rendered": "Alchemy Charge Pty Ltd, Strata Assist Project"
+      },
+      "acf": {
+        "arena_funding_provided": "1996882",
+        "total_project_value": "7432562",
+        "lead_organisation": "Alchemy Charge Pty Ltd",
+        "start_date": "20260915",
+        "end_date": "20280229"
+      },
+      "state": "national",
+      "technology_label": "Electric vehicles"
+    },
+    {
+      "id": 46722,
+      "modified_gmt": "2026-10-14T05:37:43",
+      "link": "https://arena.gov.au/projects/hunter-valley-hydrogen-hub/",
+      "title": {
+        "rendered": "Hunter Valley Hydrogen Hub"
+      },
+      "acf": {
+        "arena_funding_provided": "432000000",
+        "total_project_value": "398000000",
+        "lead_organisation": "Hunter Valley Hydrogen Hub (HVHH) Pty Ltd as trustee for Hunter Valley Hydrogen Hub Trust, a subsidiary of Orica Limited",
+        "start_date": "20260630",
+        "end_date": "20390331"
+      },
+      "state": "new-south-wales",
+      "technology_label": "Hydrogen energy"
+    }
+  ],
+  [
+    {
+      "id": 45018,
+      "modified_gmt": "2026-03-30T04:51:11",
+      "link": "https://arena.gov.au/projects/rezonance-impedance-based-stability-assessment/",
+      "title": {
+        "rendered": "Rezonance: Impedance-Based Stability Assessment"
+      },
+      "acf": {
+        "arena_funding_provided": "952706",
+        "total_project_value": "1911146",
+        "lead_organisation": "GridZync Pty Ltd ",
+        "start_date": "20260213",
+        "end_date": ""
+      },
+      "state": "victoria",
+      "technology_label": "System security and reliability"
+    }
+  ]
+]

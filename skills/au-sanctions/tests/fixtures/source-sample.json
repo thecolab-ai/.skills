@@ -1,0 +1,11 @@
+{
+  "note": "DFAT Consolidated List 23 December 2026. Trimmed to selected cells of corporate and vessel rows.",
+  "modified": "2026-12-23T23:15:27Z",
+  "headers": ["Reference","Name of Individual or Entity","Type","Name Type","Alias Strength","Date of Birth","Place of Birth","Citizenship","Address","Additional Information","Listing Information","IMO Number","Committees","Control Date","Instrument of Designation","Targeted Financial Sanction","Travel Ban","Arms Embargo","Maritime Restriction"],
+  "rows": [
+    {"A":"6771","B":"Sberbank","C":"Entity","D":"Primary Name","M":"Autonomous (Russia)","N":"44638","P":"1","Q":"0","R":"0","S":"0"},
+    {"A":"8834","B":"CHONG BONG","C":"Vessel","D":"Primary Name","L":"8909575","M":"1718 (DPRK)","N":"46262","P":"1","Q":"0","R":"0","S":"0"},
+    {"A":"8834a","B":"BLUE NOUVELLE","C":"Vessel","D":"Alias","E":"Strong","L":"8909575","M":"1718 (DPRK)","N":"46262","P":"1","Q":"0","R":"0","S":"0"},
+    {"A":"8834b","B":"GREENLIGHT","C":"Vessel","D":"Alias","E":"Strong","L":"8909575","M":"1718 (DPRK)","N":"46262","P":"1","Q":"0","R":"0","S":"0"}
+  ]
+}

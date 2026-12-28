@@ -1,0 +1,10 @@
+{
+  "sheet": "List of Agreements",
+  "heading": "List of Agreements\nFrom 1 January 2026 to 20 December 2026\nReport generated on 20 December 2026\n",
+  "headers": ["Agreement Title", "Agreement ID", "Version", "Print ID", "Matter Number", "Industry", "Operative Date", "Expiry Date"],
+  "rows": [
+    ["Example Air Agreement", "AE000001", "1", "PR000002", "AG2025/0101", "Example industry", 46057, 47299],
+    ["Example Partnership Agreement", "AC000002", "1", "PR000003", "AG2026/0102", "Example industry", null, null],
+    ["Example Care Agreement", "AE000003", null, "PR000004", "AG2026/0103", "Example industry", 46301, 46203]
+  ]
+}

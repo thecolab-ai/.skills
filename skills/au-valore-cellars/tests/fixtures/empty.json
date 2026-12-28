@@ -1,0 +1,9 @@
+{
+  "body": [],
+  "status": 200,
+  "headers": {
+    "X-WP-Total": 0,
+    "X-WP-TotalPages": 0,
+    "Allow": "GET"
+  }
+}

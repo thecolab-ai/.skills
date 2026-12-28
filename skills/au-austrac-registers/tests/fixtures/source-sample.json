@@ -1,0 +1,25 @@
+{
+  "dlm": "OFFICIAL",
+  "securityClassification": "OFFICIAL",
+  "_links": {
+    "self": {
+      "href": "https://online.apps.austrac.gov.au/remitters/?searchTerm=Example&page=0&orderBy=legalName&pageSize=20&direction=1&vasprSearch=true"
+    }
+  },
+  "content": {
+    "data": [
+      {
+        "abn": "00000000000",
+        "acn": "000000000",
+        "arbn": "",
+        "conditions": null,
+        "legalName": "EXAMPLE PTY LTD",
+        "tradingNames": [
+          "",
+          "Example"
+        ]
+      }
+    ],
+    "totalCount": 1
+  }
+}

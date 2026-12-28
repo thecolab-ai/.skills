@@ -1,0 +1,34 @@
+<tv source-info-name="http://xmltv.net" generator-info-url="http://www.xmltv.org/">
+  <channel id="415671auepg.com.au">
+    <display-name>WTV</display-name>
+    <lcn>44</lcn>
+  </channel>
+  <channel id="390715auepg.com.au">
+    <display-name>Double J Sydney</display-name>
+    <lcn>200</lcn>
+  </channel>
+  <programme start="20261226130000 +0000" stop="20261226190000 +0000" channel="390715auepg.com.au">
+    <title>Double J</title>
+  </programme>
+  <programme start="20261226190000 +0000" stop="20261226210000 +0000" channel="390715auepg.com.au">
+    <title>Double J Breakfast Mix</title>
+  </programme>
+  <programme start="20261226210000 +0000" stop="20261227010000 +0000" channel="390715auepg.com.au">
+    <title>Double J</title>
+  </programme>
+  <programme start="20261227010000 +0000" stop="20261227060000 +0000" channel="390715auepg.com.au">
+    <title>Double J</title>
+  </programme>
+  <programme start="20261227060000 +0000" stop="20261227070000 +0000" channel="390715auepg.com.au">
+    <title>Take 5</title>
+  </programme>
+  <programme start="20261227070000 +0000" stop="20261227080000 +0000" channel="390715auepg.com.au">
+    <title>The Dinner Mix</title>
+  </programme>
+  <programme start="20261227080000 +0000" stop="20261227130000 +0000" channel="390715auepg.com.au">
+    <title>Double J</title>
+  </programme>
+  <programme start="20261227130000 +0000" stop="20261227200000 +0000" channel="390715auepg.com.au">
+    <title>Double J</title>
+  </programme>
+</tv>

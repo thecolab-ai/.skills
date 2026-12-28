@@ -1,0 +1,4 @@
+{
+  "note": "Trimmed card structure with invented offer and conditions.",
+  "page": "<html><h2>Current offers in-store</h2><section><div class=\"se-tiles__tile se-col-xs-4\"><h3 class=\"se-tiles__link\">2 FOR $9 WITH MY 7-ELEVEN</h3><p class=\"se-tiles__truncated\">Example tea &amp; coffee</p><a class=\"js-modal-open\" data-modal-target=\"779\" data-offer-tile-termsandconditions=\"\">View Terms</a><aside id=\"779\" class=\"visually-hidden se-modal js-modal\"><div><button>Close</button><p>Excludes example blends.</p><p>Members only. Valid to 02.01.2020.</p></div></aside></div></section><h2>New in-store</h2><div class=\"se-tiles__tile other\"></div></html>"
+}

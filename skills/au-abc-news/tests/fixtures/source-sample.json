@@ -1,0 +1,14 @@
+{
+  "dataLayerPrepared": {"moduleUri":"app://module/channel-justin-latest-news"},
+  "pagination":{"offset":0,"size":3,"total":250},
+  "collection":[
+    {"id":"101","link":"/news/2026-12-24/example/101","title":"Example report",
+     "tags":[{"title":"Retail Industry","type":"subject"}],
+     "dates":{"firstPublished":"2026-12-23T14:25:11+00:00","lastUpdated":"2026-12-23T14:25:11+00:00"}},
+    {"id":"102","link":"/news/2026-12-23/example/102","title":"Example rail update",
+     "tags":[{"title":"Explainer","type":"genre"}],
+     "dates":{"firstPublished":"2026-12-23T07:34:00+00:00","lastUpdated":"2026-12-23T07:50:00+00:00"}},
+    {"id":"103","link":"/news/2026-12-23/other/103","title":"Other example",
+     "tags":[],"dates":{"firstPublished":"2026-12-23T03:00:00+00:00","lastUpdated":"2026-12-23T04:30:00+00:00"}}
+  ]
+}

@@ -1,0 +1,209 @@
+[
+  {
+    "A": "Table 9A.6",
+    "K": "Reported fires and other primary incidents attended to by fire service organisations (a), (b)"
+  },
+  {
+    "L": "Unit",
+    "M": "NSW (c)",
+    "N": "Vic (d)",
+    "O": "Qld",
+    "P": "WA",
+    "Q": "SA",
+    "R": "Tas (e)",
+    "S": "ACT",
+    "T": "NT (f)",
+    "U": "Aust"
+  },
+  {
+    "A": "2024-25"
+  },
+  {
+    "B": "Fires"
+  },
+  {
+    "C": "Structure fires (g)",
+    "L": "no.",
+    "N": "5961",
+    "O": "2496",
+    "S": "227"
+  },
+  {
+    "C": "Landscape fires (bush and grass)",
+    "L": "no.",
+    "N": "7249",
+    "O": "5628",
+    "S": "206"
+  },
+  {
+    "D": "Attended to by fire service provider",
+    "L": "no.",
+    "N": "5878",
+    "O": "5628",
+    "S": "206"
+  },
+  {
+    "D": "Attended to by land management agency",
+    "L": "no.",
+    "N": "1371",
+    "O": "na",
+    "S": "na"
+  },
+  {
+    "D": "Per 100,000 people (h)",
+    "L": "rate",
+    "N": "103.4",
+    "O": "100.2",
+    "S": "42.8"
+  },
+  {
+    "C": "Other fires",
+    "L": "no.",
+    "N": "10424",
+    "O": "6586",
+    "S": "427"
+  },
+  {
+    "C": "Total fires",
+    "L": "no.",
+    "N": "23634",
+    "O": "14710",
+    "S": "860"
+  },
+  {
+    "B": "Other emergencies and incidents"
+  },
+  {
+    "C": "Non fire rescue calls incl. road crash rescue",
+    "L": "no.",
+    "N": "22140",
+    "O": "20482",
+    "S": "1893"
+  },
+  {
+    "C": "Hazardous conditions",
+    "L": "no.",
+    "N": "7269",
+    "O": "3661",
+    "S": "284"
+  },
+  {
+    "C": "Floods, storm and tempest and other natural disasters",
+    "L": "no.",
+    "N": "190",
+    "O": "13187",
+    "S": "853"
+  },
+  {
+    "C": "Good intent calls",
+    "L": "no.",
+    "N": "13428",
+    "O": "8263",
+    "S": "858"
+  },
+  {
+    "C": "Malicious false calls",
+    "L": "no.",
+    "N": "1353",
+    "O": "646",
+    "S": "41"
+  },
+  {
+    "C": "System initiated false alarms",
+    "L": "no.",
+    "N": "23787",
+    "O": "25128",
+    "S": "5708"
+  },
+  {
+    "C": "Other",
+    "L": "no.",
+    "N": "8652",
+    "O": "3050",
+    "S": "666"
+  },
+  {
+    "C": "Total other emergencies and incidents",
+    "L": "no.",
+    "N": "76819",
+    "O": "74417",
+    "S": "10303"
+  },
+  {
+    "C": "Incident type not determined or not classified",
+    "L": "no.",
+    "N": "44",
+    "O": "0",
+    "S": "2"
+  },
+  {
+    "C": "Total fires, other emergencies and incidents",
+    "L": "no.",
+    "N": "100497",
+    "O": "89127",
+    "S": "11165"
+  },
+  {
+    "B": "Road crash rescue incidents",
+    "L": "no.",
+    "N": "2463",
+    "O": "8734",
+    "S": "483"
+  },
+  {
+    "B": "Road crash rescue extrications",
+    "L": "no.",
+    "N": "879",
+    "O": "2428",
+    "S": "160"
+  },
+  {
+    "B": "Hazardous materials",
+    "L": "no.",
+    "N": "527",
+    "O": "275",
+    "S": "86"
+  },
+  {
+    "C": "na Not available. – Nil or rounded to zero."
+  },
+  {
+    "A": "(a)",
+    "C": "Caution should be used when comparing data across jurisdictions due to differences in the reporting scope of each jurisdiction's fire service organisation. NT Bushfires data is excluded, with the exception of landscape fires attended to by a land management agency from 2014-15."
+  },
+  {
+    "A": "(b)",
+    "C": "Caution should be used when comparing data across jurisdictions and over time because of major bushfire, including the 2019-20 Australian bushfires and severe weather events. For example, the 2019-20 NSW and Vic number of landscape fire and total fire attendances and the change from 2018-19 do not accurately represent the scale and intensity of the 2019-20 Australian bushfires. In NSW, this is due to the extent and duration of large bushfires during the period, which are recorded and reported as one incident. Within such large scale fire events, many other incidents such as structure fires, outbuilding and vehicle fires, electric wires down and livestock and animal rescues occur, but are not recorded individually, for reporting purposes. In Victoria, once fires become a certain size they are considered complexes, rather than individual events. The data does not reflect the size of each complex."
+  },
+  {
+    "A": "(c)",
+    "C": "NSW: Data for road crash rescue incidents is for all Rescue Agencies including NSW Police Force, Fire and Rescue NSW, NSW Rural Fire Service, VRA Rescue NSW and NSW SES. The significant increase in the number of road crash rescues from previous years may be the result of moving to a new reporting system."
+  },
+  {
+    "A": "(d)",
+    "C": "VIC: Caution should be used when comparing data over time and across jurisdictions because 2022-23 and 2023-24 data is incomplete due to limited access to data as a result of a cyber attack."
+  },
+  {
+    "C": "VIC: Caution should be used when comparing data over time and across jurisdictions due to industrial action in 2022-23 and 2023-24 which resulted in a large number of incidents in the 'Other' category."
+  },
+  {
+    "A": "(e)",
+    "C": "Tas: Caution should be used when comparing data over time because of a large number of incomplete incident reports in 2015-16, 2018-19 and 2019-20 that resulted in a relatively high number of incidents in the 'Incident type not determined' category."
+  },
+  {
+    "A": "(f)",
+    "C": "NT: Bushfires NT joined NT Fire and Emergency Services in September 2024."
+  },
+  {
+    "A": "(g)",
+    "C": "The number of structure fires is lower for most jurisdictions in tables 9A.9 and 9A.10 compared to table 9A.6 due to the presence of records for which response times were not valid."
+  },
+  {
+    "A": "(h)",
+    "C": "Rates are derived using the 31 December estimated resident population (ERP) of the relevant financial year. From July 2016, the ERP also includes Norfolk Island in the Australian total (in addition to the other territories) (refer to table 2A.2)."
+  },
+  {
+    "A": "Source:",
+    "E": "State and territory governments (unpublished); Geoscience Australia, Area of Australia - States and Territories, https://www.ga.gov.au/scientific-topics/national-location-information/dimensions/area-of-australia-states-and-territories, accessed 6 October 2024; ABS 2025 (and previous issues), 'Quarterly Population Estimates (ERP)' [Data Explorer], National, state and territory population, December 2024 (and previous years), https://www.abs.gov.au/statistics/people/population/national-state-and-territory-population/dec-2024, last accessed 4 July 2025."
+  }
+]

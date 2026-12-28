@@ -1,0 +1,16 @@
+{
+  "papiServiceIds": ["LOCAL_SYDNEY"],
+  "serviceTimezone": "Australia/Sydney",
+  "formattedScheduleArray": [
+    {"timeBlockTitle": "Early", "items": [
+      {"id":"example1","rawStartTime":"2026-12-23T15:00:00+00:00","rawEndTime":"2026-12-23T18:30:00+00:00","start":"2:00am","end":"5:30am","title":"Example overnight","stationsInfo":[{"papiServiceId":"LOCAL_SYDNEY"}],"presenters":[]}
+    ]},
+    {"timeBlockTitle": "Morning", "items": [
+      {"id":"example2","rawStartTime":"2026-12-23T18:30:00+00:00","rawEndTime":"2026-12-24T07:30:00+00:00","start":"5:30am","end":"6:30pm","title":"Example sport","stationsInfo":[{"papiServiceId":"LOCAL_SYDNEY"}],"presenters":[{"displayName":"Example host"}],"url":"http://www.abc.net.au/radio/sydney/programs/drive/"}
+    ]},
+    {"timeBlockTitle": "Afternoon"},
+    {"timeBlockTitle": "Evening", "items": [
+      {"id":"example1","rawStartTime":"2026-12-24T07:30:00+00:00","rawEndTime":"2026-12-24T15:00:00+00:00","start":"6:30pm","end":"2:00am","title":"Example overnight","stationsInfo":[{"papiServiceId":"LOCAL_SYDNEY"}]}
+    ]}
+  ]
+}

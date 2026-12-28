@@ -1,0 +1,31 @@
+{
+  "slug": "patiki-road-resource-recovery-centre",
+  "siteName": "Patiki Example",
+  "siteType": "resource-recovery-centre",
+  "resourceRecoveryContent": {
+    "pricingEffective": "1st May 2020",
+    "regularPricing": [
+      {"wasteType":"Refuse from 1st May 2020","pricingLines":[
+        {"weightToAndFrom":"0 - 20kg","price":"$$1.00"},
+        {"weightToAndFrom":"21 - 30kg","price":"$$2.00"},
+        {"weightToAndFrom":"31 - 40kg","price":"$$3.00"},
+        {"weightToAndFrom":"> 40 kgs (per tonne)","price":"$$100.00"}]},
+      {"wasteType":"Green from 1st May 2020","pricingLines":[
+        {"weightToAndFrom":"0 - 20kg","price":"$$1.25"},
+        {"weightToAndFrom":"21 - 30kg","price":"$$2.25"},
+        {"weightToAndFrom":"31 - 40kg","price":"$$3.25"},
+        {"weightToAndFrom":"> 40 kgs (Per Tonne)","price":"$$101.00"}]}
+    ],
+    "otherServices": [
+      {"wasteType":"Example A","pricePerTonne":"$$100.00 per tonne","minChargeDescription":"no minimum"},
+      {"wasteType":"Example B","pricePerTonne":"$$1,000.00 per tonne","minChargeDescription":"Minimum $15 up to 15 kg"},
+      {"wasteType":"Example C","pricePerTonne":"$$50.00 per tonne","minChargeDescription":"Minimum $5"},
+      {"wasteType":"Example D","pricePerTonne":"$$10.00 each (Max of 3 items)","minChargeDescription":"  "},
+      {"wasteType":"Example E","pricePerTonne":"$$7.00 per weigh","minChargeDescription":" "}
+    ],
+    "addExclusions": true,
+    "exclusions": [{"type":"ul","children":[{"type":"li","children":[{"text":"Example "},{"text":"not","underline":true},{"text":" allowed"}]}]}],
+    "addNotes": true,
+    "notes": [{"type":"ul","children":[{"type":"li","children":[{"text":"Example GST inclusive"}]}]}]
+  }
+}

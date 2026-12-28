@@ -1,0 +1,176 @@
+{
+  "road": {
+    "objectIdFieldName": "objectid",
+    "uniqueIdField": {
+      "name": "objectid",
+      "isSystemMaintained": true
+    },
+    "globalIdFieldName": "globalid",
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "fields": [
+      {
+        "name": "objectid",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "type",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "suburb1",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "roadsClosed",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "reasonRoadClosure",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "startTimeClosure",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "endTimeClosure",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "roadsApprovalTimestamp",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "projectTitle",
+        "type": "esriFieldTypeString"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "objectid": 11942,
+          "type": "buildingConstruction",
+          "suburb1": "OTHER",
+          "roadsClosed": "Klaus Moje Street (both directions): between Sculthorpe Avenue and St Leon Street.",
+          "reasonRoadClosure": "Whitlam display village.",
+          "startTimeClosure": 1659042000000,
+          "endTimeClosure": 1816930800000,
+          "roadsApprovalTimestamp": 1657839481535,
+          "projectTitle": "Sample works"
+        },
+        "geometry": {
+          "x": 149.04602948058346,
+          "y": -35.27181523532704
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 21211,
+          "type": "buildingConstruction",
+          "suburb1": "BARTON",
+          "roadsClosed": "Windsor Walk will be closed at Blackall Street.",
+          "reasonRoadClosure": "Building construction.",
+          "startTimeClosure": 1728828000000,
+          "endTimeClosure": 1893333600000,
+          "roadsApprovalTimestamp": 1726124735352,
+          "projectTitle": null
+        },
+        "geometry": {
+          "x": 149.1319811461063,
+          "y": -35.30749830142351
+        }
+      }
+    ]
+  },
+  "footpath": {
+    "objectIdFieldName": "objectid",
+    "uniqueIdField": {
+      "name": "objectid",
+      "isSystemMaintained": true
+    },
+    "globalIdFieldName": "globalid",
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "fields": [
+      {
+        "name": "objectid",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "type",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "suburb1",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "footpathsClosed",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "reasonFootpathClosure",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "startTimeClosureFootpath",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "endTimeClosureFootpath",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "roadsApprovalTimestamp",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "projectTitle",
+        "type": "esriFieldTypeString"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "objectid": 21080,
+          "type": "buildingConstruction",
+          "suburb1": "BARTON",
+          "footpathsClosed": "Sydney Avenue (northern side) in front of Block 3, Section 22 Barton.<br>\nNational Circuit (western side) in front of Block 3, Section 22 Barton.",
+          "reasonFootpathClosure": "Building construction.",
+          "startTimeClosureFootpath": 1725829200000,
+          "endTimeClosureFootpath": 1820818800000,
+          "roadsApprovalTimestamp": 1727147426646,
+          "projectTitle": "Sample works"
+        },
+        "geometry": {
+          "x": 149.139089,
+          "y": -35.306811
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 21211,
+          "type": "buildingConstruction",
+          "suburb1": "BARTON",
+          "footpathsClosed": "Brisbane Avenue (northern side): between State Circle and National Circuit.<br>\nBlackall Street (northern side): between National Circuit and Windsor Walk.<br>\nKings Avenue (southern sde):between State Circle and National Circuit.<br> \nYork Park will be closed.",
+          "reasonFootpathClosure": "Building construction.",
+          "startTimeClosureFootpath": 1728828000000,
+          "endTimeClosureFootpath": 1893333600000,
+          "roadsApprovalTimestamp": 1726124735352,
+          "projectTitle": null
+        },
+        "geometry": {
+          "x": 149.1319811461063,
+          "y": -35.30749830142351
+        }
+      }
+    ]
+  }
+}

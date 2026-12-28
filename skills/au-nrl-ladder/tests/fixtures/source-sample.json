@@ -1,0 +1,21 @@
+{
+  "selectedCompetitionId": 161,
+  "selectedRoundId": 9,
+  "selectedSeasonId": 2024,
+  "positions": [
+    {
+      "teamNickname": "Club 1",
+      "stats": {
+        "played": 9,
+        "wins": 7,
+        "drawn": 0,
+        "lost": 2,
+        "byes": 0,
+        "points for": 272,
+        "points against": 156,
+        "points difference": 116,
+        "points": 14
+      }
+    }
+  ]
+}

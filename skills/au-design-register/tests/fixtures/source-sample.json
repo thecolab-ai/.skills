@@ -1,0 +1,92 @@
+{
+  "202310166": {
+    "currentOrdinal": 1,
+    "totalResults": 1,
+    "nextId": null,
+    "prevId": null,
+    "result": {
+      "id": "202310166",
+      "product": [
+        "CAR"
+      ],
+      "status": "Certified",
+      "processingStatus": null,
+      "registrationNumber": null,
+      "registrationOfficeCode": "AU",
+      "filedDate": "11 Jan 2023",
+      "priorityDate": "12 Jul 2022",
+      "renewalDueDate": "11 Jan 2028",
+      "classifications": [
+        "12-08"
+      ],
+      "inGracePeriod": false,
+      "opi": true
+    },
+    "details": {
+      "ApplicationNumberText": "202310166",
+      "RegistrationNumber": null,
+      "AUIPRightStatusCode": "CERTIFIED",
+      "AUIPRightStatusDate": "20230501",
+      "DisplayStatusCode": "Certified",
+      "AUOPIIndicator": true,
+      "AUInGracePeriodInd": false,
+      "AUFiledDate": "20230111",
+      "AUPriorityDate": "20220712",
+      "AURenewalDueDate": "20280111",
+      "AURegistrationDate": "20230223",
+      "AUCertifiedDate": "20230501",
+      "AUCeasedDate": null,
+      "AULapsingDate": null,
+      "AUExpiredDate": null,
+      "AURevokedDate": null,
+      "AUWithdrawalDate": null,
+      "AURefusedDate": null,
+      "AUCancelledDate": null
+    }
+  },
+  "201610001": {
+    "currentOrdinal": 1,
+    "totalResults": 1,
+    "nextId": null,
+    "prevId": null,
+    "result": {
+      "id": "201610001",
+      "product": [
+        "Solar shutters"
+      ],
+      "status": "Ceased",
+      "processingStatus": null,
+      "registrationNumber": "367337",
+      "registrationOfficeCode": "AU",
+      "filedDate": "04 Jan 2016",
+      "priorityDate": "04 Jan 2016",
+      "renewalDueDate": null,
+      "classifications": [
+        "25-02H"
+      ],
+      "inGracePeriod": false,
+      "opi": true
+    },
+    "details": {
+      "ApplicationNumberText": "201610001",
+      "RegistrationNumber": "367337",
+      "AUIPRightStatusCode": "CEASED",
+      "AUIPRightStatusDate": "20210104",
+      "DisplayStatusCode": "Ceased",
+      "AUOPIIndicator": true,
+      "AUInGracePeriodInd": false,
+      "AUFiledDate": "20160104",
+      "AUPriorityDate": "20160104",
+      "AURenewalDueDate": null,
+      "AURegistrationDate": "20160229",
+      "AUCertifiedDate": null,
+      "AUCeasedDate": "20210104",
+      "AULapsingDate": null,
+      "AUExpiredDate": null,
+      "AURevokedDate": null,
+      "AUWithdrawalDate": null,
+      "AURefusedDate": null,
+      "AUCancelledDate": null
+    }
+  }
+}

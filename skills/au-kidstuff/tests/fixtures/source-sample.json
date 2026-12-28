@@ -1,0 +1,67 @@
+{
+  "search": {
+    "resources": {
+      "results": {
+        "products": [
+          {
+            "handle": "sample-shell",
+            "title": "Sample shell",
+            "price_min": "80.00",
+            "price_max": "99.95",
+            "available": true
+          }
+        ]
+      }
+    }
+  },
+  "detail": {
+    "product": {
+      "id": 101,
+      "title": "Sample shell",
+      "handle": "sample-shell",
+      "updated_at": "2025-12-23T21:39:12+11:00",
+      "variants": [
+        {
+          "id": 22,
+          "title": "Blue / M",
+          "sku": "TEST/M",
+          "price": "99.95",
+          "price_currency": "AUD",
+          "updated_at": "2025-12-23T21:39:12+11:00",
+          "barcode": "0012345678905"
+        },
+        {
+          "id": 23,
+          "title": "Blue / L",
+          "sku": "TEST/L",
+          "price": "80.00",
+          "price_currency": "AUD",
+          "updated_at": "2025-12-23T21:39:12+11:00",
+          "barcode": null
+        }
+      ]
+    }
+  },
+  "ajax": {
+    "id": 101,
+    "handle": "sample-shell",
+    "variants": [
+      {
+        "id": 23,
+        "title": "Blue / L",
+        "price": 8000,
+        "available": false,
+        "sku": "TEST/L",
+        "barcode": null
+      },
+      {
+        "id": 22,
+        "title": "Blue / M",
+        "price": 9995,
+        "available": true,
+        "sku": "TEST/M",
+        "barcode": "0012345678905"
+      }
+    ]
+  }
+}

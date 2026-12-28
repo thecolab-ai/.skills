@@ -1,0 +1,38 @@
+[
+  {
+    "occupation": "Accountant (General)",
+    "anzscocode": "<p>\n   <a>ANZSCO 2022 - Subclass 186 and 482 visas - 221111</a></p><p>\n   <a>ANZSCO 2013 - all other visas - 221111</a>​<br></p>​<br>",
+    "list": "MLTSSL;CSOL",
+    "assessauth": "<div><ul class='table-search-skill'><li><a>CAANZ</a></li><li><a>CPAA</a><div><div><span class='clickbot-skill-heading'>Assessing authority</span><p class='clickbot-skill-p'><span class='clickbot-skill-sub-heading'>CPA Australia Ltd</span></p><div>\n   <a>http&#58;//www.cpaaustralia.com.au</a><br></div></div></div></li><li><a>IPA</a></li></ul></div>"
+  },
+  {
+    "occupation": "Air Traffic Controller",
+    "anzscocode": "<a>ANZSCO 2013 - 231112</a>​​<br>",
+    "list": "RSMS ROL",
+    "assessauth": "<div><ul class='table-search-skill'></ul></div>"
+  },
+  {
+    "occupation": "Arborist",
+    "anzscocode": "<p> \n   <a>ANZSCO 2022 – Subclass 186 and 482 visas - ​362511</a><br></p><p> \n   <a>ANZSCO 2013 – 362212</a></p>​<br>​<br>",
+    "list": "STSOL;CSOL",
+    "assessauth": "<div><ul class='table-search-skill'><li><a>TRA</a></li></ul></div>"
+  },
+  {
+    "occupation": "Minister of Religion",
+    "anzscocode": "<a>ANZSCO 2013 - 272211</a>​<br>",
+    "list": "STSOL",
+    "assessauth": "<div><ul class='table-search-skill'></ul></div>"
+  },
+  {
+    "occupation": "Quality Assurance Manager",
+    "anzscocode": "<p><a>ANZSCO 2022 - Subclass 186 and 482 visas - 139916</a></p><p><a>ANZSCO 2022 - 139914</a></p>​<br>",
+    "list": "STSOL;CSOL",
+    "assessauth": "<div><ul class='table-search-skill'><li><a>VETASSESS</a></li></ul></div>"
+  },
+  {
+    "occupation": "Software Engineer",
+    "anzscocode": "<p><a>ANZSCO 2022 - Subclass 186 and 482 visas - 261313</a></p><p><a>ANZSCO 2013 - all other visas - 261313</a></p>​<br>",
+    "list": "MLTSSL;CSOL",
+    "assessauth": "<div><ul class='table-search-skill'><li><a>ACS</a></li></ul></div>"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "search": {"resources": {"results": {"products": [{"handle": "sample-shoe", "title": "Sample Shoe"}]}}},
+  "detail": {"product": {
+    "handle": "sample-shoe", "title": "Sample Shoe", "id": 10, "updated_at": "2025-12-23T21:39:12+11:00",
+    "variants": [
+      {"id": 12, "product_id": 10, "title": "Blue / US 8", "sku": "TEST-8", "updated_at": "2025-12-22T21:39:12+11:00"},
+      {"id": 13, "product_id": 10, "title": "Blue / US 9", "sku": "TEST-9", "updated_at": "2025-12-23T21:39:12+11:00"}
+    ]
+  }}
+}

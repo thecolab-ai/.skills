@@ -1,0 +1,20 @@
+<hansard noNamespaceSchemaLocation="../../hansard.xsd" version="2.2">
+  <session.header>
+    <date>2026-11-25</date>
+    <parliament.no>3</parliament.no>
+    <session.no>1</session.no>
+    <period.no>0</period.no>
+    <chamber>House of Reps</chamber>
+    <page.no>0</page.no>
+    <proof>1</proof>
+  </session.header>
+  <chamber.xscript>
+    <debate>
+      <debateinfo>
+        <title>QUESTIONS WITHOUT NOTICE</title>
+        <page.no>53</page.no>
+        <type>QUESTIONS WITHOUT NOTICE</type>
+      </debateinfo>
+    </debate>
+  </chamber.xscript>
+</hansard>

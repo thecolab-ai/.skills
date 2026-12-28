@@ -1,0 +1,6 @@
+[
+  {"id":"14095","price":45,"gb":95,"shown_price":13,"shown_gb":125,"days":28,"cap":200,
+   "price_duration":"first renewal","data_duration":"three renewals","label":"Unlimited std national talk &amp; text"},
+  {"id":"17200","price":25,"gb":30,"shown_price":25,"shown_gb":30,"days":28,"cap":150,
+   "price_duration":"","data_duration":"","label":"Data only plans"}
+]

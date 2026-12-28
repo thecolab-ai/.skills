@@ -1,0 +1,20 @@
+{
+  "fixture": "Trimmed event card markup and date labels with illustrative titles and links",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "card": "<div class=\"col-6 col-md-3 d-flex align-items-stretch\"><div class=\"card post-card full-width-image is-link\"><div class=\"card-body\"><p class=\"card-subtitle\">{label}</p><h6 class=\"card-title\"><a href=\"https://www.coopersstadium.com.au/events/{slug}/\">{title}</a></h6><div class=\"card-text\"><p>4:20pm Coopers Stadium</p></div></div></div></div>",
+  "events": [
+    [
+      "Sunday 27 Dec 2026",
+      "game",
+      "Home &amp; Away"
+    ],
+    [
+      "Saturday 24 Apr 2027",
+      "cup",
+      "Cup"
+    ]
+  ],
+  "detail": "<html><link rel=\"canonical\" href=\"https://www.coopersstadium.com.au/events/game/\" /><meta property=\"article:modified_time\" content=\"2026-10-28T04:12:27+00:00\" /><h1 class=\"mb-0\">Home &amp; Away</h1><section><h4 class=\"wp-block-heading\"><strong>When</strong></h4><p class=\"content-block content-block--event-date\">Sunday 27 Dec 2026 &#8211; 4:20pm<br>Coopers Stadium</p><p class=\"wp-block-paragraph\">4:00pm – Gates 5 &amp; 10 Open<br>4:20pm – First Half (A-League Women)<br>5:20pm – Second Half<br>7:30pm – First half<br>8:30pm – Second half<br>9:15pm – Approx. Match Finish</p><p class=\"has-small-font-size wp-block-paragraph\">Running times are approximate.</p></section></html>"
+}

@@ -1,0 +1,4 @@
+{
+  "chart": "/graphs/feeds/NZ_Aus_CMV.php firstRowAsNames: false Weekly CMV using NZ & Aust Spot series (A$/kgms) name: 'Oceania CMV', name: 'Aust Wholesale CMV', name: 'Avg of Oceania CMV', name: 'Avg of Aust CMV'",
+  "feed": "\"2020-06-29 00:00:00\",6.12,7.23,6.45,7.01\n\"2020-07-06 00:00:00\",6.24,7.12,6.11,7.56\n"
+}

@@ -1,0 +1,28 @@
+{
+  "start": "<h2>Export advisory notices</h2>",
+  "tables": [
+    {
+      "header": "<h3>Latest notices</h3><table class=\"table\" style=\"width:100%;\"><thead><tr><th>Date</th><th>Number</th><th>Title</th></tr></thead><tbody>",
+      "rows": [
+        "<tr><td>16 December 2026</td><td>2026-17</td><td><a href=\"/biosecurity-trade/export/controlled-goods/live-animals/advisory-notices/2026-17\">2026-17: Publication of updated core documents list</a></td></tr>",
+        "<tr><td>12 October 2026</td><td>2026-14</td><td><a href=\"/biosecurity-trade/export/controlled-goods/live-animals/advisory-notices/2026-14\">Implementation arrangements for ASEL version 3.4</a></td></tr>"
+      ],
+      "end": "</tbody></table>"
+    },
+    {
+      "header": "<h3 aria-expanded=\"false\"><button title=\"expand section\" type=\"button\">Recently issued export advisory notices</button></h3><table class=\"table\" style=\"width:100%;\"><thead><tr><th>Number</th><th>Title</th></tr></thead><tbody>",
+      "rows": [
+        "<tr><td>2025-10</td><td><a href=\"/biosecurity-trade/export/controlled-goods/live-animals/advisory-notices/2025-10\">AAV Audit Update</a>&nbsp;</td></tr>"
+      ],
+      "end": "</tbody></table>"
+    },
+    {
+      "header": "<h3 aria-expanded=\"false\"><button title=\"expand section\" type=\"button\">Export advisory notices containing regulatory requirements</button></h3><table class=\"table\"><thead><tr><th>Number</th><th>Title</th></tr></thead><tbody>",
+      "rows": [
+        "<tr><td>2020-06</td><td><a href=\"/biosecurity-trade/export/controlled-goods/live-animals/advisory-notices/2020-06\">ESCAS Auditing Requirements – COVID-19 Restrictions</a></td></tr>"
+      ],
+      "end": "</tbody></table>"
+    }
+  ],
+  "end": "<h2>Market access notices</h2>Page last updated: </span><span class=\"field-content\"><time datetime=\"2026-12-16T12:28:23+11:00\" class=\"datetime\">16 December 2026</time></html>"
+}

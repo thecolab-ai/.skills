@@ -1,0 +1,25 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Sample//EN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+DTSTAMP:20261221T012345Z
+UID:first
+DTSTART;VALUE=DATE:20270610
+DTEND;VALUE=DATE:20270611
+SUMMARY:ACT Budget Estimates Hearings
+URL:https://www.parliament.act.gov.au/parliamentary-business/calendar
+DESCRIPTION:Budget Estimates Hearings - Sample day
+LOCATION:Example room
+END:VEVENT
+BEGIN:VEVENT
+DTSTAMP:20261221T012345Z
+UID:second
+DTSTART;VALUE=DATE:20271130
+DTEND;VALUE=DATE:20271202
+SUMMARY:ACT Sitting week 1
+URL:https://www.parliament.act.gov.au/parliamentary-business/calendar
+DESCRIPTION:Sitting week 1
+LOCATION:Example room
+END:VEVENT
+END:VCALENDAR

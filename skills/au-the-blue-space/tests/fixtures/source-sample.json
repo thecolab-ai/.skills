@@ -1,0 +1,20 @@
+{
+  "resources": {"results": {"products": [
+    {"handle":"example-vanity","title":"Example Vanity","url":"/products/example-vanity?variant=11"}
+  ]}},
+  "product": {
+    "handle":"example-vanity","title":"Example Vanity","id":10,"updated_at":"2026-03-01T04:05:06+11:00",
+    "options":[{"name":"Size","position":1,"values":["600mm","900mm"]}],
+    "variants":[
+      {"product_id":10,"id":11,"sku":"TEST-1","price":"550.50","price_currency":"AUD","compare_at_price":"600.00","compare_at_price_currency":"AUD","option1":"600mm"},
+      {"product_id":10,"id":12,"sku":null,"price":"650.00","price_currency":"AUD","compare_at_price":null,"option1":"900mm"}
+    ]
+  },
+  "ajax": {
+    "handle":"example-vanity","title":"Example Vanity","id":10,"price_min":55050,"price_max":65000,
+    "variants":[
+      {"id":11,"sku":"TEST-1","price":55050,"compare_at_price":60000,"options":["600mm"]},
+      {"id":12,"sku":null,"price":65000,"compare_at_price":null,"options":["900mm"]}
+    ]
+  }
+}

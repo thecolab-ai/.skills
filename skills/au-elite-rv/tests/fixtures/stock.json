@@ -1,0 +1,27 @@
+{
+  "@graph": [
+    {"@type": "AutoDealer", "@id": "#dealer-qld", "address": {"addressLocality": "Example", "addressRegion": "QLD"}},
+    {
+      "@type": "ItemList",
+      "@id": "https://www.auto-trail.com.au/used-motorhomes/#stock",
+      "numberOfItems": 1,
+      "itemListElement": [{
+        "@type": "ListItem",
+        "position": 1,
+        "item": {
+          "@type": "Vehicle",
+          "name": "2022 Sample Tourer",
+          "url": "https://www.auto-trail.com.au/sample-tourer-100001/",
+          "brand": {"@type": "Brand", "name": "Sample"},
+          "vehicleModelDate": "2022",
+          "bodyType": "Motorhome",
+          "mileageFromOdometer": {"value": 27000, "unitCode": "KMT"},
+          "offers": {
+            "@type": "Offer", "price": 123000, "priceCurrency": "AUD",
+            "itemCondition": "https://schema.org/UsedCondition", "seller": {"@id": "#dealer-qld"}
+          }
+        }
+      }]
+    }
+  ]
+}

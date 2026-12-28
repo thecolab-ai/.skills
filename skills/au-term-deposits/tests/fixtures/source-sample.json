@@ -1,0 +1,21 @@
+{
+  "productId": "example",
+  "name": "Bankwest Term Deposit",
+  "brand": "Bankwest",
+  "productCategory": "TERM_DEPOSITS",
+  "lastUpdated": "2026-03-10T01:00:00Z",
+  "isTailored": false,
+  "features": [{"featureType": "OTHER", "additionalInfo": "Example notice requirement"}],
+  "constraints": [{"constraintType": "OPENING_BALANCE", "additionalValue": "200.00"}],
+  "eligibility": [{"eligibilityType": "MIN_AGE", "additionalValue": "20"}],
+  "depositRates": [
+    {"depositRateType": "FIXED", "rate": "0.011", "additionalValue": "P12M",
+     "calculationFrequency": "P1D", "applicationType": "PERIODIC", "applicationFrequency": "P3M",
+     "tiers": [{"unitOfMeasure": "MONTH", "minimumValue": "12", "maximumValue": "24"},
+               {"unitOfMeasure": "DOLLAR", "minimumValue": "200", "maximumValue": "15000", "rateApplicationMethod": "WHOLE_BALANCE"}]},
+    {"depositRateType": "FIXED", "rate": "0.012", "additionalValue": "P3M",
+     "calculationFrequency": "P1D", "applicationType": "MATURITY",
+     "tiers": [{"unitOfMeasure": "MONTH", "minimumValue": "3", "maximumValue": "4"},
+               {"unitOfMeasure": "DOLLAR", "minimumValue": "200", "maximumValue": "15000", "rateApplicationMethod": "WHOLE_BALANCE"}]}
+  ]
+}

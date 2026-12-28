@@ -1,0 +1,9 @@
+{
+  "products": [{
+    "id": 8, "handle": "example-steaks", "title": "Sample Steaks | $10.00kg",
+    "variants": [
+      {"id": 12, "product_id": 8, "title": "900g-1kg", "price": "10.00", "compare_at_price": "12.50", "available": false, "updated_at": "2026-03-05T18:09:17+10:00"},
+      {"id": 13, "product_id": 8, "title": "1.25kg", "price": "12.50", "compare_at_price": null, "available": true, "updated_at": "2026-03-05T18:13:17+10:00"}
+    ]
+  }]
+}
