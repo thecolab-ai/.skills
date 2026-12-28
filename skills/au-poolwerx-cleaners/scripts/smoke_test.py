@@ -51,7 +51,9 @@ if __name__ == "__main__":
     code, doc = run("robotic", SKU)
     if code in (4, 5):
         print("[SKIP] live", doc["error"]["message"])
-    elif code or not doc["results"][0]["specifications"]:
+    elif not code and not doc["results"] and doc["meta"]["total"] == 0:
+        print("[PASS] live", doc["meta"]["note"])
+    elif code or not doc["results"] or not doc["results"][0]["specifications"]:
         print("[FAIL] live", doc.get("error", doc["meta"]))
         raise SystemExit(1)
     else:

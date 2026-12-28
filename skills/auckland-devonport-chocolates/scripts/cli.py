@@ -66,8 +66,9 @@ def listing(page, number):
                   r'<p>No products match those filters\.</p>')
         require(number == 1 and len(re.findall(notice, page)) == 1
                 and '<span class="subheading sm-max:hidden">0 products</span>' in page)
-        require(not re.search(r"""<product-(?:list|card)\b|""" + NEXT_REL + r"""|maintenance|service unavailable|unable to load""",
-                              page, re.I))
+        require(not re.search(r"""<product-(?:list|card)\b|""" + NEXT_REL
+                              + r"""|<a\b[^>]*href\s*=\s*['"][^'"]*[?&]page=\d|maintenance|service unavailable|unable to load""",
+                              html.unescape(page), re.I))
         return [], 0, False
     grid, = re.findall(r"<product-list\b[^>]*>.*?</product-list>", page, re.S)
     cards = re.findall(r"<product-card\s.*?</product-card>", grid, re.S)

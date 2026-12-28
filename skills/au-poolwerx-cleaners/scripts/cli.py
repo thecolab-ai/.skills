@@ -62,10 +62,11 @@ def catalogue(p, category):
     block, = re.findall(r'"filter\(\{configData: ([^"]+)"', p)
     data, end = json.JSONDecoder().raw_decode(html.unescape(block))
     require(html.unescape(block)[end:].strip() == "})" and data["currentCategory"] == category
-            and data["currentPage"] == 1, "Unexpected category")
+            and type(data["currentPage"]) is int and data["currentPage"] == 1, "Unexpected category")
     items, total, pages = data["products_list"], data["totalProducts"], data["totalPages"]
     require(isinstance(items, list) and type(total) is int and type(pages) is int
-            and pages > 0 and 0 < len(items) <= total, "Invalid Poolwerx listing")
+            and (0 < len(items) <= total and 1 <= pages <= total and (pages == 1) == (len(items) == total)
+                 or not items and total == 0 and pages in (0, 1)), "Invalid Poolwerx listing")
     rows, skipped = [], []
     counts = Counter(item["defaultConcreteSku"].casefold() for item in items
                      if isinstance(item, dict) and isinstance(item.get("defaultConcreteSku"), str))
@@ -85,8 +86,13 @@ def catalogue(p, category):
                                  if isinstance(item.get(k), str))
             skipped.append(f"item {i} {label}".strip())
     has_next = re.search(r"""<[^>]*\srel\s*=\s*['"]?next\b""", p, re.I)
+    if not total:
+        require(not has_next and not any(k in data for k in ("error", "errors", "next", "nextPage"))
+                and not re.search(r"/shop/" + category + r"/[\w-]+/|[?&]page=(?:[2-9]|1[0-9])|unable to load|"
+                                  r"failed to load|temporarily unavailable|access denied|verify you are human", p, re.I),
+                "Conflicting empty Poolwerx category")
     return rows, dict(total=total, skipped=skipped, skipped_count=len(skipped), omitted=total - len(rows),
-                      paging_finished=pages == 1 and len(items) == total and not has_next)
+                      paging_finished=pages <= 1 and len(items) == total and not has_next)
 
 
 def unique_fields(pairs):
@@ -150,11 +156,11 @@ def main(argv):
         rows, info = catalogue(fetch(url), category)
         complete = info["paging_finished"] and not info["skipped"]
         coverage = dict(info, category_url=listing, complete=False, returned=0)
-        require(rows, "No verified cleaner listings. SKU matches unknown.")
-        if args.sku is not None:
-            query = plain(args.sku)
-            if not query:
-                raise InputError("Supply a SKU or model name")
+        require(rows or info["total"] == 0, "No verified cleaner listings. SKU matches unknown.")
+        query = plain(args.sku)
+        if args.sku is not None and not query:
+            raise InputError("Supply a SKU or model name")
+        if rows and args.sku is not None:
             matches = [r for r in rows if r["sku"].casefold() == args.sku.strip().casefold()]
             if not matches:
                 matches = [r for r in rows if plain(r["sku"]) == query]
@@ -175,7 +181,9 @@ def main(argv):
             rows = [specifications(fetch(url), match)]
             complete = complete and not rows[0]["missing_fields"]
         note = NOTE
-        if rows[0].get("key_features"):
+        if not rows:
+            note = "No cleaners listed in this category. Availability and specifications unknown."
+        elif rows[0].get("key_features"):
             note += " Key Features are separate seller claims and can disagree with the table. Preserve both."
         doc = result_envelope(rows, dict(metadata(), **info, category_url=listing, latest_data=None,
                                          returned=len(rows), complete=complete, note=note))

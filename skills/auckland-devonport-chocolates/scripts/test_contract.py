@@ -33,6 +33,9 @@ def check_empty():
         data = lookup(empty, feed)
         assert data["results"] == [] and "None listed" in data["meta"]["warning"]
         assert lookup('<link rel="alternate next" href="/more">' + empty, feed)["error"]["code"] == 6
+        for link in ("<a href='/collections/all?page=2'>2</a>", '<a href="?page=2">Next</a>'):
+            paged = empty.replace("</html>", link + "</html>")
+            assert lookup(paged, feed).get("error", {}).get("code") == 6
         assert lookup(empty, feed, cli.FEED + "99")["error"]["code"] == 6
         for bad in (FEED.encode(), b'{"products":[],"errors":["down"]}', b"", b"Unavailable"):
             assert lookup(empty, bad)["error"]["code"] == 6

@@ -59,8 +59,24 @@ def check_empty_results():
     import re
     page = re.sub(r"\[.*?\]", "[]", index(0, 0))
     page = re.sub("<a .*?</a>", "", page)
+    import io
+    from contextlib import redirect_stdout
+
     with patch.object(cli, "fetch_text", return_value=page):
-        assert run("robotic")[0] == 6
+        for args in (["robotic"], ["robotic", SKU]):
+            code, doc = run(*args)
+            assert code == 0 and doc["results"] == [] and doc["meta"]["complete"]
+            with redirect_stdout(io.StringIO()) as out:
+                assert cli.main(args) == 0
+            assert "No cleaners listed" in out.getvalue()
+        assert run("robotic", " ’ ")[0] == 2
+    for bad in (page.replace("totalPages&quot;: 0", "totalPages&quot;: 2"),
+                page.replace("totalProducts&quot;: 0", "totalProducts&quot;: false"),
+                page.replace("</html>", "<a rel='next' href='?page=2'>Next</a></html>"),
+                page.replace("</html>", "Unable to load products</html>"),
+                re.sub(r"\[.*?\]", "[]", index(0, 0)), index(2, 1), index(1, 2)):
+        with patch.object(cli, "fetch_text", return_value=bad):
+            assert run("robotic")[0] == 6, bad
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(index().encode(), "", cli.BASE + "/shop/")):
         assert run("robotic")[0] == 6
 

@@ -51,6 +51,7 @@ python3 skills/au-poolwerx-cleaners/scripts/cli.py robotic "Duo-X DX4050 iQ"
 - The first category page supplies total, omitted, skipped, skipped_count and paging_finished.
   Returned counts the results after SKU selection. Report partial coverage
   when complete is false and preserve any missing_fields.
+- A verified empty category succeeds. Availability and specifications remain unknown.
 - Invalid input or no matching SKU in a populated complete listing exits 2. A missing
   match in an incomplete listing is unknown and exits 6. Blocks exit 4, network
   failures 5 and changed or unverified listings 6. Respect retry_after.
