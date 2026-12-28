@@ -116,7 +116,10 @@ def main(argv=None):
             town = plain(args.town)
             if not re.fullmatch("[a-z]+( [a-z]+)*", town):
                 raise InputError("Supply a town name or omit it for all YHA listings")
-        data = empty_page.no_error(nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"}, same_page=True))
+        data = nzfetch.fetch_json(URL, timeout=15, max_bytes=2_000_000, allowed_hosts={"yha.co.nz"}, same_page=True)
+        if isinstance(data, dict) and data.get("status") in (401, 403, 429):
+            raise nzfetch.Blocked(f"YHA API refused request (HTTP {data['status']})")
+        empty_page.no_error(data)
         rows = parse(data)
         results = [r for r in rows if town is None or town == plain(r["town"])]
         if not results:

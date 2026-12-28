@@ -54,6 +54,8 @@ def check_fixture():
         del fetch.return_value["error"]
         fetch.return_value["status"] = 500
         assert invoke()[0] == 6
+        fetch.return_value = {"status": 429, "body": {"message": "Rate limit exceeded"}}
+        assert invoke()[0] == 4
         for exc, expected in [(cli.nzfetch.RateLimited("HTTP 429", retry_after="45"), 4),
                               (cli.nzfetch.Blocked("challenge"), 4), (cli.nzfetch.FetchError("timeout"), 5)]:
             fetch.side_effect = exc

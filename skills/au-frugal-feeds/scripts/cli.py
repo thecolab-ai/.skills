@@ -104,7 +104,10 @@ def lookup(argv, now=None):
         term = plain(args.query) if args.query is not None else ""
         if args.query is not None and not term:
             raise InputError("Supply headline text or omit the query")
-        posts = empty_page.no_error(nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000, same_page=True))
+        posts = nzfetch.fetch_json(URL, allowed_hosts={"www.frugalfeeds.com.au"}, timeout=15, max_bytes=500000, same_page=True)
+        if isinstance(posts, dict) and posts.get("status") in (401, 403, 429):
+            raise nzfetch.Blocked(f"Frugal Feeds API refused request (HTTP {posts['status']})")
+        empty_page.no_error(posts)
         end = (now or datetime.now(timezone.utc)).replace(microsecond=0)
         start = end - timedelta(days=7)
         rows = recent(posts, start, end)

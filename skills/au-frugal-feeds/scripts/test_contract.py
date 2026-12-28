@@ -66,6 +66,7 @@ def fixtures():
     for change in (dict(title={}), dict(title={"rendered": " "}), dict(categories=[11]),
                    dict(date_gmt=""), dict(modified_gmt="2027-01-02T10:00:00"), dict(link="bad")):
         invoke([dict(a, **change), b, old], code=6)
+    invoke({"status": 429, "body": {"message": "Rate limit exceeded"}}, code=4)
     invoke(cli.nzfetch.Blocked("blocked"), code=4)
     invoke(cli.nzfetch.FetchError("timeout"), code=5)
     limited = invoke(cli.nzfetch.RateLimited("429", retry_after="8"), code=4)
