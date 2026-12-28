@@ -24,5 +24,7 @@ if __name__ == "__main__":
             raise SystemExit(1)
         print("[SKIP]", error["message"])
     else:
-        assert len(data["results"]) == data["meta"]["listed"] >= 7
+        assert len(data["results"]) == data["meta"]["listed"]
+        if not data["results"]:
+            assert "No Auckland venues listed" in data["meta"]["warnings"][-1]
         print("[PASS] live Auckland venues and fees", data["meta"]["listed"])

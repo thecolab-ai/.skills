@@ -66,7 +66,7 @@ def notice(item, place, url):
 def parse(page):
     page = re.sub(r"<(script|style|template)\b.*?</\1>|<!--.*?-->", "", page, flags=re.I | re.S)
     if ("</html>" not in page or 'class="alerts"' not in page
-            or re.search(r'pagination|rel=["\x27]next["\x27]|load more', page, re.I)):
+            or re.search(r"""pagination|\brel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next\b|[?&]page=|load more""", page, re.I)):
         raise ValueError("Missing or incomplete alerts page")
     total, = re.findall(r'class="parks-nav__alert-count"[^>]*>\s*(\d+)\s*</div>', page)
     cards = re.findall(r'<article class="alerts__item">(.*?)</article>', page, re.S)

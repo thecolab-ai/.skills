@@ -31,6 +31,8 @@ if __name__ == "__main__":
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=reply), redirect_stdout(io.StringIO()) as out:
         assert cli.main(["H999999"]) == 0
     assert "No service listed" in out.getvalue() and missing["meta"]["source_url"] in out.getvalue()
+    for extra in ({"error": "Service unavailable"}, {"errors": ["Service unavailable"]}, {"nextPage": 2}):
+        fixture(6, "H999999", rows=empty | extra)
     for conflict in ({"anaesthesiaFee": {"fee50Percentile": 120}}, {"description": "Specialist care"},
                      {"aggregateItems": {"inHospital": [{"id": 123}], "outHospital": {}}}):
         changed = empty["data"]["Service"] | conflict

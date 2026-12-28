@@ -132,6 +132,8 @@ assert not cli.plain(" ’ ")
 def check_empty():
     raw = (ROOT / "tests/fixtures/empty.html").read_bytes()
     query = ["--name", "zzqxvzzq"]
+    without_panel = raw.decode().replace("<main ", "<!--<main ").replace('role="main">', 'role="main">-->')
+    assert run(without_panel, query).get("error", {}).get("code") == 6
     for hidden in ("<!--", "<template>", "<script>"):
         end = {"<!--": "-->", "<template>": "</template>", "<script>": "</script>"}[hidden]
         bad = hidden + raw.decode().replace("<!-- nosa/wcf -->", "").replace("</html>", end + "Service unavailable</html>")

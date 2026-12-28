@@ -39,6 +39,8 @@ def main():
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(SAMPLE.encode(), "text/html", cli.URL + "/old")), \
             redirect_stdout(io.StringIO()):
         assert cli.main(["--json"]) == 6
+    for control in ("<a rel = 'next'>More</a>", '<a href="?page=2">2</a>'):
+        invoke(feed=empty.replace("</html>", control + "</html>"), expected=6)
     broken = empty.replace("</html>", "<a rel='next'>Next</a></html>")
     with patch.object(cli, "fetch_text", side_effect=[broken]), redirect_stdout(io.StringIO()):
         assert cli.main(["--json"]) == 6

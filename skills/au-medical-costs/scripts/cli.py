@@ -69,7 +69,8 @@ def parse(payload, code):
     if not isinstance(service, dict) or service.get("id") != code or payload.get("errors"):
         raise ValueError("Unverified service response")
     name = service.get("name")
-    if (name == "N/A" and service.get("__typename") == "Service" and service.get("serviceId") == ""
+    if (name == "N/A" and set(payload) == {"data"} and set(payload["data"]) == {"Service"}
+            and service.get("__typename") == "Service" and service.get("serviceId") == ""
             and service.get("description") == "" and service["anaesthesiaFee"] is None
             and service.get("aggregateItems") == {"__typename": "RelatedMbsItems", "inHospital": [], "outHospital": {}}
             and service.get("hasSpecialistFees") is False and service.get("hasSpecialistServices") is False

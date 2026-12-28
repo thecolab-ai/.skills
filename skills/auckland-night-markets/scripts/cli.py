@@ -64,6 +64,8 @@ def content(page):
     if re.search(r"""pagination|""" + NEXT_REL + r"""|load[- ]more|next page|[?&]page=""", page, re.I):
         raise ValueError("Unexpected pagination")
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
+    if re.search(r"unable to load|service unavailable|access denied|under maintenance", text(main), re.I):
+        raise ValueError("Page unavailable")
     return main.replace("\u200b", "")
 
 
@@ -85,12 +87,12 @@ def locations(page):
         if not days:
             raise ValueError("Incomplete venue")
         rows.append(dict(day=days[-1], venue=venue.strip(), hours="" if line in unsafe else hours.strip()))
-    if not rows or tuple(days) != DAYS:
+    if tuple(days) != DAYS:
         raise ValueError("Missing venues or changed day headings")
     # A missing block cannot establish a weekday with no listed venues.
     empty_lists = {text(p) for p in re.findall(
         r"<p\b[^>]*>((?:(?!</p>).)*)</p>\s*<ul\b[^>]*>\s*</ul>", main, re.S)}
-    if not any(row["hours"] for row in rows):
+    if rows and not any(row["hours"] for row in rows):
         raise ValueError("Missing opening hours")
     if set(DAYS) - {row["day"] for row in rows} - empty_lists:
         raise ValueError("Missing weekday list")
@@ -144,6 +146,8 @@ def add_fees(rows, page):
             or len(cells) != table.count("<tr") or len(cells) != table.count("</tr>") or cells[:2] != [
             ["DAY / LOCATION", "FOOD", "GENERAL"], ["", "Starting from", "Starting from"]]):
         raise ValueError("Unrecognised fee table")
+    if not rows and text(table) != " ".join(text(record) for record in records):
+        raise ValueError("Unrecognised fee rows")
     fees, skipped = {}, []
     for i, record in enumerate(cells[2:], 1):
         location = record[0] if record else ""
@@ -221,7 +225,7 @@ def lookup(argv):
         coverage = dict(listed=len(rows), partial=bool(skipped), skipped_count=len(skipped), skipped=skipped)
         if skipped and not selected:
             return error_envelope(6, "No verified match in incomplete listings", dict(meta(), **coverage))
-        if not selected and args.day not in empty:
+        if rows and not selected and args.day not in empty:
             raise InputError("No matching Auckland venue for this query")
         terms = ("Starting NZD per market day, excluding GST, for a 2.5m × 5m stall. "
                  "Power included unless noted. Fees may vary by setup, peak dates, holidays or events.")

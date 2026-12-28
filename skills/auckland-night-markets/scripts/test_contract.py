@@ -97,11 +97,19 @@ def check_empty_listing():
         return [re.sub("<li>.*?</li>", "", loc, count=n, flags=re.S),
                 re.sub(r"<tr><td><div><div>[^<]+ - (?!Chartwell).*?</tr>", "", fees, count=n, flags=re.S)]
     empty = remove(0)
-    check(empty[:1], 6)
+    data = check(empty, 0)
+    assert data["results"] == [] and data["meta"]["listed"] == 0
+    with patch.object(cli, "fetch_text", side_effect=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main([]) == 0
+    assert "No Auckland venues listed" in out.getvalue() and cli.PRICING in out.getvalue()
+    check([empty[0], fees], 6)
     monday = remove(1)
     hidden = monday[0].replace("<main>", "<!--<main>").replace("</main>", "</main>-->Unavailable")
     with patch.object(cli, "fetch_text", side_effect=[hidden, monday[1]]):
         assert cli.lookup(["--day", "Monday"]).get("error", {}).get("code") == 6
+    for index in (0, 1):
+        changed = monday[:index] + [monday[index].replace("</main>", "<p>Unable to load results</p></main>")]
+        check(changed, 6, "--day", "Monday")
     data = check(monday, 0, "--day", "Monday")
     assert data["results"] == [] and data["meta"]["listed"] == 7
     assert "No Auckland venues listed for MONDAY" in data["meta"]["warnings"][-1]

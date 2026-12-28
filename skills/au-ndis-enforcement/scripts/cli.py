@@ -173,7 +173,8 @@ def parse(text, query, page, by_abn, today, details):
         raise ValueError("incomplete action entries")
     if 'class="view-empty"' in main:
         visible = re.sub(r"<!--.*?-->|<(script|template|style)\b.*?</\1>", "", text, flags=re.I | re.S)
-        if 'class="view-empty"' not in visible:
+        panel, = re.findall(r"<main\b[^>]*>(.*?)</main>", visible, re.S)
+        if 'class="view-empty"' not in panel or 'name="prov"' not in panel:
             raise ValueError("hidden empty search panel")
         messages = re.findall(r'<div class="view-empty">(.*?)</div>', main, re.S)
         if (not blocks and "\ufffd" not in text and "Showing " not in main and main.count('class="view-empty"') == 1

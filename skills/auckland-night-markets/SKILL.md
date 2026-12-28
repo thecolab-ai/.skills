@@ -62,5 +62,5 @@ Attribute and link to the operator. Seek permission for republication or
 commercial reuse. MIT covers the code.
 
 An empty weekday list with no corresponding Auckland fees returns a warning
-when the rest of the week is verifiable. A blank week, missing weekday list
-or a fee for an explicitly empty day exits 6. Confirm the schedule with the operator.
+even if all seven lists are empty. A missing weekday list or a fee for
+an explicitly empty day exits 6. Confirm the schedule with the operator.

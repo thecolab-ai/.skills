@@ -23,5 +23,5 @@ limits exit 4, and other fetch failures exit 5. The fixtures trim public
 markup and replace venue names and prices with examples.
 
 An empty weekday list with no corresponding Auckland fees returns a warning
-when the rest of the week is verifiable. A blank week, missing weekday list
-or a fee for an explicitly empty day exits 6. Confirm the schedule with the operator.
+even if all seven lists are empty. A missing weekday list or a fee for
+an explicitly empty day exits 6. Confirm the schedule with the operator.
