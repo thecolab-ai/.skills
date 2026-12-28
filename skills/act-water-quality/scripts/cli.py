@@ -118,6 +118,7 @@ def read_table(raw, group, stamp, stale):
 
 
 def parse(page, today):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     sections = re.findall(r"<h2>Current water quality status</h2>(.*?)<h2>How we monitor water quality</h2>", page, re.S)
     if len(sections) != 1 or "</html>" not in page:
         raise ValueError("Missing or incomplete water quality section")
@@ -143,12 +144,12 @@ def parse(page, today):
         seen.add(group)
         entries, bad = read_table(tables[0], group, day.isoformat(), stale)
         if not entries and not bad:
-            if re.search(r"unavailable|unable to load", part, re.I):
+            if re.search(r"unavailable|unable to load|access denied|maintenance", page, re.I):
                 raise ValueError("Unavailable water report")
             empty.append(group)
         rows.extend(entries)
         skipped.extend(bad)
-    if seen != GROUPS or part.count("<table") != len(seen) or not rows:
+    if seen != GROUPS or part.count("<table") != len(seen):
         raise ValueError("Incomplete set of ACT tables")
     return rows, skipped, day.isoformat(), stale, empty
 
@@ -177,9 +178,9 @@ def run(argv):
         rows, skipped, stamp, stale, empty = parse(page, datetime.now(ZoneInfo("Australia/Sydney")).date())
         selected = [r for r in rows if query in plain(r["group"]) or literal in plain(r["site"])
                     or query in plain(r["site"].replace(",", " "))]
-        if not selected and (skipped or empty):
+        if not selected and skipped:
             raise ValueError("No verified match in incomplete tables")
-        if not selected:
+        if not selected and rows and not any(query in plain(group) for group in empty):
             raise InputError("No matching verified site. " + WARNING)
         unknown = [{"site": r["site"], "column": c} for r in rows for c, v in r["labels"].items() if v is None]
         meta = provenance(URL, OWNER, licence=LICENCE, latest_data=stamp)

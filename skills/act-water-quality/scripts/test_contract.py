@@ -74,8 +74,17 @@ def fixture_checks():
         assert len(out["results"]) == 6 and out["meta"]["partial"]
         assert "Lake Ginninderra" in out["meta"]["notice"]
         assert cli.run(["--search", "Pāddys River"])["results"][0]["group"] == "Paddys River"
-        assert cli.run(["--search", "Lake Ginninderra"])["error"]["code"] == 6
-        for bad in (re.sub("<tr><td>.*?</tr>", "", page),
+        lake = cli.run(["--search", "Lake Ginninderra"])
+        assert "error" not in lake and lake["results"] == [] and "No sites listed for Lake Ginninderra" in lake["meta"]["notice"]
+        empty = re.sub("<tr><td>.*?</tr>", "", page)
+        fetch.return_value = empty
+        reply = cli.run([])
+        assert reply["results"] == [] and reply["meta"]["total"] == 0 and reply["meta"]["partial"]
+        with patch("sys.argv", ["cli.py"]), redirect_stdout(StringIO()) as out:
+            assert cli.main() == 0
+        assert cli.URL in out.getvalue() and "No sites listed" in out.getvalue()
+        for bad in (empty.replace("</html>", "Access denied</html>"),
+                    "<!--" + empty + "-->",
                     page.replace("</tbody>", "<row><td>Lost</td></row></tbody>", 1),
                     mixed.replace("<table>", "Report unavailable<table>", 1),
                     mixed.replace("</tbody>", "<td>Lost</td></tbody>", 1),

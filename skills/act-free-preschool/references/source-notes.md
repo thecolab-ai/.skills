@@ -29,5 +29,5 @@ and headings with navigation and unrelated markup omitted.
 ACT robots.txt asks for at least 20 seconds between requests to www.act.gov.au, including separate runs.
 
 Report empty region lists from `meta.empty_regions` alongside partial results.
-An entirely empty directory or a miss that could be explained by an empty
-region or skipped listing exits 6. A verified filter miss exits 2.
+If all selected regions publish intact empty lists, the command exits 0.
+A miss that could be explained by a skipped listing exits 6. A verified filter miss exits 2.

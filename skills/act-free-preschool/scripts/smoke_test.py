@@ -42,7 +42,9 @@ if __name__ == "__main__":
             raise SystemExit(error["code"])
     else:
         meta = data["meta"]
-        assert meta["returned"] == len(data["results"]) > 0
+        assert meta["returned"] == len(data["results"])
         assert meta["returned"] + meta["skipped_count"] == meta["total"]
-        assert {(r["region"], r["section"]) for r in data["results"]} == set(cli.REGIONS.values())
+        listed = {(r["region"], r["section"]) for r in data["results"]}
+        missing = {cli.REGIONS[k] for k in meta["empty_regions"]}
+        assert listed | missing == set(cli.REGIONS.values()) and not listed & missing
         print("[PASS] live", meta["latest_data"], meta["returned"], "of", meta["total"], "listings")

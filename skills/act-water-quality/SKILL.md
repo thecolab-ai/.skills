@@ -59,4 +59,4 @@ for personal or internal non-commercial use only. Other copying,
 adaptation, publication, distribution or commercialisation requires
 permission.
 
-A header-only table makes the report partial. Report the affected group and leave its conditions unknown. An entirely empty report or a missed search with empty tables or skipped rows exits 6.
+A header-only table makes the report partial. Report the affected group and leave its conditions unknown. A complete dated report with all required headers and no site rows exits 0, as does a search for a listed group with an empty table. A missed search with skipped rows exits 6.

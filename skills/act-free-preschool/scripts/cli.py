@@ -88,6 +88,7 @@ def listing(item, key):
 
 
 def parse(page, now):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     if (page.count("</html>") != 1 or re.search(r"""rel\s*=\s*['"]?next\b|class="[^"]*pagination|>\s*Load more""", page, re.I)):
         raise ValueError("Incomplete or paginated partner list")
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)
@@ -132,7 +133,9 @@ def parse(page, now):
                 rows.append(listing(item, key))
             except ValueError as exc:
                 skipped.append(dict(group=key, position=pos, name=clean(item) or f"{key} entry {pos}", reason=str(exc)))
-    if not rows or len(rows) + len(skipped) != len(re.findall(r"<li\b", main)):
+    if empty and re.search(r"unavailable|unable to load|maintenance|access denied|[?&]page=", main, re.I):
+        raise ValueError("Unverified empty region")
+    if len(rows) + len(skipped) != len(re.findall(r"<li\b", main)):
         raise ValueError("Missing or unassigned partner entries")
     return stamp, rows, skipped, empty
 
@@ -171,8 +174,9 @@ def lookup(argv):
         meta.update(total=len(rows)+len(skipped), returned=len(matches), paging_complete=True,
                     partial=bool(skipped or empty), empty_regions=empty, skipped_count=len(skipped), skipped=skipped, notice=notice)
         if not matches:
-            if keys.intersection(empty):
-                return error_envelope(6, "Cannot verify entries in empty region lists.", meta)
+            if keys.issubset(empty):
+                meta["notice"] += " No providers listed for the selected regions. Availability unknown."
+                return result_envelope([], meta)
             if any(item["group"] in keys for item in skipped):
                 return error_envelope(6, "Skipped entries may match the filters.", meta)
             return error_envelope(2, "No matching readable partner listing. Availability unknown.", meta)

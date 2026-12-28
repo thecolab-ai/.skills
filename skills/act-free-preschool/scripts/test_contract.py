@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline checks for partner links, labels, dates, partial rows and errors."""
+from contextlib import redirect_stdout
 from datetime import datetime
+from io import StringIO
 import re
 from unittest.mock import patch
 
@@ -23,7 +25,10 @@ def tests():
     assert miss["error"]["code"] == 6 and miss["meta"]["skipped"][0]["name"] == "central-south entry 1"
     assert fixture("--region", "CENTRAL–NORTH", "--name", "absent", page=bad)["error"]["code"] == 2
     empty = re.sub(r"(<h3>North</h3>\s*<ul>).*?</ul>", r"\1</ul>", PAGE, flags=re.S)
-    assert fixture("--region", "Central Canberra", "--name", "absent", page=empty)["error"]["code"] == 6
+    north = fixture("--region", "central-north", page=empty)
+    assert north["results"] == [] and "No providers listed" in north["meta"]["notice"]
+    assert fixture("--region", "Central Canberra", page=empty)["results"] == central[:3]
+    assert fixture("--region", "Central Canberra", "--name", "absent", page=empty)["error"]["code"] == 2
     for style in ("display: none", "visibility:hidden!important"):
         hidden = re.sub(r"<li>(?=<a [^>]+>Bright Buds)", f'<li style="{style}">', PAGE)
         miss = fixture("--region", "Central Canberra", "--name", "Bright Buds", page=hidden)
@@ -31,7 +36,15 @@ def tests():
         assert miss["meta"]["skipped"][0]["group"] == "central-south"
         assert fixture(page=PAGE.replace("<ul>", f'<ul style="{style}">', 1))["error"]["code"] == 6
     empty = re.sub(r"<li>.*?</li>", "", PAGE, flags=re.S)
-    assert fixture(page=empty)["error"]["code"] == 6
+    data = fixture(page=empty)
+    assert data["results"] == [] and set(data["meta"]["empty_regions"]) == set(cli.REGIONS)
+    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(StringIO()) as out:
+        assert cli.main([]) == 0
+    assert "No providers listed" in out.getvalue() and cli.URL in out.getvalue()
+    for bad in (empty.replace("</main>", "Unable to load</main>"),
+                empty.replace("<main>", "<!--<main>").replace("</main>", "</main>-->"),
+                empty.replace("</main>", "<a rel='next'>Next</a></main>")):
+        assert fixture(page=bad)["error"]["code"] == 6
     assert fixture(page=empty.replace("<ul>", "<ul>Blocked", 1))["error"]["code"] == 6
     for args in (["--name", ""], ["--region", "unknown"], ["--name", "none"],
                  ["--name", "galileo", "--region", "belconnen"]):
@@ -61,8 +74,6 @@ def tests():
 
 
 def check_empty():
-    from contextlib import redirect_stderr
-    from io import StringIO
     assert fixture("--name", "missing", page=PAGE.replace("<li>", "<li hidden>", 1))["error"]["code"] == 6
     unrelated = PAGE.replace("<li>", "<li hidden>", 1)
     assert fixture("--region", "woden", "--name", "missing", page=unrelated)["error"]["code"] == 2
@@ -70,12 +81,12 @@ def check_empty():
     data = fixture(page=mixed)
     assert len(data["results"]) == 12 and data["meta"]["partial"]
     assert "belconnen" in data["meta"]["notice"]
-    assert fixture("--region", "belconnen", page=mixed)["error"]["code"] == 6
-    with patch.object(cli, "fetch_text", return_value=mixed), redirect_stderr(StringIO()) as err:
-        assert cli.main(["--region", "belconnen"]) == 6
-    assert "belconnen" in err.getvalue() and "Unknown entries []" not in err.getvalue()
+    assert fixture("--region", "belconnen", page=mixed)["meta"]["returned"] == 0
+    with patch.object(cli, "fetch_text", return_value=mixed), redirect_stdout(StringIO()) as out:
+        assert cli.main(["--region", "belconnen"]) == 0
+    assert "belconnen" in out.getvalue() and "No providers listed" in out.getvalue()
     assert fixture("--region", "woden", page=mixed)["results"] == fixture("--region", "woden")["results"]
-    assert fixture("--name", "absent", page=mixed)["error"]["code"] == 6
+    assert fixture("--name", "absent", page=mixed)["error"]["code"] == 2
 
 
 def check_redirects():
