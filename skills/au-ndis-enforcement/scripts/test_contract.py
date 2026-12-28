@@ -132,6 +132,11 @@ assert not cli.plain(" ’ ")
 def check_empty():
     raw = (ROOT / "tests/fixtures/empty.html").read_bytes()
     query = ["--name", "zzqxvzzq"]
+    for hidden in ("<!--", "<template>", "<script>"):
+        end = {"<!--": "-->", "<template>": "</template>", "<script>": "</script>"}[hidden]
+        bad = hidden + raw.decode().replace("<!-- nosa/wcf -->", "").replace("</html>", end + "Service unavailable</html>")
+        assert run(bad, query).get("error", {}).get("code") == 6
+    assert run("<link rel='next' href='?page=1'>" + raw.decode(), query).get("error", {}).get("code") == 6
     macron = raw.decode().replace("zzqxvzzq", "Māzzqxvz")
     assert run(macron, ["--name", "Ma\u0304zzqxvz"])["meta"]["total"] == 0
     for final in (cli.URL, cli.URL + "?prov=other&page=0", cli.URL + "/other?prov=zzqxvzzq&page=0"):

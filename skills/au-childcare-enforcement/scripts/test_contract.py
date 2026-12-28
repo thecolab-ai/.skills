@@ -88,6 +88,9 @@ def check_empty():
     header = PAGE.split('<div class="views-row">')[0]
     counted = header.replace("1 - 3", "0 - 0").replace("of <strong>3", "of <strong>0") + "</div></main></html>"
     assert fixture(page=counted)["meta"]["total"] == 0
+    marker = '<div id="block-gurney-views-block-childcare-enforcement-register"'
+    hidden = counted.replace(marker, "<!--" + marker).replace("</main>", "</main>-->Service unavailable")
+    assert fixture(page=hidden)["error"]["code"] == 6
     for extra in ("Maintenance", "<dl></dl>", "<!-- hidden -->"):
         assert fixture(page=counted.replace("</main>", extra + "</main>"))["error"]["code"] == 6
     for extra in ("Now showing 1 - 75 of 75 services.", "Unable to load results", '<div class="view-content"></div>'):

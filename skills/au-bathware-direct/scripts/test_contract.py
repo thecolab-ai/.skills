@@ -24,6 +24,9 @@ def hostile_checks():
     with patch.object(cli, "fetch", return_value=empty.replace("This collection is empty", "Unavailable")):
         assert run()[0] == 6
     counted = PAGE.split('<div class="product-item ')[0].replace("1 - 1 of 1", "0 - 0 of 0") + "</main></html>"
+    hidden = counted.replace("<main", "<!--<main").replace("</main>", "</main>--><p>Service unavailable</p>")
+    with patch.object(cli, "fetch", return_value=hidden):
+        assert run()[0] == 6
     with patch.object(cli, "fetch", return_value=counted):
         code, result = run()
         assert code == 0 and result["results"] == [] and result["meta"]["total"] == 0

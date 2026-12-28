@@ -108,12 +108,13 @@ class SaleVisibility(HTMLParser):
 
 
 def parse(page, number):
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page and "\ufffd" not in page and
             one(r'<link rel="canonical" href="([^"]+)"', page) == page_url(number),
             "Wrong or truncated sale page")
     require(json.loads(one(r'Shopify.currency = (\{[^}]+\});', page))["active"] == "AUD", "Not AUD")
     main = one(r"<main\b[^>]*>(.*?)</main>", page)
-    main = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", main, flags=re.I | re.S)
+    main = re.sub(r"<(script|style|template)\b.*?</\1>", "", main, flags=re.I | re.S)
     empty_panel = '<p class="empty-state__description">This collection is empty</p>' in main
     if empty_panel:
         panel = one(r'<div class="collection"><div class="empty-state">(.*?)</div>\s*</div></div>', main)

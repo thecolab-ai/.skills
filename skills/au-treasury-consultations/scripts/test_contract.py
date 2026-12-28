@@ -37,6 +37,8 @@ def check_index():
     reply = (history.encode(), "text/html", cli.INDEX + "?page=0")
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=reply):
         assert len(cli.run(["search"])["results"]) == 5
+    extra = "<a href='?page=1' rel='next'>Next</a>"
+    invoke([], [history.replace("</html>", extra + "</html>")], expected=6)
     data = invoke([], [history])
     nested, encoded, single, reversed_dates, review = data["results"]
     plural = smoke_test.card("closed").replace("/consultation/c2026-825256", "/consultations/c2023-452114")

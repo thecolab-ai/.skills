@@ -107,7 +107,8 @@ def parse(page, url, term, number):
         grid = main.replace(f'<h1>{count} results for "{echoed}"</h1>', "", 1)
         if inputs:
             grid = grid.replace(query_input, "", 1)
-        if (start < total or grid.count('id="product_grid"') != 1
+        if (re.search(r"""<(?:link|a)\b[^>]*\brel\s*=\s*['"]?next\b""", page, re.I)
+                or start < total or grid.count('id="product_grid"') != 1
                 or text(grid) not in ("Search No products found.", "No products found.")
                 or grid.count("<p>No products found.</p>") != 1
                 or not re.search(r'<div [^>]*id="product_grid">\s*<div class="column is-full">\s*'

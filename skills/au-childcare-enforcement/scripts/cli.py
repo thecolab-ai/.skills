@@ -116,8 +116,12 @@ def parse(page, today):
     if re.search(r"<title\b[^>]*>[^<]*(?:unavailable|maintenance|error 50[0234]|"
                  r"bad gateway|gateway timeout|internal server error)", page, re.I):
         raise ValueError("Register unavailable")
+    marker = 'id="block-gurney-views-block-childcare-enforcement-register"'
+    visible = re.sub(r"<!--.*?-->|<(script|template|style)\b.*?</\1>", "", page, flags=re.I | re.S)
+    if marker not in visible:
+        raise ValueError("Missing or hidden enforcement register")
     content = page.split("<h1", 1)[-1].partition("</main>")[0]
-    intro, sep, register = content.partition('id="block-gurney-views-block-childcare-enforcement-register"')
+    intro, sep, register = content.partition(marker)
     if not sep or "</main>" not in page or "Enforcement action register" not in intro or "Family Assistance Law" not in intro:
         raise ValueError("Wrong enforcement register")
     stamps = re.findall(r"Last updated (\d{1,2}/\d{1,2}/\d{4})", clean(intro))

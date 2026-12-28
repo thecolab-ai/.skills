@@ -92,7 +92,8 @@ def parse_page(text, page):
             or len(cards) != last - first + 1):
         raise ValueError("Unexpected results range or incomplete consultation cards")
     next_pages = re.findall(r'<a href="\?page=(\d+)"[^>]*rel="next"', visible)
-    if next_pages != ([str(page)] if last < total else []):
+    controls = re.findall(r"""<a\b[^>]*\brel\s*=\s*['"]?next\b""", visible, re.I)
+    if len(controls) != len(next_pages) or next_pages != ([str(page)] if last < total else []):
         raise ValueError("Missing or changed consultation pagination")
     # Count before date and status checks. A broken card can still make
     # another card's proposal link ambiguous.

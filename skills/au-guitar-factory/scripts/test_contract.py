@@ -104,6 +104,7 @@ def check_empty():
             data = json.loads(text)
             assert data["results"] == [] and data["meta"]["source_url"]
         assert "No products listed" in text
+    run(term, response="<link rel='next' href='?page=2'>" + empty, code=6)
     run(term, "--page", "2", response=empty, code=2)
     run(term, response=empty.replace(f'value="{term}"', 'value="unrelated"'), code=6)
     run(term, response=empty.replace("</main>", "<h1>Service unavailable</h1></main>"), code=6)
