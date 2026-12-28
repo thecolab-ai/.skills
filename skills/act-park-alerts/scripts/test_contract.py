@@ -28,7 +28,14 @@ def main():
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     empty = re.sub(r"<article .*?</article>", "", SAMPLE, flags=re.S).replace(">2</div>", ">0</div>")
-    invoke(feed=empty, expected=6)
+    data = invoke(feed=empty)
+    assert data["results"] == [] and "No notices listed" in data["meta"]["notice"]
+    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main([]) == 0
+    assert "No notices listed" in out.getvalue() and cli.URL in out.getvalue()
+    for message in ("Unable to load alerts", "<p>Unavailable</p>", "<article>Updated</article>"):
+        invoke(feed=empty.replace('class="alerts">', 'class="alerts">' + message), expected=6)
+    invoke(feed=SAMPLE.replace(">2</div>", ">0</div>"), expected=6)
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(SAMPLE.encode(), "text/html", cli.URL + "/old")), \
             redirect_stdout(io.StringIO()):
         assert cli.main(["--json"]) == 6

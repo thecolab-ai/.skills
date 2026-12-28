@@ -86,7 +86,7 @@ def main():
     flights = data["flight_set"]["flights"]["flight"]
     del flights[1:]
     assert "No departures listed" in probe(0, data, "arrivals")["meta"]["warning"]
-    probe(6, data, "departures")
+    assert probe(0, data, "departures")["results"] == []
     flights.append(flights[0])
     duplicate = probe(0, data)
     assert len(duplicate["results"]) == 1 and duplicate["meta"]["skipped"] == ["row 2 ZZ1"]
@@ -103,6 +103,14 @@ def check_empty_listing():
     empty = fixture()
     empty["flight_set"]["flights"]["flight"].clear()
 
+    result = probe(0, empty, "departures")
+    assert result["results"] == [] and "No departures listed" in result["meta"]["warning"]
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(json.dumps(empty).encode(), "application/json", cli.URL)), \
+            redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["arrivals"]) == 0
+    assert "No arrivals listed" in out.getvalue() and cli.URL in out.getvalue()
+    probe(6, dict(empty, error="maintenance"), "departures")
+    empty["flight_set"]["flights"]["total"] = 1
     probe(6, empty, "departures")
 
 

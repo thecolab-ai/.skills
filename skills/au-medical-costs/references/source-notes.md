@@ -27,6 +27,6 @@ restricts reuse. The cost examples use invented identifiers and numbers. The tri
 `unknown-service.json` records the public H999999 response on 26 December
 2026. Q999999 returned the same fields with its own ID. Both returned
 HTTP 200 with an N/A name, empty service ID, false fee flags and null
-aggregate fees. The name alone cannot establish a miss.
+aggregate fees. The complete missing-service response for the requested ID returns exit 0 with no rows. The name alone cannot establish a miss.
 
 The department’s robots.txt applies to www.health.gov.au, a different host from the Medical Costs Finder API.

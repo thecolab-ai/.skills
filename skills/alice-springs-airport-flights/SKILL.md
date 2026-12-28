@@ -57,4 +57,4 @@ or commercial reuse grant was found. See [source notes](references/source-notes.
 
 The airport’s robots.txt excludes /search/, which this flight feed does not use.
 
-An empty board or a missing requested direction exits 6. Flight status remains unknown.
+A valid board listing no flights in the requested direction exits 0 with empty results. Flight status remains unknown.

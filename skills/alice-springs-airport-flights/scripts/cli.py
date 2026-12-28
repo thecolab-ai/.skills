@@ -76,7 +76,7 @@ def parse_feed(feed, now, skipped=None, unreadable=None):
             or day != (end - timedelta(hours=48)).date()):
         raise ValueError("Future or inconsistent flight window. Status unknown.")
     flights = data["flights"]["flight"]
-    if not isinstance(flights, list) or not flights:
+    if not isinstance(flights, list):
         raise ValueError("Missing or incomplete flight board")
     rows = []
     seen = set()
@@ -116,7 +116,7 @@ def parse_feed(feed, now, skipped=None, unreadable=None):
             continue
         seen.add(identity)
         rows.append(row)
-    if not rows:
+    if not rows and skipped:
         raise ValueError("No readable flights. Skipped " + ", ".join(skipped))
     return day, start, end, sorted(rows, key=lambda r: r["scheduled"])
 
@@ -146,9 +146,7 @@ def run(argv):
     missing = {"departures", "arrivals"} - {r["direction"] for r in rows}
     if not filtered and skipped:
         raise ValueError(f"Cannot verify matches. Skipped {len(skipped)} flights including " + ", ".join(skipped))
-    if args.direction in missing:
-        raise ValueError("Requested flight direction missing from the board")
-    if not filtered:
+    if not filtered and args.direction not in missing:
         raise InputError("No matching flight on this rolling board. Status unknown.")
     meta = provenance(URL, OWNER, latest_data=day.isoformat(), retrieved_at=now.isoformat())
     meta.update(total=len(filtered), returned=len(filtered), paging_complete=True, partial=True,

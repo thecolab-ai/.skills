@@ -28,7 +28,9 @@ def main():
         print("[SKIP]", data["error"]["message"])
         return
     assert code == 0, data
-    assert len(data["results"]) + data["meta"]["skipped"] == data["meta"]["listed"] >= data["meta"]["place_cards"] > 0
+    assert len(data["results"]) + data["meta"]["skipped"] == data["meta"]["listed"] >= data["meta"]["place_cards"]
+    if not data["meta"]["listed"]:
+        assert "No notices listed" in data["meta"]["notice"]
     assert all(r["place"] and r["text"] for r in data["results"])
     print("[PASS] live Parks ACT notices")
 

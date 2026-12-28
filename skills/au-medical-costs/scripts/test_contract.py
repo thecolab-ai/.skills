@@ -25,13 +25,18 @@ if __name__ == "__main__":
         return fixture(code, "Q98765", rows={"data": {"Service": item}})
 
     empty = json.loads((ROOT / "tests/fixtures/unknown-service.json").read_text())
-    assert "No matching" in fixture(2, "H999999", rows=empty)["error"]["message"]
+    missing = fixture(0, "H999999", rows=empty)
+    assert missing["results"] == [] and "No service listed" in missing["meta"]["note"]
+    reply = (json.dumps(empty).encode(), "application/json", missing["meta"]["data_url"])
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=reply), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["H999999"]) == 0
+    assert "No service listed" in out.getvalue() and missing["meta"]["source_url"] in out.getvalue()
     for conflict in ({"anaesthesiaFee": {"fee50Percentile": 120}}, {"description": "Specialist care"},
                      {"aggregateItems": {"inHospital": [{"id": 123}], "outHospital": {}}}):
         changed = empty["data"]["Service"] | conflict
         fixture(6, "H999999", rows={"data": {"Service": changed}})
     api = cli.BASE + "/api/search-service"
-    fixture(2, "H999999", rows=empty, final=api + "?id=H999999")
+    fixture(0, "H999999", rows=empty, final=api + "?id=H999999")
     fixture(0, "Q98765", rows=OUTSIDE, final=api + "?id=Q98765")
     for suffix in ("/", "/?id=H66", "/?id=H999999&id=Q1"):
         fixture(6, "H999999", rows=empty, final=api + suffix)

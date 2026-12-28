@@ -77,7 +77,8 @@ def parse(payload, code):
             and service.get("hasOutHospitalAggregateFees") is False
             and service["aggregateInHospitalFee"] is None and service["aggregateOutHospitalFee"] is None
             and service.get("specialistServices") == [] and service.get("specialities") == []):
-        raise InputError("No matching service ID")
+        return [], dict(service_id=code, financial_year=None, returned=0, source_rows=0,
+                        paging_complete=True, partial=False, note="No service listed for this ID. Costs unknown.")
     if not isinstance(name, str) or name.strip() in ("", "N/A") or "\ufffd" in name:
         raise ValueError("Missing or unreadable service name")
     inpatient = code.startswith("H")
@@ -185,6 +186,9 @@ def main(argv=None):
         print(json.dumps(data, ensure_ascii=False))
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
+    elif not data["results"]:
+        print(m["service_id"], m["note"], m["source_url"], "retrieved", m["retrieved_at"])
+        print(CREDIT, m["disclaimer"], m["department_disclaimer"])
     else:
         print(m["service"], m["service_id"], m["financial_year"], m["source_url"], "retrieved", m["retrieved_at"])
         print(m["setting"], NOTE)

@@ -12,7 +12,7 @@ Read the HTML alert articles, compare their count with the navigation
 badge and retain individual list items. On 24 December the badge counted
 14 notices across 13 places. Warn if neither count matches the badge. Count unreadable items in the listed total and identify them by place and position. Preserve linked guidance without
 fetching linked pages. Changed list structure, paging
-or a missing list yields an error. A zero badge alone cannot confirm an empty list. The page metadata date predates current
+or a missing list yields an error. A zero badge and an intact empty alerts panel together confirm zero listed notices. Access remains unknown. The page metadata date predates current
 notices and is unsuitable for freshness checks.
 
 The fixture keeps two articles from 23 December 2026 with a corresponding

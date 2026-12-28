@@ -64,13 +64,18 @@ def notice(item, place, url):
 
 
 def parse(page):
+    page = re.sub(r"<(script|style|template)\b.*?</\1>|<!--.*?-->", "", page, flags=re.I | re.S)
     if ("</html>" not in page or 'class="alerts"' not in page
             or re.search(r'pagination|rel=["\x27]next["\x27]|load more', page, re.I)):
         raise ValueError("Missing or incomplete alerts page")
     total, = re.findall(r'class="parks-nav__alert-count"[^>]*>\s*(\d+)\s*</div>', page)
     cards = re.findall(r'<article class="alerts__item">(.*?)</article>', page, re.S)
-    if not cards:
-        raise ValueError("Unverified empty alerts list")
+    if not cards or int(total) == 0:
+        panels = re.findall(r'<div class="alerts">(.*?)</div>', page, re.S)
+        if (cards or int(total) or len(panels) != 1 or panels[0].strip()
+                or page.count('class="alerts"') != 1
+                or re.search(r'alerts__item|<article|unavailable|unable to load|maintenance', page, re.I)):
+            raise ValueError("Unverified empty alerts list")
     if len(cards) != page.count('class="alerts__item"') or len(cards) != page.count('class="alerts__item__right"'):
         raise ValueError("Empty alerts or inconsistent Parks ACT count")
     rows, skipped = [], []
@@ -109,7 +114,7 @@ def lookup(args):
     page = fetch_text(URL)
     rows, count, badge, skipped = parse(page)
     listed = len(rows) + len(skipped)
-    warning = ""
+    warning = "" if listed else " No notices listed. Current access unknown."
     if badge not in (count, listed):
         warning = (f" Warning: the navigation badge shows {badge}, but the page lists "
                    f"{listed} notices for {count} places. Some notices may be missing.")
@@ -117,7 +122,7 @@ def lookup(args):
         warning += f" Skipped {len(skipped)} unreadable notices: {', '.join(skipped)}. Coverage partial."
     term = plain(args.place) if args.place else ""
     matches = [r for r in rows if any(term in plain(r[key]) for key in ("place", "date_label", "text"))]
-    if not matches and warning:
+    if not matches and listed and warning:
         raise ValueError("No verified match." + warning)
     if not matches and listed:
         raise Invalid("No matching published notice. Current access unknown.")

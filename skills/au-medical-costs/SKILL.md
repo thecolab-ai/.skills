@@ -56,7 +56,8 @@ One response covers Australia and the state and territory table.
 Use `meta.partial`, `unknown` and `skipped` to identify incomplete rows.
 A null amount or missing jurisdiction is unknown. Never fill gaps with
 national figures, infer a zero, add medians or subtract one from another.
-Report totals. Exit 2 means invalid input or no matching service,
+Report totals. A verified absent service returns empty results and exit 0.
+Exit 2 means invalid input,
 4 blocked, 5 network failure and 6 unverifiable data.
 
 © Commonwealth of Australia. [Copyright](https://www.health.gov.au/using-our-websites/copyright)
