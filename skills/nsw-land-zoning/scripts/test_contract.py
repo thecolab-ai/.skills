@@ -106,6 +106,7 @@ def main():
     invoke(6, data=bad)
     bad["features"][0]["attributes"]["CURRENCY_DATE"] = 1754611200000
     assert invoke(0, data=bad)["meta"]["stale"]
+    invoke(4, info={"error": {"code": 429, "message": "Rate limit exceeded"}})
     invoke(4, info=cli.nzfetch.Blocked("403"))
     invoke(5, data=cli.nzfetch.FetchError("timeout"))
     assert invoke(4, index=cli.nzfetch.RateLimited("429", retry_after="15"))["error"]["retry_after"] == "15"

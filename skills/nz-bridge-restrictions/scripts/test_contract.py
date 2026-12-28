@@ -67,6 +67,7 @@ def check():
             continue
         error = run(LOCAL, data)
         assert error["error"]["code"] == 6 and not error["results"], name
+    assert run(LOCAL, [{"error": {"code": 429, "message": "Rate limit exceeded"}}])["error"]["code"] == 4
     assert run(LOCAL, [cli.nzfetch.Blocked("403")])["error"]["code"] == 4
     assert run(LOCAL, [*base[:-1], cli.nzfetch.FetchError("timeout")])["error"]["code"] == 5
     limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")

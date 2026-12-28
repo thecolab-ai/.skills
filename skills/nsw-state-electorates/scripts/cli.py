@@ -42,7 +42,11 @@ def point(value):
 
 def query(params, **options):
     url = URL + "/query?" + urlencode({**params, **options})
-    data = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000, same_page=True))
+    data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=25, max_bytes=16_000_000, same_page=True)
+    error = data.get("error") if isinstance(data, dict) else None
+    if isinstance(error, dict) and error.get("code") in (401, 403, 429, 498, 499):
+        raise nzfetch.Blocked(f"ArcGIS refused request (code {error['code']})")
+    empty_page.no_error(data)
     if not isinstance(data, dict) or "error" in data:
         raise ValueError("ArcGIS did not return district data")
     return data

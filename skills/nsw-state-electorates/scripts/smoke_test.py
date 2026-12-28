@@ -54,6 +54,7 @@ def fixtures():
     check(6, page=empty)
     check(6, ids={"error": {"code": 400}})
     check(6, page=dict(SAMPLE, crs="EPSG:3857"))
+    check(4, ids={"error": {"code": 429, "message": "Rate limit exceeded"}})
     check(4, ids=cli.nzfetch.Blocked("403"))
     check(5, page=cli.nzfetch.FetchError("timeout"))
     assert check(4, page=cli.nzfetch.RateLimited("HTTP 429", retry_after="15"))["error"]["retry_after"] == "15"

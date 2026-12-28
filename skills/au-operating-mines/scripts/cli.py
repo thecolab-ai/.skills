@@ -44,7 +44,11 @@ def plain(text):
 
 
 def fetch(url):
-    data = empty_page.no_error(nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"}, same_page=True))
+    data = nzfetch.fetch_json(url, timeout=15, max_bytes=4_000_000, allowed_hosts={"services.ga.gov.au"}, same_page=True)
+    error = data.get("error") if isinstance(data, dict) else None
+    if isinstance(error, dict) and error.get("code") in (401, 403, 429, 498, 499):
+        raise nzfetch.Blocked(f"ArcGIS refused request (code {error['code']})")
+    empty_page.no_error(data)
     if not isinstance(data, dict) or "error" in data or data.get("exceededTransferLimit"):
         raise ValueError("Unexpected or truncated ArcGIS response")
     return data

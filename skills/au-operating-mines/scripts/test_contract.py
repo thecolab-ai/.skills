@@ -76,6 +76,7 @@ def fixtures():
     run(6, "--status", "operating", responses=[dict(objectIdFieldName="objectid"), none[1]])
     assert "two years" in run(0, year=2028)["meta"]["warning"]
     run(6, year=2024)
+    run(4, responses=[{"error": {"code": 429, "message": "Rate limit exceeded"}}])
     run(4, responses=[cli.nzfetch.Blocked("403")])
     run(5, responses=[ids(first), cli.nzfetch.FetchError("timeout")])
     limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")

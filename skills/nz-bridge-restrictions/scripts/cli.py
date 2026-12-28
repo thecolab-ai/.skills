@@ -50,8 +50,11 @@ def plain(text):
 
 
 def fetch(url):
-    obj = empty_page.no_error(nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000, same_page=True),
-                              ignore=("exceededTransferLimit",))  # checked below, page by page
+    obj = nzfetch.fetch_json(url, allowed_hosts={"services.arcgis.com"}, timeout=12, max_bytes=2_000_000, same_page=True)
+    error = obj.get("error") if isinstance(obj, dict) else None
+    if isinstance(error, dict) and error.get("code") in (401, 403, 429, 498, 499):
+        raise nzfetch.Blocked(f"ArcGIS refused request (code {error['code']})")
+    empty_page.no_error(obj, ignore=("exceededTransferLimit",))  # checked below, page by page
     if not isinstance(obj, dict) or "error" in obj or obj.get("exceededTransferLimit"):
         raise ValueError("ArcGIS error or incomplete response")
     return obj
