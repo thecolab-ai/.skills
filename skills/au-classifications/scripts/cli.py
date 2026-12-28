@@ -116,7 +116,15 @@ def feed(text, kind):
             or any(node.get("rel") == "next" for node in xml.iter())):
         raise ValueError("Unexpected or paged feed")
     entries = channel.findall("item")
-    if not entries or len(entries) != len(xml.findall(".//item")):
+    if not entries:
+        if (xml.get("version") != "2.0" or list(xml) != [channel]
+                or [node.tag for node in channel] != ["title", "link", "description", "language"]
+                or channel.findtext("description", "").strip() or channel.findtext("language") != "en"
+                or any(list(node) for node in channel)
+                or any((node.tail or "").strip() for node in xml.iter())
+                or (channel.text or "").strip() or (xml.text or "").strip()):
+            raise ValueError("Unverified empty decision feed")
+    if len(entries) != len(xml.findall(".//item")):
         raise ValueError("Missing or incomplete list of decisions")
     candidates, skipped, seen, conflicts = [], [], {}, set()
     for pos, item in enumerate(entries, 1):
@@ -214,7 +222,9 @@ def main(argv=None):
         meta.update(listed=len(rows) + len(skipped), returned=len(matches), total_matches=len(matches),
                     partial=bool(skipped), skipped_count=len(skipped), skipped=skipped,
                     paging_complete=True, partial_coverage=True, notice=note)
-        if matches:
+        if not rows and not skipped:
+            meta["notice"] = "No decisions listed. Classification unknown. " + note
+        if matches or not meta["listed"]:
             data = result_envelope(matches, meta)
         elif skipped:
             data = error_envelope(6, "No verified match in partial feed. Classification unknown.", meta)

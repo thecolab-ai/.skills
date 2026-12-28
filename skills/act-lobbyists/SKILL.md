@@ -47,7 +47,7 @@ python3 skills/act-lobbyists/scripts/cli.py --number 50660359866 --json
   mean unknown or inapplicable. The CLI matches printed identifiers
   only, including both numbers when present. It never infers an ACN
   from an ABN, validates an identifier or determines permission to lobby.
-- Exit 2 means invalid input or no listed match, 4 blocked or limited,
+- Exit 2 means invalid input or no match in a populated register, 4 blocked or limited,
   5 unavailable and 6 changed table or no verifiable match in a partial table. On failure report
   unknown and link to the register.
 
@@ -57,4 +57,4 @@ Legislative Assembly for non-commercial purposes under
 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
 Check third-party rights separately. See [source notes](references/source-notes.md).
 
-A header-only register cannot establish that no lobbyists are listed. It exits 6.
+A complete header-only register exits 0 with no entries. Registration remains unknown.

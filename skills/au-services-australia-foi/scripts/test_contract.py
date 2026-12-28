@@ -36,8 +36,14 @@ def check_log():
     smoke_test.check_fixture()
     text = smoke_test.SAMPLE.read_text(encoding="utf-8")
     empty = text.split("<tbody>")[0] + "<tbody></tbody>" + text.split("</tbody>")[1]
-    invoke(["--lex", "92581"], empty, expected=6)
-    invoke(["--offset", "1"], empty, expected=6)
+    data = invoke(["--lex", "92581"], empty)
+    assert data["results"] == [] and "No current disclosures listed" in data["meta"]["warnings"][0]
+    with patch.object(cli, "fetch", return_value=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main([]) == 0
+    assert "No current disclosures listed" in out.getvalue() and cli.INDEX in out.getvalue()
+    invoke(["--offset", "1"], empty, expected=2)
+    invoke([], empty.replace("<table", "Unable to load log<table"), expected=6)
+    invoke([], empty.replace("</html>", "<link rel='next' href='?page=2'></html>"), expected=6)
     invoke([], text.replace("<tr>", "<row>"), expected=6)
     invoke([], empty.replace("</tbody>", "Unavailable</tbody>"), expected=6)
     invoke(["absent"], "<html>Unavailable<!--" + text + "--></html>", expected=6)

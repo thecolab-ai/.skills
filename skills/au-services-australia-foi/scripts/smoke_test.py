@@ -25,7 +25,10 @@ def main():
             return 0
         print("[FAIL]", error)
         return 1
-    assert data["meta"]["total"] and data["results"][0]["published"]
+    if data["meta"]["total"]:
+        assert data["results"][0]["published"]
+    else:
+        assert not data["results"] and data["meta"]["warnings"]
     print("[PASS] live: releases", data["meta"]["total"], "latest", data["meta"]["latest_data"])
     return 0
 

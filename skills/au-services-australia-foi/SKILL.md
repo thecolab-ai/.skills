@@ -60,9 +60,9 @@ about archived releases or documents outside the log.
 published date. Both use Australian calendar dates as printed. Freshness
 warnings use Canberra time including daylight saving. Retrieval is UTC.
 On a fully readable table, an unmatched subject or access filter and an offset
-past the last match return an empty result with a warning. A blank current
-table or unresolved search with skipped rows exits 6.
-Exit 2 covers invalid filters and absent LEX numbers, 4 blocked or limited,
+past the last match return an empty result with a warning. An intact, dated
+table without rows exits 0. An unresolved search with skipped rows exits 6.
+Exit 2 covers invalid filters, offsets past an empty table and absent LEX numbers in a populated table, 4 blocked or limited,
 5 network failure, 6 changed or incomplete data.
 
 [Copyright](https://www.servicesaustralia.gov.au/copyright) © Commonwealth

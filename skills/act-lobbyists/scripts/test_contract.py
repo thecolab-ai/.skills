@@ -114,7 +114,13 @@ def check_header_and_profiles():
 def check_empty_listing():
     empty = SAMPLE.split("</tr>")[0] + "</tr></tbody></table></html>"
 
-    invoke(6, empty)
+    missing = invoke(0, empty)
+    assert missing["results"] == [] and "No lobbyists listed" in missing["meta"]["note"]
+    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["--number", "654592926"]) == 0
+    assert "No lobbyists listed" in out.getvalue() and cli.URL in out.getvalue()
+    invoke(6, empty.replace("<table", "Unable to load register<table"))
+    invoke(6, empty.replace("</html>", "<a rel='next'>Next</a></html>"))
     invoke(6, empty.replace("</tbody>", "Unavailable</tbody>"))
     invoke(6, SAMPLE.replace("<tr>", "<truncated>"))
 

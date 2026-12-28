@@ -110,7 +110,13 @@ def check_empty():
     for item in channel.findall("item"):
         channel.remove(item)
     empty = cli.ET.tostring(root, encoding="unicode")
-    invoke("games", feed=empty, expected=6)
+    data = invoke("games", feed=empty)
+    assert data["results"] == [] and "No decisions listed" in data["meta"]["notice"]
+    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["games"]) == 0
+    assert "No decisions listed" in out.getvalue() and data["meta"]["source_url"] in out.getvalue()
+    for extra in ("<error>Unavailable</error>", "<link rel='next'/>", "<total>1</total>", "Unable to load"):
+        invoke("games", feed=empty.replace("</channel>", extra + "</channel>"), expected=6)
     invoke("games", feed=SAMPLE["feed"].replace("item>", "entry>"), expected=6)
 
 

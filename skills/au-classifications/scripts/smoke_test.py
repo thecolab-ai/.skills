@@ -28,7 +28,9 @@ def main():
         print("[SKIP]", data["error"]["message"])
         return
     assert code == 0, data
-    assert data["results"] and len(data["results"]) + data["meta"]["skipped_count"] == data["meta"]["listed"]
+    if not data["results"]:
+        assert "No decisions listed" in data["meta"]["notice"]
+    assert len(data["results"]) + data["meta"]["skipped_count"] == data["meta"]["listed"]
     assert all(r["classification"] and r["published"] and r["slug"] for r in data["results"])
     print("[PASS] live film feed")
 

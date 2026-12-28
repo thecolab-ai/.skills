@@ -13,7 +13,7 @@ instructions and Archived disclosures. No archive or contact link is followed.
 The publisher supplies no independent total. Check the two headers, rows,
 update line, link shapes and footer each run. Warn after 60 days without a
 page update. Warn and list skipped row numbers for invalid or duplicate
-entries. Reject a table without usable records. Publication is irregular.
+entries. A dated table with intact headers and an empty body exits 0. Reject unreadable rows when no match can be verified. Publication is irregular.
 
 The trimmed table keeps a Centrelink payment summary, a request-only contract
 and a myGov review citing an earlier LEX number. Removed navigation, other

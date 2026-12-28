@@ -22,4 +22,4 @@ Assembly's individual profiles. The CLI never fetches those pages.
 
 Follow the 20 second crawl delay in [robots.txt](https://www.parliament.act.gov.au/robots.txt).
 
-A header-only register cannot establish that no lobbyists are listed. It exits 6.
+A complete header-only register exits 0 with no entries. Registration remains unknown.

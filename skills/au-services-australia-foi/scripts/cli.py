@@ -79,7 +79,7 @@ def parse_row(record):
 
 
 def parse_log(text):
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    text = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", text, flags=re.S | re.I)
     if ("</html>" not in text or text.count("<table") != 1
             or NEXT_PAGE.search(text) or "pager__item" in text):
         raise ValueError("Incomplete, paginated or changed Services Australia page")
@@ -111,7 +111,8 @@ def parse_log(text):
             continue
         seen.add(key)
         rows.append(row)
-    if not rows:
+    if not rows and (skipped or re.search(r"unavailable|unable to load|maintenance|access denied|<td\b",
+                                          text[table.start():table.end()], re.I)):
         raise ValueError("No readable disclosures")
     return rows, updated, skipped
 
@@ -159,7 +160,9 @@ def run(argv):
         age = (datetime.now(ZoneInfo("Australia/Sydney")).date() - updated).days
         if age < 0:
             raise ValueError("Future page update")
-        if not skipped and args.lex and not any(args.lex in r["lex_mentions"] for r in rows):
+        if not rows and args.offset:
+            raise InputError("Offset past empty disclosure table")
+        if rows and not skipped and args.lex and not any(args.lex in r["lex_mentions"] for r in rows):
             raise InputError("LEX number absent from current table. Archives and unlisted references unknown.")
     except (ValueError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6
@@ -187,7 +190,9 @@ def run(argv):
         warnings.append("Page over 60 days old. Freshness unknown.")
     if not results and skipped:
         return error_envelope(6, f"Skipped disclosure rows {skipped} may match", meta)
-    if not matches:
+    if not rows:
+        warnings.append("No current disclosures listed. Archived and unpublished releases unknown.")
+    elif not matches:
         warnings.append("No matches among readable rows. Older releases may be archived.")
     elif not results:
         warnings.append("Offset past last matching disclosure.")

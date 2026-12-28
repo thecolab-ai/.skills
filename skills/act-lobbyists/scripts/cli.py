@@ -132,7 +132,9 @@ def parse(page):
         if not header or table.count("<thead") != 1 or table.count("</thead>") != 1:
             raise ValueError("Unexpected register header")
         entries.insert(0, header[1])
-    if (len(entries) < 2 or any(gap.strip() for gap in chunks[::2])
+    if len(entries) == 1 and re.search(r"unavailable|unable to load|maintenance|access denied|<td\b", page, re.I):
+        raise ValueError("Unverified register")
+    if (not entries or any(gap.strip() for gap in chunks[::2])
             or len(entries) != table.count("<tr") or len(entries) != table.count("</tr>")
             or "Lobbyists registered" not in shell or HIDDEN.search(shell + entries[0])
             or "\ufffd" in shell + entries[0]
@@ -190,7 +192,9 @@ def run(argv):
                     rows_missing_number=missing, register_date=None, note=NOTE)
         if not matches and skipped:
             raise ValueError("Cannot verify a match in the partial register. Registration unknown.")
-        if not matches:
+        if not rows:
+            meta["note"] = "No lobbyists listed. Registration unknown. " + NOTE
+        elif not matches:
             raise InputError(f"No matching entry among {len(rows)} rows. Registration unknown. {NOTE}")
     except (ValueError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6

@@ -70,4 +70,4 @@ See [source notes](references/source-notes.md).
 
 The site’s robots.txt excludes /search/ but allows the feeds and title pages used here.
 
-Both category feeds returned 20 decisions. A channel with no items is unverified and exits 6.
+Both category feeds returned 20 decisions. An intact category channel with no items exits 0. Classification remains unknown.
