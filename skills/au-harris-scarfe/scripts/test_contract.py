@@ -38,6 +38,9 @@ def check_cli():
     with patch.object(cli, "fetch", return_value=labelled), redirect_stdout(StringIO()) as out:
         assert cli.main(search) == 0
     assert out.getvalue().count("ONLINE ONLY") == 1
+    withdrawn = SAMPLE.replace("$7-$9.99", "<del>$7-$9.99</del>")
+    partial = run(search, [withdrawn], 0)
+    assert partial["results"] == result["results"][1:] and partial["meta"]["skipped_count"] == 1
     broken = run(search, [SAMPLE.replace("price-was", "unknown")], 0)
     assert "Example Pack BP123" in broken["meta"]["skipped"][0]
     normalised = run(["“men’s–sōcks”"], [SAMPLE.replace("socks", "mens socks")], 0)

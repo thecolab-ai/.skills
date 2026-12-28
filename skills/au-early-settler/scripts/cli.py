@@ -153,11 +153,12 @@ def parse(text, url, today):
                     r'data-pay-cents="([0-9]+)">\s*<div class="price__row">(.*?)</div>', page)
     price = one(r'property="og:price:amount"\s+content="([0-9,.]+)"', page)
     amount = price.replace(",", "")
+    active = re.sub(r"<(s|strike|del)\b[^>]*>.*?</\1>", "", price_row[1], flags=re.I | re.S)
     require(offer["@type"] == "Offer" and offer["priceCurrency"] == "AUD"
             and one(r'property="og:price:currency"\s+content="([^"]+)"', page) == "AUD"
             and re.fullmatch(r"[0-9]+\.[0-9]{2}", amount) and Decimal(amount) > 0
             and Decimal(str(offer["price"])) == Decimal(amount) == Decimal(price_row[0]) / 100
-            and visible(price_row[1]).endswith("$" + price), "Inconsistent AUD price")
+            and visible(active).endswith("$" + price), "Inconsistent AUD price")
     until = offer.get("priceValidUntil")
     require(until is None or date.fromisoformat(until) >= today, "Expired price metadata")
     regular = re.fullmatch(r"Regular price \$((?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9]{2})"

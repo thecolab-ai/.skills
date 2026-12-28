@@ -20,6 +20,10 @@ def hostile_checks():
             assert run(*args)[0] == 2
         fetch.assert_not_called()
         assert run("another")[0] == 6
+        fetch.return_value = PAGE.replace("<span>$1,499.00</span>", "<s>$1,499.00</s>")
+        assert run(ITEM)[0] == 6
+        fetch.return_value = PAGE.replace("<span>$1,899.00</span>", "<del>$1,899.00</del>")
+        assert run(ITEM)[0] == 0
         width = next(line for line in PAGE.splitlines() if ">Width<" in line)
         fetch.return_value = PAGE.replace(width, "<!--" + width + "-->")
         assert run(ITEM)[0] == 6

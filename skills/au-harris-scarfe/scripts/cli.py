@@ -86,8 +86,11 @@ def listing(block):
     title = plain(one(r'<div itemprop="name"[^>]*>(.*?)</div>', card))
     if not title:
         raise ValueError("missing product title")
-    labels = [(kind.strip(), plain(value)) for kind, value in
-              re.findall(r'<p class="price (price-[^"]+)">(.*?)</p>', card, re.S)]
+    labels = []
+    for kind, value in re.findall(r'<p class="price (price-[^"]+)">(.*?)</p>', card, re.S):
+        if kind.strip() in ("price-now", "price-vip", "price-regular") and re.search(r"<(?:s|strike|del)\b", value, re.I):
+            raise ValueError("withdrawn price")
+        labels.append((kind.strip(), plain(value)))
     kinds = [k for k, _ in labels]
     if len(labels) != card.count('class="price '):
         raise ValueError("unparsed price label")

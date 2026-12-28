@@ -69,6 +69,10 @@ def hostile_checks():
             assert run(*args)[0] == 2
         fetch.assert_not_called()
         assert run("apple")[0] == 6 and run(ITEM, "--page", "2")[0] == 2
+        fetch.return_value = PAGE.replace("<span>$1,130.00</span>", "<del>$1,130.00</del>")
+        assert run(ITEM)[0] == 6
+        fetch.return_value = PAGE.replace("WAS $1,394.00", "<s>WAS $1,394.00</s>")
+        assert run(ITEM)[0] == 0
         for key in ("</html>", "Grade B", "data-name", "data-cart-sku", "sample~11", "1130", "1,130.00", "Products"):
             fetch.return_value = PAGE.replace(key, "changed", 1)
             assert run(ITEM)[0] == 6, key
