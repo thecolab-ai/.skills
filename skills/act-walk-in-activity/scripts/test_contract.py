@@ -141,15 +141,25 @@ def check_empty():
             assert payload["results"] == [] and payload["meta"]["source_url"]
         assert "No activity" in out.getvalue()
     for bad in ([{"count": "0", "error": "maintenance"}], [{"count": "0", "max_updated_at": None}], []):
-        with patch.object(cli.time, "sleep"), patch.object(cli, "fetch", side_effect=[bad, []]):
+        with patch.object(cli.time, "sleep"), patch.object(cli, "fetch", side_effect=[bad, [], *replies[2:]]):
             assert cli.lookup([])["error"]["code"] == 6
-    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=lambda url, **kw: (
+    with patch.object(cli.time, "sleep"), patch.object(cli.nzfetch, "fetch_bytes", side_effect=lambda url, **kw: (
             b'[{"count":"0"}]', "application/json", url.split("?")[0])):
         assert cli.lookup([])["error"]["code"] == 6
     rows = sample[cli.ACTIVITY]
     count = {"count": str(len(rows)), "max_updated_at": rows[0][":updated_at"], "error": "maintenance"}
     with patch.object(cli.time, "sleep"), patch.object(cli, "fetch", side_effect=[[count], rows, *replies[2:]]):
         assert cli.lookup([])["error"]["code"] == 6
+    for good, bad in ((cli.ACTIVITY, cli.PERFORMANCE), (cli.PERFORMANCE, cli.ACTIVITY)):
+        rows = sample[good]
+        ok = [[{"count": str(len(rows)), "max_updated_at": rows[0][":updated_at"]}], rows]
+        for failure in ([cli.nzfetch.FetchError("timeout")], [[{"count": "1"}], []]):
+            calls = ok + failure if good == cli.ACTIVITY else failure + ok
+            with patch.object(cli.time, "sleep"), patch.object(cli, "fetch", side_effect=calls):
+                data = cli.lookup([])
+            assert len(data["results"]) == len(rows) and data["meta"]["partial"]
+            assert not data["meta"]["paging_complete"] and data["meta"]["sources"][bad]["total"] is None
+            assert "unavailable" in data["meta"]["note"] and "No " not in data["meta"]["note"]
     mixed = offline([], sample[cli.PERFORMANCE])
     assert mixed["results"] and "No activity listed" in mixed["meta"]["note"]
 

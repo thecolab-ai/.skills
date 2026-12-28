@@ -37,7 +37,7 @@ python3 skills/act-walk-in-activity/scripts/cli.py --month 2023-07 --json
 - Omit the location for all five centres and the ACT total. Accepts ACT, Belconnen, Dickson (also Inner North), Gungahlin, Tuggeranong and Weston Creek, case insensitive. Centre names may end in WiC or Walk-in Centre.
 - Omit the month for the latest period with a verified row in either table. Report the month in Canberra local time (Australia/Sydney), both sources, their individual latest months and portal updates, and UTC retrieval time. Flag stale data if either latest month lags by more than three calendar months.
 - Report monthly and July-based financial year to date values separately. Presentations are counts, outcomes are percentages and the median wait is labelled only “Number”. Its duration unit is unknown in this feed. Never infer live queues or add the ACT total to individual centres.
-- Disclose partial coverage and identify missing measures as unknown. See [source notes](references/source-notes.md).
+- Disclose partial coverage and identify missing measures as unknown. If a table fails, the latest month and totals cover only the available data. See [source notes](references/source-notes.md).
 
 Credit Australian Capital Territory for the filtered and reformatted data. The [ACT copyright statement](https://www.act.gov.au/copyright) generally licenses its website content under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with exceptions including third-party material. Neither table lists a separate licence.
 

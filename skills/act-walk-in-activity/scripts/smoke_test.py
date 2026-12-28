@@ -33,7 +33,8 @@ def check_fixtures():
         assert offline(a, b, *args)["error"]["code"] == 2
     assert offline(a, b, count=15)["error"]["code"] == 6
     assert offline([], b)["meta"]["partial"]
-    assert offline(a, [dict(r, time_period="May 2099") for r in b])["error"]["code"] == 6
+    damaged = offline(a, [dict(r, time_period="May 2099") for r in b])
+    assert len(damaged["results"]) == len(a) and "Performance unavailable" in damaged["meta"]["note"]
     for bad in (b[:-1], b + b[-1:], b[:-1] + [dict(b[-1], monthly_outcome="110")],
                 b[:-1] + [dict(b[-1], unit_of_measure="Number")],
                 b[:-1] + [dict(b[-1], financial_year="2025-26")],
@@ -46,7 +47,7 @@ def check_fixtures():
     assert len(newer["results"]) == 2 and newer["meta"]["stale"]
     for exc, code in [(cli.nzfetch.RateLimited("429", retry_after="30"), 4),
                       (cli.nzfetch.Blocked("blocked"), 4), (cli.nzfetch.FetchError("timeout"), 5)]:
-        with patch.object(cli, "fetch", side_effect=exc):
+        with patch.object(cli.time, "sleep"), patch.object(cli, "fetch", side_effect=exc):
             failure = cli.lookup([])
             assert failure["error"]["code"] == code and not failure["results"]
             if isinstance(exc, cli.nzfetch.RateLimited):
@@ -63,7 +64,13 @@ def main():
             return 0
         print("[FAIL] live", data["error"])
         return 1
-    assert data["meta"]["paging_complete"] and (len(data["results"]) == 42 or data["meta"]["total"] == 0)
+    meta = data["meta"]
+    if not meta["paging_complete"]:
+        assert data["results"] and meta["partial"] and "unavailable" in meta["note"]
+    elif meta["total"]:
+        assert data["results"] and len(data["results"]) + len(meta["missing"]) == 42
+    else:
+        assert data["results"] == [] and "No activity" in meta["note"]
     print("[PASS] live", data["meta"]["report_month"], data["meta"]["note"])
     return 0
 

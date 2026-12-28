@@ -7,7 +7,7 @@ The ACT Government publishes [activity](https://www.data.act.gov.au/d/5yvp-n5nr)
 
 Each table uses a bounded Socrata download checked against count and latest row update. JSON includes both source URLs and totals by dataset ID, overall paging completeness and the number returned. Skipped rows across the full downloads and missing measures in the selection trigger a partial result. Conflicting duplicates are withheld. The CLI preserves the source's monthly and year to date figures without recomputing percentages.
 
-Invalid or unpublished filters exit 2, missing time zone 3, blocked or rate limited 4, network failure 5 and unverifiable tables 6.
+If one table fails, verified measures from the other remain available with a warning and incomplete paging. Report the latest month and totals only for the available data. Without usable results, invalid or unpublished filters exit 2, missing time zone 3, blocked or rate limited 4, network failure 5 and unverifiable tables 6.
 
 The ACT data portal’s robots.txt asks for one second between requests.
 

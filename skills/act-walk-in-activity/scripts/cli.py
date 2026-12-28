@@ -141,10 +141,19 @@ def lookup(argv):
             raise Invalid("Use YYYY-MM")
         now = datetime.now(ZoneInfo(TZ))
         reports, sources, skipped = {}, {}, []
+        failed = {}
         for dataset in EXPECTED:
             if sources:
                 time.sleep(1)
-            rows, updated, source = read_table(dataset, now)
+            try:
+                rows, updated, source = read_table(dataset, now)
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError, nzfetch.FetchError) as exc:
+                if isinstance(exc, nzfetch.FetchError) and (isinstance(exc, nzfetch.Blocked) or exc.limited) and not sources:
+                    raise  # Both tables use the same host.
+                failed[dataset] = exc
+                sources[dataset] = dict(source_url=f"https://{HOST}/resource/{dataset}.json", total=None,
+                                        portal_update=None, latest_data=None, stale=False, error=str(exc))
+                continue
             sources[dataset] = source
             if not rows:
                 continue
@@ -169,7 +178,9 @@ def lookup(argv):
                                         period=info.get("time_period"), group=info.get("group_description"),
                                         reason=str(exc)))
             if not first:
-                raise ValueError(f"{dataset} has no readable periods")
+                failed[dataset] = ValueError(f"{dataset} has no readable periods")
+                source.update(latest_data=None, stale=False, error=str(failed[dataset]))
+                continue
             # A duplicate may have invalidated the last usable value in a month.
             periods = {period for period, key in first if reports[period][key] is not None}
             if not periods:
@@ -179,6 +190,8 @@ def lookup(argv):
             source.update(latest_data=latest.strftime("%Y-%m"),
                           stale=(now.year-latest.year)*12 + now.month-latest.month > 3)
         reports = {period: report for period, report in reports.items() if any(report.values())}
+        if failed and not reports:
+            raise next(iter(failed.values()))
         if not reports and skipped:
             meta.update(sources=sources, skipped=skipped, skipped_count=len(skipped), partial=True)
             raise ValueError("No verifiable walk-in records")
@@ -190,6 +203,8 @@ def lookup(argv):
         latest = max(reports)
         period = datetime.strptime(args.month, "%Y-%m").date() if args.month else latest
         if period not in reports:
+            if failed:
+                raise next(iter(failed.values()))
             if skipped:
                 meta.update(sources=sources, skipped=skipped, skipped_count=len(skipped), partial=True)
                 raise ValueError(f"Cannot verify {args.month} with unreadable rows")
@@ -205,14 +220,16 @@ def lookup(argv):
                         missing.append(dict(location=location, measure=measure, group=group))
         stale = any(s["stale"] for s in sources.values())
         meta.update(sources=sources, latest_data=latest.strftime("%Y-%m"), report_month=period.strftime("%Y-%m"),
-                    timezone=TZ, stale=stale, total=sum(s["total"] for s in sources.values()),
+                    timezone=TZ, stale=stale, total=sum(s["total"] or 0 for s in sources.values()),
                     retrieved_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     returned=len(results), skipped=skipped, skipped_count=len(skipped), missing=missing,
-                    partial=bool(skipped or missing), paging_complete=True,
+                    partial=bool(skipped or missing or failed), paging_complete=not failed,
                     note=("Latest data over three calendar months behind in at least one table. " if stale else "") +
                          "Historical only. ACT is the total. Median wait duration unit unknown.")
         for dataset, label in ((ACTIVITY, "activity"), (PERFORMANCE, "performance")):
-            if not sources[dataset]["total"]:
+            if dataset in failed:
+                meta["note"] += f" {label.capitalize()} unavailable. Totals and latest month cover readable tables only."
+            elif not sources[dataset]["total"]:
                 meta["note"] += f" No {label} listed. Coverage unknown."
         if not results:
             raise ValueError("No verifiable records for requested month and location")
