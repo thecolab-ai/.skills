@@ -36,6 +36,18 @@ jobs:
       - name: Run deterministic skill contracts and fixtures
         run: python3 scripts/run_contract_tests.py
 
+      - name: Run every standalone skill contract
+        shell: bash
+        run: |
+          tests=(skills/*/scripts/test_contract.py)
+          printf '%s\0' "${tests[@]}" | xargs -0 -n 1 -P 4 bash -c '
+            if ! output=$(python3 "$1" 2>&1); then
+              printf "FAIL %s\n%s\n" "$1" "$output" >&2
+              exit 1
+            fi
+          ' _
+          echo "Standalone contracts passed: ${#tests[@]}"
+
       - name: Check generated catalogue and pack manifests
         run: python3 scripts/generate_catalogue.py --check
 
