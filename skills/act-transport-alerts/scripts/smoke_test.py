@@ -42,7 +42,7 @@ def main():
     if code:
         print(f"[FAIL] live index exit code {code}: {data['error']['message']}")
         return 1
-    assert data["results"]
+    assert data["results"] or "No notices listed" in data["meta"]["scope"]
     assert data["meta"]["total_on_page"] == len(data["results"]) + data["meta"]["skipped_count"]
     assert all(r["posted"] and r["url"] == cli.PREFIX + r["id"] for r in data["results"])
     print(f"[PASS] live {len(data['results'])} posted notices")

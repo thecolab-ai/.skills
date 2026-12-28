@@ -71,6 +71,7 @@ def notice_link(cell, year, number):
 
 
 def parse(page, year, now):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.S | re.I)
     title = re.search(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)
     stamp = re.search(r'Page last updated:\s*</span>\s*<span[^>]*>\s*<time datetime="([^"]+)"', page)
     tables = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
@@ -90,7 +91,13 @@ def parse(page, year, now):
             or not rows or len(rows) != table.count("<tr")):
         raise ValueError("Incomplete or changed notices table")
     if len(rows) == 1:
-        raise ValueError("Cannot verify a header-only annual notices table")
+        # A new annual index can be published before the first January notice.
+        label = re.match(r"[^>]*>\s*([^<]+)</time>", page[stamp.end():])
+        if (not january or not label or datetime.strptime(label[1].strip(), "%d %B %Y").date() != updated.date()
+                or not re.fullmatch(r"\s*<thead>\s*<tr>.*?</tr>\s*</thead>\s*<tbody>\s*</tbody>\s*", table, re.S)
+                or re.search(r"unavailable|unable to load|maintenance|access denied|<td\b|[?&]page=", page, re.I)):
+            raise ValueError("Cannot verify a header-only annual notices table")
+        return [], updated.isoformat(), None, [], [], []
     notices, numbers, skipped, invalid_links = [], set(), [], []
     for index, row in enumerate(rows[1:], 1):
         cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)
@@ -174,6 +181,11 @@ def lookup(args, year, now):
                 coverage="Annual index in source order only. Publication dates do not establish current rules.")
     if latest and year == now.year and (now - datetime.fromisoformat(latest).date()).days > 31:
         meta["coverage"] += " Latest listing over 31 days old. Current coverage unknown."
+    if not notices:
+        if args.offset:
+            raise InvalidInput("Offset outside empty index")
+        meta["coverage"] += " No notices listed. Current import requirements unknown."
+        return result_envelope([], meta)
     if not matches and skipped:
         return error_envelope(6, f"No verified match in partial {year} table", meta)
     if not matches:

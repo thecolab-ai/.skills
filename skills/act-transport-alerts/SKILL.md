@@ -69,4 +69,4 @@ form for personal use or non-commercial use within your organisation.
 Other use, adaptation, publication, distribution and commercial reuse
 require permission. Link to the notice and respect those restrictions.
 
-An empty feed has no verified meaning and exits 6. Check Transport Canberra before travelling.
+A complete dated index with only an empty service updates feed exits 0. Service status remains unknown. Check Transport Canberra before travelling.

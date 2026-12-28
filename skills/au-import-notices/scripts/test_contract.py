@@ -83,7 +83,16 @@ def check_cli():
         invoke(page.replace("<tr", "<other"), 6)
         with patch.object(cli, "today", return_value=TODAY.replace(month=1, day=1)):
             january = empty.replace("2026-12-17", "2026-01-01")
-            invoke(january, 6)
+            invoke(january, 6)  # December label contradicts the January timestamp.
+            january = january.replace("17 December 2026", "1 January 2026")
+            result = invoke(january, 0, "--search", "BMSB")
+            assert result["results"] == [] and "No notices listed" in result["meta"]["coverage"]
+            with patch.object(cli, "fetch_text", return_value=january), redirect_stdout(io.StringIO()) as out:
+                assert cli.main([]) == 0
+            assert cli.BASE in out.getvalue() and "No notices listed" in out.getvalue()
+            invoke(january, 2, "--offset", "1")
+            for bad in ("Unavailable", "<a rel='next'>Next</a>", "<td>Changed row</td>"):
+                invoke(january.replace("</tbody>", bad + "</tbody>"), 6)
             invoke(january.replace("</tbody>", "<tr></tbody>"), 6)
             missing = cli.nzfetch.UnexpectedReply("HTTP 404")
             missing.status = 404

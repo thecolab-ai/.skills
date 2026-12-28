@@ -28,4 +28,4 @@ for both fixtures and one live archive lookup. The JSON envelopes from
 timezone data (3), blocks (4), network errors (5) or changed data (6).
 
 If a filter finds no match and any records were skipped, the command exits 6.
-An unmatched filter in a readable index exits 2. A table without notices exits 6.
+An unmatched filter in a readable index exits 2. A complete header-only current index in January with matching update dates exits 0. No notices are listed and requirements remain unknown. Other empty annual tables exit 6.

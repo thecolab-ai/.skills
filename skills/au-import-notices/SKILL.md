@@ -29,7 +29,7 @@ metadata:
 Run from the skill folder. The default year is the current Canberra
 calendar year (Australia/Sydney including daylight saving). A full notice
 number chooses its own year. Annual indexes from 2021 are supported.
-A header-only annual table exits 6. In January, if the current
+In January, if the current
 index returns HTTP 404, only a default-year lookup falls back to the
 previous archive. Quote the returned archive year and coverage warning.
 
@@ -64,4 +64,4 @@ CC BY 4.0 for department material unless otherwise stated. Third-party
 material may require permission. Identify filtered extracts.
 
 If a filter finds no match and any records were skipped, the command exits 6.
-An unmatched filter in a readable index exits 2. A table without notices exits 6.
+An unmatched filter in a readable index exits 2. A complete header-only current index in January with matching update dates exits 0. No notices are listed and requirements remain unknown. Other empty annual tables exit 6.

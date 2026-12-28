@@ -58,6 +58,8 @@ def index_rows(main, generated):
     feed = one(r'<div class="news-feed -service-updates loadnews">(.*)', main)
     cards = re.findall(r"<article>(.*?)</article>", feed, re.S)
     outside = re.sub(r"<article>.*?</article>", "", feed, flags=re.S)
+    if not cards and re.fullmatch(r'\s*<div class="news-feed -service-updates loadnews">\s*</div>\s*', main):
+        return [], []
     if (not cards or feed.count('class="item ') != len(cards)
             or feed.count("<article") != len(cards) or feed.count("<hr") != len(cards)
             or re.search(r"<h2|<date|</article>", outside)
@@ -169,12 +171,15 @@ def parse(page, now, key=None):
     generated = datetime.strptime(stamp, "%d %B %Y %H:%M:%S").replace(tzinfo=ZoneInfo("Australia/Sydney"))
     if generated > now + timedelta(minutes=5):
         raise ValueError("Future page generation time")
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     main = one(r"<main\b[^>]*>(.*?)</main>", page)
     if key and re.search(r"<(?:s|strike|del)\b|line-through", main, re.I):
         raise ValueError("Withdrawn wording in service notice")
     if key:
         return generated, [detail(page, main, key, generated)], []
     rows, skipped = index_rows(main, generated)
+    if not rows and not skipped and re.search(r"unavailable|unable to load|maintenance|access denied", page, re.I):
+        raise ValueError("Cannot verify empty service feed")
     return generated, rows, skipped
 
 
@@ -216,10 +221,12 @@ def main(argv=None):
                     page_generated=generated.isoformat())
         if not matches and skipped:
             raise ValueError("No verifiable matches on partial index. Check skipped notices.")
-        if not matches:
+        if not rows:
+            meta["scope"] += " No notices listed. Service status unknown. Check Transport Canberra before travelling."
+        elif not matches:
             raise InputError("No matching index entry. Service status unknown.")
         date_key = "modified" if args.detail else "posted"
-        meta["latest_data"] = max(r[date_key] for r in matches)
+        meta["latest_data"] = max((r[date_key] for r in matches), default=None)
         payload = result_envelope(matches, meta)
     except InputError as exc:
         payload = error_envelope(2, str(exc), meta)

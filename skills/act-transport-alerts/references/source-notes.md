@@ -15,7 +15,7 @@ control on the verification date. No independent total is published.
 all cards before the local filter or one for a detail page. Cards with
 invalid fields, duplicate IDs, withdrawn wording or future posting dates count towards `skipped_count` and
 make the index partial. The CLI rejects
-visible paging controls, mismatched card counts and missing feeds. A bare feed without notice cards exits 6. It cannot
+visible paging controls, mismatched card counts and missing feeds. A complete dated index with only an empty service updates feed exits 0. Service status remains unknown. It cannot
 detect an omission by the publisher. There is no live vehicle feed here.
 
 JSON uses `meta` and `results`. On the index `latest_data` is the latest

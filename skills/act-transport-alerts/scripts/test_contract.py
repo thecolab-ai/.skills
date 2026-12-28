@@ -108,7 +108,16 @@ def main():
 
 def check_empty():
     empty = INDEX.split('<div class="item')[0] + "</div></main></html>"
-    invoke(page=empty, expected=6)
+    data = invoke("--match", "Route 75", page=empty)
+    assert data["results"] == [] and "No notices listed" in data["meta"]["scope"]
+    with patch.object(cli, "datetime", Clock), redirect_stdout(io.StringIO()) as out, patch.object(
+            cli.nzfetch, "fetch_bytes", return_value=(empty.encode(), "text/html", cli.INDEX)):
+        assert cli.main([]) == 0
+    assert "No notices listed" in out.getvalue() and cli.INDEX in out.getvalue()
+    for bad in (empty.replace("</div>", "Unable to load</div>"), empty.replace("</div>", ""),
+                empty.replace("<main", "<!--<main").replace("</main>", "</main>-->"),
+                empty.replace("</main>", "Service unavailable</main>")):
+        invoke(page=bad, expected=6)
     invoke(redirect=cli.INDEX + "/")
     invoke("--detail", NOTICE_ID, page=NOTICE, redirect=cli.PREFIX + NOTICE_ID + "/")
     invoke("--detail", NOTICE_ID, page=NOTICE, redirect=cli.INDEX, expected=6)
