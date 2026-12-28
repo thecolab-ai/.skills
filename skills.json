@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-26",
-  "skill_count": 958,
+  "skill_count": 921,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -55,31 +55,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "act-architects",
-      "description": "Look up architects listed by Access Canberra in the Australian Capital Territory by name, registration number or business location. Reports the published expiry date. No firm accreditation, work eligibility or contact information.",
-      "path": "skills/act-architects",
-      "category": "government",
-      "source_owner": "ACT Government",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/5gye-c7hr",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "act-bin-collections",
       "description": "Look up household bin collection dates by suburb in Canberra, ACT, Australia. Returns general waste, recycling, green waste and FOGO calendar entries for this month or next, including split suburbs. Excludes individual addresses, missed collections and booking services.",
       "path": "skills/act-bin-collections",
@@ -105,31 +80,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "act-boat-ramps-and-jetties",
-      "description": "Locate ACT Government boat ramps, jetties, piers and wharves around Canberra and Googong, Australia. Returns map points, published jetty dimensions and handrail details by suburb, name or map box. No access, navigation or launch advice.",
-      "path": "skills/act-boat-ramps-and-jetties",
-      "category": "recreation",
-      "source_owner": "ACT Government",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/gudg-7rih",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "act-builder-licences",
       "description": "Look up an ACT builder licence number in the Australian Capital Territory construction professionals register. Returns published classes, conditions, endorsements, status and expiry dates. No identity check, disciplinary search or verdict on authority to work.",
       "path": "skills/act-builder-licences",
@@ -137,31 +87,6 @@
       "source_owner": "ACT Government",
       "source_type": "official",
       "source_url": "https://www.data.act.gov.au/d/de4w-gbt3",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "act-building-inspections",
-      "description": "Look up building and pest inspections in the Australian Capital Territory by suburb and street, or find ACT building and pest inspectors by company or inspector number. Includes inspection and preparation dates where published. No report contents, licence or compliance verdicts.",
-      "path": "skills/act-building-inspections",
-      "category": "government",
-      "source_owner": "Access Canberra",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/m74i-tmcb",
       "auth": "none",
       "access_mode": "public-api",
       "data_class": "public",
@@ -212,31 +137,6 @@
       "source_owner": "ACT Government",
       "source_type": "official",
       "source_url": "https://www.data.act.gov.au/d/piuu-cqvu",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "act-epa-registers",
-      "description": "Look up environmental authorisations and protection agreements on the Australian Capital Territory EPA public registers by number, party or activity. Includes status as published, dates and authorisation suburbs. Excludes document conditions, legal validity and compliance findings.",
-      "path": "skills/act-epa-registers",
-      "category": "environment",
-      "source_owner": "Access Canberra",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/yntp-rvcu",
       "auth": "none",
       "access_mode": "public-api",
       "data_class": "public",
@@ -312,31 +212,6 @@
       "source_owner": "ACT Government",
       "source_type": "official",
       "source_url": "https://www.data.act.gov.au/Government-and-Transparency/Notifiable-Invoices-Register/kzmf-7uhp",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "act-liquor-licences",
-      "description": "Look up ACT liquor licences for venues in Canberra, Australia by trading name, number or listed suburb. Returns licence types and published issue and expiry dates, including past dates. Excludes trading hours, licensee details and current validity.",
-      "path": "skills/act-liquor-licences",
-      "category": "business",
-      "source_owner": "ACT Government, City and Environment",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/i6ry-8hhd",
       "auth": "none",
       "access_mode": "public-api",
       "data_class": "public",
@@ -450,56 +325,6 @@
       "allowed_domains": [
         "services1.arcgis.com",
         "www.actmapi.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "act-property-developers",
-      "description": "Check Australian Capital Territory property developer register entries by business or trading name, licence number, ABN or ACN. Returns listed status, expiry, conditions and regulatory action text. Excludes builder licences, director searches, compliance verdicts and project approvals.",
-      "path": "skills/act-property-developers",
-      "category": "government",
-      "source_owner": "ACT Government",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/f43m-3jzy",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "act-public-art",
-      "description": "Find Canberra and ACT, Australia public art assets including sculptures, murals and mosaics by suburb, artist, location or map box. Returns inventory points and materials. Excludes a complete art catalogue, live access and permission to paint.",
-      "path": "skills/act-public-art",
-      "category": "community",
-      "source_owner": "ACT Government",
-      "source_type": "official",
-      "source_url": "https://www.data.act.gov.au/d/a69k-qah8",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.data.act.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -876,31 +701,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "adelaidecentralmarket.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "adelaide-festival-centre",
-      "description": "Search Adelaide Festival Centre shows in South Australia for venues, listed date ranges and access tags. Look up individual performance dates and times by show slug. No ticket purchases, seat availability or guarantees of access.",
-      "path": "skills/adelaide-festival-centre",
-      "category": "events",
-      "source_owner": "Adelaide Festival Centre",
-      "source_type": "commercial",
-      "source_url": "https://www.adelaidefestivalcentre.com.au/whats-on",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.adelaidefestivalcentre.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -1578,31 +1378,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "au-atdec-mounts",
-      "description": "Browse Atdec Australia desk, wall and floor mounts by catalogue page for model names, colours where listed, tax-inclusive AUD prices and product links. No load or compatibility advice, stock or configured quotes.",
-      "path": "skills/au-atdec-mounts",
-      "category": "retail",
-      "source_owner": "Atdec Pty Ltd",
-      "source_type": "commercial",
-      "source_url": "https://atdec.com.au/desk-mounts/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "atdec.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "au-athletics",
       "description": "Look up Australian Athletics calendar entries for a date range in Australia or overseas, including venue, competition level and published results links. Excludes scores, entry availability and live changes.",
       "path": "skills/au-athletics",
@@ -1872,31 +1647,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.betashares.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-black-star-pastry",
-      "description": "Check Black Star Pastry Australia’s online cake and pastry prices by product, portion size, dimensions or box label. Lists published AUD prices and availability flags. Excludes store stock, checkout and pickup dates.",
-      "path": "skills/au-black-star-pastry",
-      "category": "food",
-      "source_owner": "Black Star Pastry",
-      "source_type": "commercial",
-      "source_url": "https://blackstarpastry.com/collections/cakes",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "blackstarpastry.com"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -3710,31 +3460,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "au-inova-filters",
-      "description": "Look up replacement air purifier filters and bundles by INOVA series in Australia. Returns SKUs, AUD prices, product links and online availability from the listed collection. No fit guarantees, health advice or orders.",
-      "path": "skills/au-inova-filters",
-      "category": "retail",
-      "source_owner": "INOVA Air Purifiers Australia",
-      "source_type": "commercial",
-      "source_url": "https://inovaairpurifiers.com.au/collections/replacement-filters",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "inovaairpurifiers.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "au-international-air-traffic",
       "description": "Look up historical monthly Australian international airline passenger numbers, freight and mail tonnes by Australian city, overseas port or country. Includes trans-Tasman airport pairs and inbound, outbound and total traffic. No domestic flights, non-stop route inference, timetables or live operations.",
       "path": "skills/au-international-air-traffic",
@@ -4311,31 +4036,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "au-naloxone-sites",
-      "description": "Find Australian Take Home Naloxone program sites by postcode or suburb and state. Returns participating service names and addresses from the department locator. Cannot confirm supply, hours or availability, or give medical advice.",
-      "path": "skills/au-naloxone-sites",
-      "category": "health",
-      "source_owner": "Australian Government Department of Health, Disability and Ageing",
-      "source_type": "official",
-      "source_url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Take_Home_Naloxone_Program/FeatureServer/0",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "24h",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "services5.arcgis.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "au-national-park-passes",
       "description": "Look up Australian national park pass fees for Kakadu, Uluṟu-Kata Tjuṯa and Booderee. Returns published prices, seasons, concessions, resident rules and entry conditions. No eligibility decisions, booking or camping rates.",
       "path": "skills/au-national-park-passes",
@@ -4760,31 +4460,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.abs.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-psw-school-uniforms",
-      "description": "Find Australian schools in PSW and check school uniform items and AUD price ranges on a school listing. No stock, sizing advice or required uniform rules.",
-      "path": "skills/au-psw-school-uniforms",
-      "category": "retail",
-      "source_owner": "PSW",
-      "source_type": "commercial",
-      "source_url": "https://psw.com.au/collections",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "psw.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -6270,31 +5945,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "auckland-philharmonia",
-      "description": "Find Auckland Philharmonia concerts in New Zealand by title, venue, series or month, including neighbourhood and family performances. Returns individual listed dates, start times and concert links. Excludes ticket availability, prices and bookings.",
-      "path": "skills/auckland-philharmonia",
-      "category": "culture",
-      "source_owner": "Auckland Philharmonia",
-      "source_type": "official",
-      "source_url": "https://aucklandphil.nz/experience-akl-phil/whats-on/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "aucklandphil.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "auckland-public-transport-fares",
       "description": "Look up Auckland Transport public fares in New Zealand for CityLink, bus and train zones, or ferry routes. Includes AT HOP, contactless and cash fare tables, concession and cap notes. No journey calculations, eligibility checks, bookings or monthly passes.",
       "path": "skills/auckland-public-transport-fares",
@@ -7081,31 +6731,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "brisbane-centenary-landscaping",
-      "description": "Look up Brisbane, Australia landscape supply prices and stock labels for Centenary mulch, garden soil, sand and rock on the first category page. Shows bag, square metre, cubic metre or tonne prices. No delivery estimates or branch stock.",
-      "path": "skills/brisbane-centenary-landscaping",
-      "category": "retail",
-      "source_owner": "Centenary Landscaping Supplies",
-      "source_type": "commercial",
-      "source_url": "https://centenarylandscaping.com.au/product-category/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "centenarylandscaping.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "brisbane-council-cabs",
       "description": "Look up Brisbane City Council Cabs in Queensland, Australia by suburb or shopping destination. Shows recurring days, one-way fares, local exceptions and published service notices. No bookings, eligibility checks, trip planning or live availability.",
       "path": "skills/brisbane-council-cabs",
@@ -7328,31 +6953,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "data.brisbane.qld.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "brisbane-state-library-hours",
-      "description": "Look up regular, seasonal and public holiday opening hours for State Library of Queensland spaces in Brisbane, Australia. Includes John Oxley Library, The Edge, the Library Café and Anzac Square Memorial Galleries. No live opening or year inference.",
-      "path": "skills/brisbane-state-library-hours",
-      "category": "recreation",
-      "source_owner": "State Library of Queensland",
-      "source_type": "official",
-      "source_url": "https://www.slq.qld.gov.au/visit/opening-hours",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.slq.qld.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -7683,56 +7283,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "christchurchadventurepark.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "christchurch-alice-cinemas",
-      "description": "Check film session times at Alice Cinemas in Christchurch, New Zealand, today or tomorrow. Return local dates, titles, classification labels, classification notes and film links. No ticketing, prices, seat availability or full-week schedule.",
-      "path": "skills/christchurch-alice-cinemas",
-      "category": "events-and-media",
-      "source_owner": "Alice Cinemas (Curiouser and Curiouser Ltd)",
-      "source_type": "commercial",
-      "source_url": "https://alice.co.nz/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "alice.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "christchurch-antarctic-centre",
-      "description": "Look up International Antarctic Centre ticket prices, child and family terms, visit durations and regular hours near Christchurch Airport in New Zealand. Covers general admission and the Antarctic Guided Tour. No bookings, memberships or live availability.",
-      "path": "skills/christchurch-antarctic-centre",
-      "category": "travel",
-      "source_owner": "International Antarctic Centre",
-      "source_type": "commercial",
-      "source_url": "https://www.iceberg.co.nz/general-admission/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.iceberg.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -10716,31 +10266,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "napier-cruise-ships",
-      "description": "Look up Napier, New Zealand cruise ships by vessel or date. Find Hawke’s Bay cruise passenger disembarkation ETAs, departures, berths, previous and next ports, listed passengers and crew. Published calls only, no freight, pilot arrivals or live positions.",
-      "path": "skills/napier-cruise-ships",
-      "category": "transport",
-      "source_owner": "Napier Port",
-      "source_type": "official",
-      "source_url": "https://www.napierport.co.nz/quick-links/cruise-schedule/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.napierport.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nature-baby-nz",
       "description": "Query Nature Baby NZ's public Shopify product search, product details, current online price snapshots, variant availability, and verified store-details page. Use when comparing Nature Baby products, looking up a product handle or URL, or finding official Nature Baby store information. Read-only; no cart, checkout, account, payment, booking, or other mutations.",
       "path": "skills/nature-baby-nz",
@@ -10862,31 +10387,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "npeventvenues.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "newcastle-theatre",
-      "description": "Find shows on the Civic Theatre Newcastle calendar in New South Wales, Australia, including Playhouse and Newcastle City Hall listings. Look up dates, venues and genres by month or title. Excludes booking, individual session times and live ticket availability.",
-      "path": "skills/newcastle-theatre",
-      "category": "events",
-      "source_owner": "City of Newcastle",
-      "source_type": "official",
-      "source_url": "https://civictheatrenewcastle.com.au/whats-on",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "civictheatrenewcastle.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -11102,31 +10602,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.waitangi.org.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nsw-architects",
-      "description": "Check New South Wales architect records in Australia. Search a business or trading name for nominated architects, or a registration number for individual category and locality. No insurance verification, contact details or advice.",
-      "path": "skills/nsw-architects",
-      "category": "public-data",
-      "source_owner": "NSW Architects Registration Board",
-      "source_type": "official",
-      "source_url": "https://www.architects.nsw.gov.au/architects-register",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.architects.nsw.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -12566,31 +12041,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-advertising-decisions",
-      "description": "Find New Zealand Advertising Standards Authority complaint decisions and appeals by keyword or latest listing page, with displayed dates, outcomes and links. Excludes filing complaints, legal advice and unpublished decisions.",
-      "path": "skills/nz-advertising-decisions",
-      "category": "public-data",
-      "source_owner": "Advertising Standards Authority",
-      "source_type": "official",
-      "source_url": "https://asa.co.nz/decisions/search-browse-decisions/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "asa.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-ai-policy",
       "description": "Map and brief official New Zealand AI policy guidance — public-service AI framework, responsible GenAI guidance, procurement, privacy, algorithm governance, AI strategy, and source-backed agency checklists. Use when the task involves NZ public-sector AI policy citations, compliance review, proposal evidence, AI governance questions, or agency GenAI policy drafting.",
       "path": "skills/nz-ai-policy",
@@ -12782,31 +12232,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.asb.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-axial-appliance-parts",
-      "description": "Look up replacement appliance parts by exact Axial SKU or search New Zealand listings for dishwasher, oven, fridge and vacuum spares. For personal viewing of NZD prices and online availability flags. No compatibility decisions, stock counts or ordering.",
-      "path": "skills/nz-axial-appliance-parts",
-      "category": "retail",
-      "source_owner": "Axial Appliance Servicing Ltd",
-      "source_type": "commercial",
-      "source_url": "https://axial.co.nz/shop/",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "axial.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -13507,31 +12932,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.clubsnz.org.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-coffee-supreme",
-      "description": "Check Coffee Supreme New Zealand online coffee bean and ground coffee bag prices in NZD by blend, grind and pack size, with the variant availability flag. Excludes cafe stock, shipping, subscriptions and checkout discounts.",
-      "path": "skills/nz-coffee-supreme",
-      "category": "food-and-fuel",
-      "source_owner": "Coffee Supreme",
-      "source_type": "commercial",
-      "source_url": "https://coffeesupreme.com/collections/coffee",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "coffeesupreme.com"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -15753,31 +15153,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-education-providers",
-      "description": "Find New Zealand education providers by name and location on NZQA, then check an organisation number, published international student Code signatory statement and provider category by NZQA detail ID. Excludes qualifications, enrolment and visa advice.",
-      "path": "skills/nz-education-providers",
-      "category": "education",
-      "source_owner": "New Zealand Qualifications Authority",
-      "source_type": "official",
-      "source_url": "https://www.nzqa.govt.nz/providers/index.do",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.nzqa.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-electricity",
       "description": "NZ electricity data. What households pay for power by region or town (average monthly bill, daily charge, cents per kWh, lines share), which power companies are biggest in a region, wholesale spot prices, grid demand, carbon intensity, historical nodal prices, generation by fuel type, solar uptake by region and street, retail margins of the big gentailers, and live power outages for nine lines companies. For other networks use nz-utility-outages. It does not compare plans or quote a price for one home. No login or API key.",
       "path": "skills/nz-electricity",
@@ -17039,31 +16414,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-jucy-campers",
-      "description": "Look up New Zealand JUCY and Chill’d rental campervan sleeping capacity and listed features by model, including self-contained labels, beds, toilets and showers. Excludes availability, prices and certification checks.",
-      "path": "skills/nz-jucy-campers",
-      "category": "travel",
-      "source_owner": "JUCY",
-      "source_type": "commercial",
-      "source_url": "https://www.jucy.com/nz/en/campervans",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.jucy.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-kathmandu",
       "description": "Look up Kathmandu New Zealand outdoor clothing, tents, packs and camping gear. Search product suggestions and check NZD prices and online availability by colour, size and SKU. No store stock or member pricing.",
       "path": "skills/nz-kathmandu",
@@ -17289,56 +16639,6 @@
         "data.linz.govt.nz"
       ],
       "last_verified": "2026-12-22",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-lbp-decisions",
-      "description": "Look up New Zealand Building Practitioners Board complaint decisions about licensed building practitioners (LBPs) by CB complaint number. Return decision dates, citation and stage labels, licence classes, disciplinary grounds and penalty labels. No name search, identity lookup, licence status or legal conclusions.",
-      "path": "skills/nz-lbp-decisions",
-      "category": "property",
-      "source_owner": "Ministry of Business, Innovation and Employment",
-      "source_type": "official",
-      "source_url": "https://www.lbp.govt.nz/complaints-and-past-decisions/past-complaint-decisions/search/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.lbp.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-lbp-fees",
-      "description": "Look up NZ Licensed Building Practitioner application and assessment fees by class, including standard and streamlined rates, multiple areas of practice and combined Carpentry and Site AoP 1. No eligibility decisions, renewals or fee calculation.",
-      "path": "skills/nz-lbp-fees",
-      "category": "government",
-      "source_owner": "Ministry of Business, Innovation and Employment",
-      "source_type": "official",
-      "source_url": "https://www.lbp.govt.nz/become-an-lbp/application-cost/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.lbp.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -17868,31 +17168,6 @@
       ],
       "last_verified": "2026-10-07",
       "health": "degraded",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-norwood-used-equipment",
-      "description": "Look up Norwood’s used tractors and farm machinery listings in New Zealand by brand and region. Returns advertised prices, GST labels and links by page. No stock confirmation, new equipment or valuations.",
-      "path": "skills/nz-norwood-used-equipment",
-      "category": "shopping",
-      "source_owner": "Norwood",
-      "source_type": "commercial",
-      "source_url": "https://www.norwood.co.nz/used-equipment/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.norwood.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -19848,31 +19123,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-university-book-shop",
-      "description": "Search University Book Shop in Dunedin, New Zealand by title or ISBN and check individual listings for author, ISBN, NZD price and availability. No textbook requirements, stock counts or delivery dates.",
-      "path": "skills/nz-university-book-shop",
-      "category": "retail",
-      "source_owner": "University Book Shop Otago",
-      "source_type": "commercial",
-      "source_url": "https://www.unibooks.co.nz/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.unibooks.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-utility-outages",
       "description": "Is the power or water off? Live and planned power outages from ten NZ lines companies (Wellington, Whangārei and Kaipara, Waipā, Gisborne and Wairoa, Kāpiti and Horowhenua, Nelson and Tasman, North Canterbury, Ashburton, South Canterbury, North Otago), Watercare Auckland water faults and shutdowns, and KiwiRail works. For Vector, Orion, Powerco, Aurora, WEL, Unison, Counties and Top Energy use nz-electricity outages. Says which networks it checked and could not check.",
       "path": "skills/nz-utility-outages",
@@ -19966,31 +19216,6 @@
         "services.arcgis.com"
       ],
       "last_verified": "2026-12-22",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-veterinary-council-fees",
-      "description": "Look up New Zealand Veterinary Council registration fees, annual practising certificate (APC) fees by practising year, non-practising fees and document charges with and without GST. No applications or refunds.",
-      "path": "skills/nz-veterinary-council-fees",
-      "category": "health",
-      "source_owner": "Veterinary Council of New Zealand",
-      "source_type": "official",
-      "source_url": "https://vetcouncil.org.nz/Web/Web/2.Resources/Fees.aspx",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "vetcouncil.org.nz"
-      ],
-      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -20463,31 +19688,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "oamaru-penguins",
-      "description": "Look up New Zealand’s Ōamaru Penguins evening viewing start time, latest penguin count, General and Premium ticket prices and entry conditions. Excludes daytime entry, future arrivals and availability.",
-      "path": "skills/oamaru-penguins",
-      "category": "travel",
-      "source_owner": "Ōamaru Penguins",
-      "source_type": "commercial",
-      "source_url": "https://www.penguins.co.nz/visit/evening-viewing/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.penguins.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "oia-statistics-nz",
       "description": "Query New Zealand Public Service Commission six-monthly OIA compliance statistics with per-period and per-agency views, including timeliness, extensions, transfers, refusals, proactive publication, and Ombudsman complaints.",
       "path": "skills/oia-statistics-nz",
@@ -20866,31 +20066,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.farmerjacks.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "perth-herdsman-market",
-      "description": "Check Perth grocery catering prices at The Herdsman Market in Churchlands, Western Australia. Search online products or look up a seafood, platter or family meal price by variant. Personal use only. No pickup slots, store inventory or ordering.",
-      "path": "skills/perth-herdsman-market",
-      "category": "shopping",
-      "source_owner": "The Herdsman Market",
-      "source_type": "commercial",
-      "source_url": "https://theherdsman.com.au/shop/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "theherdsman.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -21336,31 +20511,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.data.qld.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "qld-breastscreen",
-      "description": "Look up BreastScreen Queensland screening locations in Australia from a public town-centre coordinate. Returns street addresses, mobile van visit dates or approximate next visits and site links. Cannot check eligibility, available appointments or live opening.",
-      "path": "skills/qld-breastscreen",
-      "category": "health",
-      "source_owner": "State of Queensland (Queensland Health)",
-      "source_type": "official",
-      "source_url": "https://www.breastscreen.qld.gov.au/find-a-location",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.breastscreen.qld.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -22723,31 +21873,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "queenstown-shotover-jet",
-      "description": "Look up Queenstown, New Zealand Shotover Jet fares, family pass, child and infant rules, usual departures and check-in times by shuttle or self-drive. Excludes combos, live operation, seats and bookings.",
-      "path": "skills/queenstown-shotover-jet",
-      "category": "travel",
-      "source_owner": "Shotover Jet",
-      "source_type": "commercial",
-      "source_url": "https://www.shotoverjet.com/prices/individual/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.shotoverjet.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "raw-essentials-nz",
       "description": "Query Raw Essentials NZ public catalogue, product-page, and store-page HTML through a no-login read-only CLI. Use when a task needs current Raw Essentials product discovery or source-page detail; never for cart, checkout, account, payment, booking, or veterinary advice.",
       "path": "skills/raw-essentials-nz",
@@ -23053,32 +22178,6 @@
       "allowed_domains": [
         "www.sa.gov.au",
         "creativecommons.org"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "sa-school-zones",
-      "description": "Look up South Australian public school zones and preschool catchments at a coordinate for a selected enrolment year and year level. Returns mapped intersections only, without bus routes or enrolment decisions.",
-      "path": "skills/sa-school-zones",
-      "category": "education",
-      "source_owner": "Department for Education, Government of South Australia",
-      "source_type": "official",
-      "source_url": "https://www.education.sa.gov.au/parents-and-families/enrol-school-or-preschool/find-a-school-zone-or-preschool-catchment-area",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.education.sa.gov.au",
-        "lsa.geohub.sa.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -24671,31 +23770,6 @@
       "allowed_domains": [
         "discover.data.vic.gov.au",
         "fjc-vic-gov.my.salesforce-sites.com"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "vic-falls-creek",
-      "description": "Look up Falls Creek ski lift, terrain park and downhill run status labels, listed hours and run levels in Victoria, Australia. Returns the resort report with yearless update labels, without assuming live operation or safe access. Excludes snow depths and mountain biking.",
-      "path": "skills/vic-falls-creek",
-      "category": "sport",
-      "source_owner": "Falls Creek Ski Lift Pty Ltd",
-      "source_type": "commercial",
-      "source_url": "https://www.skifalls.com.au/discover-falls-creek/conditions-maps/lifts-terrain",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.skifalls.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
