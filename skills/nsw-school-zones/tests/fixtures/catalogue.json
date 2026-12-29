@@ -1,0 +1,16 @@
+{
+  "result": {
+    "id": "8b1e8161-7252-43d9-81ed-6311569cb1d7",
+    "temporal_coverage_to": "2026-10-02",
+    "license_id": "cc-by",
+    "resources": [
+      {
+        "url": "https://data.nsw.gov.au/data/dataset/8b1e8161-7252-43d9-81ed-6311569cb1d7/resource/32d6f502-ddb1-45d9-b114-5e34ddfd33ac/download/catchments.zip",
+        "last_modified": "2026-10-02T03:48:02.720277",
+        "size": 8574060,
+        "format": "ZIP"
+      }
+    ]
+  },
+  "success": true
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        146.9408028,
+        -36.0455063
+      ]
+    },
+    "properties": {
+      "entity_id": "98",
+      "description": "<h2>Lavington Library</h2> <div> <h3 class=\"related-content-title\">Address</h3> <div class=\"\"><p class=\"address\" translate=\"no\"><span class=\"address-line1\">Ground Floor, Northpoint Tower</span><br> <span class=\"address-line2\">Griffith Road</span><br> <span class=\"locality\">Lavington</span> <span class=\"administrative-area\">NSW</span> <span class=\"postal-code\">2641</span><br> <span class=\"country\">Australia</span></p></div> <h3 class=\"related-content-title\">Related Library</h3> <div class=\"\"><a href=\"/libraries-list/albury-city-libraries\" hreflang=\"en\">Albury City Libraries</a></div> </div> </br></br>"
+    }
+  },
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        144.74924,
+        -36.12376
+      ]
+    },
+    "properties": {
+      "entity_id": "462",
+      "description": "<h2>Moama Echuca Library</h2> <div> <h3 class=\"related-content-title\">Address</h3> <div class=\"\"><p class=\"address\" translate=\"no\"><span class=\"address-line1\">310 Hare Street</span><br> <span class=\"locality\">Echuca</span> <span class=\"administrative-area\">VIC</span> <span class=\"postal-code\">3564</span><br> <span class=\"country\">Australia</span></p></div> <h3 class=\"related-content-title\">Related Library</h3> <div class=\"\"><a href=\"/libraries-list/campaspe-libraries\" hreflang=\"en\">Campaspe Libraries</a></div> </div> </br></br>"
+    }
+  },
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        151.203431,
+        -33.906376
+      ]
+    },
+    "properties": {
+      "entity_id": "201",
+      "description": "<h2>Green Square Library</h2> <div> <h3 class=\"related-content-title\">Address</h3> <div class=\"\"><p class=\"address\" translate=\"no\"><span class=\"address-line1\">355 Botany Road</span><br> <span class=\"locality\">Zetland</span> <span class=\"administrative-area\">NSW</span> <span class=\"postal-code\">2017</span><br> <span class=\"country\">Australia</span></p></div> <h3 class=\"related-content-title\">Related Library</h3> <div class=\"\"><a href=\"/libraries-list/city-sydney-library\" hreflang=\"en\">City of Sydney Library</a></div> </div> </br></br>"
+    }
+  },
+  {
+    "type": "Feature",
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        151.7788922,
+        -32.926696
+      ]
+    },
+    "properties": {
+      "entity_id": "327",
+      "description": "<h2>Newcastle City Library</h2> <div> <h3 class=\"related-content-title\">Address</h3> <div class=\"\"><p class=\"address\" translate=\"no\"><span class=\"address-line1\">War Memorial Cultural Centre</span><br> <span class=\"address-line2\">15 Laman Street</span><br> <span class=\"locality\">Newcastle</span> <span class=\"administrative-area\">NSW</span> <span class=\"postal-code\">2300</span><br> <span class=\"country\">Australia</span></p></div> <h3 class=\"related-content-title\">Related Library</h3> <div class=\"\"><a href=\"/libraries-list/newcastle-region-library\" hreflang=\"en\">Newcastle Region Library</a></div> </div> </br></br>"
+    }
+  }
+]

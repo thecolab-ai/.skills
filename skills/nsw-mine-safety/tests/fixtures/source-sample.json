@@ -1,0 +1,8 @@
+{
+  "fixture": "alerts.html",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "source_url": "https://www.resources.nsw.gov.au/regulator-library?document_type_target_id=29&display_date_value=1&page=0",
+  "publication_dates": ["2026-10-27", "2026-09-17"]
+}

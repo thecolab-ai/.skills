@@ -1,0 +1,10 @@
+{
+  "objectIdFieldName": "OBJECTID",
+  "globalIdFieldName": "GlobalID",
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 7844,
+    "latestWkid": 7844
+  },
+  "features": []
+}

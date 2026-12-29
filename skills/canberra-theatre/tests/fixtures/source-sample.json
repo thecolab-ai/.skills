@@ -1,0 +1,7 @@
+{
+  "fixture": "Reduced listing structure, synthetic schedule and titles",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "card": "<li class=\"col\" data-ctcsearch-text=\"Example\"><div class=\"show-thumb\" data-show-id=\"100\"><a href=\"https://canberratheatrecentre.com.au/show/example/\" class=\"go-to-show\"><h3 class=\"show-thumb-heading\">Light &amp; Shade</h3><div class=\"show-thumb-date\">30 April – 1 May 2027</div><div class=\"show-thumb-buttons\"><span class=\"button\">CANCELLED<span class=\"visuallyhidden\">: Light &amp; Shade</span></span></div></a></div></li>"
+}

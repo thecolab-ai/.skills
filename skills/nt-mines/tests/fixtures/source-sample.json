@@ -1,0 +1,13 @@
+{
+  "fixture": "Trimmed MINESITES KML layout with illustrative points and names",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "fields": ["MODAT_ID", "NAME", "STATUS", "COM_MAJOR", "GEOLREGION", "MAP100", "MIN_METHOD"],
+  "placemark": "<Placemark id=\"kml_{pos}\"><name>{name}</name><ExtendedData><SchemaData schemaUrl=\"MINESITES_kml.kml#kml_schema_ft_MINESITES\">{attrs}</SchemaData></ExtendedData><Point><coordinates>{coords}</coordinates></Point></Placemark>",
+  "sites": [
+    [["123", "Sample", "Care and maintenance", "Lithium", "Pine Creek Orogen", "Bynoe"], "130.7,-12.6,0.0"],
+    [["124", "Sample UG", "Feasibility", "Lithium", "Pine Creek Orogen", "Bynoe"], "130.7,-12.6,0.0"],
+    [["200", "East", "Operating mine", "Bauxite", "Carpentaria Basin", "Gove", "Surface"], "136.8,-12.3,0.0"]
+  ]
+}

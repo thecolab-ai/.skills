@@ -1,0 +1,911 @@
+{
+  "feed_info": [
+    {
+      "feed_publisher_name": "NSW",
+      "feed_publisher_url": "http://transportnsw.info",
+      "feed_lang": "EN",
+      "feed_start_date": "20261204",
+      "feed_end_date": "20271203",
+      "feed_version": "20261204"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "nsw_sj2_1",
+      "agency_id": "OD4",
+      "route_short_name": "D200",
+      "route_long_name": "On Demand - Northern Beaches"
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "agency_id": "OD11",
+      "route_short_name": "D22",
+      "route_long_name": "On Demand - Dubbo"
+    }
+  ],
+  "agency": [
+    {
+      "agency_id": "OD4",
+      "agency_name": "Keoride",
+      "agency_timezone": "Australia/Sydney"
+    },
+    {
+      "agency_id": "OD11",
+      "agency_name": "LiveBetter",
+      "agency_timezone": "Australia/Sydney"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AA63",
+      "trip_id": "nsw_sj2_1_1_1_30_AA63_1",
+      "trip_short_name": "Northern Beaches to Hubs",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AA68",
+      "trip_id": "nsw_sj2_1_1_1_30_AA68_2",
+      "trip_short_name": "Northern Beaches to Hubs",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AB20",
+      "trip_id": "nsw_sj2_1_1_1_30_AB20_3",
+      "trip_short_name": "Northern Beaches to Hubs",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AB22",
+      "trip_id": "nsw_sj2_1_1_1_30_AB22_4",
+      "trip_short_name": "Northern Beaches to Hubs",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AA63",
+      "trip_id": "nsw_sj2_1_2_30_1_AA63_5",
+      "trip_short_name": "Hubs to Northern Beaches",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AA68",
+      "trip_id": "nsw_sj2_1_2_30_1_AA68_6",
+      "trip_short_name": "Hubs to Northern Beaches",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AB20",
+      "trip_id": "nsw_sj2_1_2_30_1_AB20_7",
+      "trip_short_name": "Hubs to Northern Beaches",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_1",
+      "service_id": "AB22",
+      "trip_id": "nsw_sj2_1_2_30_1_AB22_8",
+      "trip_short_name": "Hubs to Northern Beaches",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_22_31_21_AA66_44",
+      "trip_short_name": "Tottenham to Dubbo",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_23_40_21_AA66_45",
+      "trip_short_name": "Albert to Dubbo",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_24_29_21_AA66_46",
+      "trip_short_name": "Narromine to Dubbo",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_25_21_29_AA66_47",
+      "trip_short_name": "Dubbo to Narromine",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_26_21_40_AA66_48",
+      "trip_short_name": "Dubbo to Albert",
+      "trip_note": ""
+    },
+    {
+      "route_id": "nsw_sj2_14",
+      "service_id": "AA66",
+      "trip_id": "nsw_sj2_14_27_21_31_AA66_49",
+      "trip_short_name": "Dubbo to Tottenham",
+      "trip_note": ""
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "AA63",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261204",
+      "end_date": "20271203"
+    },
+    {
+      "service_id": "AA66",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261204",
+      "end_date": "20271203"
+    },
+    {
+      "service_id": "AA68",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "0",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261204",
+      "end_date": "20271203"
+    },
+    {
+      "service_id": "AB20",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "0",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "1",
+      "sunday": "0",
+      "start_date": "20261204",
+      "end_date": "20271203"
+    },
+    {
+      "service_id": "AB22",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "0",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "1",
+      "start_date": "20261204",
+      "end_date": "20271203"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "AA68",
+      "date": "20261225",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "AB22",
+      "date": "20261225",
+      "exception_type": "1"
+    }
+  ],
+  "stop_times": [
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AA63_1",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "22:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AA63_1",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "22:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AA68_2",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AA68_2",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AB20_3",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AB20_3",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AB22_4",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "21:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_1_1_30_AB22_4",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "21:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AA63_5",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "22:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AA63_5",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "22:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AA68_6",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AA68_6",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "06:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AB20_7",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AB20_7",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "23:30:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AB22_8",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_30",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "21:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_1_2_30_1_AB22_8",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_1",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "07:00:00",
+      "end_pickup_drop_off_window": "21:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_1",
+      "drop_off_booking_rule_id": "booking_rule_sj2_1",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_22_31_21_AA66_44",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_31",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "08:15:00",
+      "end_pickup_drop_off_window": "08:15:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_22_31_21_AA66_44",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "08:15:00",
+      "end_pickup_drop_off_window": "26:59:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_23_40_21_AA66_45",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_40",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "08:50:00",
+      "end_pickup_drop_off_window": "08:50:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_23_40_21_AA66_45",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "08:50:00",
+      "end_pickup_drop_off_window": "26:59:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_24_29_21_AA66_46",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_29",
+      " location_id": "",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "10:00:00",
+      "end_pickup_drop_off_window": "10:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_24_29_21_AA66_46",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "10:00:00",
+      "end_pickup_drop_off_window": "26:59:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_25_21_29_AA66_47",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "00:00:00",
+      "end_pickup_drop_off_window": "15:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_25_21_29_AA66_47",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_29",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "15:00:00",
+      "end_pickup_drop_off_window": "15:00:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_26_21_40_AA66_48",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "00:00:00",
+      "end_pickup_drop_off_window": "16:10:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_26_21_40_AA66_48",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_40",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "16:10:00",
+      "end_pickup_drop_off_window": "16:10:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_27_21_31_AA66_49",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "",
+      " location_id": "nsw_21",
+      "stop_sequence": "1",
+      "start_pickup_drop_off_window": "00:00:00",
+      "end_pickup_drop_off_window": "16:35:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "nsw_sj2_14_27_21_31_AA66_49",
+      "arrival_time": "",
+      "departure_time": "",
+      "stop_id": "",
+      "location_group_id": "nsw_location_group_31",
+      " location_id": "",
+      "stop_sequence": "2",
+      "start_pickup_drop_off_window": "16:35:00",
+      "end_pickup_drop_off_window": "16:35:00",
+      "pickup_booking_rule_id": "booking_rule_sj2_14",
+      "drop_off_booking_rule_id": "booking_rule_sj2_14",
+      "stop_headsign": "",
+      "pickup_type": "2",
+      "drop_off_type": "2",
+      "shape_dist_traveled": "",
+      "timepoint": "",
+      "stop_note": ""
+    }
+  ],
+  "location_groups": [
+    {
+      "location_group_id": "nsw_location_group_29",
+      "location_group_name": "Narromine"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "location_group_name": "Northern Beaches Hubs"
+    },
+    {
+      "location_group_id": "nsw_location_group_31",
+      "location_group_name": "Tottenham"
+    },
+    {
+      "location_group_id": "nsw_location_group_40",
+      "location_group_name": "Albert"
+    }
+  ],
+  "location_group_stops": [
+    {
+      "location_group_id": "nsw_location_group_29",
+      "stop_id": "nsw_CP_4042"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "2101130"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "2101131"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "2103108"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G2101134"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210228"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210342"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210381"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210615"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210619"
+    },
+    {
+      "location_group_id": "nsw_location_group_30",
+      "stop_id": "G210728"
+    },
+    {
+      "location_group_id": "nsw_location_group_31",
+      "stop_id": "nsw_CP_4040"
+    },
+    {
+      "location_group_id": "nsw_location_group_40",
+      "stop_id": "nsw_CP_4041"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "2101130",
+      "stop_name": "Narrabeen B-Line, Narrabeen"
+    },
+    {
+      "stop_id": "2101131",
+      "stop_name": "Warriewood B-Line, Warriewood"
+    },
+    {
+      "stop_id": "2103108",
+      "stop_name": "Mona Vale B-Line, Mona Vale"
+    },
+    {
+      "stop_id": "G2101134",
+      "stop_name": "Elanora Heights Shops, St Andrews Gate, Elanora Heights"
+    },
+    {
+      "stop_id": "G210228",
+      "stop_name": "Warriewood Square, Jacksons Rd, Warriewood"
+    },
+    {
+      "stop_id": "G210342",
+      "stop_name": "Mona Vale Public School, Waratah St, Mona Vale"
+    },
+    {
+      "stop_id": "G210381",
+      "stop_name": "Mona Vale Hospital, Coronation St, Mona Vale"
+    },
+    {
+      "stop_id": "G210615",
+      "stop_name": "Barrenjoey Rd before Robertson Rd, Newport"
+    },
+    {
+      "stop_id": "G210619",
+      "stop_name": "Barrenjoey Rd after Bramley Ave, Newport"
+    },
+    {
+      "stop_id": "G210728",
+      "stop_name": "Avalon Beach SLSC, Barrenjoey Rd, Avalon"
+    },
+    {
+      "stop_id": "nsw_CP_4040",
+      "stop_name": "Gem of the West Caf\u00e9, Umang Street"
+    },
+    {
+      "stop_id": "nsw_CP_4041",
+      "stop_name": "Rabbit Trap Hotel, Federation Street"
+    },
+    {
+      "stop_id": "nsw_CP_4042",
+      "stop_name": "Narromine Aquatic Centre"
+    }
+  ],
+  "booking_rules": [
+    {
+      "booking_rule_id": "booking_rule_sj2_1",
+      "booking_type": "1",
+      "info_url": "https://www.keoride.com.au/",
+      "message": "",
+      "prior_notice_duration_max": "",
+      "prior_notice_duration_min": "30"
+    },
+    {
+      "booking_rule_id": "booking_rule_sj2_14",
+      "booking_type": "1",
+      "info_url": "https://livebetter.org.au/transport-services/on-demand-public-transport/on-demand-public-transport-tottenham-to-dubbo/",
+      "message": "Bookings must be made by 3pm the day before your trip",
+      "prior_notice_duration_max": "1440",
+      "prior_notice_duration_min": "0"
+    }
+  ],
+  "locations.geojson": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "id": "nsw_1",
+        "properties": {
+          "stop_name": "Northern Beaches"
+        },
+        "type": "Feature",
+        "geometry": null
+      },
+      {
+        "id": "nsw_21",
+        "properties": {
+          "stop_name": "Dubbo"
+        },
+        "type": "Feature",
+        "geometry": null
+      }
+    ]
+  }
+}

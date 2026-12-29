@@ -1,0 +1,12 @@
+{
+  "id": 101, "name": "PLA+ 1.75mm &#8211; Example", "type": "simple",
+  "permalink": "https://3dprintingservices.co.nz/product/pla-example/",
+  "sku": "EX1", "on_sale": false,
+  "prices": {"price":"2310","regular_price":"2310","sale_price":"2310",
+             "price_range":null,"currency_code":"NZD","currency_minor_unit":2},
+  "price_html": "<span>23.10</span> <small class=\"woocommerce-price-suffix\">+gst</small>",
+  "has_options":false, "is_purchasable":true,
+  "is_in_stock":true,"is_on_backorder":false,
+  "stock_availability":{"text":"In stock","class":"in-stock"},
+  "is_password_protected":false
+}

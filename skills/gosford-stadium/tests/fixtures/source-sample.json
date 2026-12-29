@@ -1,0 +1,9 @@
+{
+  "modified": "2026-11-30T12:00:00+00:00",
+  "cards": [
+    ["season-closure", "Season Closure", "Tue, 29 Dec 2026"],
+    ["first-game", "Demo Double Header", "Fri, 1 Jan 2027 &#8226; 6:00 pm"],
+    ["second-game", "Demo Game", "Sat, 2 Jan 2027 &#8226; 12:00 am"]
+  ],
+  "detail": "<h1 class=\"wp-block-post-title\">Demo Double Header</h1><p class=\"event-detail__date wp-block-paragraph\">Fri, 1 Jan 2027 &#8226; 6:00 pm</p><div class=\"entry-content wp-block-post-content example\"><p>Gates Open &#8211; 2pm</p><p>ALW Kick Off &#8211; 3:15pm</p><p>ALM Kick Off &#8211; 7:30pm</p></div>"
+}

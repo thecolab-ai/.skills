@@ -1,0 +1,97 @@
+{
+  "page": "<html><h1>Register of building work orders</h1><script type=\"application/json\" data-drupal-selector=\"drupal-settings-json\">{\"dcsResourceSearchAndFilterBlock\": {\"example\": {\"queryVocabularies\": [{\"indexField\": \"agency_name\", \"items\": [{\"value\": \"Building Commission NSW\"}]}, {\"indexField\": \"name_category\", \"items\": [{\"value\": \"Building work rectification orders\"}, {\"value\": \"Prohibition orders\"}, {\"value\": \"Stop work orders\"}, {\"value\": \"Rectification orders\"}]}]}}}</script></html>",
+  "data": {
+    "timed_out": false,
+    "_shards": {
+      "total": 5,
+      "successful": 5,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 2,
+        "relation": "eq"
+      },
+      "hits": [
+        {
+          "_source": {
+            "agency_name": [
+              "Building Commission NSW"
+            ],
+            "status": [
+              true
+            ],
+            "type": [
+              "resource"
+            ],
+            "name_resource_type": [
+              "Order"
+            ],
+            "name_category": [
+              "Rectification orders",
+              "Building and construction"
+            ],
+            "nid": [
+              1
+            ],
+            "title": [
+              "Example &amp; Company"
+            ],
+            "summary": [
+              "Sample site 1"
+            ],
+            "html_content": [
+              "<p>The original order was replaced.</p>",
+              "<p>Example &amp; Company, SP100536</p>"
+            ],
+            "url": [
+              "/departments-and-agencies/building-commission/register-of-building-work-orders/example-1"
+            ],
+            "resource_date": [
+              1735905600
+            ]
+          }
+        },
+        {
+          "_source": {
+            "agency_name": [
+              "Building Commission NSW"
+            ],
+            "status": [
+              true
+            ],
+            "type": [
+              "resource"
+            ],
+            "name_resource_type": [
+              "Order"
+            ],
+            "name_category": [
+              "Stop work orders",
+              "Building and construction"
+            ],
+            "nid": [
+              2
+            ],
+            "title": [
+              "Example &amp; Company"
+            ],
+            "summary": [
+              "Sample site 2"
+            ],
+            "html_content": [
+              "<p>Work at the development must stop.</p>"
+            ],
+            "url": [
+              "/departments-and-agencies/building-commission/register-of-building-work-orders/example-2"
+            ],
+            "resource_date": [
+              1735819200
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

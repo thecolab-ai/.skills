@@ -1,0 +1,12 @@
+<rss xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#" version="2.0">
+<channel><title>Fire and Rescue NSW Fire Stations</title>
+<pubDate>Wed, 28 Jan 2026 17:53:37 +1200</pubDate>
+<item><pubDate>Wed, 28 Jan 2026 17:53:37 +1200</pubDate>
+<title>009, Example Fire Station</title>
+<description>1 Example Road, Example NSW 2222</description>
+<geo:lat>-33.2</geo:lat><geo:long>150.3</geo:long></item>
+<item><pubDate>Wed, 28 Jan 2026 17:53:37 +1200</pubDate>
+<title>800, Sample Fire Station</title>
+<description>Cnr North &amp; South Street, Sample NSW 2333</description>
+<geo:lat>-32.2</geo:lat><geo:long>151.3</geo:long></item>
+</channel></rss>

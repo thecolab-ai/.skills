@@ -1,0 +1,33 @@
+{
+  "total_count": 2,
+  "results": [
+    {
+      "propnum": "example-1",
+      "address": "1 Example Road\rEXAMPLE VIC 3350",
+      "collectionday": "Tuesday D",
+      "nextwaste": "2026-12-29",
+      "nextrecycle": "2026-12-29",
+      "nextgreen": "2027-01-05",
+      "suburb": "Example",
+      "street": "Example Road",
+      "service_type": "all_collections",
+      "collection_day": "Tuesday",
+      "zone": "D",
+      "next_glass": "2027-01-19"
+    },
+    {
+      "propnum": "example-2",
+      "address": "2 Example Road\rEXAMPLE VIC 3350",
+      "collectionday": null,
+      "nextwaste": "2026-12-29",
+      "nextrecycle": "2026-12-29",
+      "nextgreen": null,
+      "suburb": "Example",
+      "street": "Example Road",
+      "service_type": "all_collections",
+      "collection_day": null,
+      "zone": null,
+      "next_glass": null
+    }
+  ]
+}

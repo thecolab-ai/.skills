@@ -1,0 +1,129 @@
+[
+  {
+    "dataset_id": "ferry-terminals",
+    "metas": {
+      "default": {
+        "license": "CC BY 4.0",
+        "records_count": 4
+      },
+      "custom": {
+        "last-updated-custom": "2026-07-24",
+        "update-due-custom": "2027-07-18",
+        "data-temporal-coverage-to-custom": "2026-07-08"
+      }
+    }
+  },
+  {
+    "total_count": 4,
+    "results": [
+      {
+        "description": "North Quay ferry terminal",
+        "streetname": "Queens Wharf Road",
+        "suburb": "Brisbane City",
+        "service_type": "CityCat",
+        "access_notes": "Wheelchair Access",
+        "lift_access": "Yes",
+        "gangway_level_landing": "Yes",
+        "braille_signage_present": "Yes",
+        "seat_present": "Yes",
+        "drinking_fountain_present": "Yes",
+        "parking": "No",
+        "accessible_parking": "No",
+        "accessible_loading_zone": "No",
+        "bike_rack": "No",
+        "toilet": "No",
+        "accessible_toilet": "Toilet available on CityCat ferries",
+        "nearby_bus_services": "Yes",
+        "hastus": "317593",
+        "last_inspection_date": "2024-02-21T01:00:00+00:00",
+        "boarding_gates": 3,
+        "geo_point_2d": {
+          "lon": 153.02254206833584,
+          "lat": -27.472785471954218
+        },
+        "url_terminal_query": "https://jp.translink.com.au/plan-your-journey/stops/317593"
+      },
+      {
+        "description": "West End ferry terminal",
+        "streetname": "Hoogley Street",
+        "suburb": "West End",
+        "service_type": "CityCat",
+        "access_notes": "Wheelchair Access",
+        "lift_access": "No",
+        "gangway_level_landing": "No",
+        "braille_signage_present": "No",
+        "seat_present": "Yes",
+        "drinking_fountain_present": "No",
+        "parking": "Yes - on-street",
+        "accessible_parking": "No",
+        "accessible_loading_zone": "No",
+        "bike_rack": "Yes",
+        "toilet": "Yes - Accessible",
+        "accessible_toilet": "Toilet available on CityCat ferries",
+        "nearby_bus_services": "Yes",
+        "hastus": "317574",
+        "last_inspection_date": "2024-02-22T01:00:00+00:00",
+        "boarding_gates": 2,
+        "geo_point_2d": {
+          "lon": 153.00322901615974,
+          "lat": -27.49038341049795
+        },
+        "url_terminal_query": "https://jp.translink.com.au/plan-your-journey/stops/317574"
+      },
+      {
+        "description": "Dockside ferry terminal",
+        "streetname": "Ferry Street",
+        "suburb": "Kangaroo Point",
+        "service_type": "Cross River Ferry",
+        "access_notes": "Wheelchair Access",
+        "lift_access": "No",
+        "gangway_level_landing": "YES",
+        "braille_signage_present": "YES",
+        "seat_present": "Yes",
+        "drinking_fountain_present": "No",
+        "parking": "Yes - restricted",
+        "accessible_parking": "No",
+        "accessible_loading_zone": "No",
+        "bike_rack": "No",
+        "toilet": "No",
+        "accessible_toilet": "No",
+        "nearby_bus_services": "No",
+        "hastus": "317581",
+        "last_inspection_date": "2021-05-25T02:00:00+00:00",
+        "boarding_gates": 2,
+        "geo_point_2d": {
+          "lon": 153.03919882761383,
+          "lat": -27.472374428048262
+        },
+        "url_terminal_query": "https://jp.translink.com.au/plan-your-journey/stops/317581"
+      },
+      {
+        "description": "Apollo Road ferry terminal",
+        "streetname": "Apollo Street",
+        "suburb": "Bulimba",
+        "service_type": "CityCat",
+        "access_notes": "Partially Accessible",
+        "lift_access": "No",
+        "gangway_level_landing": "No",
+        "braille_signage_present": "No",
+        "seat_present": "Yes",
+        "drinking_fountain_present": "No",
+        "parking": "Yes - on-street",
+        "accessible_parking": "No",
+        "accessible_loading_zone": "Yes",
+        "bike_rack": "Yes",
+        "toilet": "No",
+        "accessible_toilet": "Toilet available on CityCat ferries",
+        "nearby_bus_services": "Yes",
+        "hastus": "307147",
+        "last_inspection_date": "2024-04-17T02:00:00+00:00",
+        "boarding_gates": 1,
+        "geo_point_2d": {
+          "lon": 153.06380808202147,
+          "lat": -27.443147475251703
+        },
+        "url_terminal_query": "https://jp.translink.com.au/plan-your-journey/stops/307147"
+      }
+    ]
+  }
+]

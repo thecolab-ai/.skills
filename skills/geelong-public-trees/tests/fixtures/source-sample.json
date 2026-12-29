@@ -1,0 +1,41 @@
+{
+  "total_count": 111,
+  "results": [
+    {
+      "tree_id": 393,
+      "address": "NOT AVAIL",
+      "structure": "Fair",
+      "suburb": "GEELONG",
+      "genus": "EUCALYPTUS",
+      "species": "LEUCOXYLON",
+      "common": "YELLOW GUM",
+      "unittype": "STREET",
+      "age": "Semi-mature",
+      "plant_year": null,
+      "health": "Good",
+      "geo_point_2d": {
+        "lon": 144.35902732556792,
+        "lat": -38.14661219552622
+      },
+      "height_range": "5-10 metres"
+    },
+    {
+      "tree_id": 453,
+      "address": "154-160 Little Malop Street",
+      "structure": "Fair",
+      "suburb": "GEELONG",
+      "genus": "EUCALYPTUS",
+      "species": "LEUCOXYLON",
+      "common": "YELLOW GUM",
+      "unittype": "STREET",
+      "age": "Semi-mature",
+      "plant_year": null,
+      "health": "Fair",
+      "geo_point_2d": {
+        "lon": 144.3631938096953,
+        "lat": -38.14969233845828
+      },
+      "height_range": "15-20 metres"
+    }
+  ]
+}

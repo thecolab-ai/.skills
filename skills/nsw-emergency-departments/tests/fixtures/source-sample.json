@@ -1,0 +1,8 @@
+[
+  [{"hospitalID":209,"hospitalName":"Westmead Hospital","isReportingOnline":"True","type":"hospital"}],
+  {"d":{"results":[]}},
+  {
+    "hospitalDetails":[{"hospitalID":209,"hospitalName":"Westmead Hospital","facilityIdentifier":"D224","districtName":"Western Sydney Local Health District"}],
+    "waitingDetails":[{"waitCount":5,"lastUpdatedDate":"2026-12-23T11:10:01","waitCountThreshold":100,"facilityIdentifier":"D224","totalDurationSinceLastUpdate":7}]
+  }
+]

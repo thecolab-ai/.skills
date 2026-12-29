@@ -1,0 +1,84 @@
+{
+  "layer": {
+    "name": "Development Applications",
+    "geometryType": "esriGeometryPoint",
+    "editingInfo": {
+      "lastEditDate": 1797707152524,
+      "schemaLastEditDate": 1797707152524,
+      "dataLastEditDate": 1797707152524
+    },
+    "dateFieldsTimeReference": {
+      "timeZone": "UTC",
+      "timeZoneIANA": "Etc/UTC",
+      "respectsDaylightSaving": false
+    }
+  },
+  "page": {
+    "type": "FeatureCollection",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "EPSG:4326"
+      }
+    },
+    "properties": {
+      "exceededTransferLimit": true
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 17107,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            153.101855046359,
+            -27.2309895325335
+          ]
+        },
+        "properties": {
+          "OBJECTID": 17107,
+          "DECISION_TYPE_CODE": null,
+          "SA1_MAIN16": "31305137924",
+          "SA2_MAIN16": "313051379",
+          "SA3_CODE16": "31305",
+          "FORMATTED_APPLICATION_NUMBER": "DA/2026/6130",
+          "STATUS_DESCRIPTION": "Lodged",
+          "LODGED_DATE": 1796176578000,
+          "DECISION_DATE": null,
+          "ACCEPTED_DATE": null,
+          "DECISION_TYPE_DESCRIPTION": null,
+          "TYPE_DESCRIPTION": "Development Application",
+          "DESCRIPTION": "Operational Works - Development Permit for Driveway Crossover",
+          "DA_TRACKER_URL": "https://www.moretonbay.qld.gov.au/Services/Building-Development/DA-Tracker/11868973"
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 17103,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            153.112858884991,
+            -27.2142096295891
+          ]
+        },
+        "properties": {
+          "OBJECTID": 17103,
+          "DECISION_TYPE_CODE": null,
+          "SA1_MAIN16": "31305154201",
+          "SA2_MAIN16": "313051542",
+          "SA3_CODE16": "31305",
+          "FORMATTED_APPLICATION_NUMBER": "DA/2026/6119",
+          "STATUS_DESCRIPTION": "Current",
+          "LODGED_DATE": 1796165444000,
+          "DECISION_DATE": null,
+          "ACCEPTED_DATE": null,
+          "DECISION_TYPE_DESCRIPTION": null,
+          "TYPE_DESCRIPTION": "Development Application",
+          "DESCRIPTION": "Building Work - Development Permit for Domestic Outbuilding (Carport) - assessed against the Planning Scheme;;;;",
+          "DA_TRACKER_URL": "https://www.moretonbay.qld.gov.au/Services/Building-Development/DA-Tracker/11868449"
+        }
+      }
+    ]
+  }
+}

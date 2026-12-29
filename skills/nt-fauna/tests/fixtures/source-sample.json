@@ -1,0 +1,243 @@
+{
+  "fixture": "NT Fauna Species Checklist, trimmed cells, CC BY",
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "sheets": {
+    "1": [
+      {
+        "A": "Checklist of the Frogs of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "AMPHIBIA",
+        "B": "ANURA",
+        "C": "BUFONIDAE",
+        "D": "Rhinella",
+        "E": "Rhinella marina",
+        "G": "Cane Toad",
+        "H": "(Int)",
+        "I": "(not listed)",
+        "J": "Introduced"
+      }
+    ],
+    "2": [
+      {
+        "A": "Checklist of the Birds of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "AVES",
+        "B": "PASSERIFORMES",
+        "C": "ESTRILDIDAE",
+        "D": "Chloebia",
+        "E": "Chloebia gouldiae",
+        "G": "Gouldian Finch",
+        "H": "VU",
+        "I": "EN",
+        "J": "Native to the N.T."
+      },
+      {
+        "A": "AVES",
+        "B": "COLUMBIFORMES",
+        "C": "COLUMBIDAE",
+        "D": "Geophaps",
+        "E": "Geophaps smithii",
+        "F": "Geophaps smithii smithii",
+        "G": "Partridge Pigeon (eastern)",
+        "H": "VU",
+        "I": "VU",
+        "J": "Endemic to the N.T."
+      }
+    ],
+    "3": [
+      {
+        "A": "Checklist of the Mammals of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "MAMMALIA",
+        "B": "RODENTIA",
+        "C": "MURIDAE",
+        "D": "Zyzomys",
+        "E": "Zyzomys pedunculatus",
+        "G": "Central Rock-rat",
+        "H": "CR",
+        "I": "CR",
+        "J": "Native to the N.T."
+      },
+      {
+        "A": "MAMMALIA",
+        "B": "SIRENIA",
+        "C": "DUGONGIDAE",
+        "D": "Dugong",
+        "E": "Dugong dugon",
+        "G": "Dugong",
+        "H": "NT",
+        "I": "(not listed)",
+        "J": "Native to the N.T."
+      }
+    ],
+    "4": [
+      {
+        "A": "Checklist of the Reptiles of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "REPTILIA",
+        "B": "CROCODYLIA",
+        "C": "CROCODYLIDAE",
+        "D": "Crocodylus",
+        "E": "Crocodylus porosus",
+        "G": "Saltwater Crocodile",
+        "H": "LC",
+        "I": "(not listed)",
+        "J": "Native to the N.T."
+      },
+      {
+        "A": "REPTILIA",
+        "B": "TESTUDINES",
+        "C": "CHELONIIDAE",
+        "D": "Natator",
+        "E": "Natator depressus",
+        "G": "Flatback Turtle",
+        "H": "DD",
+        "I": "VU",
+        "J": "Native to the N.T."
+      },
+      {
+        "A": "REPTILIA",
+        "B": "TESTUDINES",
+        "C": "DERMOCHELYIDAE",
+        "D": "Dermochelys",
+        "E": "Dermochelys coriacea",
+        "G": "Leatherback Turtle",
+        "H": "CR",
+        "I": "EN",
+        "J": "Native to the N.T."
+      }
+    ],
+    "5": [
+      {
+        "A": "Checklist of the Fish of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "ACTINOPTERYGII",
+        "B": "PERCIFORMES",
+        "C": "LATIDAE",
+        "D": "Lates",
+        "E": "Lates calcarifer",
+        "G": "Barramundi",
+        "H": "LC",
+        "I": "(not listed)"
+      }
+    ],
+    "6": [
+      {
+        "A": "Checklist of the threatened Invertebrate of Northern Territory"
+      },
+      {
+        "A": "This update:",
+        "B": "46275.616612152779"
+      },
+      {
+        "A": "CLASS",
+        "B": "ORDER",
+        "C": "FAMILY",
+        "D": "GENUS",
+        "E": "SPECIES",
+        "F": "SUBSPECIES",
+        "G": "COMMON NAME",
+        "H": "TERRITORY PARKS AND WILDLIFE ACT CLASSIFICATION",
+        "I": "ENVIRONMENT PROTECTION AND BIODIVERSITY CONSERVATION ACT CLASSIFICATION",
+        "J": "INTRODUCED STATUS"
+      },
+      {
+        "A": "INSECTA",
+        "B": "LEPIDOPTERA",
+        "C": "LYCAENIDAE",
+        "D": "Ogyris",
+        "E": "Ogyris doddi",
+        "G": "Dodd's Azure",
+        "H": "EN",
+        "I": "(not listed)",
+        "J": "Endemic to the N.T."
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "mandorah": [
+    ["Day","Depart Cullen Bay","Depart Mandorah"],
+    ["Mon - Fri*", "6:15 am", "6:40 am"],
+    ["Daily", "12:30 pm", "12:55 pm"],
+    ["Fri, Sat & Public Holiday Eve", "12:00 am midnight", "12:40 am"]
+  ],
+  "groote": [
+    [
+      ["Example Days","Depart","","","Arrive",""],
+      ["Time","","","Time","",""],
+      ["9:10am","Groote Eylandt","","10:10am","Bickerton Island",""],
+      ["11:10am","Bickerton Island","","12:10pm","Numbulwar",""]
+    ],
+    [
+      ["Other Days","Depart","","","Arrive"],
+      ["Time","","","Time",""],
+      ["1:05pm","Numbulwar","","3:45pm","Groote Eylandt"]
+    ]
+  ]
+}

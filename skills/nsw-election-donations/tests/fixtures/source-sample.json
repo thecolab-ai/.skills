@@ -1,0 +1,32 @@
+{
+  "labels": [
+    "<strong>Albury</strong> : <br>Amount: $6,490.00 <br>Number of Donations: 14 <br>Average Donation: $463.57<br>",
+    "<strong>Clarence</strong> : <br>Amount: $0.00 <br>Number of Donations: 0 <br>Average Donation: $0.00<br>",
+    "<strong>Sydney</strong> : <br>Amount: $488,296.64 <br>Number of Donations: 157 <br>Average Donation: $3,110.17<br>"
+  ],
+  "columns": [
+    [
+      "Albury",
+      "Sydney",
+      "Interstate"
+    ],
+    [
+      6490.0,
+      488296.64,
+      103488.12
+    ],
+    [
+      14,
+      157,
+      41
+    ]
+  ],
+  "headers": [
+    "District",
+    "Amount",
+    "No. of Donations",
+    "Total Donations",
+    "$598,274.76",
+    "212"
+  ]
+}

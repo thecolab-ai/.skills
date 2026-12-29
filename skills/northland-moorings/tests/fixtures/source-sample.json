@@ -1,0 +1,8 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {"wkid": 4326, "latestWkid": 4326},
+  "features": [
+    {"attributes": {"OBJECTID": 3, "IRISID": "TEST.123", "MooringNumber": "A10   ", "ActivitySubType": "Example", "MaxVesselLengthPermitted": 7.3}, "geometry": {"x": 174.1, "y": -35.2}},
+    {"attributes": {"OBJECTID": 8, "IRISID": null, "MooringNumber": "A101", "ActivitySubType": "Example", "MaxVesselLengthPermitted": null}, "geometry": {"x": 174.10002, "y": -35.2}}
+  ]
+}

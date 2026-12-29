@@ -1,0 +1,60 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 2,
+        "site_code": "N57",
+        "site_name": "Nepean River @ Penrith",
+        "region": "Metro South Coast",
+        "current_status": "0",
+        "first_date": 1797381180000,
+        "current_tox_count": 770.0,
+        "current_tox_bio": 0.085,
+        "current_cyan_count": 178994.0,
+        "current_cyan_bio": 0.28
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 222,
+        "site_code": "DLH001",
+        "site_name": "Lake Hume at Heywoods",
+        "region": "Murray Sunraysia",
+        "current_status": "2",
+        "first_date": 1797809700000,
+        "current_tox_count": 656176.0,
+        "current_tox_bio": 18.348,
+        "current_cyan_count": 675171.0,
+        "current_cyan_bio": 18.392
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 223,
+        "site_code": "DLH002",
+        "site_name": "Hume Dam Lake Hume Resort ",
+        "region": "Murray Sunraysia",
+        "current_status": "2",
+        "first_date": 1797196380000,
+        "current_tox_count": 136370.0,
+        "current_tox_bio": 3.811,
+        "current_cyan_count": 206509.0,
+        "current_cyan_bio": 4.023
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 1162,
+        "site_code": "N1337",
+        "site_name": "MENINDEE LAKES AT SUNSET STRIP",
+        "region": null,
+        "current_status": "2",
+        "first_date": 1793566980000,
+        "current_tox_count": 0.0,
+        "current_tox_bio": 0.0,
+        "current_cyan_count": 84696793.0,
+        "current_cyan_bio": 139.195
+      }
+    }
+  ]
+}

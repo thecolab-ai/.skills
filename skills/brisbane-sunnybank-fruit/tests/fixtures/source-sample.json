@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {"X-WP-Total": 1, "X-WP-TotalPages": 1},
+  "body": [{
+    "id": 13, "name": "Sample &#8211; Each", "type": "simple",
+    "permalink": "https://sunnybankfruit.com.au/shop/sample-1kg/",
+    "on_sale": true, "is_in_stock": false,
+    "prices": {"price": "45", "regular_price": "125", "sale_price": "45",
+               "price_range": null, "currency_code": "AUD", "currency_minor_unit": 2}
+  }]
+}

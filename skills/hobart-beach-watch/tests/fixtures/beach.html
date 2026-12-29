@@ -1,0 +1,25 @@
+<html>
+<p>The program tests water quality at 1 swimming sites.</p>
+<p>The RWQ season&nbsp;is&nbsp;now open.</p>
+<h2>Beach Watch <span class="subdued">20 December 2026</span></h2>
+<div class="table-container" id="table-beach">
+<button id="table-toggle-beach" type="button">Show data</button>
+<table class="in-season">
+<thead><tr>
+<th class="location">Location</th>
+<th class="longterm">Long-term rating</th>
+<th class="weekly">Weekly sample result</th>
+<th class="forecast">Pollution forecast for today</th>
+</tr></thead>
+<tbody><tr>
+<td class="location"><a href="#">Example Beach</a></td>
+<td class="longterm fair">Fair</td>
+<td class="weekly">Pass</td>
+<td class="forecast likely"><span>Likely</span></td>
+</tr></tbody>
+</table>
+</div>
+<script>
+var marker_beach1 = marker.bindPopup("<h4>Example Beach</h4><p><strong>Forecast for today</strong> <span class='value'>Pollution likely</span></p><p><strong>Long-term rating</strong> <span class='value'>Fair</span></p><p><strong>Latest result</strong> <span class='value'>Pass</span><br><small>Based on samples on 11 Dec 2026.</small></p>");
+</script>
+</html>

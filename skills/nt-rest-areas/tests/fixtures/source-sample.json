@@ -1,0 +1,9 @@
+{
+  "fixture": "Synthetic rest stops using the public table structure, no source listings",
+  "header": "<tr><th id=\"a\">Rest stop</th><th id=\"b\">Distance</th><th id=\"c\">Facilities</th></tr>",
+  "rows": [
+    "<tr><td headers=\"a\">Example Dam (closed)</td><td headers=\"b\">North (23km)<br />South (78km)</td><td headers=\"c\"><ul><li>table</li><li>no camping</li></ul></td></tr>",
+    "<tr><td headers=\"a\">Example Memorial</td><td headers=\"b\">Landmark (15km)</td><td headers=\"c\">&nbsp;</td></tr>",
+    "<tr><td headers=\"a\">Sample / Border</td><td headers=\"b\">Nearest stop west: Example 10km)</td></tr>"
+  ]
+}

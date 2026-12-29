@@ -1,0 +1,7 @@
+{
+  "modified": "2026-11-04 14:27:46",
+  "bands": ["0001 - 0500", "0501 - 1000", "1001 - 1500", "1501 - 2000", "2001 - 3000"],
+  "prices": ["$1,040.25", "$560.90", "$305.00", "$107.50"],
+  "hybrid": ["Sample hybrid vehicle", "See rates based on engine capacity"],
+  "plug_in": ["Sample private car", "Sample motorcycle"]
+}

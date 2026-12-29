@@ -1,0 +1,8 @@
+{"products":[
+  {"id":10,"handle":"sample-box","title":"Sample Mānuka Box","updated_at":"2020-01-21T11:00:00+13:00",
+   "options":[{"name":"Weight (approximate)","position":1,"values":["0.4kg","0.5kg"]}],
+   "variants":[
+    {"id":101,"product_id":10,"position":1,"title":"0.4kg","option1":"0.4kg","price":"25.50","available":false,"updated_at":"2020-01-21T11:00:00+13:00"},
+    {"id":102,"product_id":10,"position":2,"title":"0.5kg","option1":"0.5kg","price":"28.50","available":true,"updated_at":"2020-01-21T11:00:00+13:00"}
+   ]}
+]}

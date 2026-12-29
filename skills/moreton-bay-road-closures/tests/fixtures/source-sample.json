@@ -1,0 +1,138 @@
+{
+  "objectIdFieldName": "OBJECTID",
+  "uniqueIdField": {
+    "name": "OBJECTID",
+    "isSystemMaintained": true
+  },
+  "globalIdFieldName": "GlobalID",
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "fields": [
+    {
+      "name": "OBJECTID",
+      "type": "esriFieldTypeOID"
+    },
+    {
+      "name": "ID",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "STATUS",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "REASON",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "ROAD",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "DESCRIPTION",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "SUBURB",
+      "type": "esriFieldTypeString"
+    },
+    {
+      "name": "UPDATETIME",
+      "type": "esriFieldTypeDate"
+    },
+    {
+      "name": "LOCATION",
+      "type": "esriFieldTypeString"
+    }
+  ],
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 1,
+        "ID": "BUR_031",
+        "STATUS": "Open",
+        "REASON": "Flooded",
+        "ROAD": "Callaghan Road",
+        "DESCRIPTION": "at Little Burpengary Creek",
+        "SUBURB": "NARANGBA",
+        "UPDATETIME": 1741597800000,
+        "LOCATION": "Callaghan Road"
+      },
+      "geometry": {
+        "x": 152.95685426840686,
+        "y": -27.187698656752783
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 261,
+        "ID": "CAB_024",
+        "STATUS": "Closed",
+        "REASON": "Flooded",
+        "ROAD": "W James Road",
+        "DESCRIPTION": "at Upper Crossing",
+        "SUBURB": "ROCKSBERG",
+        "UPDATETIME": 1798022400000,
+        "LOCATION": "W James Road"
+      },
+      "geometry": {
+        "x": 152.8240035870517,
+        "y": -27.10334750985795
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 271,
+        "ID": "CAB_100",
+        "STATUS": "Closed",
+        "REASON": "Flooded",
+        "ROAD": "W James Road",
+        "DESCRIPTION": "at Lower Crossing",
+        "SUBURB": "ROCKSBERG",
+        "UPDATETIME": 1798022100000,
+        "LOCATION": "W James Road"
+      },
+      "geometry": {
+        "x": 152.82540894471978,
+        "y": -27.10538633965677
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 275,
+        "ID": "CAB_078",
+        "STATUS": "Closed",
+        "REASON": "Flooded",
+        "ROAD": "W James Road",
+        "DESCRIPTION": "at Middle Crossing",
+        "SUBURB": "ROCKSBERG",
+        "UPDATETIME": 1798022400000,
+        "LOCATION": "W James Road"
+      },
+      "geometry": {
+        "x": 152.82459512317467,
+        "y": -27.103982014917605
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 647,
+        "ID": "TempClos33",
+        "STATUS": "Open",
+        "REASON": "Flooded",
+        "ROAD": "Fourth Avenue",
+        "DESCRIPTION": "Foley Street End",
+        "SUBURB": "BONGAREE",
+        "UPDATETIME": null,
+        "LOCATION": "Fourth Avenue"
+      },
+      "geometry": {
+        "x": 153.16118852953133,
+        "y": -27.080536718708135
+      }
+    }
+  ]
+}

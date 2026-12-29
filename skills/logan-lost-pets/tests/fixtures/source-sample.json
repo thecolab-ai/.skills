@@ -1,0 +1,16 @@
+{
+  "fields": [
+    {"name": "kennel_number"}, {"name": "animal_type"}, {"name": "date_impounded"},
+    {"name": "suburb"}, {"name": "desexed"}, {"name": "sex"}, {"name": "colour"}
+  ],
+  "features": [
+    {"attributes": {
+      "kennel_number": "K000001", "animal_type": "Cat", "date_impounded": "09/02/2025",
+      "suburb": "Example  4000", "desexed": "No", "sex": "Unknown", "colour": "BLACK WHITE"
+    }},
+    {"attributes": {
+      "kennel_number": "K000002", "animal_type": "Livestock", "date_impounded": "01/03/2025",
+      "suburb": "Out of Logan", "desexed": "Unknown", "sex": "Female", "colour": null
+    }}
+  ]
+}

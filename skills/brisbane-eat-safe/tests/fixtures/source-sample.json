@@ -1,0 +1,25 @@
+{
+  "total_count": 70,
+  "results": [
+    {
+      "business_name": "Soul Origin Chermside Woolworths End",
+      "business_address_line_1": "K37 Woolworths End Westfield Chermside,",
+      "business_address_line_2": "395 Hamilton Road",
+      "business_address_suburb": "Chermside",
+      "eat_safe_rating": "4",
+      "permit_name": [
+        "Takeaway Food"
+      ]
+    },
+    {
+      "business_name": "Woolworths",
+      "business_address_line_1": "Woolworths Pavilion & Steak Bar Observatory Hill",
+      "business_address_line_2": "600 Gregory Tce",
+      "business_address_suburb": "Bowen Hills",
+      "eat_safe_rating": null,
+      "permit_name": [
+        "Food Stall"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "columns": ["Scientific name", "Common name"],
+  "reserve": "<li>Sample Reserve (closes 6:00pm on 2 December 2026)</li>",
+  "private": "Hunting on private land (including Sample Area) will open from 12 August 2026 and closes at 6:00pm on 2 January 2027. Example permission from the landholder.",
+  "daily": "<ul><li>2 magpie geese</li><li>4 waterfowl.</li></ul>"
+}

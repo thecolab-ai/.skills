@@ -1,0 +1,106 @@
+{
+  "timed_out": false,
+  "_shards": {
+    "total": 5,
+    "successful": 5,
+    "skipped": 0,
+    "failed": 0
+  },
+  "hits": {
+    "total": {
+      "value": 3,
+      "relation": "eq"
+    },
+    "max_score": null,
+    "hits": [
+      {
+        "_source": {
+          "agency_name": [
+            "Transport for NSW"
+          ],
+          "consultation_end_date": [
+            1798117140
+          ],
+          "consultation_statewide": [
+            false
+          ],
+          "name_consultation_topic": [
+            "Transport"
+          ],
+          "consultation_start_date": [
+            1796248800
+          ],
+          "title": [
+            "Woollahra Station Activation"
+          ],
+          "name_affected_regions": [
+            "Sydney"
+          ],
+          "url": [
+            "/have-your-say/woollahra-station-activation"
+          ],
+          "status": [
+            true
+          ]
+        }
+      },
+      {
+        "_source": {
+          "agency_name": [
+            "NSW Reconstruction Authority",
+            "Transport for NSW"
+          ],
+          "consultation_end_date": [
+            1798721999
+          ],
+          "consultation_statewide": [
+            true
+          ],
+          "name_consultation_topic": [
+            "Transport"
+          ],
+          "consultation_start_date": [
+            1777935600
+          ],
+          "title": [
+            "Great Western Highway"
+          ],
+          "url": [
+            "/have-your-say/great-western-highway"
+          ],
+          "status": [
+            true
+          ]
+        }
+      },
+      {
+        "_source": {
+          "agency_name": [
+            "Transport for NSW"
+          ],
+          "consultation_end_date": [
+            1818745200
+          ],
+          "consultation_statewide": [
+            true
+          ],
+          "name_consultation_topic": [
+            "Planning"
+          ],
+          "consultation_start_date": [
+            1787180400
+          ],
+          "title": [
+            "Local Area Pedestrian Planning"
+          ],
+          "url": [
+            "/have-your-say/local-area-pedestrian-planning"
+          ],
+          "status": [
+            true
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "dreamworld": {"name": "Dreamworld", "opening_hours": {"opening_hours": [
+    {"tradingHoursString": "9:15 AM until 8:00 PM (last entry 7:10 PM)", "day": "Sunday", "theDate": "2027-01-03", "whichPark": 1, "isOpen": true, "openTime": "09:15:00", "closeTime": "20:00:00"}
+  ]}},
+  "whitewaterWorld": {"name": "WhiteWater World", "opening_hours": {"opening_hours": [
+    {"tradingHoursString": "9:15 AM until 6:00 PM (last entry 5:15 PM)", "day": "Sunday", "theDate": "2027-01-03", "whichPark": 2, "isOpen": true, "openTime": "09:15:00", "closeTime": "18:00:00"}
+  ]}}
+}

@@ -1,0 +1,8 @@
+{
+  "fixture": "trimmed-access-calendar",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "grid": "<title>Access » The Court Theatre</title><div class=\"daily-shows\">",
+  "card": "<h2 class=\"date-heading mb-4\">15 May 2027</h2><div class=\"shows-wrapper\"><div class=\"show-item mb-4\"><h3 class=\"show-title\"><a href=\"https://courttheatre.org.nz/shows/the-mousetrap/\">The Mousetrap</a></h3><div class=\"show-accessibility\">Audio Described</div></div></div>",
+  "detail": "<button>Accessible Performances</button></h3><div class=\"accordion-body\"><div class=\"credits-text\"><p><strong>NZSL Interpreted Performance</strong><br>6:30pm, Thursday 6 May 2027</p><p><strong>Audio Described Performance</strong><br>2pm, Saturday 15 May 2027<br>Includes a pre-show touch tour at 12:30pm</p></div></div><div class=\"pagination-wrapper\"></div></html>"
+}

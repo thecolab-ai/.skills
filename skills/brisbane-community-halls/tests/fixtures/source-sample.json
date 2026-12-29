@@ -1,0 +1,39 @@
+{
+  "total_count": 2,
+  "results": [
+    {
+      "community_hall_name": "Acacia Ridge Hall",
+      "location": "13 Coley Street, Acacia Ridge, Queensland, 4110",
+      "hireable_hours": "Sunday to Thursday from  8.00am to 10.00pm, Friday and Saturday from 8.00am to midnight.",
+      "rooms_seating_capacity": "Main Hall, Seating Capacity, 122 people; Meeting Room 1, Seating Capacity, 6 people; Meeting Room 2, Seating Capacity, 29 people;",
+      "rooms_standing_capacity": "Main Hall, Standing Capacity, 152 people; Meeting Room 1, Standing Capacity, 7 people; Meeting Room 2, Standing Capacity, 36 people;",
+      "stage": "No",
+      "on_premise_disability_parking": "Yes",
+      "disability_accessible_toilet": "Yes",
+      "baby_change": "Yes",
+      "hearing_loop": "Williams Sound Infrared System \u2013 requires IR receiver packs (three available onsite)",
+      "travel_inside_facility": "Independently Accessible",
+      "geolocation": {
+        "lon": 153.025281,
+        "lat": -27.586863
+      }
+    },
+    {
+      "community_hall_name": "Centenary Community Centre",
+      "location": "32 Macfarlane Street, Riverhills Qld 4074",
+      "hireable_hours": "8am-6pm Monday to Friday",
+      "rooms_seating_capacity": "Hall 1, standing capacity 150 people, seating capacity, 120 people, Tables 19, chairs 120, shared-kitchen, aircon, basic audiovisual",
+      "rooms_standing_capacity": null,
+      "stage": null,
+      "on_premise_disability_parking": "Yes",
+      "disability_accessible_toilet": "Yes",
+      "baby_change": "No",
+      "hearing_loop": null,
+      "travel_inside_facility": "Independently Accessible",
+      "geolocation": {
+        "lon": 152.916966067606,
+        "lat": -27.5577585750834
+      }
+    }
+  ]
+}

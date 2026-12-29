@@ -1,0 +1,13 @@
+MonthYear,Station,Station_Type,Entry_Exit,Trip
+2025-08-01 00:00:00.000,Central  Station,Metro Shared,Entry,2170194
+2025-08-01 00:00:00.000,Central  Station,Metro Shared,Exit,2234346
+2025-08-01 00:00:00.000,Manly Wharf,Ferry,Entry,257904
+2025-08-01 00:00:00.000,Manly Wharf,Ferry,Exit,246344
+2025-08-01 00:00:00.000,UNKNOWN,Light rail,Entry,Less than 50
+2025-08-01 00:00:00.000,UNKNOWN,Light rail,Exit,122860
+2026-11-01 00:00:00.000,Central  Station,Metro Shared,Entry,2173371
+2026-11-01 00:00:00.000,Central  Station,Metro Shared,Exit,2230266
+2026-11-01 00:00:00.000,Manly Wharf,Ferry,Entry,345924
+2026-11-01 00:00:00.000,Manly Wharf,Ferry,Exit,309676
+2026-11-01 00:00:00.000,UNKNOWN,Light rail,Entry,Less than 50
+2026-11-01 00:00:00.000,UNKNOWN,Light rail,Exit,115984

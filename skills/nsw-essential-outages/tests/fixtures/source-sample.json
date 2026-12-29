@@ -1,0 +1,21 @@
+{
+  "note": "Trimmed feed shape. Fictional incidents and label. Coordinates are synthetic.",
+  "labels": "-32.5,148.1235|Sample Town, Sample Region",
+  "current": [
+    {
+      "incidentId": "EXAMPLE-001", "status": "Current", "outageType": "Unplanned",
+      "reason": "Example incident", "additionalInfo": null, "customersAffected": 10,
+      "startTime": null, "endTime": null,
+      "estimatedRestoreTime": "2026-12-24T00:00:00+11:00",
+      "lastUpdated": "2026-12-23T23:00:00+11:00",
+      "coordinates": [[148.123, -32.4], [148.124, -32.6]]
+    },
+    {
+      "incidentId": "EXAMPLE-002", "status": "Current", "outageType": "Planned",
+      "reason": null, "additionalInfo": null, "customersAffected": 0,
+      "startTime": "2026-07-14T05:00:00Z", "endTime": "2026-12-23T17:00:00+11:00",
+      "estimatedRestoreTime": "2026-12-23T16:30:00+11:00",
+      "lastUpdated": "2026-12-23T16:00:00+11:00", "coordinates": []
+    }
+  ]
+}

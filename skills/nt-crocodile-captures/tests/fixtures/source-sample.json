@@ -1,0 +1,55 @@
+{
+  "fixture": "Daily capture selected fields, rows 1, 5130, 5546, 5706 and 5707 with resequenced IDs",
+  "source_url": "https://data.nt.gov.au/dataset/nt-crocodile-capture-zones-and-daily-count",
+  "export_date": "2026-12-23",
+  "credit": "Supplied by the Department of Environment, Parks and Water Security. Copyright Northern Territory Government.",
+  "licence": "CC BY 4.0",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "rows": [
+    {
+      "A": "OBJECTID",
+      "B": "DATE_CAPTURED",
+      "C": "SCIENTIFIC_NAME",
+      "D": "COMMON_NAME",
+      "E": "CAPTURE_METHOD",
+      "K": "REGION",
+      "L": "ZONE_NAME"
+    },
+    {
+      "A": "1",
+      "B": "46378",
+      "C": "C. porosus",
+      "D": "Saltwater Crocodile",
+      "E": "Trap",
+      "K": "Darwin",
+      "L": "Outside Management Zone"
+    },
+    {
+      "A": "2",
+      "B": "45504",
+      "C": "C. porosus",
+      "D": "Saltwater Crocodile",
+      "E": "Trap",
+      "K": "Borroloola"
+    },
+    {
+      "A": "3",
+      "B": "46130",
+      "C": "C. johnstoni",
+      "D": "Freshwater Crocodile",
+      "E": "Trap",
+      "K": "Darwin",
+      "L": "Litchfield"
+    },
+    {
+      "A": "4",
+      "B": "46276",
+      "C": "C. porosus",
+      "D": "Saltwater Crocodile",
+      "E": "Trap",
+      "K": "Katherine",
+      "L": "Outside Management Zone"
+    }
+  ]
+}

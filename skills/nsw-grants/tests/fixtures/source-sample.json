@@ -1,0 +1,152 @@
+{
+  "took": 20,
+  "timed_out": false,
+  "_shards": {
+    "total": 5,
+    "successful": 5,
+    "skipped": 0,
+    "failed": 0
+  },
+  "hits": {
+    "total": {
+      "value": 4,
+      "relation": "eq"
+    },
+    "max_score": null,
+    "hits": [
+      {
+        "_id": "entity:node/20808:en",
+        "fields": {
+          "subtype": [
+            "grant"
+          ],
+          "grant_is_ongoing": [
+            true
+          ],
+          "field_summary": [
+            "Get up to $1,000 towards the cost of workplace health and safety items."
+          ],
+          "grant_date_range": [
+            {
+              "gte": "1538348400000"
+            }
+          ],
+          "grant_audience": [
+            "Business"
+          ],
+          "title": [
+            "$1,000 SafeWork small business rebate"
+          ],
+          "url": [
+            "/grants-and-funding/1000-safework-small-business-rebate"
+          ],
+          "status": [
+            true
+          ]
+        }
+      },
+      {
+        "_id": "entity:node/133549:en",
+        "fields": {
+          "subtype": [
+            "grant"
+          ],
+          "grant_is_ongoing": [
+            false
+          ],
+          "field_summary": [
+            "This is an open, competitive two-stage (Expression of Interest and Full Grant Application) grant program for women-owned and led small businesses in NSW to apply. The EOI closing date has been extended from 11 January 2027 to 13 January 2027 at 5pm"
+          ],
+          "grant_date_range": [
+            {
+              "gte": "1796598000000",
+              "lte": "1799820000000"
+            }
+          ],
+          "grant_audience": [
+            "Business"
+          ],
+          "title": [
+            "2026-27 Supporting Women in Business Grants "
+          ],
+          "url": [
+            "/grants-and-funding/2026-27-supporting-women-business-grants"
+          ],
+          "status": [
+            true
+          ]
+        }
+      },
+      {
+        "_id": "entity:node/14118:en",
+        "fields": {
+          "grant_is_ongoing": [
+            false
+          ],
+          "grant_date_range": [
+            {
+              "lte": "1786975199000",
+              "gte": "1785106800000"
+            },
+            {
+              "lte": "1803301199000",
+              "gte": "1801432800000"
+            }
+          ],
+          "title": [
+            "Infrastructure Grants: arts and culture"
+          ],
+          "url": [
+            "/grants-and-funding/clubgrants-category-3-fund/clubgrants-infrastructure-arts"
+          ],
+          "subtype": [
+            "grant"
+          ],
+          "field_summary": [
+            "Funding to support arts and culture infrastructure such as museums, art galleries or cultural centres."
+          ],
+          "grant_audience": [
+            "Local Government",
+            "Not-for-profit"
+          ],
+          "status": [
+            true
+          ]
+        }
+      },
+      {
+        "_id": "entity:node/107630:en",
+        "fields": {
+          "subtype": [
+            "grant"
+          ],
+          "grant_is_ongoing": [
+            false
+          ],
+          "field_summary": [
+            "The Mobile Preschool Funding program provides funding for the provision of preschool education delivered for 3 to 5 year old children enrolled in mobile preschools in regional and remote NSW, where access to centre-based preschools can be limited."
+          ],
+          "grant_date_range": [
+            {
+              "gte": "1763902800000",
+              "lte": "1798722000000"
+            }
+          ],
+          "grant_audience": [
+            "Local Government",
+            "Not-for-profit"
+          ],
+          "title": [
+            "2026 Mobile Preschool Funding program"
+          ],
+          "url": [
+            "/grants-and-funding/2026-mobile-preschool-funding-program"
+          ],
+          "status": [
+            true
+          ]
+        }
+      }
+    ]
+  }
+}

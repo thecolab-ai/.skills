@@ -1,0 +1,231 @@
+[
+  {
+    "geometryType": "esriGeometryPolyline",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "fields": [
+      {
+        "name": "OBJECTID",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "TRC_ID",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "ACTIVE_CLOSURE",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "STREET",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "SUBURB",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "START_DATE",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "FINISH_DATE",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "OPERATION_TIMES",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "CLOSURE_CATEGORY",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "CLOSURE_EXTENT",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "COMMENTS",
+        "type": "esriFieldTypeString"
+      }
+    ],
+    "exceededTransferLimit": true,
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 1,
+          "TRC_ID": "283",
+          "ACTIVE_CLOSURE": "Yes",
+          "STREET": "MOORALLA STREET",
+          "SUBURB": "TALLAI",
+          "START_DATE": 1633392000000,
+          "FINISH_DATE": null,
+          "OPERATION_TIMES": null,
+          "CLOSURE_CATEGORY": null,
+          "CLOSURE_EXTENT": "PART CLOSURE",
+          "COMMENTS": null
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                153.349733106186,
+                -28.073610413422
+              ],
+              [
+                153.349400148791,
+                -28.0742059436137
+              ],
+              [
+                153.349388934669,
+                -28.0744854179505
+              ],
+              [
+                153.349528110862,
+                -28.0749500823152
+              ],
+              [
+                153.349530181176,
+                -28.0749567471712
+              ],
+              [
+                153.349531965583,
+                -28.0749624937959
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 5,
+          "TRC_ID": null,
+          "ACTIVE_CLOSURE": "Yes",
+          "STREET": null,
+          "SUBURB": null,
+          "START_DATE": null,
+          "FINISH_DATE": null,
+          "OPERATION_TIMES": null,
+          "CLOSURE_CATEGORY": null,
+          "CLOSURE_EXTENT": "PART CLOSURE",
+          "COMMENTS": null
+        }
+      }
+    ]
+  },
+  {
+    "geometryType": "esriGeometryPolyline",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "fields": [
+      {
+        "name": "OBJECTID",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "TRC_ID",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "ACTIVE_CLOSURE",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "STREET",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "SUBURB",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "START_DATE",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "FINISH_DATE",
+        "type": "esriFieldTypeDate"
+      },
+      {
+        "name": "OPERATION_TIMES",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "CLOSURE_CATEGORY",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "CLOSURE_EXTENT",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "COMMENTS",
+        "type": "esriFieldTypeString"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 1041,
+          "TRC_ID": "TRC/2026/3590",
+          "ACTIVE_CLOSURE": "Yes",
+          "STREET": "Jefferson Lane",
+          "SUBURB": "Palm Beach",
+          "START_DATE": -55791108728000,
+          "FINISH_DATE": 1802700000000,
+          "OPERATION_TIMES": "06:30 to 18:30",
+          "CLOSURE_CATEGORY": "DEVELOPER",
+          "CLOSURE_EXTENT": "PART CLOSURE",
+          "COMMENTS": "Partial lane Partial Lane (11m x 0.4m) Monday to Friday"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                153.472839672323,
+                -28.1198805286923
+              ],
+              [
+                153.47279830266,
+                -28.119814990224
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 1116,
+          "TRC_ID": "TRCE/2026/202",
+          "ACTIVE_CLOSURE": "Yes",
+          "STREET": "Cavill Avenue",
+          "SUBURB": "Surfers Paradise",
+          "START_DATE": 1798639200000,
+          "FINISH_DATE": 1798725600000,
+          "OPERATION_TIMES": "19:30 - 01:00",
+          "CLOSURE_CATEGORY": "SPECIAL EVENT",
+          "CLOSURE_EXTENT": "FULL CLOSURE",
+          "COMMENTS": "To facilitate New Years Eve Celebrations"
+        },
+        "geometry": {
+          "paths": [
+            [
+              [
+                153.428541134647,
+                -28.0018487855396
+              ],
+              [
+                153.429483600885,
+                -28.0020058701428
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+]

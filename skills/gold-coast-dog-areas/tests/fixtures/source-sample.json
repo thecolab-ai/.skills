@@ -1,0 +1,69 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 66,
+        "DOG_AREA_TYPE": "DOG EXERCISE AREAS",
+        "DOG_AREA_NAME": "DUX OVAL",
+        "SUBURB": "LABRADOR",
+        "COMMENTS": null,
+        "MAP_NUMBER": 51,
+        "TIME_RESTRICTIONS": "5am-9am and 4pm-8pm",
+        "SWIMMING_ACCESS": null,
+        "FULLY_FENCED": "NO"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 125,
+        "DOG_AREA_TYPE": "NO DOGS ALLOWED",
+        "DOG_AREA_NAME": "BROADWATER PARKLANDS SWIMMING AREA",
+        "SUBURB": "SOUTHPORT",
+        "COMMENTS": null,
+        "MAP_NUMBER": 190,
+        "TIME_RESTRICTIONS": null,
+        "SWIMMING_ACCESS": null,
+        "FULLY_FENCED": null
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 135,
+        "DOG_AREA_TYPE": "DOG EXERCISE AREAS",
+        "DOG_AREA_NAME": "BIGGERA WATERS FORESHORE",
+        "SUBURB": "BIGGERA WATERS",
+        "COMMENTS": "DOG OFF LEASH AREA BETWEEN 5AM-8AM AND 4PM-7PM ONLY",
+        "MAP_NUMBER": 19,
+        "TIME_RESTRICTIONS": "5am-8am and 4pm-7pm",
+        "SWIMMING_ACCESS": "YES",
+        "FULLY_FENCED": "NO"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 304,
+        "DOG_AREA_TYPE": "PLAYGROUND IN DOLA",
+        "DOG_AREA_NAME": "HARRY BOND PARK",
+        "SUBURB": "SOUTHPORT",
+        "COMMENTS": null,
+        "MAP_NUMBER": 74,
+        "TIME_RESTRICTIONS": null,
+        "SWIMMING_ACCESS": "YES",
+        "FULLY_FENCED": "NO"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 331,
+        "DOG_AREA_TYPE": "DOG EXERCISE AREAS",
+        "DOG_AREA_NAME": "HARRY BOND PARK",
+        "SUBURB": "SOUTHPORT",
+        "COMMENTS": "September to May daily between the hours of 5am \u2013 7am and 5pm \u2013 7pm, June to August daily between the hours of 6am \u2013 8am and 4pm \u2013 6pm",
+        "MAP_NUMBER": 74,
+        "TIME_RESTRICTIONS": "Sept-May 5-7am & 5-7pm. Jun-Aug 6-8am & 4-6pm.",
+        "SWIMMING_ACCESS": "YES",
+        "FULLY_FENCED": "NO"
+      }
+    }
+  ]
+}

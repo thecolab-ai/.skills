@@ -1,0 +1,15 @@
+[
+  {"totalRecords": 3, "results": [
+    {"publicContentId": 10, "slug": "one", "title": "Sample 1", "agency": "Example Office",
+     "applicationsOpen": "2027-01-05T20:30:00Z", "applicationsClose": "2027-01-31T14:29:00Z",
+     "showGlobalMaxFunding": true, "globalFundingMax": 123.45},
+    {"publicContentId": 11, "slug": "two", "title": "Sample 2", "agency": "Example Unit",
+     "applicationsOpen": "2023-01-05T20:30:00Z", "applicationsClose": "2024-06-30T07:30:00Z",
+     "showGlobalMaxFunding": false, "globalFundingMax": 9876}
+  ]},
+  {"totalRecords": 3, "results": [
+    {"publicContentId": 12, "slug": null, "title": "Another", "agency": "Example Office",
+     "applicationsOpen": "2024-01-05T20:30:00Z", "applicationsClose": "2029-03-02T02:30:00Z",
+     "showGlobalMaxFunding": true, "globalFundingMax": null}
+  ]}
+]

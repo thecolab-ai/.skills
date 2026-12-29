@@ -1,0 +1,120 @@
+{
+  "decided": {
+    "layer": {
+      "editingInfo": {
+        "lastEditDate": 1797965191331,
+        "schemaLastEditDate": 1797964213953,
+        "dataLastEditDate": 1797965191331
+      },
+      "dateFieldsTimeReference": {
+        "timeZone": "UTC",
+        "timeZoneIANA": "Etc/UTC",
+        "respectsDaylightSaving": false
+      }
+    },
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 13323,
+          "Application_Number": "SP/175/2026",
+          "Application_Amendment": null,
+          "Application_Stage": null,
+          "Application_Property_Suburb": "BEENLEIGH",
+          "Application_Lodgement_Date": 1796601600000,
+          "Application_Status": "Survey Plan Noted",
+          "Application_Description": null,
+          "Application_Development_Type_De": "Plan Sealing",
+          "Application_Assessment_Category": "Code Assessable",
+          "PDonline_Link": "https://devet.loganhub.com.au/#/applications/SP-175-2026",
+          "Application_InitialDecision_Dat": 1796860800000,
+          "Application_LatestDecision_Date": 1796860800000,
+          "Application_Decision_Type": "Survey Plan Noted",
+          "Application_Property_Address": null,
+          "Application_Property_Lot_Plan": null,
+          "Application_Property_Zone": null,
+          "Application_Property_Division": null
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 13362,
+          "Application_Number": "SP/164/2026",
+          "Application_Amendment": null,
+          "Application_Stage": null,
+          "Application_Property_Suburb": "BEENLEIGH",
+          "Application_Lodgement_Date": 1787097600000,
+          "Application_Status": "Legal Documentation Executed Only",
+          "Application_Description": null,
+          "Application_Development_Type_De": "Plan Sealing",
+          "Application_Assessment_Category": "Code Assessable",
+          "PDonline_Link": "https://devet.loganhub.com.au/#/applications/SP-164-2026",
+          "Application_InitialDecision_Dat": null,
+          "Application_LatestDecision_Date": null,
+          "Application_Decision_Type": null,
+          "Application_Property_Address": null,
+          "Application_Property_Lot_Plan": null,
+          "Application_Property_Zone": null,
+          "Application_Property_Division": null
+        }
+      }
+    ]
+  },
+  "undecided": {
+    "layer": {
+      "editingInfo": {
+        "lastEditDate": 1797965183329,
+        "schemaLastEditDate": 1746713836708,
+        "dataLastEditDate": 1797965183329
+      },
+      "dateFieldsTimeReference": {
+        "timeZone": "UTC",
+        "timeZoneIANA": "Etc/UTC",
+        "respectsDaylightSaving": false
+      }
+    },
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 528647,
+          "Application_Number": "OW/289/2026",
+          "Application_Amendment": null,
+          "Application_Stage": null,
+          "Application_Property_Suburb": "BEENLEIGH",
+          "Application_Lodgement_Date": 1796256000000,
+          "Application_Status": "Pending Decision Notice",
+          "Application_Description": null,
+          "Application_Development_Type_De": "Operational Work",
+          "Application_Assessment_Category": "Code Assessable",
+          "PDonline_Link": "https://devet.loganhub.com.au/#/applications/OW-289-2026",
+          "Application_Decision_Status": "Undecided",
+          "Application_Decision_Due_Date": 1800835200000,
+          "Application_Property_Address": null,
+          "Application_Property_Lot_Plan": null,
+          "Application_Property_Zone": null,
+          "Application_Property_Division": null
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 528651,
+          "Application_Number": "BWAP/216/2026",
+          "Application_Amendment": null,
+          "Application_Stage": null,
+          "Application_Property_Suburb": "BEENLEIGH",
+          "Application_Lodgement_Date": 1795737600000,
+          "Application_Status": "Pending Information Request",
+          "Application_Description": null,
+          "Application_Development_Type_De": "Building Works Assessable against Planning Scheme",
+          "Application_Assessment_Category": "Code Assessable",
+          "PDonline_Link": "https://devet.loganhub.com.au/#/applications/BWAP-216-2026",
+          "Application_Decision_Status": "Undecided",
+          "Application_Decision_Due_Date": null,
+          "Application_Property_Address": null,
+          "Application_Property_Lot_Plan": null,
+          "Application_Property_Zone": null,
+          "Application_Property_Division": null
+        }
+      }
+    ]
+  }
+}

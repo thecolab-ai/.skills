@@ -1,0 +1,52 @@
+{
+  "total_count": 1,
+  "results": [
+    {
+      "facilityid": "17959",
+      "name": "Greenslopes Shopping Mall",
+      "facilitytype": "Shopping centre",
+      "address1": "700 Logan Road",
+      "town": "Greenslopes",
+      "state": "QLD",
+      "addressnote": null,
+      "parking": "True",
+      "parkingaccessible": "True",
+      "parkingnote": null,
+      "keyrequired": "False",
+      "mlak24": "False",
+      "mlakafterhours": "False",
+      "paymentrequired": "False",
+      "accessnote": null,
+      "adultchange": "False",
+      "changingplaces": "False",
+      "byosling": "False",
+      "acshower": "False",
+      "acmlak": "False",
+      "adultchangenote": null,
+      "babychange": "True",
+      "babycareroom": "False",
+      "babychangenote": null,
+      "openinghours": "OPEN: Sat 9am-4pm, Sun 10am-4pm, Mon-Fri 9am-5:30pm",
+      "openinghoursnote": "Closed Good Friday, Labour Day (QLD) and Christmas Day.",
+      "male": "True",
+      "female": "True",
+      "unisex": "False",
+      "allgender": "False",
+      "ambulant": "False",
+      "accessible": "True",
+      "lhtransfer": "False",
+      "rhtransfer": "False",
+      "toiletnote": null,
+      "sharpsdisposal": "True",
+      "drinkingwater": "False",
+      "sanitarydisposal": "True",
+      "menspaddisposal": "False",
+      "shower": "False",
+      "geopoint": {
+        "lon": 153.0537487,
+        "lat": -27.51191421
+      },
+      "url": "https://toiletmap.gov.au/facility/17959"
+    }
+  ]
+}
