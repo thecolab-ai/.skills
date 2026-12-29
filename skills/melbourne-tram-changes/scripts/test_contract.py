@@ -53,6 +53,17 @@ def filters():
     invoke(6, page=SAMPLE.replace("</tbody>", "Unable to load</tbody>"))
 
 
+def trailing_detail_url():
+    source = (Path(__file__).resolve().parents[1] / "tests/fixtures/routes-48-109.html").read_text()
+    page = SAMPLE.replace("</tbody>", source + "</tbody>")
+    for route in ("48", "109"):
+        row, = invoke(args=["--route", route, "--on", "2026-12-29"], page=page)["results"]
+        assert row["routes"] == ["48", "109"] and row["start_date"] == "2026-12-29"
+        assert row["detail_url"] == cli.BASE + "/service-changes/Route-48/109-disruption-Tuesday-29-December"
+    invoke(6, args=["--route", "48", "--on", "2026-12-29"],
+           page=page.replace('/service-changes/Route-48/', '//example.org/Route-48/'))
+
+
 def table_layout():
     bare = SAMPLE.replace("<tbody>", "").replace("</tbody>", "")
     grouped = SAMPLE.replace("<tbody>", "<thead>").replace("</tr>", "</tr></thead><tbody>", 1)
@@ -82,6 +93,7 @@ def odd_rows():
 def check():
     fixture()
     filters()
+    trailing_detail_url()
     table_layout()
     pagination()
     odd_rows()

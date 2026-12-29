@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 FEED = json.loads((ROOT / "tests/fixtures/events.json").read_text())
 
 
-def run(code, *args, feed=FEED, error=None):
+def run(code, *args, feed=FEED, error=None, now="2026-12-23T09:31:00+00:00"):
     out = io.StringIO()
     with patch.object(cli, "datetime", wraps=datetime) as clock, redirect_stdout(out), \
             patch.object(cli, "fetch_json", return_value=feed, side_effect=error):
-        clock.now.return_value = datetime.fromisoformat("2026-12-23T09:31:00+00:00")
+        clock.now.return_value = datetime.fromisoformat(now)
         actual = cli.main([*args, "--json"])
     assert actual == code, out.getvalue()
     data = json.loads(out.getvalue())
@@ -26,6 +26,17 @@ def run(code, *args, feed=FEED, error=None):
     if code:
         assert data["error"]["code"] == code and data["results"] == []
     return data
+
+
+def restored_with_obsolete_estimate():
+    feed = json.loads((ROOT / "tests/fixtures/beecroft.json").read_text())
+    now = "2026-12-29T01:00:00+00:00"
+    row, = run(0, "--suburb", "Beecroft", feed=feed, now=now)["results"]
+    assert row["reported_status"] == "Restored" and row["customers"] == "31"
+    assert row["restored_at"] == "2026-12-29T11:53:29+11:00"
+    assert row["estimated_finish"] is None and not row["estimate_elapsed"]
+    invalid = dict(feed[0], ActualRestoreTime="2026-12-29T00:39:59Z")
+    run(6, feed=[invalid], now=now)
 
 
 def fixtures():
@@ -101,4 +112,5 @@ if __name__ == "__main__":
     if not report["ok"]:
         raise SystemExit(1)
     fixtures()
+    restored_with_obsolete_estimate()
     print("[PASS] fixture event visibility, times, coverage and network errors")

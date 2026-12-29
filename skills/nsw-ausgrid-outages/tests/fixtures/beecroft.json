@@ -1,0 +1,16 @@
+[
+  {
+    "EventId": 834019480,
+    "OutageDisplayType": "U",
+    "PowerStatus": "Restored",
+    "Cause": "equipment fault",
+    "Reason": null,
+    "Area": ["Beecroft"],
+    "WhenUpdated": "2026-12-29T00:57:11Z",
+    "StartDateTime": "2026-12-29T00:40:00Z",
+    "EstRestTime": "2026-12-28T14:00:00Z",
+    "DelayInHours": 0,
+    "ActualRestoreTime": "2026-12-29T00:53:29Z",
+    "AffectedCustomers": 31
+  }
+]

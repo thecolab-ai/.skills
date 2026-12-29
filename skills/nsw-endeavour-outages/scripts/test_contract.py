@@ -56,6 +56,23 @@ def run(code, *args, kind="unplanned", rows=ROWS, count=77, now=NOW, error=None,
     return payload
 
 
+def check_incomplete_areas():
+    rows = json.loads((FIX / "planned-incomplete-areas.json").read_text())
+    kwargs = dict(kind="planned", rows=rows, now=datetime(2026, 12, 29, 7, tzinfo=timezone.utc))
+    data = run(0, **kwargs)
+    assert len(data["results"]) == 3 and data["meta"]["source_rows"] == 30
+    for record, source in zip(data["results"], rows):
+        assert not record["area_coverage_complete"]
+        assert record["incident_id"] == source["incident_id"] and record["incident_status"] == source["incident_status"]
+        assert record["incident_customers"] == source["customers_affected"]
+        assert record["start_date_time"] == source["start_date_time"] and record["cause"] == source["cause"]
+        assert record["areas"] == [dict(suburb=source["cityname"], postcode=source["postcode"], source_rows=source["n"])]
+        assert run(0, "--area", source["cityname"], **kwargs)["results"] == [record]
+        assert record["incident_id"] in data["meta"]["warning"]
+    assert "area coverage" in data["meta"]["warning"].lower()
+    run(6, "--area", "Unknown", **kwargs)
+
+
 def fixtures():
     # A cached catalogue can lag both the grouped feed and its customer count.
     newer = [dict(r, updated_at="2026-12-23 11:20") for r in ROWS]
@@ -77,6 +94,7 @@ def fixtures():
     assert data["meta"]["returned"] == 1
     incident = data["results"][0]
     assert incident["incident_customers"] == 73 and len(incident["areas"]) == 2
+    assert incident["area_coverage_complete"]
     planned = run(0, "--area", "2533", kind="planned", rows=PLANNED, count=22)
     assert planned["results"][0]["incident_customers"] == 19
     run(2, "--area", "Unknown")
@@ -93,8 +111,10 @@ def fixtures():
         assert cli.main(["--json"]) == 6
     assert empty["results"] == [] and "No incidents listed" in empty["meta"]["warning"]
     run(6, rows=[], groups=1)
-    run(0, rows=ROWS[:-1], skipped=[ROWS[-1]["incident_id"]])
-    run(0, rows=[{**ROWS[0], "n": 5}, *ROWS[1:]], skipped=[ROWS[0]["incident_id"]])
+    missing_area = run(0, rows=ROWS[:-1])["results"]
+    assert not next(r for r in missing_area if r["incident_id"] == ROWS[-1]["incident_id"])["area_coverage_complete"]
+    extra_rows = run(0, rows=[{**ROWS[0], "n": 5}, *ROWS[1:]])["results"]
+    assert not next(r for r in extra_rows if r["incident_id"] == ROWS[0]["incident_id"])["area_coverage_complete"]
     run(0, rows=[*ROWS, None], skipped=["group 4"])
     run(0, rows=[*ROWS, dict(ROWS[0], incident_id=" None ")], skipped=["group 4"])
     run(6, rows=[*ROWS[:-1], dict(ROWS[-1], updated_at="2026-12-23 09:00")])
@@ -201,4 +221,5 @@ if __name__ == "__main__":
     details_checks()
     page_counts()
     fixtures()
+    check_incomplete_areas()
     print("[PASS] fixture grouped incidents, counts, area filters, freshness and errors")

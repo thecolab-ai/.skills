@@ -75,14 +75,15 @@ def notice(attrs, row, month):
     if not routes or " ".join(routes) != plain(cells[2]) or (
             routes != ["All Trams"] and not all(re.fullmatch("[0-9]+[a-zA-Z]?", r) for r in routes)):
         raise ValueError("Unrecognised affected routes")
-    link = re.search(r'data-url="([^"]+)"', attrs)
-    if link and not re.fullmatch(r"/service-changes/[a-zA-Z0-9_/-]+", link[1]):
+    match = re.search(r'data-url="([^"]+)"', attrs)
+    link = match[1].strip() if match else None
+    if link is not None and not re.fullmatch(r"/service-changes/[a-zA-Z0-9_/-]+", link):
         raise ValueError("Unexpected notice URL")
     description = plain(re.sub(r'<a class="sr-only".*?</a>', "", cells[-1], flags=re.S))
     if not description:
         raise ValueError("Missing disruption information")
     return dict(date_label=label, start_date=start, end_date=end, time=time or None, routes=routes,
-                area=area or None, information=description, detail_url=BASE + link[1] if link else None)
+                area=area or None, information=description, detail_url=BASE + link if link else None)
 
 
 def parse(page, route, meta, today, on=None, search=None):

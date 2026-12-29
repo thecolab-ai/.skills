@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import cli
 from contract_test import audit_skill
-from smoke_test import NOW, check_fixture, fixture
+from smoke_test import NOW, check_fixture, fixture, main as smoke_main
 
 PAGE = fixture()
 
@@ -65,7 +65,14 @@ def main():
     invoke(page='<a href="?p=2" rel="nofollow NEXT">More</a>' + PAGE, expected=6)
     invoke(page='<a href="?page=2">Next</a>' + PAGE, expected=6)
     outage = (Path(__file__).resolve().parents[1] / "tests/fixtures/unavailable.html").read_text()
-    assert "temporarily unavailable" in invoke(page=outage, expected=6)["error"]["message"]
+    unavailable = invoke(page=outage, expected=5)["error"]
+    assert unavailable["type"] == "upstream_unavailable" and "temporarily unavailable" in unavailable["message"]
+    malformed_notice = outage.replace("</p>", "</p><table>")
+    invoke(page=malformed_notice, expected=6)
+    for page, status, marker in ((outage, 0, "[SKIP]"), (malformed_notice, 1, "[FAIL]")):
+        with patch.object(cli, "fetch_text", return_value=page), redirect_stdout(io.StringIO()) as out:
+            assert smoke_main() == status
+        assert marker in out.getvalue()
     sold = PAGE.replace("9:05 am", "9:05 am (sold out)")
     rows = invoke(page=sold)["results"]
     assert rows[0] == invoke()["results"][0]

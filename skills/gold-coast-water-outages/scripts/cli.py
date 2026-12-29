@@ -75,7 +75,7 @@ def parse_alert(article, now):
         row[end] = stamps[-1].isoformat(timespec="minutes")
     if stamps[0] >= stamps[1]:
         raise ValueError("Invalid interruption window")
-    displayed = row["listed_window"].split(" to ")
+    displayed = re.split(r" (?:to|-) ", row["listed_window"])
     if len(displayed) != 2:
         raise ValueError("Unrecognised displayed interruption window")
     # An end time without a date belongs to the displayed start day.

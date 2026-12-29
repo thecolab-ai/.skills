@@ -1,13 +1,27 @@
 #!/usr/bin/env python3
 """Exercise the CLI against trimmed listing markup with synthetic data."""
 import json
+from datetime import datetime
 from pathlib import Path
+from unittest import TestCase
 from unittest.mock import patch
 
 import cli
 from contract_test import audit_skill
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_reedy_creek():
+    article = (ROOT / "tests/fixtures/reedy-creek.html").read_text()
+    now = datetime.fromisoformat("2026-12-29T17:00:00+10:00")
+    row = cli.parse_alert(article, now)
+    assert row["reference"] == "1001454895" and row["suburbs"] == ["Reedy Creek"]
+    assert row["listed_window"] == "Tuesday 29 December 2026 04:00 PM - 06:00 PM"
+    assert row["start"] == "2026-12-29T16:00+10:00" and row["end"] == "2026-12-29T18:00+10:00"
+    for time in ("04:00 PM", "06:00 PM"):
+        with TestCase().assertRaisesRegex(ValueError, "disagrees with date attributes"):
+            cli.parse_alert(article.replace(time, "05:00 PM"), now)
 
 
 def fixture_checks():
@@ -150,6 +164,7 @@ def check_notices():
 
 
 if __name__ == "__main__":
+    check_reedy_creek()
     check_notices()
     check_redirects()
     check_empty()

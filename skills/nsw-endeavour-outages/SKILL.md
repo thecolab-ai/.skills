@@ -42,8 +42,10 @@ python3 skills/nsw-endeavour-outages/scripts/cli.py --type planned --json
   incident total to one suburb or add repeated counts. Blank causes are
   unknown. Each area's `source_rows` counts feed records. The CLI checks
   grouped page totals before filtering locally. When `complete` is false,
-  report skipped incidents from the warning. Report any `withheld_fields`
-  on individual incidents as unknown.
+  report skipped incidents from the warning. If `area_coverage_complete`
+  is false on an incident, its listed areas may not cover the whole
+  incident. Keep the published customer total separate from the area rows.
+  Report any `withheld_fields` on individual incidents as unknown.
 - This is a periodically updated list. It excludes the separate single
   premise dataset. Individual supply remains unknown even when an incident
   matches. No match or an empty feed cannot confirm normal service.

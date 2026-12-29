@@ -39,7 +39,7 @@ def main():
         code = cli.main(["--json"])
     data = json.loads(out.getvalue())
     if code in (4, 5):
-        print(f"[SKIP] live board exit {code}")
+        print(f"[SKIP] live board exit {code}: {data['error']['message']}")
         return 0
     if code:
         print("[FAIL]", data["error"]["message"])

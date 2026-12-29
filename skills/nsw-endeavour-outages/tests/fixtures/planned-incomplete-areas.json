@@ -1,0 +1,47 @@
+[
+  {
+    "incident_id": "SP 55003389",
+    "outage_type": "PLANNED",
+    "incident_status": "LODGED",
+    "cityname": "BRADBURY",
+    "postcode": "2560",
+    "cause": "Maintenance Work",
+    "customers_affected": 26,
+    "updated_at": "2026-12-29 06:00",
+    "start_date_time": "2027-01-10 21:00",
+    "end_date_time": "2027-01-11 04:00",
+    "est_restore_time": "2027-01-11 04:00",
+    "outage_cause_sub": "Maintenance Work",
+    "n": 7
+  },
+  {
+    "incident_id": "SP 55003620",
+    "outage_type": "PLANNED",
+    "incident_status": "PREPARED",
+    "cityname": "KIAMA",
+    "postcode": "2533",
+    "cause": "Maintenance Work",
+    "customers_affected": 32,
+    "updated_at": "2026-12-29 06:00",
+    "start_date_time": "2027-01-10 21:00",
+    "end_date_time": "2027-01-11 04:00",
+    "est_restore_time": "2027-01-11 04:00",
+    "outage_cause_sub": "Maintenance Work",
+    "n": 10
+  },
+  {
+    "incident_id": "SP 2146030159",
+    "outage_type": "PLANNED",
+    "incident_status": "LODGED",
+    "cityname": "THIRLMERE",
+    "postcode": "2572",
+    "cause": "Maintenance Work",
+    "customers_affected": 37,
+    "updated_at": "2026-12-29 06:00",
+    "start_date_time": "2027-01-10 21:00",
+    "end_date_time": "2027-01-11 02:30",
+    "est_restore_time": "2027-01-11 02:30",
+    "outage_cause_sub": "Maintenance Work",
+    "n": 13
+  }
+]

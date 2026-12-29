@@ -24,6 +24,7 @@ OWNER = "Love Port Stephens"
 LICENCE = "No open licence found"
 NOTICE = ("Scheduled listings only. The board may omit earlier departures and services. "
           "Board update time does not establish operator confirmation, seats or boarding point.")
+OUTAGE_NOTICE = "Live departure information is temporarily unavailable. Please check again shortly."
 # HTML rel is a space-separated list of link types.
 PAGING = re.compile(
     r"""(?<![\w-])rel\s*=\s*(?:["'](?:[^"']*\s)?)?next(?=["'\s/>])"""
@@ -51,6 +52,10 @@ def plain(text):
 
 
 class InputError(ValueError):
+    pass
+
+
+class BoardUnavailable(Exception):
     pass
 
 
@@ -132,10 +137,10 @@ def parse(page, now, skipped=None):
     zone = ZoneInfo(ZONE)
     today = now.astimezone(zone).date()
     table, = re.findall(r"<!-- live-departures:start -->(.*?)<!-- live-departures:end -->", page, re.S)
-    if "Live departure information is temporarily unavailable" in table:
-        raise ValueError("Live departure information is temporarily unavailable")
     if PAGING.search(page):
         raise ValueError("Paged departure board")
+    if re.fullmatch(rf"<p>\s*{re.escape(OUTAGE_NOTICE)}\s*</p>", table.strip()):
+        raise BoardUnavailable(OUTAGE_NOTICE)
     stamp = None
     if "Last Updated:" in table:
         stamp, = re.findall(r'Last Updated: <time datetime="([^"]+)">', table)
@@ -251,6 +256,8 @@ def main(argv=None):
         payload = error_envelope(2, str(exc), meta)
     except ZoneInfoNotFoundError:
         payload = error_envelope(3, f"Missing time zone {ZONE}", meta)
+    except BoardUnavailable as exc:
+        payload = error_envelope(5, str(exc), meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5
         payload = error_envelope(code, f"network error: {exc}", meta, retry_after=exc.retry_after)

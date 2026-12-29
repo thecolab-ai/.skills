@@ -27,7 +27,7 @@ FETCH = dict(allowed_hosts={HOST}, timeout=15, max_bytes=3_000_000)
 OWNER = "Endeavour Energy"
 LICENCE = "Open Database License (ODbL) 1.0"
 NOTICE = ("Reported list only. Individual supply unknown. Excludes separate single-premise feed. "
-          "Customer counts cover the whole incident across all listed areas. "
+          "Customer counts cover the whole incident, not individual areas. "
           "Area counts are source rows. Times have no verified zone. Freshness check assumes UTC for "
           "the feed update only. Restoration estimates can be past or change.")
 
@@ -143,8 +143,7 @@ def incident(key, groups):
             raise ValueError("Conflicting incident rows")
         record = details
         areas[area] = dict(suburb=area[0], postcode=area[1], source_rows=n)
-    if sum(a["source_rows"] for a in areas.values()) != record["incident_customers"]:
-        raise ValueError("Group counts do not match reported incident total")
+    area_coverage_complete = sum(a["source_rows"] for a in areas.values()) == record["incident_customers"]
     # Supplementary fields can be unusable even when every area and count checks out.
     for name in ("outage_cause_sub", "start_date_time", "end_date_time", "est_restore_time"):
         read = optional if name == "outage_cause_sub" else source_time
@@ -154,7 +153,7 @@ def incident(key, groups):
             record.setdefault("withheld_fields", []).append(name)
             value = None
         record[name] = value
-    return dict(record, areas=list(areas.values()))
+    return dict(record, areas=list(areas.values()), area_coverage_complete=area_coverage_complete)
 
 
 def skip_notice(skipped):
@@ -196,7 +195,8 @@ def incidents(rows, kind):
     age = now().replace(tzinfo=None) - stamp
     if age < timedelta(0):
         raise ValueError(f"Future {kind} feed updated at {stamp} (UTC assumed)")
-    return records, stamp, sum(r["incident_customers"] for r in records), age, skipped
+    source_rows = sum(area["source_rows"] for record in records for area in record["areas"])
+    return records, stamp, source_rows, age, skipped
 
 
 def matches(term, area):
@@ -240,6 +240,10 @@ def main(argv=None):
             warning = f"Stale feed, over {minutes} minutes old. Current outages unknown. " + warning
         selected = [r for r in records if not term or any(
             matches(term, area) for area in r["areas"])]
+        incomplete = [r["incident_id"] for r in selected if not r["area_coverage_complete"]]
+        if incomplete:
+            warning += (f" Incomplete area coverage for {', '.join(incomplete)}: "
+                        "grouped rows do not match incident customer totals.")
         for item in selected:
             if "withheld_fields" in item:
                 warning += (f" Withheld invalid or conflicting fields for {item['incident_id']} "
@@ -247,6 +251,8 @@ def main(argv=None):
         if rows and not selected:
             if skipped:
                 raise ValueError("Cannot verify area in partial feed." + skip_notice(skipped))
+            if any(not r["area_coverage_complete"] for r in records):
+                raise ValueError("Cannot verify area in feed with incomplete area coverage.")
             raise InputError("No matching area in this feed. Check spelling and network. Supply unknown.")
     except InputError as exc:
         return fail(2, str(exc))

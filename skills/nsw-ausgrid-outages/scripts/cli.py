@@ -78,13 +78,13 @@ def event(row, updated, now, sydney):
     if delay not in (0, None) or status in ("Delayed", "Extended"):
         raise ValueError("Delayed or extended schedule, check times directly on Ausgrid")
     end = time_utc(row["ActualRestoreTime"]) if row["ActualRestoreTime"] is not None else None
-    eta = time_utc(row["EstRestTime"]) if row["EstRestTime"] is not None else None
+    eta = None
+    if not end and status != "Cancelled" and row["EstRestTime"] is not None:
+        eta = time_utc(row["EstRestTime"])
     if (end and (end < start or end > now)) or (eta and eta < start):
         raise ValueError("Inconsistent event times")
     if status in ("Restored", "Completed") and not end:
         raise ValueError("Missing actual restoration time")
-    if end or status == "Cancelled":
-        eta = None
     elapsed = bool(eta and eta <= now)
     cause, reason = row.get("Cause"), row.get("Reason")
     if any(value is not None and not isinstance(value, str) for value in (cause, reason)):
