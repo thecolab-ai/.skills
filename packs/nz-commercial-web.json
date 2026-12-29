@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 217,
+  "skill_count": 216,
   "skills": [
     "abel-tasman-wilsons",
     "adelaide-coopers-stadium",
@@ -121,7 +121,6 @@
     "au-wool-prices",
     "auckland-arts-festival",
     "auckland-cordys-auctions",
-    "auckland-devonport-chocolates",
     "auckland-eden-park",
     "auckland-fix4u",
     "auckland-island-direct",

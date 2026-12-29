@@ -1,8 +1,0 @@
-{"products":[
-  {"handle":"sample-gift","id":11,"title":"Sample Gift","variants":[
-    {"id":111,"product_id":11,"title":"Default Title","available":false,"price":"20.00","updated_at":"2024-06-08T11:00:00+12:00"}]},
-  {"handle":"sample-bars","id":22,"title":"Sample Bars","variants":[
-    {"id":222,"product_id":22,"title":"Milk","available":true,"price":"10.00","updated_at":"2024-01-08T11:00:00+13:00"},
-    {"id":223,"product_id":22,"title":"White","available":false,"price":"10.00","updated_at":"2024-01-08T11:00:00+13:00"}]},
-  {"handle":"outside-collection","id":33,"title":"Other"}
-]}

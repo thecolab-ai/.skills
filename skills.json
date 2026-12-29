@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-27",
-  "skill_count": 971,
+  "skill_count": 970,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -10600,31 +10600,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.watercare.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "auckland-devonport-chocolates",
-      "description": "Search Devonport Chocolates in Auckland, New Zealand for online gift boxes, bars and chocolate options, posted NZD prices and online availability flags. Covers the All Our Chocolates collection only. No shop stock, delivery quotes, dietary advice or ordering.",
-      "path": "skills/auckland-devonport-chocolates",
-      "category": "shopping",
-      "source_owner": "Devonport Chocolates",
-      "source_type": "commercial",
-      "source_url": "https://www.devonportchocolates.co.nz/collections/all",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.devonportchocolates.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
