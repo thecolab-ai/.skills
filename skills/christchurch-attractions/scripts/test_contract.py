@@ -37,9 +37,17 @@ def checks():
     for old, new in (("25 Dec", "24 Dec"), ("Adult", "Paying"), ("NZ$12", ""), ("NZ$6", "NZ$6+"),
                      ("</html>", ""), ("</html>", '<a rel="next">more</a></html>'),
                      ("</html>", "<a rel='next' href='?page=2'>more</a></html>"),
-                     ("</html>", '<a href="?page=2">Next page</a></html>'), ("final tram", ""),
+                     ("</html>", '<a href="?page=2">Next page</a></html>'), ("test final tram 2:30pm", "test final tram"),
                      ("supervise", ""), ("8am-6pm", ""), ("May-Sep", "May"), ("*Child age", "")):
         invoke(6, SAMPLE.replace(old, new))
+    # The live page dropped the Christmas paragraph after 25 December 2026.
+    note = "<p>Christmas Day test final tram 2:30pm</p>"
+    assert SAMPLE.count(note) == 1
+    later = invoke(page=SAMPLE.replace(note, ""))
+    assert later["results"] == data["results"] and later["meta"]["hours"] == data["meta"]["hours"]
+    assert later["meta"]["additional_notes"] == data["meta"]["additional_notes"][1:]
+    assert "no separate Christmas final departure" in later["meta"]["warning"]
+    invoke(6, SAMPLE.replace(note, note * 2))
     invoke(4, cli.nzfetch.Blocked("403"))
     invoke(5, cli.nzfetch.FetchError("timeout"))
     data = invoke(4, cli.nzfetch.RateLimited("429", retry_after="60"))

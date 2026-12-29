@@ -16,7 +16,8 @@ No paging or known refresh cadence.
 
 At verification the tram Christmas paragraph gave 3:15pm at stop 1.
 The general rule said 60 minutes before closing, with a 4pm Christmas
-close. The punting quick panel used Oct–Apr for Antigua summer, but
+close. The operator had removed that paragraph by 2026-12-29, so it is
+optional. The punting quick panel used Oct–Apr for Antigua summer, but
 a separate paragraph gave October–March and overlapping winter dates.
 Health reflects the unresolved discrepancies. Return the source labels
 and no derived timetable. The trimmed tram fixture uses test labels,

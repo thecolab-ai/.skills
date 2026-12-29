@@ -21,9 +21,11 @@ if __name__ == "__main__":
     print("[PASS] fixture tickets and holiday note")
     try:
         data = cli.lookup("gondola")
+        tram = cli.lookup("tram")
     except cli.nzfetch.FetchError as exc:
         print("[SKIP] network error:", exc)
     else:
+        assert tram["results"] and any("Christmas Day" in x for x in tram["meta"]["hours"])
         assert data["meta"]["total"] == len(data["results"]) == 4 and data["meta"]["paging_complete"]
         assert any("Last ride down" in x for x in data["meta"]["hours"])
         print("[PASS] live", data["meta"]["attraction"], len(data["results"]), "groups")

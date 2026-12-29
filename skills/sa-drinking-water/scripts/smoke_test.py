@@ -45,8 +45,16 @@ def check_fixtures():
             assert result["error"]["code"] == 6 and not result["results"], result
 
 
-if __name__ == "__main__":
+def main():
     check_fixtures()
+    print("[PASS] fixture supply profiles and failures")
     live = cli.run(["Coffin Bay"])
+    if live.get("error", {}).get("code") in (4, 5):
+        print("[SKIP] live network error:", live["error"]["message"])
+        return
     assert live["results"] and live["results"][0]["system"] == "Coffin Bay", live
     print("[PASS] live", live["meta"]["latest_data"], live["results"][0]["measurements"]["pH"])
+
+
+if __name__ == "__main__":
+    main()

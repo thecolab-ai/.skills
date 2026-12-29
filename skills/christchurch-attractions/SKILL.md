@@ -41,7 +41,8 @@ Counts refer to the ticket groups on one page. Include the page revision
 (timestamp with offset). Price effective dates and the year of the
 seasonal hours are unknown. Use Pacific/Auckland time.
 
-- For the tram, include the separate Christmas final departure. Do not
+- For the tram, include the separate Christmas final departure when the
+  page lists one; otherwise say it is not listed. Do not
   apply the general last tram rule to calculate a departure.
 - For punting, keep the two sites separate. The Antigua Boat Sheds
   season descriptions disagree. Show the conflict and preserve both

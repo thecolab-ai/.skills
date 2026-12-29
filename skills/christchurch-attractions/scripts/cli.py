@@ -86,10 +86,14 @@ def details(block, key):
     extra = []
     warning = WARNING
     if key == "tram":
-        exception, = [p for p in paragraphs if p.startswith("Christmas Day") and "final tram" in p]
+        # The operator publishes this paragraph only around Christmas.
+        exceptions = [p for p in paragraphs if "final tram" in p]
+        if len(exceptions) > 1 or any(not p.startswith("Christmas Day") or not re.search(r"\d", p) for p in exceptions):
+            raise ValueError("Changed Christmas final departure")
         terms, = [p for p in paragraphs if p.startswith("Child age is") and "supervise" in p]
-        extra = [exception, terms.split("As in any city street")[0].strip()]
-        warning += " The separate Christmas final departure differs from the general last tram rule."
+        extra = [*exceptions, terms.split("As in any city street")[0].strip()]
+        warning += (" The separate Christmas final departure differs from the general last tram rule." if exceptions
+                    else " The page lists no separate Christmas final departure; confirm it with the operator.")
     if key == "punting":
         antigua, = [p.split("This site is open ")[-1] for p in paragraphs
                     if p.startswith("Our Antigua Boat Sheds site") and "This site is open " in p]
