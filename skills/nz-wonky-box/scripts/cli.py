@@ -84,7 +84,11 @@ def parse(data, island, current):
         seen = set()
         for block in section.split('class="bordered-wrap">')[1:]:
             names = re.findall(r'<div class="h3-heading(?: fixed-heght)?">([^<]+)(?:<br/>)?</div>', block)
-            contents = re.findall(r'<div class="box-content-list w-richtext">\s*<p>([^<]+)</p>\s*</div>', block)
+            # The live pages sometimes append an empty Webflow paragraph containing a zero-width joiner.
+            contents = re.findall(
+                r'<div class="box-content-list w-richtext">\s*<p>([^<]+)</p>\s*(?:<p>\u200d</p>\s*)?</div>',
+                block,
+            )
             if len(names) != 1:
                 raise ValueError("Missing or repeated box label")
             kind = TYPES.get(clean(names[0]).casefold())
@@ -92,6 +96,9 @@ def parse(data, island, current):
                 raise ValueError("Duplicate or unknown box type")
             seen.add(kind)
             items = [clean(x) for x in contents[0].split("*")] if len(contents) == 1 else []
+            # Some published lists end with an asterisk followed by whitespace.
+            if items and not items[-1]:
+                items.pop()
             if (len(items) < 2 or not all(items) or block.count("box-content-list") != 1
                     or "w-condition-invisible" in block):
                 skipped.append(f"{size} {kind}")
