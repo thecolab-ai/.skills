@@ -13,7 +13,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 URL = "https://australianmodelrailwaymagazine.com.au/diary.php"
 OWNER = "Australian Model Railway Magazine"
@@ -95,7 +94,6 @@ def listing(block):
 
 
 def parse(page, today):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or NEXT_LINK.search(page)
             or re.search(r'load more|pagination|<a\b[^>]*\bhref\s*=[^>]*(?:[?&]|&amp;)page=\d', page, re.I)):

@@ -16,7 +16,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 URL = "https://www.austrac.gov.au/about-us/record-our-actions/enforcement-actions-taken/enforceable-undertakings"
 LICENCE = "© AUSTRAC for the Commonwealth of Australia 2026. CC BY 4.0 with exceptions."
@@ -81,7 +80,6 @@ def parse_row(raw, section, updated):
 
 
 def parse(page, today):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template|noscript)\b.*?</\1>", "", page, flags=re.S | re.I)
     check = PaginationCheck()
     check.feed(page)

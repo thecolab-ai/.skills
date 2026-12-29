@@ -17,7 +17,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.theseedcollection.com.au/"
 MONTHS = "January February March April May June July August September October November December".split()
@@ -190,7 +189,6 @@ def packets(page, product, url, name):
 
 
 def parse(page, url):
-    page = visible_html(page, keep_scripts=True, prices=True)
     canonical = html.unescape(one(r'<link rel="canonical" href="([^"]+)"', page))
     require(not NEXT_LINK.search(page) and "</html>" in page and canonical.lower() == url.lower(),
             "Truncated or redirected page")

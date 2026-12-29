@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.harrisscarfe.com.au"
 ROOT = "https://" + HOST + "/en-au/"
@@ -131,9 +130,9 @@ class SearchInputs(HTMLParser):
 def parse(page, query):
     if "</html>" not in page:
         raise ValueError("incomplete page")
-    metadata = visible_html(page, keep_scripts=True)
-    total = int(one(r"'search-results'\s*:\s*(\d+)(?=\s*[,}])", metadata))
-    page = visible_html(page, prices=True)
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+    total = int(one(r"'search-results'\s*:\s*(\d+)(?=\s*[,}])", page))
+    page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.I | re.S)
     inputs = SearchInputs()
     inputs.feed(page)
     inputs.close()

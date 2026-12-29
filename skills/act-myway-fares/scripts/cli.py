@@ -14,7 +14,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import page_generated_comment, unstruck_prices, visible_html
 
 OWNER = "Transport Canberra"
 HOST = "www.transport.act.gov.au"
@@ -98,7 +97,6 @@ def sections(raw, expected, skipped=None, tertiary_change=None):
             require(clean(chunk).count("monthly tertiary student fare cap") == 1
                     and tertiary_change in paragraph_values(chunk))
         try:
-            unstruck_prices(chunk)
             title, *body = lines(chunk)
             require(title == label and body)
         except ValueError:
@@ -140,7 +138,6 @@ def verify(key, body):
 
 
 def parse(page, now):
-    page = visible_html(page, keep_scripts=True, markers={"comment": page_generated_comment}, prices=True)
     require(page.count("</html>") == 1 and "\ufffd" not in page
             and not NEXT_LINK.search(page) and not re.search(r'class="[^"]*pagin', page, re.I))
     stamp, = re.findall(r"Page generated:\s*(\d+ \w+ \d{4} \d\d:\d\d:\d\d)", page)

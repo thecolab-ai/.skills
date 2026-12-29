@@ -52,9 +52,6 @@ def exercise_fixtures():
     assert "not available" in slogan["section"] and slogan["fee_aud"] == "Nil"
     row = re.findall("<tr>.*?</tr>", parts[5])[1]
     assert "$52.70" in row
-    rule = '<style>.withdrawn-fee {text-decoration-line:line-through}</style>'
-    withdrawn = row.replace("$52.70", '<span class="withdrawn-fee">$52.70</span>')
-    assert run(data=rule + page.replace(row, withdrawn))["meta"]["skipped_count"] == 1
     mixed = row.replace("<tr>", "<TR>").replace("</tr>", "</tR>").replace("<td ", "<TD ")
     assert run(data=page.replace(row, mixed))["meta"]["returned"] == 30
     orphan = row.removeprefix("<tr>").removesuffix("</tr>")

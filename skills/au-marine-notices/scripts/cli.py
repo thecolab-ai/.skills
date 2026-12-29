@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.amsa.gov.au"
 URL = "https://www.amsa.gov.au/about/regulations-and-standards/index-marine-notices"
@@ -129,7 +128,6 @@ def parse_table(source, section, year):
 
 
 def parse(page, today):
-    page = visible_html(page)
     if "</html>" not in page or "\ufffd" in page or re.search(r"""\brel\s*=\s*['"]?next\b|pager__item""", page, re.I):
         raise ValueError("Incomplete marine notice index")
     stamp, = re.findall(r'<div class="[^"]*lastupdated[^"]*">Last updated: ([^<]+)</div>', page)

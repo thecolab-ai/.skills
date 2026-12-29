@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 OWNER = "ACT Legislative Assembly"
 LICENCE = "CC BY-NC-ND 4.0 for Assembly content"
@@ -113,7 +112,6 @@ def registration(entry, cells, links):
 
 
 def parse(page):
-    page = visible_html(page, retain_hidden=r'<tr\b')
     if page.count("</html>") != 1:
         raise ValueError("Incomplete register page")
     page = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", "", page, flags=re.I | re.S)

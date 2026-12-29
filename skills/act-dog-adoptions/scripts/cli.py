@@ -16,7 +16,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import page_generated_comment, visible_html
 
 # rel can contain several space-separated tokens. Some pagers only number their links.
 PAGING = re.compile(r"""\brel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next\b|[?&](?:amp;)?page=\d+\b|>\s*Next\s*</a>""", re.I)
@@ -74,7 +73,6 @@ def dog(card, name):
 
 
 def parse(page, now):
-    page = visible_html(page, markers={"comment": page_generated_comment})
     if ("Dogs available to adopt</h1>" not in page or "</html>" not in page or
             PAGING.search(page)):
         raise ValueError("Changed, paged or truncated adoption page")

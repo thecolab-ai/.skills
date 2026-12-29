@@ -16,7 +16,6 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 import nztime  # noqa: E402
 
 SOURCE_URL = "https://at.govt.nz/maritime-safety/moorings/moorings-for-sale-or-rent"
@@ -88,8 +87,6 @@ def parse_table(table, area):
 
 
 def parse(document, today):
-    document = visible_html(document, prices=True)
-    unstruck_prices(document)
     document = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", document, flags=re.I | re.S)
     modified = re.findall(r'<meta name="modified" content="([^"]+)"', document)
     listing = re.findall(r'Locations of moorings available for sale or rent</h2>\s*'

@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 from nztime import NZ
 
 # The rel attribute can contain several space-separated tokens in any order.
@@ -120,7 +119,6 @@ def requirements(page):
 
 
 def parse(page, code, year, today, meta):
-    page = visible_html(page, retain_hidden=r'<tr\b')
     if "</html>" not in page or re.search(NEXT_REL, page, re.I):
         raise ValueError("Incomplete or paged catalogue")
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)

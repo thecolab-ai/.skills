@@ -12,7 +12,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 
 class InputError(ValueError):
     pass
@@ -86,8 +85,6 @@ def table_rows(direction, table, notes):
 
 
 def parse(page, season, stop):
-    page = visible_html(page, prices=True)
-    unstruck_prices(page)
     parts = re.split(r'<div class="wa-jp-timetable" data-season="([^"]+)">', page)
     if (parts[1::2] != list(SEASONS) or "</html>" not in page
             or re.search(r"""<a\b[^>]*\shref\s*=\s*["']?(?:[^"'<>\s]*(?:[?&]|&amp;)paged?=\d+"""

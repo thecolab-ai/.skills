@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import streamed_panel, visible_html
 
 HOST = "specials.gelatomessina.com"
 URL = f"https://{HOST}/current-specials"
@@ -79,28 +78,25 @@ def flavour(card):
 
 
 def parse(page, today):
-    metadata = visible_html(page, keep_scripts=True)
-    if "</html>" not in metadata or re.search(r"""\brel\s*=\s*['"]?next\b|>\s*Load more""", metadata, re.I):
+    if "</html>" not in page or re.search(r"""\brel\s*=\s*['"]?next\b|>\s*Load more""", page, re.I):
         raise ValueError("Incomplete specials page")
-    if f'<link rel="canonical" href="{URL}"' not in metadata:
+    if f'<link rel="canonical" href="{URL}"' not in page:
         raise ValueError("Unexpected specials URL")
     # Next.js may stream the menu separately from its loading placeholder.
     # Require the matching boundary instruction without executing any scripts.
-    panel = None
-    if 'class="route-loader"' in metadata:
-        panel = streamed_panel(page)
-        if panel is None:
+    if 'class="route-loader"' in page:
+        boundary, = re.findall(r'<template id="B:([0-9a-f]+)"></template><div class="route-loader"', page)
+        if (f'$RC("B:{boundary}","S:{boundary}")' not in page
+                or f'<div hidden id="S:{boundary}"><section' not in page):
             raise ValueError("Incomplete streamed specials")
-    visible = visible_html(page, retain_hidden=panel)
-    if re.search(r"""\brel\s*=\s*['"]?next\b|>\s*Load more""", visible, re.I):
-        raise ValueError("Paginated specials page")
+    visible = re.sub(r'<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>', '', page, flags=re.S | re.I)
     main, = [s for s in re.findall(r"<section\b[^>]*>.*?</section>", visible, re.S)
              if "Available from" in s]
-    start, end = rotation(metadata, main.split("<article", 1)[0], today)
+    start, end = rotation(page, main.split("<article", 1)[0], today)
     cards = re.findall(r"<article\b[^>]*>.*?</article>", main, re.S)
     # Check count independently against the server's data for the grid.
     if (not cards or len(cards) != main.count("<article") or len(cards) != main.count("</article>")
-            or len(cards) != metadata.count(r'\"special\":{')):
+            or len(cards) != page.count(r'\"special\":{')):
         raise ValueError("Missing or incomplete specials grid")
     rows, skipped = [], []
     paths = Counter(re.findall(r'href="(/specials/[^"]+)"', main))

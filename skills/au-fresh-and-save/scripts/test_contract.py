@@ -28,12 +28,6 @@ def check_cases():
             assert cli.request(args)["error"]["code"] == 2
         fetch.assert_not_called()
         assert cli.request(ARGS + ["--match", "nothing"])["error"]["code"] == 2
-        summary = '<p class="fnspc__summary-meta">Based on 1 comparable lines.</p>'
-        assert summary in page
-        for wrapper in ("<template>{}</template>", '<div hidden>{}</div>', "<!--{}-->", "<script>{}</script>"):
-            fetch.return_value = page.replace(summary, wrapper.format(summary))
-            assert cli.request(ARGS)["error"]["code"] == 6
-        fetch.return_value = combined
         info = cli.request(["prices", "Beerwah", "--vs", "ALDI"])["meta"]
         assert info["latest_data"] == "2026-12-22" and info["basket_competitor_aud"] == "2.10"
         fetch.return_value = combined.replace('class="fnspc__updated"', 'class="other"', 1)

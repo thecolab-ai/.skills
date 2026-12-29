@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.act.gov.au"
 URL = "https://" + HOST + "/money-and-tax/grants-funding-and-incentives"
@@ -100,7 +99,6 @@ def entry(card):
 
 
 def parse(text, today):
-    text = visible_html(text, prices=True, retain_hidden=r'\bclass="act-search-result result"')
     if (f'property="og:url" content="{URL}"' not in text or "</html>" not in text
             or re.search(r"""\brel\s*=\s*['"]?next\b|class="pagination|>\s*Load more""", text, re.I)):
         raise ValueError("Incomplete or paginated funding directory")

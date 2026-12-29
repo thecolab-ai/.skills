@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 import nztime
 
 URL = "https://95bfm.com/top10"
@@ -43,7 +42,6 @@ def clean(value):
 
 
 def parse(page, requested, today):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<script\b[^>]*>.*?</script>", "", page, flags=re.I | re.S)
     if "</html>" not in page or re.search(r'\brel\s*=\s*["\x27]?next\b', page, re.I) or "\ufffd" in page:
         raise ValueError("Incomplete or paged chart")

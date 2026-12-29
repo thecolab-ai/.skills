@@ -13,7 +13,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 BASE = "https://95bfm.com"
 URL = BASE + "/shows"
@@ -58,7 +57,6 @@ def programme(times, path, title):
 
 
 def parse(page):
-    page = visible_html(page, markers={"comment": lambda text: "<!-- /.block -->" if text == " /.block " else ""})
     if ("<title>Shows | 95bFM</title>" not in page or "</html>" not in page
             or re.search(r'\brel\s*=\s*["\x27]?next\b|class="[^"]*pager|load more', page, re.I)):
         raise ValueError("incomplete or paged timetable")

@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 PORTALS = {
     "sydney": ("City of Sydney", "https://cityofsydney.smartygrants.com.au/"),
@@ -74,7 +73,6 @@ def instant(text):
 
 
 def parse(page, city, now, skipped=None, empty=None):
-    page = visible_html(page, keep_scripts=True)
     if skipped is None:
         skipped = []
     council, url = PORTALS[city]

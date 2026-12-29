@@ -16,7 +16,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 # HTML rel is a space-separated list of case-insensitive tokens.
 NEXT_LINK = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"']*\s)?next(?=[\s"'])|next(?=[\s/>]))""", re.I)
@@ -132,7 +131,6 @@ def record(d, fields, today):
 
 
 def parse(doc, page, today):
-    page = visible_html(page)
     if not isinstance(doc, list):
         raise ValueError("No destination feed")
     links, skipped = directory(page)

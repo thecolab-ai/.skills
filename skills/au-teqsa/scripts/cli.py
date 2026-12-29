@@ -12,7 +12,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.teqsa.gov.au"
 OWNER = "Tertiary Education Quality and Standards Agency"
@@ -82,7 +81,6 @@ def contact(overview, label):
 
 
 def parse(page, url):
-    page = visible_html(page)
     canonical = CanonicalLinks()
     canonical.feed(page)
     canonical.close()

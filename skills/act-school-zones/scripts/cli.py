@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 
 def plain(text):
@@ -86,7 +85,6 @@ def school_details(schools):
 
 
 def parse(text, suburb, today):
-    text = visible_html(text)
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     if ("<!--" in text or re.search(r"""\brel\s*=\s*(?:["'][^"'<>]*\b)?next\b""", text, re.I)
             or re.search(r"""<a\b[^>]*\bhref\s*=\s*["']?\?page=\d+""", text, re.I)):

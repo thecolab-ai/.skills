@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.atsb.gov.au"
 URL = ROOT + "/investigations"
@@ -76,7 +75,6 @@ def card(block):
 
 
 def parse(page, requested):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ('</html>' not in page or '<option value="occurrence_date_desc" selected="selected"' not in page
             or 'aria-label="Remove filter:' in page):

@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 
 HOST = "www.airconditioning-online.com.au"
 BASE = "https://" + HOST
@@ -65,8 +64,7 @@ def row(name, link, price, excerpt, categories):
     original = text(struck[0]) if len(struck) == 1 else ""
     saving = text(saved).removeprefix("Save:").strip()
     amount = r"\$\s*\d[\d,]*\.\d\d"
-    active = re.sub(r"<del\b[^>]*>.*?</del>", "", price, flags=re.S)
-    price = text(unstruck_prices(active))
+    price = text(re.sub(r"<del\b[^>]*>.*?</del>", "", price, flags=re.S))
     require(not price or re.search(amount, price), "Missing displayed price")
 
     def capacity(label):
@@ -103,7 +101,6 @@ def rated_capacity(page, name):
 
 
 def single(p, url, term):
-    p = visible_html(p, prices=True)
     require(f'rel="canonical" href="{url}"' in p, "Unexpected product redirect")
     title, = re.findall(r'<h1 class="page-title">(.*?)</h1>', p, re.S)
     price, = re.findall(r'<div class="single-product-price"><p class="price">(.*?)</p>', p, re.S)
@@ -160,7 +157,6 @@ class VisibleNotice(HTMLParser):
 
 
 def results(p, term, page):
-    p = visible_html(p, prices=True)
     p = re.sub(r"<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>", "", p, flags=re.I | re.S)
     title, = re.findall(r"<title>(.*?)</title>", p, re.S)
     title = text(title)

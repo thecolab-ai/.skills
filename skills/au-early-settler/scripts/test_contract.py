@@ -20,13 +20,6 @@ def hostile_checks():
             assert run(*args)[0] == 2
         fetch.assert_not_called()
         assert run("another")[0] == 6
-        for css, span in (
-            ("", '<span style="text-decoration: line-through">$1,499.00</span>'),
-            ("<style>.price__row > .withdrawn {text-decoration-line: line-through}</style>",
-             '<span class="withdrawn">$1,499.00</span>'),
-        ):
-            fetch.return_value = css + PAGE.replace("<span>$1,499.00</span>", span)
-            assert run(ITEM)[0] == 6
         fetch.return_value = PAGE.replace("<span>$1,499.00</span>", "<s>$1,499.00</s>")
         assert run(ITEM)[0] == 6
         fetch.return_value = PAGE.replace("<span>$1,899.00</span>", "<del>$1,899.00</del>")

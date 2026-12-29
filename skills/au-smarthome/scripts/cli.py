@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -173,7 +172,6 @@ def bundle_items(page, starting, offer_price, skipped):
 
 
 def parse(page, url):
-    page = visible_html(page, keep_scripts=True, prices=True)
     canonical = one(r'<link rel="canonical" href="([^"]+)"', page)
     require("</html>" in page and not NEXT_PAGE.search(page)
             and canonical.removesuffix("/") == url.removesuffix("/"),
@@ -205,7 +203,6 @@ def parse(page, url):
         require(len(shown) == 2 and re.search(
             r"<del\b[^>]*>.*?<bdi>.*?</bdi>.*?</del>.*?<ins\b[^>]*>.*?<bdi>.*?</bdi>.*?</ins>",
             price, re.S), "Unverified sale price")
-    unstruck_prices(re.sub(r"<del\b[^>]*>.*?</del>", "", price, flags=re.I | re.S) if sale else price)
     current = shown[-1:] if sale else shown
     skipped = []
     components = []

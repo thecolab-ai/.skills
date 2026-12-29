@@ -14,7 +14,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.fergusonplarre.com.au"
 BASE = "https://" + HOST
@@ -89,7 +88,6 @@ def product(card):
 
 
 def parse(page, url, category):
-    page = visible_html(page, retain_hidden=r'<article\b')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if ("</html>" not in page or "<!--" in page or f'<link href="{url}" rel="canonical">' not in page
             or f"<h1>{category}</h1>" not in page or PAGED.search(page)):

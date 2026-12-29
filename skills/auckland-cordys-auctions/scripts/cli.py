@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import html
 import unicodedata
 import nzfetch
-from source_markup import visible_html
 from nztime import NZ
 
 # The rel attribute can contain several space-separated tokens in any order.
@@ -70,7 +69,6 @@ def field(card, tag, css):
 
 
 def parse(page, board, today, mentions=None):
-    page = visible_html(page)
     marker = f'class="nav-link active" role="presentation" href="/auctions/{board}-auctions"'
     if (marker not in page or not page.rstrip().endswith("</html>") or "\ufffd" in page
             or re.search(NEXT_REL + r"""|pagination|[?&]page=|load more|page-link""", page, re.I)):

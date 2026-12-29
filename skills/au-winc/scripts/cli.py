@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.winc.com.au/main-catalogue-productdetail/"
 NOTE = ("Undated guest stock label before postcode selection. Stock location, counting unit, "
@@ -124,7 +123,6 @@ class ProductVisibility(HTMLParser):
 
 
 def parse(text, url):
-    text = visible_html(text, retain_hidden=r'\b(?:pdpp_(?:etd_stock|prodinfo_spectable)|pdp_tick)\w*\b')
     require("</html>" in text, "Incomplete Winc page")
     page = re.sub(r"<!--.*?-->|<(script|style|svg|template)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
     visibility = ProductVisibility()

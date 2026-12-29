@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 OWNER = "Hanaromart"
 HOST = "www.hanaromartonline.com"
@@ -102,7 +101,6 @@ def card(fields):
 
 
 def parse(page, skipped=None):
-    page = visible_html(page)
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.I | re.S)

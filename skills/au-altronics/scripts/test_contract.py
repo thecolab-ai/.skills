@@ -28,11 +28,6 @@ def sale_checks():
         assert second[1]["meta"]["each_aud"] == "189.00"
         assert second[1]["meta"]["bulk_prices"] == meta["bulk_prices"]
         fetch.side_effect = None
-        css = '<style>.bulk-pricing-old {text-decoration:line-through}</style>'
-        fetch.return_value = css + page
-        assert run(ITEM)[1]["meta"]["bulk_prices"] == meta["bulk_prices"]
-        fetch.return_value = css.replace("bulk-pricing-old", "bulk-pricing-current") + page
-        assert run(ITEM)[0] == 6
         fetch.return_value = page.replace("$80.00", "unknown")
         code, partial = run(ITEM)
         assert not code and partial["meta"]["skipped"] == ["Bulk price row 2 2+"]

@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.auto-trail.com.au"
 BASE = "https://" + HOST
@@ -113,7 +112,6 @@ def vehicle(card, entry, dealers):
 
 
 def parse(page):
-    page = visible_html(page, keep_scripts=True, prices=True, retain_hidden=r'<a\b[^>]*\bclass="vcard"')
     page = re.sub(r"<!--.*?-->|<(template|noscript)\b.*?</\1>", "", page, flags=re.S | re.I)
     require(page.rstrip().endswith("</html>") and f'<link rel="canonical" href="{URL}">' in page
             and "<h1>Used motorhomes for sale in Australia</h1>" in page

@@ -16,7 +16,6 @@ from provenance import provenance, result_envelope, error_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import unicodedata
 import nzfetch
-from source_markup import visible_html
 
 # HTML rel is a space-separated list of case-insensitive tokens.
 NEXT_LINK = re.compile(r"""\srel\s*=\s*(?:["'](?:[^"']*\s)?next(?=[\s"'])|next(?=[\s/>]))""", re.I)
@@ -76,7 +75,6 @@ def contribution(row, table):
 
 
 def parse(page, today):
-    page = visible_html(page, prices=True, retain_hidden=r'<tr\b')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
     if ("<!--" in page or page.count("</html>") != 1 or main.count("<table") != 2 or main.count("</table>") != 2

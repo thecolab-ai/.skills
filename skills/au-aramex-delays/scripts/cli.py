@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 OWNER = "Aramex Australia"
 URL = "https://www.aramex.com.au/our-services/network-service-updates/"
@@ -81,7 +80,6 @@ def table_rows(source):
 
 
 def parse(page, now, skipped=None):
-    page = visible_html(page, retain_hidden=r'^<div id="panel-nodelays" style="display:none">$')
     if "</html>" not in page or re.search(
             r"""\bhref\s*=\s*["']?[^"'<>#\s]*(?:\?|&(?:amp;)?)page=\d+|"""
             r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?)?next(?=["'\s/>])""", page, re.I):
@@ -97,9 +95,6 @@ def parse(page, now, skipped=None):
     if updated.date() > (now + timedelta(hours=14)).date():
         raise ValueError(f"Future network update ({stamp}). Current delays unknown.")
     first, second = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
-    visible = visible_html(page)
-    if first not in re.findall(r"<table\b[^>]*>(.*?)</table>", visible, re.S):
-        raise ValueError("Missing visible delay table")
     rows = table_rows(first)
     if rows != table_rows(second) or page.count('id="mainContent"') != 1 or page.count("<table") != 2:
         raise ValueError("Inconsistent copies of the delay table")

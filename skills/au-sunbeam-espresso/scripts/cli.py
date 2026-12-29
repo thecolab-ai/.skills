@@ -16,7 +16,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.sunbeam.com.au"
 ROOT = f"https://{HOST}"
@@ -104,7 +103,6 @@ def price(block):
 
 
 def card(block, sku, url):
-    block = visible_html(block)
     require(re.fullmatch(r"[A-Z0-9]{4,16}", sku) and re.fullmatch(re.escape(ROOT) + r"/[a-z0-9-]+", url)
             and re.findall(r'data-bv-product-id="([^"]+)"', block) == [sku]
             and re.findall(r'data-bv-redirect-url="([^"]+)"', block) == [url], "Item mismatch")

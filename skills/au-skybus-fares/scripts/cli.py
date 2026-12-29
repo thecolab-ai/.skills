@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.skybus.com.au"
 BASE = "https://" + HOST + "/"
@@ -111,7 +110,6 @@ def table_rows(table, zone, heading, locations, contactless, skipped):
 
 
 def parse(page, route, skipped=None):
-    page = visible_html(page, prices=True, retain_hidden=r'<(?:tr|li|span)\b')
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)

@@ -14,7 +14,6 @@ from provenance import add_spatial_arguments, geojson_envelope, provenance, resu
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 
 HOST = "actcds.org.au"
@@ -55,7 +54,6 @@ def search_text(value):
 
 
 def single(pattern, raw):
-    raw = visible_html(raw)
     matches = re.findall(pattern, raw, re.S)
     if len(matches) != 1:
         raise ValueError("missing or ambiguous field")
@@ -63,7 +61,6 @@ def single(pattern, raw):
 
 
 def content(page, url):
-    page = visible_html(page, retain_hidden=r'<(?:html|body|main|article)\b|\bid="notes"')
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     relations = re.findall(r"""\srel\s*=\s*("[^"]*"|'[^']*'|[^\s>/]+)""", page, re.I)
     if (f'<link rel="canonical" href="{url}"' not in page or "</html>" not in page or "<!--" in page
@@ -72,8 +69,7 @@ def content(page, url):
         raise ValueError("incomplete or unexpected page")
     if HIDDEN.search("".join(re.findall(r"<(?:html|body)\b[^>]*>", page))):
         raise ValueError("hidden page")
-    main, = re.findall(r'<main id="main" class="site-main">(.*?)</main>', page, re.S)
-    return main
+    return single(r'<main id="main" class="site-main">(.*?)</main>', page)
 
 
 def point(card, marker, coordinate_issues=None):

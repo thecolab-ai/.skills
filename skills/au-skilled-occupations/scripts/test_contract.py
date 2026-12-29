@@ -17,9 +17,6 @@ if __name__ == "__main__":
     fixture(page(BLOCK).replace("</html>", '<a href="/more" REL = "nofollow NEXT">More</a></html>'), 6)
     fixture(page(BLOCK), 6, final=cli.URL + "/archive")
     source = page(BLOCK)
-    link = f'<a href="{cli.LAW_PATH}">legislative instrument</a>'
-    assert link in source
-    fixture(source.replace(link, f"<script>{link}</script>"), 6)
     accountant, = fixture(source, 0, "--occupation", "‘Āccountant–General’")["results"]
     assert accountant["occupation"] == "Accountant (General)"
     assert accountant["authority_names"] == {"CPAA": "CPA Australia Ltd"}

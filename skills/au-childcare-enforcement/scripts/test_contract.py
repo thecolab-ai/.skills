@@ -10,12 +10,6 @@ from contract_test import run_contract_test
 
 def tests():
     check()
-    start = PAGE.index('<div class="views-row">')
-    end = PAGE.index('<div class="views-row">', start + 1)
-    row = PAGE[start:end]
-    for inert in (f"<template>{row}</template>", f"<!--{row}-->", f"<script>{row}</script>",
-                  f"<section hidden>{row}</section>"):
-        assert fixture(page=PAGE[:start] + inert + PAGE[end:])["error"]["code"] == 6
     for extra in ("<title>502 Bad Gateway</title>", '<link REL = "next" href="?page=2">'):
         assert fixture(page=extra + PAGE)["error"]["code"] == 6
     matches = fixture("--location-contains", "NT")["results"]

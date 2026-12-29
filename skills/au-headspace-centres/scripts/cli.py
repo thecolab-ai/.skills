@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 URL = "https://headspace.org.au/headspace-centres/"
 OWNER = "headspace National Youth Mental Health Foundation Ltd"
@@ -57,7 +56,6 @@ def clean(value):
 
 
 def parse(page):
-    page = visible_html(page)
     if ("</html>" not in page or "\ufffd" in page or re.search(r'rel\s*=\s*["\x27]?next\b|[?&]page=', page, re.I)):
         raise ValueError("Incomplete or paged directory")
     parts = re.split(r'<h6 class="AccordionWidget-heading"><span>([^<]+)</span></h6>', page)

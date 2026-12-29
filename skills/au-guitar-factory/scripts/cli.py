@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://guitarfactory.com.au"
 SOURCE = ROOT + "/search"
@@ -88,7 +87,6 @@ def product(card, position, links=None):
 
 
 def parse(page, url, term, number):
-    page = visible_html(page, keep_scripts=True, prices=True)
     if "</html>" not in page or 'Shopify.currency = {"active":"AUD"' not in page:
         raise ValueError("Incomplete page or unexpected currency")
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)

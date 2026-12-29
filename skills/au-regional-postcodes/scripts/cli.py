@@ -16,7 +16,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 URL = "https://immi.homeaffairs.gov.au/visas/working-in-australia/skill-occupation-list/regional-postcodes"
 HOST = "immi.homeaffairs.gov.au"
@@ -73,7 +72,6 @@ def ranges(value):
 
 
 def parse(page, today):
-    page = visible_html(page)
     page = page.replace("\u200b", "")
     if ("</html>" not in page or "\ufffd" in page or NEXT_LINK.search(page)
             or "Category 2 'Cities and Major Regional Centres'" not in page

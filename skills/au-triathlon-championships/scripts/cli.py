@@ -16,7 +16,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.triathlon.org.au"
 NATIONAL = "https://" + HOST + "/aus-championships/"
@@ -116,7 +115,6 @@ def race(card, years):
 
 
 def parse(page, series, today):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     url = NATIONAL if series == "national" else STATES
     outside_cards = re.sub(r"<article>.*?</article>", "", page, flags=re.S)

@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://afltables.com/afl/"
 OWNER = "AFL Tables"
@@ -82,7 +81,6 @@ def match(table, stage, year):
 
 
 def parse(page, year):
-    page = visible_html(page)
     if (f"{year} Season Scores and Results</h1>" not in page or "</html>" not in page
             or re.search(r"""\srel\s*=\s*['"]?next\b""", page, re.I)):
         raise ValueError("Wrong season or incomplete page")

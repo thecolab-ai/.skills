@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 SOURCE = "https://esa.act.gov.au/"
 OWNER = "ACT Emergency Services Agency"
@@ -122,7 +121,6 @@ def forecast(page, today):
 
 
 def parse(page, today):
-    page = visible_html(page)
     return forecast(page, today)[0]
 
 

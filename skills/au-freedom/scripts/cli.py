@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 # HTML rel is a space-separated list of link types.
 NEXT_LINK = re.compile(
@@ -124,7 +123,6 @@ def store(card):
 
 
 def parse(page, url, args):
-    page = visible_html(page)
     require("</html>" in page, "Incomplete store directory")
     page = re.sub(r"<script\b.*?</script>|<!--.*?-->", "", page, flags=re.S)
     require(not re.search(r"service (?:temporarily )?unavailable|under maintenance|error loading stores",

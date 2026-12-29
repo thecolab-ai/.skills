@@ -14,7 +14,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 from provenance import error_envelope, provenance, result_envelope
 
 HOST = "www.accesscanberra.act.gov.au"
@@ -154,11 +153,6 @@ def table_labels(table):
 
 
 def parse(page, group, credit, today, *, components_only=False):
-    def section_marker(text):
-        return f"<s>{text}</s>" if text in SECTIONS.values() else ""
-
-    page = visible_html(page, prices=True, retain_hidden=r'<(?:tr|h2|span|div)\b',
-                        markers={"script": section_marker, "style": section_marker})
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page and "<!--" not in page)
     visibility = Visibility()

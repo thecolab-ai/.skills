@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 COUNCILS = {
     "orange": ("Orange City Council", "orange.infocouncil.biz", "Australia/Sydney"),
@@ -107,7 +106,6 @@ def listing_years(today):
 
 
 def parse(raw, url, today):
-    raw = visible_html(raw)
     paging = r"""\brel\s*=\s*(?:["'][^"'<>]*\s|["']?)next\b|[?&]page="""
     if "</html>" not in raw or "\ufffd" in raw or re.search(paging, raw, re.I):
         raise ValueError("truncated or paginated listing")

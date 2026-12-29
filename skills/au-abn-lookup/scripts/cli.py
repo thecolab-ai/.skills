@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 OWNER = "Australian Government ABN Lookup"
 ROOT = "https://abr.business.gov.au/"
@@ -79,7 +78,6 @@ def business_names(tables):
 
 
 def parse(page, abn, today, include_names=False):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<script\b[^>]*>.*?</script>", "", page, flags=re.I | re.S)
     heading, = re.findall(r"<h1>(.*?)</h1>", page, re.S)
     title = text(heading).split("Version:")[0].strip()

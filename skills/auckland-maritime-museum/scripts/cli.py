@@ -16,7 +16,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 SOURCE_URL = "https://www.maritimemuseum.co.nz/visit/admission"
 PUBLISHER = "New Zealand Maritime Museum"
@@ -118,7 +117,6 @@ def conditions(terms):
 
 
 def parse(page):
-    page = visible_html(page, prices=True, retain_hidden=r'<li\b')
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if re.search(r"\b(?:service unavailable|under maintenance|unable to load|failed to load|server error)\b",
                  clean(page), re.I):

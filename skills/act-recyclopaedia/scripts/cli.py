@@ -13,7 +13,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.cityservices.act.gov.au"
 BASE = f"https://{HOST}/recyclopaedia/"
@@ -110,7 +109,6 @@ class Visibility(HTMLParser):
 
 
 def parse(page, letter):
-    page = visible_html(page, retain_hidden=r'<(?:a|span|div|section)\b')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if ("</html>" not in page or "<!--" in page or
             PAGING.search(page) or re.search("pagination", page, re.I)):

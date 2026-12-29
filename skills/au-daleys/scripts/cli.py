@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.daleysfruit.com.au/buy/"
 NOTE = ("Undated listings. Keep specials with prices. Repeated SKUs can share stock. "
@@ -57,7 +56,6 @@ def offer_table(page, count):
 
 
 def parse(page, url, today):
-    page = visible_html(page, keep_scripts=True, prices=True, retain_hidden=r'<(?:tr|td|span)\b')
     require("</html>" in page and "\ufffd" not in page, "Incomplete plant page")
     products = [json.loads(x) for x in re.findall(
         r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]

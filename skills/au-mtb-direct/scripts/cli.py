@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.mtbdirect.com.au"
 ROOT = f"https://{HOST}/"
@@ -114,7 +113,6 @@ def option_labels(chunk):
 
 def single_options(body, url):
     # Standalone variants show the labels directly after the product title.
-    body = visible_html(body)
     path = re.escape(urlsplit(url).path)
     blocks = re.findall(r'<a href="' + path + r'" class="product__title">(?:(?!</a>).)*</a>\s*<dl>(.*?)</dl>',
                         body, re.S)

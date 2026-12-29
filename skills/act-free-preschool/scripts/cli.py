@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.act.gov.au"
 URL = (f"https://{HOST}/education-and-training/early-childhood-and-preschool/"
@@ -89,7 +88,6 @@ def listing(item, key):
 
 
 def parse(page, now):
-    page = visible_html(page, retain_hidden=r'<li\b')
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     if (page.count("</html>") != 1 or re.search(r"""rel\s*=\s*['"]?next\b|class="[^"]*pagination|>\s*Load more""", page, re.I)):
         raise ValueError("Incomplete or paginated partner list")

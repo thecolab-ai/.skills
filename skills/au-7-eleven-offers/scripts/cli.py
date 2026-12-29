@@ -15,7 +15,6 @@ from provenance import provenance, error_envelope, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 
 OWNER = "7-Eleven Australia Pty Ltd"
 URL = "https://www.7eleven.com.au/offers.html"
@@ -46,8 +45,6 @@ def text(markup):
 
 
 def parse(page, today, skipped=None):
-    page = visible_html(page, prices=True)
-    unstruck_prices(page)
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)

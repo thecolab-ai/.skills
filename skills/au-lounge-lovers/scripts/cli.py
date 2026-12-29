@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.loungelovers.com.au/"
 NOTE = ("Undated AUD listings for the named configurations. Checkout promotions are advertised only. "
@@ -102,7 +101,6 @@ def card(article):
 
 
 def parse(page, url, number):
-    page = visible_html(page, prices=True, retain_hidden=r'<span\b')
     page = re.sub(r"<script\b.*?</script>|<style\b.*?</style>", "", page, flags=re.S)
     canonical = one(r'<link rel="canonical" href="([^"]+)"', page)
     require("</html>" in page and endpoint(canonical) == endpoint(url.split("?")[0]),

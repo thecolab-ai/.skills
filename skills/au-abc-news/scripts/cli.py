@@ -15,7 +15,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.abc.net.au"
 BASE = "https://" + HOST
@@ -111,7 +110,6 @@ def story(item, counts, now):
 
 
 def parse(page, query, now, meta):
-    page = visible_html(page, keep_scripts=True)
     items, total = listing(page)
     if not total:
         meta.update(total=0, scanned=0, returned=0, paging_complete=True, partial=False,

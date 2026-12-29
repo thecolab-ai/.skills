@@ -16,7 +16,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.apvma.gov.au"
 PATH = "/regulation/recalls/agvet-chemical-recalls"
@@ -118,7 +117,6 @@ def record(row, year, reviewed):
 
 
 def parse(page, today, skipped=None):
-    page = visible_html(page, retain_hidden=r'<(?:tr|td|a|span)\b')
     if "bm-verify=" in page[:3000]:
         raise nzfetch.Blocked("APVMA returned a browser challenge. Try a home connection.")
     # Check shared markup here and individual fields after decoding numeric entities.

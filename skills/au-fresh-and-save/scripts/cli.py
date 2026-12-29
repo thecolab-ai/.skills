@@ -17,7 +17,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.freshandsave.com.au"
 BASE = f"https://{HOST}/price-comparison/"
@@ -64,7 +63,6 @@ def text(fragment):
 
 
 def single(pattern, source, field):
-    source = visible_html(source)
     values = re.findall(pattern, source, re.S)
     if len(values) != 1:
         raise ValueError(f"Missing or ambiguous {field}")
@@ -72,7 +70,6 @@ def single(pattern, source, field):
 
 
 def stores(doc):
-    doc = visible_html(doc)
     block = single(r'<ul class="fnspc__picker-list">(.*?)</ul>', doc, "store picker")
     entries = re.findall(r"<li\b[^>]*>(.*?)</li>", block, re.S)
     if not entries or len(entries) != block.count("<li"):
@@ -111,7 +108,6 @@ def pair(source, rival, *, empty=False):
 
 
 def prices(doc, store, vs, today):
-    doc = visible_html(doc, prices=True)
     panel_id, rival = RIVALS[vs]
     heading = single(r'<h2 class="fnspc__store">(.*?)</h2>', doc, "store")
     if text(heading).casefold() != store.replace("-", " ") or f'data-store="{store}"' not in doc:

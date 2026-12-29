@@ -17,7 +17,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 from provenance import error_envelope, provenance, result_envelope
 
@@ -151,7 +150,6 @@ def check_empty_csv(page, slug):
 
 
 def parse(body, today):
-    body = visible_html(body)
     if not body.rstrip().lower().endswith("</html>") or "\ufffd" in body:
         raise ValueError("Incomplete or corrupt project page")
     parser = Projects()

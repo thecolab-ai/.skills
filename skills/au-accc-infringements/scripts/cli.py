@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 OWNER = "Australian Competition and Consumer Commission"
 HOST = "www.accc.gov.au"
@@ -118,7 +117,6 @@ class VisibleNotice(HTMLParser):
 
 
 def search(main, args):
-    main = visible_html(main)
     main = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", main, flags=re.I | re.S)
     echo, = re.findall(r'<input [^>]*name="query" value="([^"]*)"', main)
     if html.unescape(echo) != (args.query or ""):

@@ -17,7 +17,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.wildfiresports.com.au"
 ROOT = "https://" + HOST + "/"
@@ -96,7 +95,6 @@ def from_price(card):
 
 
 def listing(page, base, number):
-    page = visible_html(page, prices=True)
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
     totals = re.findall(r"<strong>([0-9]+)</strong>\s+Products&nbsp;Found", page)
     if not totals and "<p>This category is empty!" in page:

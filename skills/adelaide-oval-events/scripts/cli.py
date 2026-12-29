@@ -12,7 +12,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 URL = "https://www.adelaideoval.com.au/whats-on/"
 OWNER = "Adelaide Oval SMA Ltd"
@@ -90,7 +89,6 @@ def matches(row, term):
 
 
 def parse(page, zone, today):
-    page = visible_html(page)
     if "</html>" not in page or re.search(
             r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?)?next\b|class=['"][^'"]*(?:pagination|page-numbers)""", page, re.I):
         raise ValueError("Incomplete or paged venue calendar")

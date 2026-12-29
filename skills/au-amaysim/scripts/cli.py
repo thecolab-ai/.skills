@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.amaysim.com.au"
 URL = f"https://{HOST}/sim-plans"
@@ -96,7 +95,6 @@ def plan(card):
 
 
 def parse(page, skipped=None):
-    page = visible_html(page)
     if skipped is None:
         skipped = []
     pattern = re.compile(r'<article class="product-card product-card-plan [^>]+>.*?</article>', re.S)

@@ -35,11 +35,6 @@ The public Agent Skills format and TheColab repository policy are validated
 separately. Every skill declares the metadata, trust pack, outbound hosts, and
 runtime schema described in [`docs/contracts.md`](docs/contracts.md).
 
-For HTML listing evidence, `lib/source_markup.py` provides the shared `visible_html` projection.
-Apply it before splitting or counting visible records. Parse intentional structured data separately
-from visible evidence, and check price fields for CSS-struck text without treating a labelled
-comparison amount as active. This helper is not a browser or an external stylesheet evaluator.
-
 ## Shared public HTTP access — the `nzfetch` helper
 
 A lot of official NZ sources (data.govt.nz CKAN, councils, some government portals) sit behind

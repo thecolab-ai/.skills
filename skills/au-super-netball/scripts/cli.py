@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 # Reject later pages as well as truncated first pages.
 PAGING = re.compile(
@@ -99,7 +98,6 @@ def unique_fields(pairs):
 
 
 def parse(page, season, zone):
-    page = visible_html(page)
     if re.search(r"<title>\s*(Just a moment|Access Denied|Attention Required)", page, re.I):
         raise nzfetch.Blocked("Access denied")
     title = f"<title>View JSON for the full Super Netball {season} fixture | Fixture Download</title>"

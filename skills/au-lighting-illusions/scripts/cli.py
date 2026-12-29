@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import streamed_panel, unstruck_prices, visible_html
 
 ROOT = "https://www.lightingillusions.com.au/product/"
 NOTE = ("Undated listing. One option only. Stock and missing specifications unknown. "
@@ -130,7 +129,6 @@ def specifications(page, ident, sku):
 
 
 def parse(page, url):
-    page = visible_html(page, keep_scripts=True, prices=True, retain_hidden=streamed_panel(page))
     require(page.rstrip().endswith("</html>"), "Incomplete page")
     if "<title>Not Found</title>" in page and 'id="structuredProductData"' not in page:
         raise InputError("Product not found. Check the exact slug and ID.")
@@ -146,8 +144,7 @@ def parse(page, url):
             and plain(visible_text(one(r"<h1[^>]*>(.*?)</h1>", page)).replace(" | ", " - ")) == plain(name)
             and visible_text(one(r'class="single-product-summary__meta_tab_sku">(.*?)</span>', page))
             == "SKU - " + sku, "Product identity mismatch")
-    visible = unstruck_prices(one(r'class="single-product-summary__total-price">(.*?)</span>', page),
-                              amount_context=True)
+    visible = one(r'class="single-product-summary__total-price">(.*?)</span>', page)
     require(currency == "AUD" and re.fullmatch(r"\d+\.\d\d", price)
             and visible_text(visible).replace(" ", "").replace(",", "") == "$" + price,
             "Missing or inconsistent price")

@@ -12,7 +12,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 
 HOST = "www.aucklandleisure.co.nz"
 URL = "https://www.aucklandleisure.co.nz/prices-and-membership/"
@@ -107,7 +106,6 @@ def table_rows(centre, block, skipped):
 
 
 def parse(page, skipped=None):
-    page = visible_html(page, prices=True)
     if skipped is None:
         skipped = []
     if page.count("</html>") != 1 or "\ufffd" in page:

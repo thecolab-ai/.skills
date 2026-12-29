@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "www.timbecon.com.au"
 ROOT = "https://" + HOST + "/"
@@ -102,7 +101,6 @@ def one(pattern, text):
 
 
 def parse(page, item, product_url, skipped):
-    page = visible_html(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page, "Incomplete Timbecon page")
     require(same_page(product_url, one(r'<link rel="canonical" href="([^"]+)">', page)) and

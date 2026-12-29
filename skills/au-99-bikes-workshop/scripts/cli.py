@@ -14,7 +14,6 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import unstruck_prices, visible_html
 
 HOST = "99bikes.com.au"
 URL = "https://" + HOST + "/pages/workshop"
@@ -165,8 +164,6 @@ def addons(grid, skipped, packages):
 
 
 def parse(page, skipped=None, packages=False):
-    page = visible_html(page, prices=True)
-    unstruck_prices(page)
     skipped = [] if skipped is None else skipped
     if (any(s not in page for s in ("</html>", "All prices are in AUD and include GST.",
                                     "^ Standard part / accessory install — eligible to be included in a service."))

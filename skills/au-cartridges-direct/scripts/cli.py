@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 HOST = "cartridgesdirect.com.au"
 ROOT = "https://" + HOST + "/"
@@ -96,7 +95,6 @@ def request(argv):
 
 
 def search_page(t, args):
-    t = visible_html(t, prices=True)
     total = int(one(r'<h2 class="is-srOnly">Products \((\d+)\)</h2>', t))
     text = plain(t)
     heading = plain(one(r'<h1 class="page-heading">(.*?)</h1>', t))
@@ -164,7 +162,6 @@ def mentions(text, code):
 
 
 def product_page(t, args):
-    t = visible_html(t, prices=True)
     url = ROOT + args.handle
     require(one(r"<link rel='canonical' href='([^']+)'", t) == url, "Different product returned")
     title = plain(one(r'<h1 class="productView-title"\s*>([^<]+)</h1>', t))

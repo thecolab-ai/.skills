@@ -14,7 +14,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 URL = "https://www.act.gov.au/housing-planning-and-property/public-housing/waiting-lists-for-public-housing"
 OWNER = "ACT Health and Community Services Directorate"
@@ -57,7 +56,6 @@ def number(label):
 
 
 def parse(page, now, skipped=None):
-    page = visible_html(page)
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)

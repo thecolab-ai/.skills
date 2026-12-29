@@ -15,7 +15,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import unstruck_prices, visible_html
 
 
 HOST = "www.aldimobile.com.au"
@@ -211,8 +210,6 @@ def conditions(body, rows, today, skipped):
 
 
 def parse(page, today, details=None):
-    page = visible_html(page, prices=True)
-    unstruck_prices(page)
     if "</html>" not in page or PAGING.search(page):
         raise ValueError("Incomplete plan directory")
     page = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", "", page, flags=re.S)

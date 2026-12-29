@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-27",
-  "skill_count": 970,
+  "skill_count": 969,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -2831,31 +2831,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.austrac.gov.au"
-      ],
-      "last_verified": "2026-12-27",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-australian-computer-traders",
-      "description": "Browse Australian Computer Traders refurbished laptop prices, condition grades, configurations and SKUs by brand or budget category and page. Personal use only. No live stock or checkout checks.",
-      "path": "skills/au-australian-computer-traders",
-      "category": "retail",
-      "source_owner": "Australian Computer Traders",
-      "source_type": "commercial",
-      "source_url": "https://www.australiancomputertraders.com.au/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.australiancomputertraders.com.au"
       ],
       "last_verified": "2026-12-27",
       "health": "healthy",

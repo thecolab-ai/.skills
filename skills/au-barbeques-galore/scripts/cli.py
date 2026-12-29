@@ -13,7 +13,6 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_markup import visible_html
 
 ROOT = "https://www.barbequesgalore.com.au/products/"
 NOTE = ("Default listing only. Undated AUD prices. Comparison amount is the store's compare-at price. "
@@ -95,7 +94,6 @@ def specs(group, table, skipped):
 
 
 def parse(page, url):
-    page = visible_html(page, prices=True, retain_hidden=r'<s data-variant-compare(?:\s|>)')
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     require("</html>" in page and one(r'<link rel="canonical" href="([^"]+)"', page).removesuffix("/") == url,
             "Incomplete or redirected product")

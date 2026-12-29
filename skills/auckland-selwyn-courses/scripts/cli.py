@@ -13,7 +13,6 @@ from urllib.parse import parse_qsl, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
 
@@ -170,7 +169,6 @@ def course(card, event, title):
 
 
 def parse(page, number, category):
-    page = visible_html(page, keep_scripts=True, prices=True)
     listing = only('<ul class="arlo-list upcoming">(.*?)</ul>', page)
     if listing.strip() == '<p class="arlo-no-results">No events to show</p>':
         if number > 1:

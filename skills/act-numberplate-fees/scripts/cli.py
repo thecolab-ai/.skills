@@ -13,7 +13,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
-from source_markup import visible_html
 from provenance import error_envelope, provenance, result_envelope
 
 HOST = "www.accesscanberra.act.gov.au"
@@ -77,8 +76,6 @@ def require(condition):
 
 
 def parse(page, today):
-    page = visible_html(page, prices=True, markers={"template": "<template></template>"},
-                        retain_hidden=r'<tr\b')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page and "<!--" not in page and not PAGING.search(page))
     section, = re.findall(r"<h1\b[^>]*>Numberplate fees</h1>(.*?)</main>", page, re.S)
