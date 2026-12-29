@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check displayed time and one complete saleyard calendar grid."""
+"""Check displayed time and one complete monthly saleyard calendar."""
 import json
 from pathlib import Path
 
@@ -9,7 +9,7 @@ SAMPLE = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/sourc
 
 
 if __name__ == "__main__":
-    row = cli.sale(SAMPLE["event"], "2027-01-04")
+    row = cli.sale(SAMPLE["event"], "2027-01-04", "calendar")
     assert row["start"] == "9:00 am" and row["state"] == "NSW"
     print("[PASS] fixture start time")
     doc = cli.lookup(["2027-01"])

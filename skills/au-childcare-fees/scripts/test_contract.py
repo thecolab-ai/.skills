@@ -12,6 +12,11 @@ from contract_test import run_contract_test
 
 def tests():
     check()
+    canonical = REPORT.splitlines()[0]
+    assert 'href="/early-childhood/' in canonical
+    assert len(fixture(report=REPORT)["results"]) == 12
+    for bad in (REPORT.replace('href="/', 'href="//example.org/', 1), canonical + REPORT):
+        assert fixture(report=bad)["error"]["code"] == 6
     for extra in ("<title>503 Service Unavailable</title>", '<link REL = "next" href="?page=2">'):
         assert fixture(index=extra + INDEX)["error"]["code"] == 6
         assert fixture(report=extra + REPORT)["error"]["code"] == 6

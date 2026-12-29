@@ -80,10 +80,10 @@ def field(pattern, body):
     return value
 
 
-def sale(body, day):
+def sale(body, day, layout):
     if "\ufffd" in body or re.search(r"<(?:del|s|strike)\b|line-through", body, re.I):
         raise ValueError("Withdrawn or unreadable event")
-    key = field(r"<article id='mc_calendar_" + day[-2:] + r"_(\d+)-calendar-\1'", body)
+    key = field(rf"<article id='mc_{layout}_{day[-2:]}_(\d+)-{layout}-\1'", body)
     title = field(r'<div class="event-title-container">(.*?)</div>', body)
     start = field(r"<span class='event-time dtstart'>\s*<time [^>]+>(.*?)</time>", body)
     datetime.strptime(start, "%I:%M %p")
@@ -118,20 +118,14 @@ def sale(body, day):
                 street=street, postcode=postcode)
 
 
-def parse(page, month):
-    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
-    label = month.strftime("%B %Y")
-    if (re.findall(r"<span>Events in ([^<]+)</span>", page) != [label] or "</html>" not in page
-            or re.search(r"""class=['"][^'"]*pagination|>Load more|rel\s*=\s*['"]?next\b""", page, re.I)):
-        raise ValueError("Incomplete calendar or wrong month")
+def grid_days(page, month):
     grid, = re.findall(r"<table class='my-calendar-table'[^>]*>(.*?)</table>", page, re.S)
     days = re.findall(r"<td id='calendar-([0-9-]+)'([^>]*)>(.*?)</td>", grid, re.S)
     if (len(days) != grid.count("<td") or grid.count("<article") != grid.count("</article>")
             or grid.count("<article") != sum(cell.count("<article") for _, _, cell in days)):
         raise ValueError("Unrecognised calendar layout")
     expected = calendar.monthrange(month.year, month.month)[1]
-    dates, rows, skipped = [], [], []
-    total = excluded = 0
+    dates, groups = [], []
     for day, attrs, cell in days:
         if day[:7] != month.isoformat()[:7]:
             continue
@@ -148,6 +142,51 @@ def parse(page, month):
         if (len(events) != cell.count("<article") or len(events) != cell.count("</article>")
                 or not count_valid):
             raise ValueError(f"Unverified event count on {day}")
+        groups.append((day, events))
+    if dates != [month.replace(day=n).isoformat() for n in range(1, expected+1)]:
+        raise ValueError("Missing or repeated dates in calendar")
+    return groups
+
+
+def list_days(page, month):
+    body, = re.findall(r'''<div class="mc-content"><ul id='list-my-calendar' class='mc-list'>'''
+                       r"(.*?)</ul>\s*</div>", page, re.S)
+    group = re.compile(r"<li id='list-(\d{4}-\d{2}-\d{2})' class='mc-events [^']*\bhas-events\b[^']*'>"
+                       r'<h2 class="event-date"><span class="mc-list-details-text">([^<]+)</span></h2>'
+                       r"<div id='list-date-\1' class='mc-list-date-wrapper'>(.*?)</div></li>", re.S)
+    article = re.compile(r"<article\b[^>]*>(?:(?!</?article\b).)*</article>", re.S)
+    days = []
+    previous = ""
+    if (group.sub("", body).strip()
+            or page.count("<article id='mc_list_") != body.count("<article id='mc_list_")):
+        raise ValueError("Unrecognised calendar list layout")
+    for day, heading, content in group.findall(body):
+        events = article.findall(content)
+        if (not day.startswith(month.isoformat()[:7] + "-") or day <= previous
+                or datetime.strptime(heading, "%d %B, %Y").date().isoformat() != day
+                or not events or article.sub("", content).strip()):
+            raise ValueError(f"Unverified calendar list group on {day}")
+        days.append((day, events))
+        previous = day
+    if not days:
+        raise ValueError("Calendar list has no verified date groups")
+    return days
+
+
+def parse(page, month):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
+    label = month.strftime("%B %Y")
+    if (re.findall(r"<span>Events in ([^<]+)</span>", page) != [label] or "</html>" not in page
+            or re.search(r"""class=['"][^'"]*pagination|>Load more|rel\s*=\s*['"]?next\b""", page, re.I)):
+        raise ValueError("Incomplete calendar or wrong month")
+    is_list = "id='list-my-calendar'" in page
+    if is_list and (page.count("id='list-my-calendar'") != 1 or "my-calendar-table" in page):
+        raise ValueError("Ambiguous calendar layout")
+    groups = list_days(page, month) if is_list else grid_days(page, month)
+    layout = "list" if is_list else "calendar"
+    rows, skipped = [], []
+    total = excluded = 0
+    for day, events in groups:
         for pos, event in enumerate(events, 1):
             total += 1
             try:
@@ -157,14 +196,12 @@ def parse(page, month):
                     continue
                 if category != "Livestock sales" or "mc_livestock-sales" not in event:
                     raise ValueError("Unknown event category")
-                rows.append(sale(event, day))
+                rows.append(sale(event, day, layout))
             except ValueError:
                 label = re.search(r"data-modal-title='([^']+)'", event)
                 skipped.append(dict(date=day, position=pos, title=clean(label[1]) if label else None,
                                     reason="Unverified calendar entry"))
-    if dates != [month.replace(day=n).isoformat() for n in range(1, expected+1)]:
-        raise ValueError("Missing or repeated dates in calendar")
-    outside_events = re.sub(r"<article id='mc_calendar_.*?</article>", "", page, flags=re.S)
+    outside_events = re.sub(r"<article id='mc_(?:calendar|list)_.*?</article>", "", page, flags=re.S)
     if re.search(r"maintenance|unavailable|unable to load|failed to load", outside_events, re.I):
         raise ValueError("Unconfirmed calendar availability")
     ids = Counter(r["event_id"] for r in rows)

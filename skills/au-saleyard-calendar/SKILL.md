@@ -26,7 +26,7 @@ metadata:
 
 # Saleyards Australia livestock calendar
 
-Read [Saleyards Australia's monthly grid](https://saleyardsaustralia.com.au/my-calendar/)
+Read [Saleyards Australia's monthly calendar](https://saleyardsaustralia.com.au/my-calendar/)
 for published cattle, sheep and other livestock sales. The site may refuse
 requests from outside Australia, including from home connections.
 
@@ -46,7 +46,7 @@ types are excluded.
 Use `--substring` in place of `--search` for the original substring
 search across titles, venues, localities and printed states. For example,
 `--substring WA` also finds Wagga Wagga. An unfiltered month with no
-listed sales returns an empty list.
+listed sales returns an empty list when the calendar verifies that outcome.
 
 - Report the calendar date, displayed start, any displayed end, venue,
   street, locality, state, postcode and event link. Nulls mean the

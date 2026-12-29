@@ -9,9 +9,11 @@
 - Last verified: 2026-12-27
 
 Query my-calendar/ with month and yr. The unfiltered landing page can
-instead show a short list of future events. Require a matching month title,
-one cell for every requested date, and agreement between day counts and
-cards, ignoring adjacent months. Match the livestock category and compare
+instead show a short list of future events. Require a matching month title.
+For grids, verify one cell for every requested date and agreement between
+day counts and cards, ignoring adjacent months. For lists, verify the monthly
+container and its ordered, nonempty date groups. The list omits dates without
+events and provides no independent event counts. Match the livestock category and compare
 the visible time and title with the detailed card. Retain the occurrence
 ID even for event links without an ID. Read the end time from the displayed
 end-time element and combine both street address lines when present.

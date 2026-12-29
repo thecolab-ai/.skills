@@ -165,13 +165,19 @@ def product_page(t, args):
     url = ROOT + args.handle
     require(one(r"<link rel='canonical' href='([^']+)'", t) == url, "Different product returned")
     title = plain(one(r'<h1 class="productView-title"\s*>([^<]+)</h1>', t))
-    amount = one(r'<meta property="product:price:amount" content="(\d{1,7}(?:\.\d{1,2})?)"', t)
-    price = format(Decimal(amount), ".2f")
-    currency = one(r'<meta property="product:price:currency" content="([^"]+)"', t)
+    metadata = re.findall(r'<meta property="product:price:(amount|currency)" content="([^"]*)"', t)
+    amounts = [value for kind, value in metadata if kind == "amount"]
+    require(len(amounts) in (1, 2) and metadata == [field for value in amounts
+            for field in (("amount", value), ("currency", "AUD"))]
+            and all(re.fullmatch(r"\d{1,7}(?:\.\d{1,2})?", value) for value in amounts),
+            "Missing or conflicting price metadata")
     prices = re.findall(r'<span data-product-price-with-tax [^>]+>\s*\$([\d,.]+)\s*</span>',
                         t.split('data-product-sku>')[0])
-    require(title and currency == "AUD" and prices and int(price.replace(".", "")) > 0 and
-            all(p.replace(",", "") == price for p in prices), "Missing or conflicting price")
+    shown = {value.replace(",", "") for value in prices}
+    matches = [format(Decimal(value), ".2f") for value in amounts if Decimal(value) > 0
+               and shown == {format(Decimal(value), ".2f")}]
+    require(title and len(matches) == 1, "Missing or conflicting price")
+    price = matches[0]
     sku = plain(one(r'<dd [^>]*data-product-sku>([^<]+)</dd>', t))
     table = one(r'<table class="productView-addition-table table">(.*?)</table>', t)
     fields = {}

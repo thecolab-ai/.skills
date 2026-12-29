@@ -64,6 +64,12 @@ def product(card, section):
         raise ValueError("unexpected link or name")
     pid = single(r'data-product-id="([0-9]+)"', box)
     main = box.split('<div class="old-price-block', 1)[0]
+    main = re.sub(
+        r'<span class="old-price">\s*<span class="price-container price-final_price tax weee">\s*'
+        r'<span class="price-label">Regular Price</span>\s*'
+        rf'<span id="old-price-{pid}" data-price-amount="\d{{1,5}}(?:\.\d{{1,2}})?" '
+        r'data-price-type="(?:oldPrice)?" class="price-wrapper\s*">\s*'
+        r'<span class="price">\s*\$\d{1,5}\.\d\d\s*</span>\s*</span>\s*</span>\s*</span>', '', main)
     kind, ref, amount, role = single(
         r'<span id="(product-price|from)-(\d+)"\s+data-price-amount="(\d{1,5}(?:\.\d{1,2})?)"'
         r'\s+data-price-type="([^"]*)"\s+class="price-wrapper\s*">\s*<span class="price">', main)

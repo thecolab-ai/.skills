@@ -9,6 +9,13 @@ from contract_test import audit_skill
 
 
 if __name__ == "__main__":
+    captured = (ROOT / "tests/fixtures/menu-from-old-price.html").read_text()
+    query = ("--name", "Pick Your Own Dozen")
+    active, = fixture(0, *query, page=captured)["results"]
+    assert (active["qualifier"], active["price_aud"], active["pack_label"]) == ("From", 27, "Dozen")
+    for bad in (captured.replace("$27.00", "$38.00"), captured.replace('class="old-price"', 'class="price-promo"'),
+                captured.replace("old-price-1305", "from-1305")):
+        fixture(6, *query, page=bad)
     assert len(fixture(0, "--name", "Éxample–1", "--section", "Éxamples")["results"]) == 1
     menu = (PAGE.replace("Example 1", "Berry With Crème Bites")
             .replace("Example 2", "Crème&reg; Bites")

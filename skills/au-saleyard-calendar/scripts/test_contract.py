@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the monthly grid and the printed date, time and venue of each event."""
+"""Check both monthly layouts and the printed date, time and venue of each event."""
 import io
 from contextlib import redirect_stdout
 import json
@@ -22,6 +22,24 @@ def grid(events):
                 '<span class="mc-list-details event-count">(3 events)</span>' + events + "</td>")
     return ("<html><span>Events in January 2027</span><table class='my-calendar-table'>" +
             "".join(cells) + "</table></html>")
+
+
+def list_checks():
+    page = (ROOT / "tests/fixtures/month-list.html").read_text()
+    with patch.object(cli, "fetch", return_value=page) as fetch:
+        args = ["2027-01", "--search", "SA"]
+        doc = cli.lookup(args)
+        row, = doc["results"]
+        assert row["date"] == "2027-01-05" and row["start"] == "8:30 am" and row["state"] == "SA"
+        assert row["venue"] == "Example Yard" and row["event_id"] == "125" and row["recurring"]
+        assert doc["meta"]["total_events"] == 1 and not doc["meta"]["partial"]
+        group = page[page.index("<li "):page.index("</li>") + len("</li>")]
+        for bad in (page.replace("January 2027", "February 2027", 1),
+                    page.replace("5 January, 2027", "6 January, 2027", 1),
+                    page.replace(group, group * 2), page.replace("</article>", "", 1),
+                    page.replace("</ul>", "<li>Unexpected listing</li></ul>"), page + ">Load more"):
+            fetch.return_value = bad
+            assert cli.lookup(args)["error"]["code"] == 6
 
 
 def checks():
@@ -127,5 +145,6 @@ if __name__ == "__main__":
     assert cli.plain("TÜRKİYE") == "turkiye" and not cli.plain(" ’ ")
     report = audit_skill(ROOT)
     checks()
+    list_checks()
     print(json.dumps(report))
     raise SystemExit(0 if report["ok"] else 1)

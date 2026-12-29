@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sys
 import unicodedata
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from provenance import error_envelope, provenance, result_envelope
@@ -65,7 +66,10 @@ def page(url):
         raise ValueError("Unexpected report redirect")
     data = body.decode("utf-8", "replace")
     data = re.sub(r"<!--.*?-->|<template\b[^>]*>.*?</template>", "", data, flags=re.S | re.I)
-    if (f'rel="canonical" href="{url}"' not in data or "</html>" not in data
+    links = re.findall(r'''<link\b[^>]*\srel\s*=\s*(?:"canonical"|'canonical'|canonical(?=\s|/?>))[^>]*>''',
+                       data, re.I)
+    canonicals = re.findall(r'''\shref\s*=\s*(["'])([^"']+)\1''', links[0], re.I) if len(links) == 1 else []
+    if ([urljoin(final, html.unescape(href)) for _, href in canonicals] != [final] or "</html>" not in data
             or re.search(r"""\brel\s*=\s*['"]?next\b""", data, re.I) or "\ufffd" in data
             or re.search(r"<title\b[^>]*>[^<]*(?:unavailable|maintenance|error 50[0234]|"
                          r"bad gateway|gateway timeout|internal server error)", data, re.I)):

@@ -14,6 +14,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from contract_test import audit_skill  # noqa: E402
 
 
+def dual_price_checks():
+    captured = (Path(__file__).parents[1] / "tests/fixtures/product-dual-prices.html").read_text()
+    canonical, _, _, heading, _, details = PAGE.split("\n", 5)
+    page = "\n".join((canonical, heading, captured, details))
+    with patch.object(cli, "fetch", return_value=page) as fetch:
+        code, doc = run(*PRODUCT)
+        assert code == 0 and doc["results"][0]["price_aud"] == "193.33"
+        for bad in (page.replace("175.75", "193.33"), page.replace("AUD", "USD", 1),
+                    page.replace("$193.33", "$192.00"),
+                    page.replace("$193.33</span>", '$193.33</span>'
+                                 '<span data-product-price-with-tax class="price">$175.75</span>')):
+            fetch.return_value = bad
+            assert run(*PRODUCT)[0] == 6
+
+
 def hostile_checks():
     for args, page in [(QUERY, SEARCH), (PRODUCT, PAGE)]:
         with patch.object(cli, "fetch", return_value="<title>503 Service Unavailable</title>" + page):
@@ -133,6 +148,7 @@ if __name__ == "__main__":
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
         fixture_checks()
+        dual_price_checks()
         hostile_checks()
         result["checks"].extend(["prices", "model mentions", "paging", "failures"])
     print(json.dumps(result))
