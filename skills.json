@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-26",
-  "skill_count": 921,
+  "skill_count": 919,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -1071,31 +1071,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.abs.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-accc-acquisitions",
-      "description": "Search Australia's ACCC Acquisitions Register for merger notifications and waiver applications by title or case number. Get published assessment status, stage, dates and case links. Excludes historical informal reviews and does not infer approval.",
-      "path": "skills/au-accc-acquisitions",
-      "category": "public-data",
-      "source_owner": "Australian Competition and Consumer Commission",
-      "source_type": "official",
-      "source_url": "https://www.accc.gov.au/public-registers/acquisitions-and-mergers-registers/acquisitions-register",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.accc.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -18244,31 +18219,6 @@
       "allowed_domains": [
         "www.education.govt.nz",
         "web-assets.education.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-school-uniform-co",
-      "description": "Find school uniform items, size and colour options, NZD prices including GST and online availability by school at The School Uniform Co. in New Zealand. No school uniform rules, physical stock or delivery estimates.",
-      "path": "skills/nz-school-uniform-co",
-      "category": "retail",
-      "source_owner": "The School Uniform Co.",
-      "source_type": "commercial",
-      "source_url": "https://www.schooluniform.co.nz/pages/shop",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.schooluniform.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

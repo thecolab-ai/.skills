@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 198,
+  "skill_count": 197,
   "skills": [
     "adelaide-central-market",
     "airnz-flights",
@@ -148,7 +148,6 @@
     "nz-rugby-fixtures",
     "nz-sals-pizza",
     "nz-scenic-trains",
-    "nz-school-uniform-co",
     "nz-sew-it",
     "nz-skydrive",
     "nz-smart-marine",
