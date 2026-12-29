@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-27",
-  "skill_count": 972,
+  "skill_count": 971,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -5051,31 +5051,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.ato.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-gameology",
-      "description": "Find Australian board games at Gameology and check player counts, play time, age labels, AUD price and pre-order wording for a single edition. No stock guarantee or game recommendations.",
-      "path": "skills/au-gameology",
-      "category": "retail",
-      "source_owner": "Gameology",
-      "source_type": "commercial",
-      "source_url": "https://www.gameology.com.au/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.gameology.com.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

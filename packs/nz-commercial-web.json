@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 218,
+  "skill_count": 217,
   "skills": [
     "abel-tasman-wilsons",
     "adelaide-coopers-stadium",
@@ -55,7 +55,6 @@
     "au-festool-promotions",
     "au-freedom",
     "au-fresh-and-save",
-    "au-gameology",
     "au-garden-express",
     "au-godfreys",
     "au-guitar-factory",
