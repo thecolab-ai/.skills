@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "telemetry-traffic-counts-and-classification",
+    "license_id": "CC-BY-4.0",
+    "resources": [
+      {
+        "dataset_last_updated_date": "2026-11-04T00:00:00",
+        "datastore_contains_all_records_of_source_file": true,
+        "format": "CSV",
+        "id": "a9603aae-c1e7-4c48-9c52-40ce353295d3",
+        "name": "Telemetry Sites",
+        "reporting_period_end": "2026-11-03T00:00:00",
+        "reporting_period_start": "2026-11-01T00:00:00",
+        "size": 5090,
+        "url": "https://opendata.transport.vic.gov.au/dataset/4def599b-b545-4cde-a1aa-c7c3ece7e0b2/resource/a9603aae-c1e7-4c48-9c52-40ce353295d3/download/telemetry_sites.csv"
+      },
+      {
+        "dataset_last_updated_date": "2026-12-22T00:00:00",
+        "datastore_contains_all_records_of_source_file": true,
+        "format": "CSV",
+        "id": "659aaf12-aeea-42c8-b032-4ee64e2accbc",
+        "name": "Telemetry Traffic Counts and Classification December 2026",
+        "reporting_period_end": "2026-12-21T00:00:00",
+        "reporting_period_start": "2026-12-01T00:00:00",
+        "size": 5722822,
+        "url": "https://opendata.transport.vic.gov.au/dataset/4def599b-b545-4cde-a1aa-c7c3ece7e0b2/resource/659aaf12-aeea-42c8-b032-4ee64e2accbc/download/telemetry_15min_volume_classification_december_2026.zip"
+      }
+    ]
+  },
+  "sites": {
+    "resource_id": "a9603aae-c1e7-4c48-9c52-40ce353295d3",
+    "total_was_estimated": false,
+    "total": 3,
+    "records": [
+      {
+        "site": "10001",
+        "site_description": "Hume Fwy South of Broadford @ 70.0Km Post"
+      },
+      {
+        "site": "10003",
+        "site_description": "Loddon Valley Hwy North of Durham Ox (Bendigo) @ 88.8Km Post"
+      },
+      {
+        "site": "10041",
+        "site_description": null
+      }
+    ]
+  },
+  "rows": [
+    [
+      "date",
+      "time_bin",
+      "site",
+      "heading",
+      "vehicle_class",
+      "speed_bin",
+      "volume"
+    ],
+    [
+      "2026-12-19",
+      "0:00",
+      "10001",
+      "Northeast",
+      "4bin: 1.Short",
+      "100km/hr to < 105km/hr",
+      "3"
+    ],
+    [
+      "2026-12-19",
+      "0:00",
+      "10003",
+      "Northeast",
+      "4bin: 1.Short",
+      "90km/hr to < 95km/hr",
+      "1"
+    ],
+    [
+      "2026-12-19",
+      "0:00",
+      "10003",
+      "Southwest",
+      "4bin: 1.Short",
+      "105km/hr to < 110km/hr",
+      "1"
+    ]
+  ]
+}

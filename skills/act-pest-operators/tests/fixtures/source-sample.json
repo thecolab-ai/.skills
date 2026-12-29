@@ -1,0 +1,23 @@
+[
+  {
+    "business_name": "Example Services",
+    "operation": "Pest Conrol",
+    "auth_number": "1",
+    "jurisdiction": "ACT",
+    ":updated_at": "2026-12-22T19:06:16.086Z"
+  },
+  {
+    "business_name": "Example Operator",
+    "operation": "Aerial Weed Control",
+    "auth_number": "2",
+    "jurisdiction": "ACT",
+    ":updated_at": "2026-12-22T19:06:16.086Z"
+  },
+  {
+    "business_name": "Example Operator",
+    "operation": "Weed & Pest Control",
+    "auth_number": "3",
+    "jurisdiction": "ACT",
+    ":updated_at": "2026-12-22T19:06:16.086Z"
+  }
+]

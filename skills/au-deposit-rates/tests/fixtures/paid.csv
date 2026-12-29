@@ -1,0 +1,14 @@
+﻿F4.1 PAID DEPOSIT RATES
+Title,Deposit rates; Outstanding; Total,Deposit rates; Outstanding; Households,Deposit rates; Outstanding; Institutions,Deposit rates; Outstanding; At-call; Total,Deposit rates; Outstanding; At-call; Households,Deposit rates; Outstanding; At-call; Institutions,Deposit rates; Outstanding; Term Deposits; Total,Deposit rates; Outstanding; Term Deposits; Households,Deposit rates; Outstanding; Term Deposits; Institutions,Deposit rates; New; Term Deposits; Total,Deposit rates; New; Term Deposits; Households,Deposit rates; New; Term Deposits; Institutions
+Description,Weighted average interest rate paid on all outstanding deposits,Weighted average interest rate paid to households on all outstanding deposits,Weighted average interest rate paid to institutions on all outstanding deposits,Weighted average interest rate paid on deposits in outstanding at-call accounts,Weighted average interest rate paid to households on deposits in outstanding at-call accounts,Weighted average interest rate paid to institutions on deposits in outstanding at-call accounts,Weighted average interest rate paid on deposits in outstanding term deposit accounts,Weighted average interest rate paid to households on deposits in outstanding term deposit accounts,Weighted average interest rate paid to institutions on deposits in outstanding term deposit accounts,Weighted average interest rate paid on all new term deposits,Weighted average interest rate paid to households on all new term deposits,Weighted average interest rate paid to institutions on all new term deposits
+Frequency,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly,Monthly
+Type,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original
+Units,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum,Per cent per annum
+
+
+Source,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA,APRA; RBA
+Publication date,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026,07-Dec-2026
+Series ID,PDROT,PDROH,PDROI,PDROAT,PDROAH,PDROAI,PDROTT,PDROTH,PDROTI,PDRNTT,PDRNTH,PDRNTI
+31-Aug-2026,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1
+30-Sep-2026,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1
+31-Oct-2026,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,2.0,2.1

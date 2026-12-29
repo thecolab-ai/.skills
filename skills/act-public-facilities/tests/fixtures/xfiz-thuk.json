@@ -1,0 +1,52 @@
+[
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.060965437028,
+        -35.248976929343
+      ]
+    },
+    "objectid": "100",
+    "asset_type": "DRINKING FOUNTAIN",
+    "asset_sub_type": "STANDARD DRINKING FOUNTAIN",
+    "asset_id": "DRFN104",
+    "asset_name": "MACQUARIE INFORMAL USE OVAL STANDARD DRINKING FOUNTAIN",
+    "location": "MACQUARIE INFORMAL USE OVAL",
+    "material": "CONCRETE",
+    "dog_bowl": "NO DOG BOWL",
+    "disabled_access": "NO DISABLED ACCESS",
+    "suburb": "MACQUARIE",
+    "address": "MACQUARIE,ACT,2914,AUSTRALIA",
+    "ownership": "SPORTS AND RECREATION FACILITIES",
+    "maintained_by": "SPORTS AND RECREATION FACILITIES",
+    "globalid": "d06ecfed-0ea4-4497-b496-e35f20cfbef8",
+    "last_edited_date": "2021-04-21T13:21:01.000Z",
+    "operational_state": "INACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.060512740516,
+        -35.249168415009
+      ]
+    },
+    "objectid": "101",
+    "asset_type": "DRINKING FOUNTAIN",
+    "asset_sub_type": "STANDARD DRINKING FOUNTAIN",
+    "asset_id": "DRFN105",
+    "asset_name": "MACQUARIE INFORMAL USE OVAL STANDARD DRINKING FOUNTAIN",
+    "location": "BIRCH PLACE",
+    "material": "CONCRETE",
+    "dog_bowl": "NO DOG BOWL",
+    "disabled_access": "NO DISABLED ACCESS",
+    "suburb": "MACQUARIE",
+    "address": "BIRCH PLACE,MACQUARIE,ACT,2914,AUSTRALIA",
+    "ownership": "SPORTS AND RECREATION FACILITIES",
+    "maintained_by": "SPORTS AND RECREATION FACILITIES",
+    "globalid": "6af9d8fe-bb18-446f-9dbc-8cc3763787af",
+    "last_edited_date": "2021-04-21T13:21:01.000Z",
+    "operational_state": "INACTIVE"
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "draw": 1,
+  "recordsTotal": 2,
+  "recordsFiltered": 2,
+  "error": null,
+  "data": [
+    {
+      "number": 888881,
+      "name": "Example Trustee A",
+      "firmName": "Sample Group",
+      "primaryOperatingDistrict": "VIC",
+      "registrationType": "Registered Trustee",
+      "registrationStatus": "Suspended",
+      "firstRegisteredDate": "2012-02-29",
+      "currentlyPractising": true
+    },
+    {
+      "number": 888882,
+      "name": "Example Trustee B",
+      "firmName": "Sample Group West",
+      "primaryOperatingDistrict": "WA",
+      "registrationType": "Registered Trustee",
+      "registrationStatus": "Registered",
+      "firstRegisteredDate": "1997-08-03"
+    }
+  ]
+}

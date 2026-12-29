@@ -1,0 +1,3 @@
+{
+  "xml": "<rss version=\"2.0\">\n  <channel>\n    <title>Kupu o te Rā</title>\n    <link>https://kupu.maori.nz/</link>\n    <language>mi</language>\n    <lastBuildDate>Wed, 23 Dec 2026 12:17:00 GMT</lastBuildDate>\n    <item>\n      <title>tākaro(hia)</title>\n      <description>&lt;p&gt;tākaro(hia): play&lt;/p&gt;</description>\n      <link>https://kupu.maori.nz/ShowKupu.aspx?kupu=145</link>\n      <pubDate>Wed, 23 Dec 2026 11:00:00 GMT</pubDate>\n    </item>\n    <item>\n      <title>whakamārama(tia)</title>\n      <description>&lt;p&gt;whakamārama(tia): to explain&lt;/p&gt;</description>\n      <link>https://kupu.maori.nz/ShowKupu.aspx?kupu=518</link>\n      <pubDate>Tue, 22 Dec 2026 11:00:00 GMT</pubDate>\n    </item>\n    </channel>\n</rss>"
+}

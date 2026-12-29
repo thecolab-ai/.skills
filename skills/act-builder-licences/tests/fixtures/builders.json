@@ -1,0 +1,52 @@
+[
+  {
+    "cola_licence_number": "200213023",
+    "occupation": "Builder",
+    "description": "Class B",
+    "class_condition": "",
+    "expiry_date": "07/11/2027",
+    "class": "2",
+    "endorsement": "",
+    "licence_status": "Active"
+  },
+  {
+    "cola_licence_number": "200697",
+    "occupation": "Builder",
+    "description": "Class B",
+    "class_condition": "Building Code of Australia (BCA) classes 1a, 2, 4, 10 at unlimited height.",
+    "expiry_date": "27/02/2028",
+    "class": "2",
+    "endorsement": "Also valid for the demolition of building and structures by hand or mechanical means.",
+    "licence_status": "Active"
+  },
+  {
+    "cola_licence_number": "20131206",
+    "occupation": "Builder",
+    "description": "Class C",
+    "class_condition": "",
+    "expiry_date": "07/08/2026",
+    "class": "3",
+    "endorsement": "",
+    "licence_status": "Expired"
+  },
+  {
+    "cola_licence_number": "1972639",
+    "occupation": "Builder",
+    "description": "Class A",
+    "class_condition": "",
+    "expiry_date": "25/11/2017",
+    "class": "1",
+    "endorsement": "",
+    "licence_status": "Expired"
+  },
+  {
+    "cola_licence_number": "1972639",
+    "occupation": "Builder",
+    "description": "Class B",
+    "class_condition": "",
+    "expiry_date": "08/12/2026",
+    "class": "2",
+    "endorsement": "",
+    "licence_status": "Expired"
+  }
+]

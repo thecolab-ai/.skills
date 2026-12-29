@@ -1,0 +1,14 @@
+{
+  "suggest": {"resources": {"results": {"products": [
+    {"handle": "sample-bag", "title": "Sample Bag", "price_min": "12.05", "price_max": "15.00", "available": true}
+  ]}}},
+  "product": {
+    "handle": "sample-bag", "title": "Sample Bag", "published_at": "2025-01-23T15:56:57+13:00",
+    "available": true, "price_min": 1205, "price_max": 1500,
+    "options": [{"name": "Length", "position": 1, "values": ["Regular", "Long"]}],
+    "variants": [
+      {"id": 11, "title": "Regular", "sku": "EX-R", "options": ["Regular"], "price": 1205, "compare_at_price": 1205, "available": false},
+      {"id": 12, "title": "Long", "sku": "", "options": ["Long"], "price": 1500, "compare_at_price": null, "available": true}
+    ]
+  }
+}

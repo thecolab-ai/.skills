@@ -1,0 +1,52 @@
+{
+  "tables": [
+    [
+      [
+        "Easy Starter",
+        "Rating",
+        "Beginner",
+        "Groomed",
+        "❌",
+        "Run Condition",
+        "N/A",
+        "Run Status",
+        "CLOSED"
+      ]
+    ],
+    [
+      [
+        "Easy Starter",
+        "Rating",
+        "Beginner",
+        "Groomed",
+        "❌",
+        "Run Condition",
+        "N/A",
+        "Run Status",
+        "CLOSED"
+      ],
+      [
+        "Lucy's Lane",
+        "Rating",
+        "Beginner",
+        "Groomed",
+        "❌",
+        "Run Condition",
+        "N/A",
+        "Run Status",
+        "CLOSED"
+      ],
+      [
+        "",
+        "Rating",
+        "",
+        "Groomed",
+        "",
+        "Run Condition",
+        "",
+        "Run Status",
+        ""
+      ]
+    ]
+  ]
+}

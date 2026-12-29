@@ -1,0 +1,31 @@
+<h1>Book a first aid course</h1>
+<select class="" id="id_region" name="region" required="">
+<option selected="" value="" disabled="">Choose your region</option>
+<option value="WellingtonRegion">Wellington Region</option>
+</select>
+<select class="" id="id_course" name="course" required="">
+<option selected="" value="" disabled="">Choose your course</option>
+<option value="comprehensive-first-aid">Comprehensive First Aid</option>
+</select>
+<h2>Comprehensive First Aid</h2>
+<ul>
+<li><strong>Cost:</strong> $257.60</li>
+<li><strong>Duration:</strong> 12 Hours</li>
+</ul>
+<h3 class="course__location">Kapiti Training Room- Impact Hub</h3>
+<p class="text-small"><a>6 Tongariro Street, Paraparaumu 5032</a></p>
+<table>
+<tr><th>Date</th><th>Start</th><th>End</th><th class="spaces">Spaces<br />Available</th><th></th></tr>
+<tr >
+<td class="course-date">04 Feb - 05 Feb, 2027</td>
+<td class="course-time">Thu 09:00</td>
+<td class="course-time">Fri 15:30</td>
+<td class="capacity"></td>
+<td class="book-now"></td>
+</tr>
+</table>
+<script>
+$("option[value='WellingtonRegion']").attr("selected", "selected");
+$("option[value='comprehensive-first-aid']").attr("selected", "selected");
+</script>
+</html>

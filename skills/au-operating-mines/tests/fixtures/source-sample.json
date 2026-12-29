@@ -1,0 +1,125 @@
+[
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 520,
+          "name": "Anthill",
+          "state": "QLD",
+          "latitude": -20.2505,
+          "longitude": 139.1151,
+          "status": "Operating mine",
+          "commodity_group": "Base metals - Cu (Zn, Pb, Mo, Ag, Au)",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 139.1151000000001,
+          "y": -20.250499999386555
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 1056,
+          "name": "Onslow",
+          "state": "WA",
+          "latitude": -22.0759995,
+          "longitude": 116.2218082,
+          "status": "Operating mine",
+          "commodity_group": "Iron ore",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 116.22180820000007,
+          "y": -22.075999499342156
+        }
+      }
+    ]
+  },
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 525,
+          "name": "Arrowsmith North",
+          "state": "WA",
+          "latitude": -29.5129,
+          "longitude": 115.1104,
+          "status": "Developing mine",
+          "commodity_group": "High-purity elements - Al, Si",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 115.11040000000001,
+          "y": -29.512899999190516
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 1048,
+          "name": "Nolans Bore",
+          "state": "NT",
+          "latitude": -22.59385,
+          "longitude": 133.238557,
+          "status": "Developing mine",
+          "commodity_group": "Rare earth elements",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 133.23855700000001,
+          "y": -22.59384999933004
+        }
+      }
+    ]
+  },
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 518,
+          "name": "Angus Place",
+          "state": "NSW",
+          "latitude": -33.349157,
+          "longitude": 150.199019,
+          "status": "Care and maintenance",
+          "commodity_group": "Coal",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 150.19901900000002,
+          "y": -33.349156999133065
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 1049,
+          "name": "Northern Operations",
+          "state": "WA",
+          "latitude": -31.16898,
+          "longitude": 121.6514,
+          "status": "Care and maintenance",
+          "commodity_group": "Battery/alloy metals - Ni (Co, Cu, PGE, Sc)",
+          "source": "Australian Operating Mines Map 2025, https://doi.org/10.26186/150821"
+        },
+        "geometry": {
+          "x": 121.65140000000011,
+          "y": -31.168979999163895
+        }
+      }
+    ]
+  }
+]

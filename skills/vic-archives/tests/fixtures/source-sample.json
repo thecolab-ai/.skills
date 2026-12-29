@@ -1,0 +1,13 @@
+{
+  "title": "Sample railway bridge",
+  "identifier.PROV_ACM.id": "VPRS 00000/P0000/100",
+  "identifier.PID.id": "sample-record",
+  "date_range": ["[1753 TO 3000]"],
+  "date_range.not_described": ["[1753 TO 3000]"],
+  "rights_status": ["Open"],
+  "access_restriction": "No",
+  "status": "Published",
+  "is_part_of_series.title": ["Sample series"],
+  "iiif-manifest": "https://images.prov.vic.gov.au/manifests/0000/0000/00/images/manifest.json",
+  "record_form": ["Photograph or Image"]
+}

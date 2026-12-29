@@ -1,0 +1,99 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          151.986183,
+          -28.036194
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "CentreName": "Allora P-10 State School",
+        "CentreCode": "0003",
+        "IsOrgUnit": false,
+        "CentreType": "SS",
+        "CentreTypeDescription": "State School",
+        "SchoolType": "Primary/Secondary school",
+        "ActualAddress": [
+          "21 Warwick Street",
+          "Allora 4362"
+        ],
+        "YearRange": "Prep Year to Year 10"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          153.018099,
+          -27.481774
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "CentreName": "Brisbane State High School",
+        "CentreCode": "2003",
+        "IsOrgUnit": false,
+        "CentreType": "SHS",
+        "CentreTypeDescription": "State High School",
+        "SchoolType": "Secondary school",
+        "ActualAddress": [
+          " Cnr Cordelia and Glenelg Streets",
+          "South Brisbane 4101"
+        ],
+        "YearRange": "Year 7 to Year 12"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          153.0272,
+          -27.484495
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "CentreName": "Queensland Children's Hospital School",
+        "CentreCode": "3102",
+        "IsOrgUnit": false,
+        "CentreType": "SPS",
+        "CentreTypeDescription": "Specific Purpose School",
+        "SchoolType": "Primary/Secondary school",
+        "ActualAddress": [
+          "Level 8 Children's Hospital",
+          " Raymond Terrace",
+          "South Brisbane 4101"
+        ],
+        "YearRange": "Early Childhood to Year 12"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          152.651125,
+          -28.173761
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "CentreName": "Maroon Outdoor Education Centre",
+        "CentreCode": "3550",
+        "IsOrgUnit": false,
+        "CentreType": "ENEC",
+        "CentreTypeDescription": "Outdoor and Environmental Education Centre",
+        "SchoolType": "Outdoor and Environmental Education Centre",
+        "ActualAddress": [
+          " Complex - 26 Sunwater Dr",
+          "123 Maroon Dam Road",
+          "Maroon 4310"
+        ],
+        "YearRange": ""
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

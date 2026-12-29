@@ -1,0 +1,11 @@
+{
+  "fixture": "trimmed-storylines-with-substitute-credits",
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "open": "<script>{\"dateModified\":\"2026-01-19T15:36:48+13:00\"}</script><h1>Storylines Notable Book Lists 2025</h1><h2>The 2025 Storylines Notable Book Award winners</h2>",
+  "widget": "<div data-widget_type=\"text-editor.default\"><div class=\"elementor-widget-container\">{}</div></div></div>",
+  "card": "<h4><i><span lang=\"mi-NZ\">Peta</span></i><i><span lang=\"mi-NZ\"> Pūke</span></i><i><span lang=\"mi-NZ\">ko</span></i></h4><div>Written and illustrated by Example.</div><div> </div><div>(Example Press, 2024)</div>",
+  "honour": "<h4 class=\"elementor-heading-title elementor-size-default\">Honour Book - Non-Fiction</h4>",
+  "special": "<p><strong>Highly Commended:</strong> <em>Example Book, </em>Written by Example (Publisher)</p>",
+  "close": "<h2>In this section</h2></html>"
+}

@@ -1,0 +1,49 @@
+{
+  "id": "de4w-gbt3",
+  "name": "List of Professionals",
+  "attribution": "ACT Government",
+  "licenseId": "CC_40_BY",
+  "rowsUpdatedAt": 1797966402,
+  "columns": [
+    {
+      "fieldName": "cola_licence_number",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "occupation",
+      "dataTypeName": "text",
+      "cachedContents": {
+        "non_null": "32231",
+        "null": "0",
+        "top": [
+          {"item": "Builder", "count": "20"},
+          {"item": "Electrician", "count": "19"}
+        ]
+      }
+    },
+    {
+      "fieldName": "description",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "class_condition",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "expiry_date",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "class",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "endorsement",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "licence_status",
+      "dataTypeName": "text"
+    }
+  ]
+}

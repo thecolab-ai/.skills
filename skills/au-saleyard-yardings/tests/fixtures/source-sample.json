@@ -1,0 +1,58 @@
+{
+  "directory": {
+    "message": "Data returned",
+    "total number rows": 3,
+    "data": [
+      {
+        "saleyard_id": "HAM",
+        "saleyard_desc": "Hamilton",
+        "state_id": "VIC",
+        "nrmr_desc": "Glenelg Hopkins"
+      },
+      {
+        "saleyard_id": "POW",
+        "saleyard_desc": "Powranna",
+        "state_id": "TAS",
+        "nrmr_desc": "North"
+      },
+      {
+        "saleyard_id": "WAG",
+        "saleyard_desc": "Wagga",
+        "state_id": "NSW",
+        "nrmr_desc": "Riverina"
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  },
+  "report": {
+    "message": "Data returned",
+    "total number rows": 3,
+    "data": [
+      {
+        "result_date": "2026-12-17",
+        "category_desc": "Sheep",
+        "state_id": "TAS",
+        "saleyard_id": "POW",
+        "tranx_type_id": "Store",
+        "head_count": 0.0
+      },
+      {
+        "result_date": "2026-12-18",
+        "category_desc": "Sheep",
+        "state_id": "VIC",
+        "saleyard_id": "HAM",
+        "tranx_type_id": "Prime",
+        "head_count": 2700.0
+      },
+      {
+        "result_date": "2026-12-17",
+        "category_desc": "Sheep",
+        "state_id": "NSW",
+        "saleyard_id": "WAG",
+        "tranx_type_id": "Prime",
+        "head_count": 8000.0
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  }
+}

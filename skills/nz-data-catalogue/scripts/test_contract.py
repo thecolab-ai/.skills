@@ -2,6 +2,7 @@
 """Deterministic catalogue, parser, routing, network and repository contracts."""
 from __future__ import annotations
 import argparse
+from collections import Counter
 import io
 import json
 import subprocess
@@ -195,7 +196,14 @@ class CatalogueTests(unittest.TestCase):
             for service in org.get('service_allowlist') or []:
                 self.assertTrue(any(f'/{service}/'.casefold() in path.casefold() for path in paths), service)
             routed.add(root)
-        self.assertEqual(set(roots) - routed, {('tiledimageservices1.arcgis.com', '/n4yPwebTjJCmXB6W/arcgis/rest/services/')})
+        # The catalogue snapshot covers 34 roots. The ArcGIS client also serves
+        # organisations and layers added after this snapshot.
+        self.assertNotIn(('tiledimageservices1.arcgis.com', '/n4yPwebTjJCmXB6W/arcgis/rest/services/'), routed)
+        self.assertEqual(Counter(roots[root][0] for root in routed), {
+            'akl': 7, 'at': 2, 'nzta': 2, 'linz': 1, 'doc': 2, 'stats': 1, 'watercare': 2,
+            'vector': 1, 'wcc': 2, 'gwrc': 3, 'niwa': 1, 'ccc': 1, 'gns': 1, 'herenga': 1,
+            'mfe': 1, 'moe': 1, 'health': 1, 'mbie': 1, 'dcc': 1, 'hcc': 1, 'flooded': 1,
+        })
         self.assertEqual(len(self.skill_map['rules']), 83)
 
     def test_arcgis_routes_match_allowlisted_operations(self):

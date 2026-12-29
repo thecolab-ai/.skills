@@ -1,0 +1,102 @@
+{
+  "resource": {
+    "url": "https://www.data.qld.gov.au/dataset/ab75d56c-b1f9-403e-b960-fc823ca44db0/resource/4f2ce817-1745-4865-9a4e-86445bdcefbe/download/drdmw-products-fees.csv",
+    "last_modified": "2026-06-30T05:45:24.052759",
+    "id": "4f2ce817-1745-4865-9a4e-86445bdcefbe",
+    "state": "active",
+    "format": "CSV",
+    "description": "FY 2026-27 data"
+  },
+  "rows": [
+    [
+      "ProductID",
+      "WEB description",
+      "FeeCurrent",
+      "GST",
+      "GSTCode",
+      "Business Unit",
+      "Department"
+    ],
+    [
+      "2,356",
+      "Removing state quarry material \u2013 for each cubic metre removed\na. by a local government or other entity established under an Act and that does not represent the State (a statutory body), for its own use",
+      "$0.90",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "2,357",
+      "Removing state quarry material \u2013 for each cubic metre removed\nb. by another person for a statutory body if the statutory body issues a certificate stating that the material was supplied to the statutory body for its own use",
+      "$0.90",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "2,358",
+      "Removing state quarry material \u2013 for each cubic metre removed\nc.if paragraphs (a) and (b) do not apply",
+      "$2.61",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "5,981",
+      "Application for a water licence",
+      "$156.24",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "5,993",
+      "Water licence fee\u2014for each year",
+      "$98.34",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "6,072",
+      "Dumaresq River water management area (30 June)\nWater from a watercourse flowing from Glenlyon Dam\n\na. part A",
+      "$13.82",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "6,073",
+      "Dumaresq River water management area (30 June)\nWater from a watercourse flowing from Glenlyon Dam\n\nb. part B",
+      "$16.94",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "7,556",
+      "Application for a water bore driller's licence\n\nb. class 1 onsite evaluation fee",
+      "$1,264.43",
+      "No",
+      "SZ",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ],
+    [
+      "36,771",
+      "Application for a dealing with a water licence to renew the licence",
+      "$0.00",
+      "No",
+      "",
+      "DLGWV",
+      "Department of Local Government, Water and Volunteers"
+    ]
+  ]
+}

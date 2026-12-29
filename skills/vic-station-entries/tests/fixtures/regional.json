@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "result": {
+    "name": "annual-regional-train-station-patronage-station-entries",
+    "resources": [
+      {
+        "url": "https://opendata.transport.vic.gov.au/dataset/2d4f81dc-f56a-4bcf-8291-ee04fe9669e6/resource/f93a819a-351e-4242-a6f3-74d92cd682dc/download/annual_regional_train_station_entries_fy_2023_2024.csv",
+        "reporting_period_start": "2023-07-01T00:00:00",
+        "reporting_period_end": "2024-06-30T00:00:00",
+        "format": "CSV",
+        "name": "Annual regional train station patronage (station entries) - 2023-2024",
+        "size": 7575,
+        "attributes": [
+          {
+            "db_name": "Fin_year",
+            "definition": "The financial year of the specified date"
+          },
+          {
+            "db_name": "Stop_ID",
+            "definition": "A unique ID identifying the stop, derived from the VLine system."
+          },
+          {
+            "db_name": "Stop_name",
+            "definition": "The name of the station"
+          },
+          {
+            "db_name": "Stop_lat",
+            "definition": "The GPS latitude coordinate of the stop"
+          },
+          {
+            "db_name": "Stop_long",
+            "definition": "The GPS longitude coordinate of the stop"
+          },
+          {
+            "db_name": "Pax_annual",
+            "definition": "The number of passengers entering a train station."
+          }
+        ]
+      }
+    ]
+  }
+}

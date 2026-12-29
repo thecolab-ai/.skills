@@ -1,0 +1,18 @@
+[
+  {
+    "date": "2026-10-04T00:00:00", "flightType": "I", "direction": "A",
+    "airlineCode": "ZZ", "airlineName": "Example Airways", "flightNumber": "007",
+    "flightNumberWithAirlineCode": "ZZ007", "toCode": "ADL",
+    "fromCode": "XXX", "fromName": "Example City", "fromName2": "Transit City",
+    "scheduledDate": "2026-10-04T23:30:00", "estimatedDate": "2026-10-05T00:12:00",
+    "status1": "", "gateNumber": "25A"
+  },
+  {
+    "date": "2026-10-04T00:00:00", "flightType": "I", "direction": "A",
+    "airlineCode": "ZZ", "airlineName": "Example Airways", "flightNumber": "8",
+    "flightNumberWithAirlineCode": "ZZ8", "toCode": "ADL",
+    "fromCode": "YYY", "fromName": "Other City", "fromName2": "",
+    "scheduledDate": "2026-10-04T17:10:00", "estimatedDate": "0001-01-01T00:00:00",
+    "status1": "CANCELLED", "gateNumber": ""
+  }
+]

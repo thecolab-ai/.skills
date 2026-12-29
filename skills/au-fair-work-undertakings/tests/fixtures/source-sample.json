@@ -1,0 +1,7 @@
+{
+  "note": "Trimmed annual page structure with synthetic employers, prose and paths.",
+  "start": "<h1 class=\"page-title\">2025 to 2026 enforceable undertakings</h1><article class=\"node node--type-basic-page node--view-mode-full\"><div class=\"node__content\"><div><p class=\"intro\">Example</p>",
+  "joint": "<h2>Example &amp; Sample</h2><p>Date of undertaking: January 2026</p><p>More than <span>$100</span> together.</p><p>Copy of undertakings:</p><ul><li><a href=\"/sites/default/files/2026-01/example.pdf\">Example</a></li><li><a class=\"no-text\" href=\"/sites/default/files/2026-01/sample.pdf\"><span>Sample</span></a></li></ul><p>Copy of media release:</p><p><a href=\"/newsroom/media-releases/example\">Release</a></p>",
+  "single": "<h2>Test Ltd</h2><p>Date of undertaking: July 2025</p><p>Test.</p><p>Copy of undertaking:</p><ul><li><a href=\"/sites/default/files/2025-07/test.pdf\">Test</a></li></ul>",
+  "end": "</div></div></article>Content last updated:\n2026-01-30<br/></html>"
+}

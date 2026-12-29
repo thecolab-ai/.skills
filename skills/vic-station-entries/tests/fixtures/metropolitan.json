@@ -1,0 +1,82 @@
+{
+  "success": true,
+  "result": {
+    "name": "annual-metropolitan-train-station-patronage-station-entries",
+    "resources": [
+      {
+        "url": "https://opendata.transport.vic.gov.au/dataset/2fa2cdfa-84f1-455e-b6c9-058b92774b34/resource/c9507eb5-aa48-4a43-aa09-c10a24d1f2fe/download/annual_metropolitan_train_station_entries_fy_2024_2025.csv",
+        "reporting_period_start": "2024-07-01T00:00:00",
+        "reporting_period_end": "2025-06-30T00:00:00",
+        "format": "CSV",
+        "name": "Annual metropolitan train station patronage (station entries) - 2024-2025",
+        "size": 22122,
+        "attributes": [
+          {
+            "db_name": "Fin_year",
+            "definition": "The financial year of the specified date"
+          },
+          {
+            "db_name": "Stop_ID",
+            "definition": "A unique ID identifying the stop, derived from the Metro train system."
+          },
+          {
+            "db_name": "Stop_name",
+            "definition": "The name of the station"
+          },
+          {
+            "db_name": "Stop_lat",
+            "definition": "The GPS latitude coordinate of the stop"
+          },
+          {
+            "db_name": "Stop_long",
+            "definition": "The GPS longitude coordinate of the stop"
+          },
+          {
+            "db_name": "Pax_annual",
+            "definition": "The number of passengers entering a train station."
+          },
+          {
+            "db_name": "Pax_weekday",
+            "definition": "Average weekday entries"
+          },
+          {
+            "db_name": "Pax_norm_weekday",
+            "definition": "Average normal weekday entries (excludes school holidays)"
+          },
+          {
+            "db_name": "Pax_sch_hol_weekday",
+            "definition": "Average school holiday weekday entries"
+          },
+          {
+            "db_name": "Pax_Saturday",
+            "definition": "Average Saturday entries"
+          },
+          {
+            "db_name": "Pax_Sunday",
+            "definition": "Average Sunday entries"
+          },
+          {
+            "db_name": "Pax_pre_AM_peak",
+            "definition": "Average normal weekday pre AM peak entries, 12:00am - 6:59am."
+          },
+          {
+            "db_name": "Pax_AM_peak",
+            "definition": "Average normal weekday AM peak entries, 7:00am - 9:29am."
+          },
+          {
+            "db_name": "Pax_interpeak",
+            "definition": "Average normal weekday interpeak entries, 9:30am - 2:59pm."
+          },
+          {
+            "db_name": "Pax_PM_peak",
+            "definition": "Average normal weekday PM peak entries, 3:00pm - 6:59pm."
+          },
+          {
+            "db_name": "Pax_PM_late",
+            "definition": "Average normal weekday post PM peak entries, 7:00pm - 11:59pm."
+          }
+        ]
+      }
+    ]
+  }
+}

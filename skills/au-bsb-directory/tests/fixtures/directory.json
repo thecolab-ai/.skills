@@ -1,0 +1,9 @@
+{
+  "header": "HEADER RECORD  Effective Date: 01 Dec 2026     File Created At: 01 Dec 2026 01:05:00    Report Number: 123     ",
+  "entries": [
+    "000-001TSTExample Centre                     1 Example Street                   Example             NSW2000PEHN",
+    "000-002TSTMerged                             Refer to BSB 000-001               Example             NT 0800 E  ",
+    "000-003T&CSample                             Example                            Example             SA 5000P H "
+  ],
+  "trailer": "TRAILER RECORD    Total number of records (except header and trailer): 3                                       "
+}

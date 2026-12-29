@@ -1,0 +1,25 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 37,
+      "geometry": null,
+      "properties": {
+        "OBJECTID": 37,
+        "DISTRICTNAME": "NORTH SHORE",
+        "LASTUPDATE": 1744897959000
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1346,
+      "geometry": null,
+      "properties": {
+        "OBJECTID": 1346,
+        "DISTRICTNAME": "SYDNEY",
+        "LASTUPDATE": 1763730609000
+      }
+    }
+  ]
+}

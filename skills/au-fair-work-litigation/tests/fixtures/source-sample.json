@@ -1,0 +1,7 @@
+{
+  "fixture": "Trimmed litigation layout with synthetic labels and amounts, no third-party text",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "first": "<h3>Example One Pty Ltd</h3><p><strong>Date:</strong> 10 June 2026</p><p><strong>Nature of proceedings:</strong> Test notice</p><p><strong>Penalty:</strong> $1,100.10</p><p><strong>Decision:</strong> <a class=\"external-link\" href=\"https://www.austlii.edu.au/example\">Example decision</a></p>",
+  "second": "<h3>Example Two &amp; Three</h3><p><strong>Date: </strong>7 July 2025</p><p><strong>Nature of Proceedings:</strong></p><p><strong>Penalty: </strong>Test proceeding</p><p><strong>Decision:</strong> Ex tempore</p>"
+}

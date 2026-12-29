@@ -1,0 +1,127 @@
+[
+  {
+    "declaredCandidates": [
+      {
+        "electionStub": "SGE2024",
+        "contest": "state",
+        "electorateStub": "algester",
+        "declarationDate": "06 Nov 2024",
+        "pollingDate": "2024-10-26T00:00:00.000Z",
+        "numElectedCandidates": 1,
+        "declaredCandidateBallotOrder": 4,
+        "declaredCandidate": "Candidate Four",
+        "declaredCandidateParty": "Example party"
+      }
+    ]
+  },
+  {
+    "contest": "state",
+    "lastUpdated": "2024-11-13T14:43:03.615625+10:00",
+    "informalVotes": 1636,
+    "formalVotes": 33751,
+    "totalVotes": 35387,
+    "candidates": [
+      {
+        "ballotOrderNumber": 1,
+        "ballotName": "Ballot 1",
+        "party": "",
+        "count": 1560
+      },
+      {
+        "ballotOrderNumber": 2,
+        "ballotName": "Ballot 2",
+        "party": "",
+        "count": 1035
+      },
+      {
+        "ballotOrderNumber": 3,
+        "ballotName": "Ballot 3",
+        "party": "",
+        "count": 10871
+      },
+      {
+        "ballotOrderNumber": 4,
+        "ballotName": "Ballot 4",
+        "party": "Example party",
+        "count": 15463
+      },
+      {
+        "ballotOrderNumber": 5,
+        "ballotName": "Ballot 5",
+        "party": "",
+        "count": 1603
+      },
+      {
+        "ballotOrderNumber": 6,
+        "ballotName": "Ballot 6",
+        "party": "",
+        "count": 3219
+      }
+    ]
+  },
+  {
+    "contest": "state",
+    "electorateName": "Algester",
+    "countround": 4,
+    "lastUpdated": "2024-11-13T14:43:03.807622+10:00",
+    "totalFormalVotes": 33751,
+    "totalVotes": 33751,
+    "candidates": [
+      {
+        "ballotOrderNumber": 3,
+        "ballotName": "Ballot 3",
+        "party": "",
+        "count": 14353
+      },
+      {
+        "ballotOrderNumber": 4,
+        "ballotName": "Ballot 4",
+        "party": "Example party",
+        "count": 19398
+      }
+    ],
+    "totalPrimary": 33751,
+    "preferenceDistributionDetails": {
+      "primary": [
+        {
+          "ballotOrderNumber": 1,
+          "ballotName": "Ballot 1",
+          "party": "",
+          "primary": 1560
+        },
+        {
+          "ballotOrderNumber": 2,
+          "ballotName": "Ballot 2",
+          "party": "",
+          "primary": 1035
+        },
+        {
+          "ballotOrderNumber": 3,
+          "ballotName": "Ballot 3",
+          "party": "",
+          "primary": 10871
+        },
+        {
+          "ballotOrderNumber": 4,
+          "ballotName": "Ballot 4",
+          "party": "Example party",
+          "primary": 15463
+        },
+        {
+          "ballotOrderNumber": 5,
+          "ballotName": "Ballot 5",
+          "party": "",
+          "primary": 1603
+        },
+        {
+          "ballotOrderNumber": 6,
+          "ballotName": "Ballot 6",
+          "party": "",
+          "primary": 3219
+        }
+      ]
+    },
+    "totalExhausted": 0,
+    "votesRemainingInCount": 33751
+  }
+]

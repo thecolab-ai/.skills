@@ -1,0 +1,4 @@
+{
+  "inland_row": "<tr class=\"bg-grey-lightest\"><td>One Example</td><td class=\"text-right whitespace-no-wrap\">$14.10</td><td class=\"text-right whitespace-no-wrap\">$19.10</td></tr>",
+  "sea_row": "<tr class=\"ms-rteTableEvenRow-default\"><td class=\"ms-rteTableEvenCol-default\"><p><strong>Standard \u200bLicence&#58;</strong></p></td><td class=\"ms-rteTableOddCol-default\"><p><strong>$12.00</strong>&#160;- first licence (base fee $10.00 plus $2.00 for first licence). Each additional licence type - <strong>$2.00</strong>.</p></td></tr>"
+}

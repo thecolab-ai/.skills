@@ -1,0 +1,18 @@
+[
+  "<section class=\"itt-timetable\" id=\"itt-full-timetable\"><h2>Full Transport Timetable</h2>",
+  "<p>All times are departure–arrival; fares are adult / child in NZD.</p>",
+  "<details open><summary>From Queenstown</summary><div class=\"it-scroll\"><table><thead><tr><th>To</th><th>Service 1</th><th>Service 2</th><th>Service 3</th><th>Adult/Child</th></tr></thead><tbody>",
+  "<tr><td>Routeburn Shelter</td><td>08:00 - 09:30</td><td>11:15 - 12:45</td><td>—</td><td>$70/50</td></tr>",
+  "<tr><td>Dart</td><td>—</td><td>11:15 - 14:10^</td><td>—</td><td>$85/59</td></tr>",
+  "</tbody></table></div></details>",
+  "<details ><summary>From Glenorchy</summary><div class=\"it-scroll\"><table><thead><tr><th>To</th><th>Service 1</th><th>Service 2</th><th>Service 3</th><th>Adult/Child</th></tr></thead><tbody>",
+  "<tr><td>Queenstown</td><td>10:15 - 11:00</td><td>15:00 - 15:45</td><td>—</td><td>$49/35</td></tr>",
+  "<tr><td>Routeburn Shelter</td><td>09:00 - 09:30</td><td>12:15 - 12:45</td><td>—</td><td>$44/31</td></tr>",
+  "<tr><td>Dart</td><td>—</td><td>12:00^ - 14:10</td><td>—</td><td>$56/35</td></tr>",
+  "</tbody></table></div></details>",
+  "<details ><summary>From Rees</summary><div class=\"it-scroll\"><table><thead><tr><th>To</th><th>Service 1</th><th>Service 2</th><th>Service 3</th><th>Adult/Child</th></tr></thead><tbody>",
+  "<tr><td>Queenstown</td><td>09:30 - 15:45^ – Stopover GY</td><td>—</td><td>—</td><td>$85/59</td></tr>",
+  "</tbody></table></div></details>",
+  "<p class=\"itt-notes\"><strong>^</strong> Some services are not direct and may require a vehicle change. Published timetable valid until <strong>1 May 2027</strong>.</p>",
+  "</section></html>"
+]

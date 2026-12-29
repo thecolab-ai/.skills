@@ -1,0 +1,58 @@
+[
+  {
+    "id": "7497",
+    "district_notified": "Belconnen",
+    "division_notified": "-",
+    "section_notified": "0",
+    "block_notified": "1333",
+    "notified_under_section": "76A(1)",
+    "site_description": "Ginninderry Development Area",
+    ":id": "row-nrej_tnnd~s4zm",
+    ":updated_at": "2026-06-03T03:31:21.195Z"
+  },
+  {
+    "id": "7408",
+    "district_notified": "Belconnen",
+    "division_notified": "-",
+    "section_notified": "0",
+    "block_notified": "1632",
+    "district_current": "Belconnen",
+    "division_current": "Strathnairn",
+    "section_current": "35",
+    "block_current": "1",
+    "notified_under_section": "76A(1)",
+    "site_description": "Ginninderry Development Area",
+    ":id": "row-j8m8~4bc4.ca4z",
+    ":updated_at": "2026-06-03T03:31:21.195Z"
+  },
+  {
+    "id": "6539",
+    "district_notified": "Canberra Central",
+    "division_notified": "Kingston",
+    "section_notified": "50",
+    "block_notified": "59",
+    "district_current": "Canberra Central",
+    "division_current": "Kingston",
+    "section_current": "62",
+    "block_current": "14+15+16+17+18",
+    "notified_under_section": "76A(1)",
+    "site_description": "Site 2 Kingston Foreshore Development Area - now known as Blocks 14 to 17 Section 62 for Saleable land and Block 18 Section 62 for urban open space",
+    ":id": "row-572j_r9s8.yzrf",
+    ":updated_at": "2026-06-03T03:31:21.195Z"
+  },
+  {
+    "id": "7017",
+    "district_notified": "Canberra Central",
+    "division_notified": "Kingston",
+    "section_notified": "62",
+    "block_notified": "13",
+    "district_current": "Canberra Central",
+    "division_current": "Kingston",
+    "section_current": "62",
+    "block_current": "14+15+16+17+18",
+    "notified_under_section": "76A(1)",
+    "site_description": "Part Milestone 2 Kingston Foreshore Development Area - Urban Open Space areas + Site 2 Kingston Foreshore Development Area - CZ5 Mixed Zone Area",
+    ":id": "row-374n_i3dn-v7u7",
+    ":updated_at": "2026-06-03T03:31:21.195Z"
+  }
+]

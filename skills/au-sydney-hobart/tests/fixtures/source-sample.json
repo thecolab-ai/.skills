@@ -1,0 +1,92 @@
+{
+  "race": {
+    "raceId": 185,
+    "year": 2025,
+    "status": "Race completed",
+    "isRunning": false,
+    "timeZone": "Australia/Sydney",
+    "startDateTime": "2025-12-26T13:00:00",
+    "endDateTime": "2026-01-01T10:22:42",
+    "startDateUtc": "2025-12-26T02:00:00",
+    "endDateUtc": "2025-12-31T23:22:42",
+    "categories": [
+      {
+        "id": 1052,
+        "name": "IRC",
+        "type": "Handicap",
+        "isDefault": true,
+        "decidesWinner": true,
+        "totalDivisionsText": "0,1,2,3,4,5,6,Cr. Racer",
+        "divisions": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "Cr. Racer"
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "raceId": 185,
+    "currentRaceTime": "2026-01-01T10:22:42",
+    "currentRaceTimeUtc": "2025-12-31T23:22:42",
+    "isEmbargoed": false
+  },
+  "entries": [
+    {
+      "raceEntryId": 18553,
+      "nameRace": "Min River (DH)",
+      "sailNumber": "AUS888",
+      "status": "Finished",
+      "divisionName": "6",
+      "catPlace": 1,
+      "divPlace": 1,
+      "isFinished": true,
+      "isRacing": false,
+      "correctedTime": "2025-12-30T14:56:09",
+      "cmsUrl": "/the-yachts/2025/min-river-dh/",
+      "isPenalty": false,
+      "isRedress": false,
+      "protestPending": false,
+      "footnote": null
+    },
+    {
+      "raceEntryId": 18440,
+      "nameRace": "BNC - my::NET / LEON (DH)",
+      "sailNumber": "FRA39337",
+      "status": "Finished",
+      "divisionName": "5",
+      "catPlace": 2,
+      "divPlace": 1,
+      "isFinished": true,
+      "isRacing": false,
+      "correctedTime": "2025-12-30T15:09:45",
+      "cmsUrl": "/the-yachts/2025/bnc-mynet-leon-dh/",
+      "isPenalty": true,
+      "isRedress": false,
+      "protestPending": false,
+      "footnote": "Penalty of 1 hour and 5 minutes imposed by the International Jury for a breach of Racing Rules of Sailing Rule 55.3."
+    },
+    {
+      "raceEntryId": 18374,
+      "nameRace": "Ambition",
+      "sailNumber": "1701",
+      "status": "Retired - at Port",
+      "divisionName": "2",
+      "catPlace": 999,
+      "divPlace": 999,
+      "isFinished": false,
+      "isRacing": false,
+      "correctedTime": "0001-01-01T00:00:00",
+      "cmsUrl": "/the-yachts/2025/ambition/",
+      "isPenalty": false,
+      "isRedress": false,
+      "protestPending": false,
+      "footnote": "Retired - hull damage"
+    }
+  ]
+}

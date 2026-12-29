@@ -1,0 +1,9 @@
+{
+  "heading": "History of Permanent Trades - Season 27, 1/7/26 - 30/6/27",
+  "columns": ["Date", "From", "To", "Volume<br/> (ML)", "Water Share<br /> $/ML", "Allocation Vol<br /> (ML)", "Allocation<br /> $/ML"],
+  "examples": [
+    ["12/12/2026", "Example - Zone 1A", "Example - Zone 6B", "11.1", "$1,234.50", "2.0", "$250.00"],
+    ["01/07/2026", "Example - Zone 6 / District", "Example - Zone 6", "3.0", "$600.00", "0.0", "$0.00"]
+  ],
+  "footer": ["", "", "", "Total<br/><br /> (ML)<br /> 14.10", "", "Total<br /> Allocation<br /> (ML)<br /> 2.00", ""]
+}

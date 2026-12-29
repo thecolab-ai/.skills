@@ -1,0 +1,120 @@
+{
+  "50max-state": {
+    "layer": {
+      "name": "Freight SH Restrictions 50MAX",
+      "objectIdField": "OBJECTID_1",
+      "editingInfo": {
+        "lastEditDate": 1796706338478,
+        "schemaLastEditDate": 1796706331067,
+        "dataLastEditDate": 1796706338478
+      },
+      "geometryType": "esriGeometryPoint"
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 1,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            170.008740304491,
+            -43.4773549344154
+          ]
+        },
+        "properties": {
+          "OBJECTID_1": 1,
+          "name": "FOX RIVER BRIDGE - 6343",
+          "structureN": "FOX RIVER BRIDGE",
+          "stateHighw": "SH 6",
+          "BSN": "6343",
+          "networkA1": "6A - West Coast"
+        }
+      }
+    ]
+  },
+  "50max-local": {
+    "layer": {
+      "name": "Freight RCA Bridge Restrictions 50MAX",
+      "objectIdField": "OBJECTID_1",
+      "editingInfo": {
+        "lastEditDate": 1796706337571,
+        "schemaLastEditDate": 1796706321709,
+        "dataLastEditDate": 1796706337571
+      },
+      "geometryType": "esriGeometryPoint"
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 1,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            176.289115417791,
+            -38.4451075436792
+          ]
+        },
+        "properties": {
+          "OBJECTID_1": 1,
+          "name": "BUTCHER RD 30",
+          "RCA": "Rotorua District Council",
+          "roadName": " ",
+          "maxHPMV": "Inadequate",
+          "status": "MOU Agreed",
+          "removed": null
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 1161,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            175.218092097327,
+            -40.8393941347354
+          ]
+        },
+        "properties": {
+          "OBJECTID_1": 1161,
+          "name": "OTAKI GORGE CULVERT NO. 3 (BRIDGE STRUCTURE NO. 52)",
+          "RCA": "Kapiti Coast District Council",
+          "roadName": "OTAKI GORGE ROAD",
+          "maxHPMV": null,
+          "status": "MOU Agreed",
+          "removed": null
+        }
+      }
+    ]
+  },
+  "hpmv-local": {
+    "layer": {
+      "name": "Bridges Not Permitted To Cross",
+      "objectIdField": "OBJECTID",
+      "editingInfo": {
+        "lastEditDate": 1795629670047,
+        "schemaLastEditDate": 1795629670047,
+        "dataLastEditDate": 1795629670047
+      },
+      "geometryType": "esriGeometryPoint"
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 1,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            176.177593798708,
+            -38.5176434556689
+          ]
+        },
+        "properties": {
+          "OBJECTID": 1,
+          "bridgeName": "TUTUKAU RD 74 RP 12.11",
+          "roadControllingAuthority": "Rotorua District Council",
+          "island": "North Island"
+        }
+      }
+    ]
+  }
+}

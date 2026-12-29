@@ -1,0 +1,40 @@
+[
+  [
+    {
+      "Towns_and_Suburbs": "Aldinga Beach",
+      "Postcode": "5173",
+      "System": "Myponga metro (supplying outer southern Adelaide)",
+      "System_Code": "8202"
+    },
+    {
+      "Towns_and_Suburbs": "Aldinga Beach",
+      "Postcode": "5173",
+      "System": "Southern metro Adelaide suburbs",
+      "System_Code": "8201"
+    },
+    {
+      "Towns_and_Suburbs": ""
+    }
+  ],
+  [
+    {
+      "_SystemName": "Myponga metro (supplying outer southern Adelaide)",
+      "_Parameter": "pH",
+      "Average_Value": "8.6",
+      "Units": "pH units",
+      "End_Date": "30/11/2026",
+      "Comment": ""
+    },
+    {
+      "_SystemName": "Southern metro Adelaide suburbs",
+      "_Parameter": "pH",
+      "Average_Value": "7.5",
+      "Units": "pH units",
+      "End_Date": "30/11/2026",
+      "Comment": ""
+    },
+    {
+      "Region_Name": ""
+    }
+  ]
+]

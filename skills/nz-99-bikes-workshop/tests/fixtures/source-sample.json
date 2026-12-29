@@ -1,0 +1,66 @@
+{
+  "packages": [
+    "Tune–Up Full Price $109 Club Price $89",
+    "Standard Full Price $159 Club Price $139",
+    "Standard+ Full Price $209 Club Price $189",
+    "Ultimate Full Price $399 Club Price $349"
+  ],
+  "features": [
+    [
+      "Service Report",
+      "Included",
+      "Included",
+      "Included",
+      "Included"
+    ],
+    [
+      "Wheels Trued & Spokes Tensioned",
+      "Not Included",
+      "Not Included",
+      "Included",
+      "Included"
+    ],
+    [
+      "Brake Bleed",
+      "Not Included",
+      "Not Included",
+      "Not Included",
+      "Included"
+    ]
+  ],
+  "addons": [
+    [
+      "Tyre / Tube Change (Excl. Parts)",
+      "Club Price $15"
+    ],
+    [
+      "Electric Bike (Incl. Firmware Update) All E-bikes require E-bike add on",
+      "Club Price $39"
+    ]
+  ],
+  "scooter": [
+    "E-Scooter Tyre / Tube Change",
+    "$100",
+    "$80"
+  ],
+  "repairs": [
+    [
+      "Electric Bike Add On (Incl. Firmware Update)",
+      "$50",
+      "$40",
+      "Not Included"
+    ],
+    [
+      "Electric Bike Diagnostics",
+      "$120/hr",
+      "$100/hr",
+      "Not Included"
+    ],
+    [
+      "Electric Bike Tyre/Tube Change (Hub Motors)",
+      "$65",
+      "$50",
+      "$40"
+    ]
+  ]
+}

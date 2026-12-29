@@ -1,0 +1,101 @@
+header {
+  gtfs_realtime_version: "1.0"
+  incrementality: FULL_DATASET
+  timestamp: 1798026426
+}
+entity {
+  id: "T10861894034"
+  trip_update {
+    trip {
+      trip_id: "1086189"
+      start_date: "20261223"
+      schedule_relationship: SCHEDULED
+      route_id: "GAWC"
+      direction_id: 0
+    }
+    stop_time_update {
+      stop_sequence: 23
+      arrival {
+        time: 1798026425
+      }
+      stop_id: "6683"
+    }
+    stop_time_update {
+      stop_sequence: 24
+      arrival {
+        time: 1798026568
+      }
+      stop_id: "6728"
+    }
+    stop_time_update {
+      stop_sequence: 999
+      arrival {
+        time: 1798026928
+      }
+      stop_id: "6665"
+    }
+    vehicle {
+      id: "4034"
+      label: "4034"
+      [transit_realtime.tfnsw_vehicle_descriptor] {
+        wheelchair_accessible: 1
+      }
+    }
+    timestamp: 1798026425
+  }
+}
+entity {
+  id: "T6836993027"
+  trip_update {
+    trip {
+      trip_id: "683699"
+      start_date: "20261223"
+      schedule_relationship: SCHEDULED
+      route_id: "BEL"
+      direction_id: 0
+    }
+    stop_time_update {
+      stop_sequence: 11
+      arrival {
+        time: 1798026483
+      }
+      stop_id: "101629"
+    }
+    stop_time_update {
+      stop_sequence: 12
+      arrival {
+        time: 1798026551
+      }
+      stop_id: "6697"
+    }
+    stop_time_update {
+      stop_sequence: 13
+      arrival {
+        time: 1798026639
+      }
+      stop_id: "101012"
+    }
+    stop_time_update {
+      stop_sequence: 14
+      arrival {
+        time: 1798026773
+      }
+      stop_id: "6717"
+    }
+    stop_time_update {
+      stop_sequence: 999
+      arrival {
+        time: 1798027013
+      }
+      stop_id: "6665"
+    }
+    vehicle {
+      id: "3027"
+      label: "3027"
+      [transit_realtime.tfnsw_vehicle_descriptor] {
+        wheelchair_accessible: 1
+      }
+    }
+    timestamp: 1798026425
+  }
+}

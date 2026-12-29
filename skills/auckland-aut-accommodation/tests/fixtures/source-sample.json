@@ -1,0 +1,33 @@
+{
+  "rooms": [
+    [
+      "Sample term &ndash; 11 weeks <em>(limited)</em>",
+      "2 Mar – 18 May 2027",
+      "NZ$123",
+      "NZ$1,353"
+    ],
+    [
+      "Example semester",
+      "Semester 1: 5 Feb – 3 May 2027<br /> Semester 2: 3 Jul – 8 Oct 2027",
+      "NZ$215",
+      "NZ$2,580"
+    ]
+  ],
+  "other": [
+    [
+      "Activity",
+      "NZ$19 per term / NZ$35 for two",
+      "On acceptance"
+    ],
+    [
+      "Storage",
+      "Optional",
+      "Apply <a href='#details'>separately</a>"
+    ],
+    [
+      "Transaction costs",
+      "Varies",
+      "Per payment"
+    ]
+  ]
+}

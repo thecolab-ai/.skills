@@ -94,6 +94,7 @@ class Results2026(unittest.TestCase):
         self.assertEqual((code, payload["data"][0]["result_status"]), (0, "preliminary"))
         self.assertTrue(payload["warnings"][0].startswith("PRELIMINARY"))
 
+    @patch.object(cli, "utc_now", lambda: "2026-12-10T00:00:00Z")
     def test_candidate_and_electorate(self):
         code, out, _ = run(["candidate", "aroha example", "--year", "2026", "--json"])
         row = json.loads(out)["data"][0]

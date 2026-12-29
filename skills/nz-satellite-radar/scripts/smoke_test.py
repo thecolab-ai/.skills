@@ -270,7 +270,9 @@ def fixture_checks():
                 log.append(request.full_url)
                 if request.full_url == radar.SIGN_URL:
                     until = datetime.now(timezone.utc) + timedelta(minutes=minutes)
-                    return Reply(json.dumps({"token": f"sig=HIDDEN{len(log)}", "msft:expiry": until.isoformat()}).encode())
+                    reply = Reply(json.dumps({"token": f"sig=HIDDEN{len(log)}", "msft:expiry": until.isoformat()}).encode())
+                    reply.status = 200  # Only the image bytes are requested as a range.
+                    return reply
                 status = statuses.pop(0)
                 if status != 206:
                     raise urllib.error.HTTPError(request.full_url, status, "no", {"Retry-After": "120"} if status == 429 else {}, None)

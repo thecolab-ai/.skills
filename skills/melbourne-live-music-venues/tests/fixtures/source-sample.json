@@ -1,0 +1,20 @@
+[
+  {
+    "venue_name": "Melbourne Town Hall",
+    "venue_address": "90-130 Swanston Street, Melbourne, 3000",
+    "space_type": "Performance space",
+    "website": "http://www.melbourne.vic.gov.au/community/hubs-bookable-spaces/Pages/melbourne-town-hall-rooms-for-hire.aspx",
+    "lat": -37.814912543799636,
+    "lon": 144.9664536170434,
+    "geolocation": {"lon": 144.9664536170434, "lat": -37.814912543799636}
+  },
+  {
+    "venue_name": "Whitehart Bar",
+    "venue_address": "Rear, 359 Lonsdale Street, Melbourne, 3000",
+    "space_type": null,
+    "website": null,
+    "lat": -37.81255176993681,
+    "lon": 144.9618356969375,
+    "geolocation": {"lon": 144.9618356969375, "lat": -37.81255176993681}
+  }
+]

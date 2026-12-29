@@ -1,0 +1,54 @@
+{
+  "register": [
+    {
+      "type": "Licence",
+      "license_reg": "L0004",
+      "entity_name": "Remondis Australia Pty Ltd",
+      "trading_name": "Remondis Australia - Mitchell Transfer Station",
+      "license_reg_expiry_date": "2031-03-24T00:00:00.000",
+      ":updated_at": "2026-11-24T01:03:31.233Z"
+    },
+    {
+      "type": "Registration",
+      "license_reg": "R0005",
+      "entity_name": "A.C.T Recycling Pty Ltd",
+      "trading_name": "ACT Recycling Pty Ltd",
+      "license_reg_expiry_date": "2029-01-23T00:00:00.000",
+      ":updated_at": "2026-11-24T01:03:31.233Z"
+    },
+    {
+      "type": "Registration",
+      "license_reg": "R0322",
+      "entity_name": "Zircoshred Pty Ltd",
+      "trading_name": "Zircoshred",
+      "license_reg_expiry_date": "2027-07-18T00:00:00.000",
+      ":updated_at": "2026-11-24T01:03:31.233Z"
+    }
+  ],
+  "categories": [
+    {
+      "type": "Licence",
+      "license_reg": "L0004",
+      "entity_name": "Remondis Australia Pty Ltd",
+      "trading_name": "Remondis Australia - Mitchell Transfer Station",
+      "associated_waste_category": "Other product types - E-waste - Televisions and computers",
+      ":updated_at": "2026-11-24T01:18:37.628Z"
+    },
+    {
+      "type": "Registration",
+      "license_reg": "R0005",
+      "entity_name": "A.C.T Recycling Pty Ltd",
+      "trading_name": "ACT Recycling Pty Ltd",
+      "associated_waste_category": "Building and demolition materials - Rubble - Rubble comprising <10% soil",
+      ":updated_at": "2026-11-24T01:18:37.628Z"
+    },
+    {
+      "type": "Registration",
+      "license_reg": "R0005",
+      "entity_name": "A.C.T Recycling Pty Ltd",
+      "trading_name": "ACT Recycling Pty Ltd",
+      "associated_waste_category": "Organics - Timber - Other timber",
+      ":updated_at": "2026-11-24T01:18:37.628Z"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "resource": {
+    "url": "https://www.data.qld.gov.au/dataset/7ea8cfaf-2842-4ee0-a2db-0c260da1d08e/resource/e4b30413-1b44-4010-b449-c9aab4efa121/download/victim-support-services.csv",
+    "last_modified": "2026-12-17T04:29:48.700392",
+    "id": "e4b30413-1b44-4010-b449-c9aab4efa121",
+    "state": "active",
+    "format": "CSV"
+  },
+  "rows": [
+    [
+      "Name",
+      "Service region",
+      "Search region",
+      "Description",
+      "Phone",
+      "Website",
+      "Category",
+      "Audience",
+      "Support services"
+    ],
+    [
+      "Anglicare North Queensland",
+      "North Queensland",
+      "Far North Queensland | North Queensland",
+      "Anglicare NQ provides a wide range of local services to support young people across the North Queensland area. Services include youth support programs, case management, outreach, emergency accommodation, and non-family-based residential care.",
+      "(07) 4041 5454",
+      "https://anglicarenq.org.au/",
+      "Other victim support",
+      "Children and young people",
+      "General victim support | Social work support | Support for elderly victims | Victims who have a disability"
+    ],
+    [
+      "Caxton Community Legal Centre",
+      "Greater Brisbane",
+      "Greater Brisbane",
+      "Caxton provides free legal assistance and social support to victim-survivors of sexual violence, elder abuse, and domestic and family violence, as well as bereaved families navigating coronial processes. Their team also assists people who have experienced discrimination, vilification, hate-based violence or breaches of their human rights.",
+      "1800 229 866",
+      "https://caxton.org.au/",
+      "Legal / court / financial support",
+      "",
+      "Aboriginal and Torres Strait Islander victims | Children and young victims | Domestic and family violence | Family and friends of offenders | Family and friends of victims | General victim support | Legal support for victims | Support for elderly victims | Victims of mentally ill offenders | Victims of sexual offences | Victims who have a disability"
+    ],
+    [
+      "ConnectCare",
+      "Statewide",
+      "Statewide",
+      "ConnectCare provides case management and counselling support for individuals impacted by a non-violent property crime in Queensland. ",
+      "1800 574 066",
+      "https://www.unitingcareqld.com.au/services-and-support/counselling-and-wellbeing/mental-health-support/connectcare",
+      "Other victim support",
+      "",
+      "Case management | Court referral | counselling | non-violent property crime"
+    ],
+    [
+      "Laurel Place",
+      "Sunshine Coast | Greater Brisbane | Central Queensland",
+      "Sunshine Coast | Greater Brisbane",
+      "Free, specialised and confidential counselling service. Specialist sexual assault practitioners provide counselling, support, information and education relating to sexual violence across the Sunshine Coast, Moreton Bay, Gympie and South Burnett areas. ",
+      "",
+      "https://www.laurelplace.com.au/",
+      "Sexual violence services",
+      "",
+      "Victims of sexual offences"
+    ],
+    [
+      "Mununjali Housing and Development Company",
+      "Greater Brisbane | Gold Coast",
+      "Greater Brisbane",
+      "Provides culturally safe support for Aboriginal and Torres Strait Islander individuals and families, including housing assistance, advocacy, referrals, family support and connections to community services.",
+      "(07) 5541 2575",
+      "https://mununjali.com.au/",
+      "Other victim support",
+      "Aboriginal people and Torres Strait Islander people",
+      "Aboriginal and Torres Strait Islander victims | Children and young victims | Domestic and family violence | Social work support"
+    ],
+    [
+      "Queensland Advocacy Incorporated (QAI)",
+      "Statewide",
+      "Far North Queensland | North Queensland | Central Queensland | Sunshine Coast | Greater Brisbane | Gold Coast | South West Queensland | South East Queensland",
+      "QAI provides free legal help and specialist suppor for victims with a disability.",
+      "1300 130 582",
+      "https://qai.org.au/",
+      "Legal / court / financial support",
+      "People with a disability",
+      "Victims who have a disability"
+    ]
+  ]
+}
