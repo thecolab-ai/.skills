@@ -76,6 +76,8 @@ def checks():
         assert doc["meta"]["timezone"] is None and not doc["meta"]["partial"]
         assert lookup("--search", "sheep")["results"] == [x]
         assert lookup("--search", "yard")["results"] == [x, y]
+        fetch.return_value = grid(A.replace("<article ", "<article hidden ", 1) + B + HOLIDAY)
+        assert lookup()["error"]["code"] == 6
         south = A.replace("NSW", "South Australia").replace("Sheep", "Sheep &amp; Lamb")
         south = south.replace(" recurring", " nonrecurring").replace(
             "</article>", '<div class="street-address p-street-address">Lot 7</div>'

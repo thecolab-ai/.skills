@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.education.gov.au"
 URL = f"https://{HOST}/early-childhood/providers/child-care-subsidy"
@@ -155,6 +156,7 @@ def caps(rows, skipped):
 
 
 def parse(page, today, selected):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template|del|s|strike)\b[^>]*>.*?</\1>", " ", page, flags=re.S | re.I)
     if ("</html>" not in page or BASIS not in page
             or re.search(r"""\brel\s*=\s*['"]?next\b|load more|\ufffd""", page, re.I)

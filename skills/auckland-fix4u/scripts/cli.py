@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 import nztime
 from provenance import error_envelope, provenance, result_envelope
 
@@ -105,6 +106,7 @@ def matches_model(term, label):
 
 
 def parse(page, category, today, skipped=None):
+    page = visible_html(page, prices=True, retain_hidden=r'<tr\b')
     if skipped is None:
         skipped = []
     _, expected, headings = TABLES[category]

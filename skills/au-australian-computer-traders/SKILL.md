@@ -40,5 +40,7 @@ One page per request. Allow at least one second between requests. Cite the sourc
 
 Empty categories exit 0. Exit 2 for invalid category or page, 404 or a page past the end, 4 for blocks or rate limits, 5 for fetch failures and 6 for unverifiable or inconsistent listings.
 
+If the page only supplies hidden JavaScript fallback cards, exit 6: their prices are not verified. Open the category in a browser to check the displayed listings instead.
+
 The [website terms](https://www.australiancomputertraders.com.au/website-terms-of-use/) allow limited display, downloading or printing for personal non-commercial use or to purchase products, subject to restrictions. Other uses require permission. Retain all notices. [Robots rules](https://www.australiancomputertraders.com.au/robots.txt) specify a one-second crawl delay and disallow rf queries. This skill uses category paths and pgnum only.
 See [source notes](references/source-notes.md).

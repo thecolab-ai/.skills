@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 URL = "https://www.parks.act.gov.au/before-you-go/alerts"
 OWNER = "Parks ACT"
@@ -64,6 +65,7 @@ def notice(item, place, url):
 
 
 def parse(page):
+    page = visible_html(page)
     page = re.sub(r"<(script|style|template)\b.*?</\1>|<!--.*?-->", "", page, flags=re.I | re.S)
     if ("</html>" not in page or 'class="alerts"' not in page
             or re.search(r"""pagination|\brel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next\b|[?&]page=|load more""", page, re.I)):

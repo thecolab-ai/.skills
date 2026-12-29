@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 
 from nztime import NZ  # noqa: E402
 
@@ -96,6 +97,7 @@ class CheckedFilters(HTMLParser):
 
 
 def parse(page, access, today, skipped=None):
+    page = visible_html(page, prices=True)
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->|<(script|template)\b.*?</\1>", "", page, flags=re.I | re.S)
@@ -156,7 +158,7 @@ def listing(block, path, pattern, today):
         raise ValueError("Unexpected festival date range")
     venue = clean(field(r'<ul class="event-card__venue">(.*?)</ul>'))
     labels = field(r'<ul class="event-card__tags tags">(.*?)</ul>')
-    tags = [clean(s) for s in re.findall(r'<li class="tag[^"]*">(.*?)</li>', labels, re.S)]
+    tags = [clean(unstruck_prices(tag)) for tag in re.findall(r'<li class="tag[^"]*">(.*?)</li>', labels, re.S)]
     if (not tags or not all(tags) or len(tags) != labels.count("<li")
             or re.findall(pattern, block) != [path]):
         raise ValueError("Changed festival tags or event link")

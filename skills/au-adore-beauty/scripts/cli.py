@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import html
 import unicodedata
 import nzfetch
+from source_markup import unstruck_prices, visible_html
 
 HOST = "www.adorebeauty.com.au"
 BASE = "https://" + HOST
@@ -77,6 +78,8 @@ def card(raw):
             key, label = "manufacturer_rrp", label.removeprefix("Manufacturers RRP: ")
         else:
             key = "crossed_out" if "line-through" in attrs else "display_price"
+        if key == "display_price":
+            unstruck_prices(value)
         if key in amounts or not re.fullmatch(RANGE, label):
             raise ValueError("Unrecognised or repeated price")
         amounts[key] = label
@@ -86,6 +89,7 @@ def card(raw):
 
 
 def parse(page, url, number):
+    page = visible_html(page, prices=True)
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
     before, _, after = page.partition("<p>Showing ")
     parts = re.split(r'id="category-product-card-([0-9]+)"', before)

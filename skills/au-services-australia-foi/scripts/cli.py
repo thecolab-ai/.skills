@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 NEXT_PAGE = re.compile(r"""\brel\s*=\s*(?:["'](?:[^"'<>]*\s)?next(?=\s|["'])|next(?=\s|>))""", re.I)
 
@@ -79,6 +80,7 @@ def parse_row(record):
 
 
 def parse_log(text):
+    text = visible_html(text, retain_hidden=r'<tr\b')
     text = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", text, flags=re.S | re.I)
     if ("</html>" not in text or text.count("<table") != 1
             or NEXT_PAGE.search(text) or "pager__item" in text):

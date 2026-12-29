@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 
 HOST = "jeffries.com.au"
 SHOP = f"https://{HOST}/home-gardening/shop/"
@@ -74,6 +75,7 @@ def slug(url):
 
 
 def listing(page):
+    page = visible_html(page, keep_scripts=True, prices=True)
     stamp, url = check_page(page, r'"dateModified":"([^"]+)"')
     require(url == SHOP, "Wrong shop")
     count, = re.findall(r'<p class="woocommerce-result-count"[^>]*>\s*Showing all (\d+) results</p>', page)
@@ -93,7 +95,7 @@ def listing(page):
             name = clean(name)
             require(name and "\ufffd" not in name, "Missing title")
             value, = re.findall(r'<span class="price">(.*?)</a>', card, re.S)
-            price = re.fullmatch(r"\$ (\d+\.\d\d)", clean(value))
+            price = re.fullmatch(r"\$ (\d+\.\d\d)", clean(unstruck_prices(value, amount_context=True)))
             require(price, "Ambiguous price")
         except ValueError as exc:
             skipped.append(dict(position=pos, name=label, reason=str(exc)))

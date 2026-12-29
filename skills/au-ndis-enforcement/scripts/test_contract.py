@@ -29,6 +29,9 @@ def run(page, args=QUERY):
 
 
 def fixtures():
+    for inert in (f"<template>{ROW}</template>", f"<!--{ROW}-->", f"<script>{ROW}</script>",
+                  f"<section hidden>{ROW}</section>"):
+        assert run(P["start"] + P["summary"] + ROW + inert + P["end"])["error"]["code"] == 6
     by_abn = PAGE.replace('value="Care"', 'value="00000000000"')
     data = run(by_abn, ["--abn", "00 000 000 000"])
     a, b = data["results"]

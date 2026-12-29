@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import page_generated_comment, visible_html
 
 INDEX = "https://www.transport.act.gov.au/news/service-alerts-and-updates"
 PREFIX = INDEX + "/service-updates/"
@@ -164,6 +165,7 @@ def detail(page, main, key, generated):
 
 
 def parse(page, now, key=None):
+    page = visible_html(page, keep_scripts=True, markers={"comment": page_generated_comment})
     if ("</html>" not in page or "\ufffd" in page or re.search(r"""rel\s*=\s*['"]?next\b""", page, re.I)
             or re.search(r"""\bhref\s*=\s*['"]?[^'"\s<>]*[?&](?:amp;)?page=\d+""", page, re.I)):
         raise ValueError("Incomplete or corrupt page")

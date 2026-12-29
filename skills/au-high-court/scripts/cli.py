@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.hcourt.gov.au"
 PATH = "/cases-and-judgments/judgments/judgments-1998-current"
@@ -151,6 +152,7 @@ def check_next(listing, page, search, more):
 
 
 def parse(text, page, search, skipped=None):
+    text = visible_html(text)
     text = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", text, flags=re.I | re.S)
     # Do not mistake words in the echoed query for a warning or a record.
     listing = re.sub(r"<input\b[^>]*>", "", text)

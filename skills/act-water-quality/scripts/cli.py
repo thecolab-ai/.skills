@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 # rel can contain several space-separated tokens. Some pagers only number their links.
 PAGING = re.compile(r"""\brel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next\b|[?&](?:amp;)?page=""", re.I)
@@ -118,6 +119,7 @@ def read_table(raw, group, stamp, stale):
 
 
 def parse(page, today):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     sections = re.findall(r"<h2>Current water quality status</h2>(.*?)<h2>How we monitor water quality</h2>", page, re.S)
     if len(sections) != 1 or "</html>" not in page:

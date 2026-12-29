@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://www.rsea.com.au/"
 INDEX = ROOT + "documents/sitemap.xml"
@@ -112,6 +113,7 @@ def find(xml, query):
 
 
 def product(text, url, final_url):
+    text = visible_html(text, keep_scripts=True)
     text = re.sub(r"<!--.*?-->|<template\b[^>]*>.*?</template>", "", text, flags=re.I | re.S)
     require("</html>" in text and "\ufffd" not in text, "Incomplete RSEA page")
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)

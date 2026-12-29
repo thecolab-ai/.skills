@@ -16,6 +16,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 import nztime  # noqa: E402
 
 SOURCE_URL = "https://at.govt.nz/maritime-safety/local-notices-to-mariners"
@@ -116,6 +117,7 @@ def matches_text(row, term):
 
 
 def parse(document, today):
+    document = visible_html(document)
     modified = re.findall(r'<meta name="modified" content="([^"]+)"', document)
     weekly = re.findall(r'href="(/media/[^"]+\.pdf)">Weekly local navigation warning summary:\s*'
                         r'(\d{1,2} [A-Za-z]+ \d{4})\s*\(PDF', document)

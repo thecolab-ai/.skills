@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://www.altronics.com.au/product/"
 LOCATIONS = {"Auburn, NSW", "Airport West, VIC", "Prospect, SA", "Virginia, QLD", "Springvale, VIC",
@@ -92,7 +93,7 @@ def bulk_price(cell):
     if regular:
         return dollars(plain(regular[1])), None
     sale = re.fullmatch(r'<div class="bulk-pricing-price">\s*' + current +
-                        r'\s*<span class="bulk-pricing-old">([^<]+)</span>\s*</div>', cell.strip())
+                        r'\s*<span class="bulk-pricing-old">((?:<s>)?[^<]+(?:</s>)?)</span>\s*</div>', cell.strip())
     require(sale, "Unexpected bulk price cell")
     return dollars(plain(sale[1])), dollars(plain(sale[2]))
 
@@ -145,6 +146,8 @@ def prices(section, skipped):
 
 
 def parse(text, url):
+    text = visible_html(text, keep_scripts=True, prices=True,
+                        retain_hidden=r'^<div class="stock-location-dropdown" style="display: none;">$')
     require("</html>" in text.lower() and "\ufffd" not in text, "Incomplete product page")
     require(not re.search(r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?)?next\b""", text, re.I),
             "Paginated product page")

@@ -13,6 +13,7 @@ import sys
 from urllib.parse import parse_qsl, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 from provenance import error_envelope, provenance, result_envelope
 
@@ -57,6 +58,7 @@ DAMAGED = re.compile(r"<(?:del|s|strike)\b|line-through|�", re.I)
 
 
 def card(block, label, today):
+    block = visible_html(block)
     summary = re.search(r'<div class="content show-for-large">(.*?)</div>', block, re.S)
     description = None
     if summary:

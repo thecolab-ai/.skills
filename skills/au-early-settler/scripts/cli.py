@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html  # noqa: E402
 
 ROOT = "https://earlysettler.com.au/products/"
 NOTE = ("No update timestamp. Offer metadata date only, not a promotion guarantee. "
@@ -131,7 +132,8 @@ def fetch_page(url):
 
 
 def parse(text, url, today):
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    rendered = visible_html(text, prices=True)
+    text = visible_html(text, keep_scripts=True)
     require("</html>" in text and "\ufffd" not in text, "Incomplete product page")
     products = []
     for raw in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', text, re.S):
@@ -141,7 +143,7 @@ def parse(text, url, today):
                 products.append(obj)
     require(len(products) == 1, "Expected one product")
     item = products[0]
-    page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
+    page = re.sub(r"<svg\b[^>]*>.*?</svg>", "", rendered, flags=re.S | re.I)
     title = visible(one(r'<h1 class="product__title h2">([^<]+)</h1>', page))
     sku = visible(one(r'<dt class="product-details__key">SKU</dt>\s*<dd class="product-details__value">([^<]+)</dd>',
                     page))

@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 URL = "https://audax.org.au/ride/event-register/"
 REGIONS = ("ACT", "National", "NSW", "Other", "QLD", "SA/NT", "TAS", "VIC", "WA")
@@ -88,6 +89,7 @@ def event(block, start):
 
 
 def parse(page, today):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if ("</html>" not in page or "<!--" in page or
             NEXT_LINK.search(page) or re.search(r"""[?&]page=|class="[^"]*pagination""", page, re.I)):

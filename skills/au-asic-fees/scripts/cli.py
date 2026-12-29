@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from provenance import provenance, result_envelope, error_envelope
 import nzfetch
+from source_markup import visible_html
 
 OWNER = "Australian Securities and Investments Commission"
 URL = "https://download.asic.gov.au/asic-nga/data/fees-data-current.json"
@@ -122,6 +123,7 @@ def labels(page, skipped, review):
 
 
 def parse(page, data, today, skipped=None, review=False):
+    page = visible_html(page)
     if skipped is None:
         skipped = []
     if not isinstance(data, list) or not data:

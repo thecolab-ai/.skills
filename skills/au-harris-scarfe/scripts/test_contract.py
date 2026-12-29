@@ -29,6 +29,12 @@ def check_cli():
     check_fixture()
     search = ["socks"]
     result = run(search, [SAMPLE], 0)
+    for css, price in (
+        ("", '<span style="text-decoration: line-through">$7-$9.99</span>'),
+        ("<style>p.price-now{ text-decoration-line: line-through !important }</style>", "$7-$9.99"),
+    ):
+        partial = run(search, [css + SAMPLE.replace("$7-$9.99", price)], 0)
+        assert partial["results"] == result["results"][1:] and partial["meta"]["skipped_count"] == 1
     assert not result["meta"]["paging_complete"]
     assert result["results"][0]["full_aud"] == "$15"
     assert not result["results"][0]["online_only_label"]

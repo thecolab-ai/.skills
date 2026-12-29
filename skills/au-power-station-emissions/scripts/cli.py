@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 INDEX = "https://cer.gov.au/markets/reports-and-data/nger-reporting-data-and-registers"
 SLUG = "/electricity-sector-emissions-and-generation-data-"
@@ -137,6 +138,7 @@ def check_empty_csv(page, slug):
 
 
 def parse(page, period, end, current):
+    page = visible_html(page)
     stamp, = re.findall(r"<h2>Designated generation facility data " + period +
                         r"</h2>\s*<p>Information as at ([^<]+)\.</p>", page)
     issued = datetime.strptime(stamp, "%d %B %Y").date()

@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 from nztime import NZ
 
@@ -105,6 +106,7 @@ def sale(event, title, block, now):
 
 
 def parse(text, now):
+    text = visible_html(text, keep_scripts=True)
     if ('id="auctions-start"' not in text or "</html>" not in text
             or NEXT_LINK.search(text) or re.search(r'pagination|load more', text, re.I)):
         raise ValueError("Incomplete or paginated auction list")

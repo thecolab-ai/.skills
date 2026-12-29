@@ -13,6 +13,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 OWNER = "Mater Foundation"
 HOST = "www.materlotteries.com.au"
@@ -122,6 +123,7 @@ def verify_open_draw(source, path, draw, date):
 
 
 def parse(page, game, draw, url):
+    page = visible_html(page, keep_scripts=True, retain_hidden=r'\bdata-id="rafflePrizeCard"')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     source = page
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.S | re.I)

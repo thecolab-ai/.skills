@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "www.krispykreme.com.au"
 URL = "https://" + HOST + "/products"
@@ -100,6 +101,7 @@ def product(card, section):
 
 
 def records(page):
+    page = visible_html(page, prices=True)
     page = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>|<!--.*?-->', '', page, flags=re.S | re.I)
     if ('</html>' not in page or f'<link rel="canonical" href="{URL}"' not in page
             or 'Enter Postcode' not in page or NEXT_LINK.search(page) or re.search(r'class="pages-item-next', page, re.I)):

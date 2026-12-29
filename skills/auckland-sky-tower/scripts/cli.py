@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 from nztime import NZ  # noqa: E402
 
 OWNER = "SkyCity Auckland"
@@ -159,6 +160,8 @@ PAGING = re.compile(r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?next(?=[\s"'])|next\b)|(
 
 
 def parse(page):
+    page = visible_html(page, prices=True)
+    unstruck_prices(page)
     if (page.count("</html>") != 1 or "\ufffd" in page or PAGING.search(page)
             or re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S) != ["Sky Tower"]):
         raise ValueError("Incomplete or unexpected Sky Tower page")

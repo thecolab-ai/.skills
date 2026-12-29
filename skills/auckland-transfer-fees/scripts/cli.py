@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 from nztime import NZ
 
 ROOT = "https://environz.co.nz/facilities"
@@ -118,6 +119,7 @@ def valid_band(band, per_tonne):
 
 
 def parse(page, site, today):
+    page = visible_html(page, keep_scripts=True)
     _, refuse, green, others, notes = SITES[site]
     name, p, address = price_data(page, site)
     if set(p) != {"pricingEffective", "regularPricing", "otherServices", "addNotes", "notes",

@@ -12,6 +12,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "www.sbs.com.au"
 BASE = "https://" + HOST
@@ -143,6 +144,7 @@ class VisibleLinks(HTMLParser):
 
 
 def listings(page, empty=None, label_issues=None):
+    page = visible_html(page, retain_hidden=r'<(?:a|h2)\b|\bdata-testid="stacked-tile"')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if "<!--" in page or "-->" in page:
         raise ValueError("Incomplete HTML comment")

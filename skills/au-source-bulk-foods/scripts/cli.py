@@ -14,6 +14,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 
 OWNER = "The Source Bulk Foods"
 # HTML rel is a space-separated list of case-insensitive tokens.
@@ -96,8 +97,8 @@ def product(card):
             if target != url:
                 raise ValueError("Product title and details link disagree")
     label = one_detail(r'<span class="price">(.*?)</a>', card)
-    rate = re.fullmatch(r"\$(\d+\.\d\d)(/100g)?", text(label))
-    if not rate or "<del" in label or "instock" not in card.split('"', 1)[0].split():
+    rate = re.fullmatch(r"\$(\d+\.\d\d)(/100g)?", text(unstruck_prices(label, amount_context=True)))
+    if not rate or "instock" not in card.split('"', 1)[0].split():
         raise ValueError(f"Unknown price or listing state for {text(title)}")
     prices = []
     if rate[2]:
@@ -108,7 +109,8 @@ def product(card):
                 or re.search(r"\bhidden\b", control + "".join(tag for tag, _ in options[1:]), re.I)):
             raise ValueError("Missing or unavailable weight options")
         for _, entry in options[1:]:
-            option = re.fullmatch(r"(\d+(?:\.\d+)?\s*(?:kg|g))\s*\(\$(\d+\.\d\d)\)", text(entry))
+            option = re.fullmatch(r"(\d+(?:\.\d+)?\s*(?:kg|g))\s*\(\$(\d+\.\d\d)\)",
+                                  text(unstruck_prices(entry, amount_context=True)))
             if not option or any(item["weight"] == option[1] for item in prices):
                 raise ValueError(f"Changed weight option for {text(title)}")
             prices.append(dict(weight=option[1], price_aud=option[2]))
@@ -119,6 +121,7 @@ def product(card):
 
 
 def parse(page, url, category):
+    page = visible_html(page, prices=True, retain_hidden=r'<option\b')
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if (not canonical_matches(page, url) or "</html>" not in page
             or "location is currently not selected" not in page

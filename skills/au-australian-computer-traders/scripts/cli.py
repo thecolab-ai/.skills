@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html  # noqa: E402
 
 ROOT = "https://www.australiancomputertraders.com.au/"
 NOTE = ("Personal non-commercial use only. Undated category snapshot. AUD on Australian site. "
@@ -109,7 +110,7 @@ def card(sku, markup):
 
 
 def parse(page, url, category, number):
-    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
+    page = visible_html(page, prices=True)
     require("</html>" in page and "\ufffd" not in re.sub(r"<article\b.*?</article>", "", page, flags=re.S),
             "Incomplete response")
     canonical = one(r'<link rel="canonical" href="([^"]+)"', page)

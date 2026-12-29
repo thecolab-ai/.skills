@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import unicodedata
 import nzfetch
+from source_markup import visible_html
 
 URL = "https://www.coopersstadium.com.au/events/"
 OWNER = "Coopers Stadium"
@@ -140,6 +141,7 @@ def schedule(page, row):
 
 
 def parse(page, today, zone):
+    page = visible_html(page)
     main = one(r"<main>(.*?)</main>", page)
     if ("</html>" not in page or 'id="post-loop"' not in main or "event-items" not in main
             or re.search(r"""\brel\s*=\s*(?:['"](?:[^'"]*?\s)?)?next\b|class="[^"]*pagination|load[ -]more""", page, re.I)):

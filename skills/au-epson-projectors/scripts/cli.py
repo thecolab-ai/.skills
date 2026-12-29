@@ -13,6 +13,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.epson.com.au"
 BASE = f"https://{HOST}"
@@ -100,6 +101,7 @@ def card_name(card):
 
 
 def parse(page):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     require(f'rel="canonical" href="{URL}"' in page and "</html>" in page and
             not PAGED.search(page), "Incomplete or wrong catalogue")

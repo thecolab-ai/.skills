@@ -17,6 +17,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://jobs.anu.edu.au/jobs/"
 URL = ROOT + "search"
@@ -93,6 +94,7 @@ def fields(block, required, closing):
 
 
 def parse_card(card, today):
+    card = visible_html(card)
     (url, title), = re.findall(r'<h3 class="card-title job-search-results-card-title">\s*'
                                r'<a [^>]*href="([^"]+)">([^<>]+)</a>\s*</h3>', card)
     slug = url.removeprefix(ROOT)

@@ -14,6 +14,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "www.education.gov.au"
 URL = (f"https://{HOST}/early-childhood/providers/compliance-and-enforcement/"
@@ -110,6 +111,8 @@ def entry(block, number):
 
 
 def parse(page, today):
+    page = visible_html(page, markers={"comment": "<!-- -->", "script": "<script></script>",
+                                       "template": "<template></template>"})
     if (f'rel="canonical" href="{URL}"' not in page or "</html>" not in page or "\ufffd" in page
             or re.search(r"""\brel\s*=\s*['"]?next\b|class="pager\b""", page, re.I)):
         raise ValueError("Unexpected, paginated or incomplete register")
@@ -117,8 +120,7 @@ def parse(page, today):
                  r"bad gateway|gateway timeout|internal server error)", page, re.I):
         raise ValueError("Register unavailable")
     marker = 'id="block-gurney-views-block-childcare-enforcement-register"'
-    visible = re.sub(r"<!--.*?-->|<(script|template|style)\b.*?</\1>", "", page, flags=re.I | re.S)
-    if marker not in visible:
+    if marker not in page:
         raise ValueError("Missing or hidden enforcement register")
     content = page.split("<h1", 1)[-1].partition("</main>")[0]
     intro, sep, register = content.partition(marker)

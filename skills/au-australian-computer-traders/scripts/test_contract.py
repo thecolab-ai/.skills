@@ -25,6 +25,13 @@ def card_checks():
         assert cli.category_name("Laptops Under $500") == "under500"
         assert cli.category_name("under–$1000") == "under1000"
         assert cli.category_name("Apple MacBooks") == "apple"
+        for css, span in (
+            ("", '<span style="text-decoration: line-through">$1,130.00</span>'),
+            ("<style>article .retired {text-decoration-line: line-through}</style>",
+             '<span class="retired">$1,130.00</span>'),
+        ):
+            fetch.return_value = css + page.replace("<span>$1,130.00</span>", span)
+            assert run(ITEM)[0] == 6
         extra = "<article" + page.split("<article")[1].split("</html>")[0]
         extra = extra.replace("SKU-1-B", "SKU-2-B").replace("sample~11", "sample~12")
         two = page.replace(">1</strong>", ">2</strong>")

@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 LIBRARIES = {
     "monash": ("monlib.spydus.com", "Monash Public Library Service"),
@@ -88,6 +89,7 @@ def search_heading(text):
 
 
 def parse(page, library, query):
+    page = visible_html(page, keep_scripts=True)
     if "\ufffd" in page:
         raise ValueError("Unreadable catalogue response")
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)

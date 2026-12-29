@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://www.electrolux.com.au/"
 NOTE = ("Personal non-commercial use only. Undated Compatible Products list only. Other models unknown. "
@@ -75,6 +76,7 @@ def has_next_page(page):
 
 
 def parse(page, url, model):
+    page = visible_html(page)
     page = re.sub(r"<script\b.*?</script>|<!--.*?-->", "", page, flags=re.S | re.I)
     require(page.rstrip().endswith("</html>") and "\ufffd" not in page, "Incomplete response")
     if has_next_page(page):

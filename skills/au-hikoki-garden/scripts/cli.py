@@ -12,6 +12,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "hikokipowertools.com.au"
 BASE = f"https://{HOST}"
@@ -63,6 +64,7 @@ def content(page):
 
 
 def listing(page):
+    page = visible_html(page)
     body = content(page)
     require("Cordless - Outdoor Power Equipment (OPE)" in body, "Unexpected category")
     grid, = re.findall(r'<div class="category-list">(.*?)<div class="main-content">', body, re.S)
@@ -131,6 +133,7 @@ HIDDEN = re.compile(r"<(?:template|script|style)\b|<[^>]*(?:\bhidden\b|display\s
 
 
 def product(page, row, skipped):
+    page = visible_html(page, retain_hidden=r'<(?:span|table|td|tr)\b')
     body = content(page)
     (title, model), = re.findall(r'<h2 [^>]+>\s*([^<]+)<span class="a-ttl_txt">([^<]+)</span>', body)
     require(clean(title) == row["title"] and clean(model) == row["model"], "Different product or model")

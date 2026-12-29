@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.ato.gov.au"
 URL = "https://www.ato.gov.au/tax-rates-and-codes/division-7a---benchmark-interest-rate"
@@ -57,6 +58,7 @@ HIDDEN = re.compile(r"<[^>]*\s(?:hidden(?=[\s=>/])|style\s*=\s*[^>]*"
 
 
 def parse(page, today, requested):
+    page = visible_html(page, prices=True)
     page = re.sub(r"<!--.*?-->|<(script|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
     if ("</html>" not in page or page.count("<table") != 1
             or re.search(

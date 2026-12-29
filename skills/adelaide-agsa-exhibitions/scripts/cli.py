@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.agsa.sa.gov.au"
 ROOT = "https://" + HOST
@@ -97,6 +98,7 @@ def check_date(dates, section, today):
 
 
 def parse(page, section, today):
+    page = visible_html(page)
     if (f'<link rel="canonical" href="{URL}"' not in page or "</html>" not in page or "\ufffd" in page
             or re.search(r"""\srel\s*=\s*['"]?next\b|class="pagination|>\s*Load more""", page, re.I)):
         raise ValueError("Wrong, incomplete or paged listing")

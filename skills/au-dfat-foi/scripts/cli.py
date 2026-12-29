@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://www.dfat.gov.au"
 INDEX = ROOT + "/about-us/corporate/freedom-of-information/foi-disclosure-log"
@@ -89,6 +90,7 @@ def parse_entry(block):
 
 
 def parse_log(page, archive, skipped=None, today=None):
+    page = visible_html(page)
     if skipped is None:
         skipped = []
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)

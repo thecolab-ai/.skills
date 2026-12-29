@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 
 HOST = "www.pbs.gov.au"
 SITE = "https://" + HOST
@@ -85,6 +86,7 @@ def medicine_group(group, skipped):
 
 
 def search(page, skipped=None):
+    page = visible_html(page, prices=True)
     total = int(one(page, r'class="search-results__total"><b>([0-9]+)</b>'))
     groups = page.split('<div class="search-results__item">')[1:]
     if not groups or len(groups) != total:
@@ -147,6 +149,8 @@ def brand_details(row, labels, base_key, by_brand):
 
 
 def item(page, code, skipped=None):
+    page = visible_html(page, prices=True)
+    unstruck_prices(page)
     if one(page, r'title="PBS Item code">([^<]+)</div>') != code:
         raise ValueError("PBS item code mismatch")
     form = clean(one(page, r'class="medicine-item__formandstrength">(.*?)</span>'))

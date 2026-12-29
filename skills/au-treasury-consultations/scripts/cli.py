@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://treasury.gov.au"
 INDEX = ROOT + "/consultation"
@@ -82,6 +83,7 @@ def parse_card(card, links=None):
 
 
 def parse_page(text, page):
+    text = visible_html(text)
     visible = re.sub(r"<!--.*?-->|<script\b.*?</script>", "", text, flags=re.I | re.S)
     counts = re.findall(r"Showing results (\d+) to (\d+) of (\d+)", visible)
     if len(counts) != 1 or "</html>" not in visible:

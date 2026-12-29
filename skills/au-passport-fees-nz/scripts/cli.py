@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 from nztime import NZ  # noqa: E402
 
 URL = "https://newzealand.embassy.gov.au/wltn/passportfees.html"
@@ -126,6 +127,7 @@ def documents(lines, expected, skipped):
 
 
 def parse(page, today):
+    page = visible_html(page)
     paging = r"""\brel\s*=\s*(?:['"][^'"<>]*\bnext\b|next\b)"""
     if "</html>" not in page or "\ufffd" in page or re.search(paging, page, re.I):
         raise ValueError("Incomplete fee page")

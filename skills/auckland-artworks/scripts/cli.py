@@ -12,6 +12,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 URL = "https://www.aucklandartgallery.com/explore/art-and-artists"
 OWNER = "Auckland Art Gallery Toi o Tāmaki, Tātaki Auckland Unlimited"
@@ -53,6 +54,7 @@ def clean(text):
 
 
 def search(markup, query, page):
+    markup = visible_html(markup)
     total_text, = re.findall(r">Showing ([0-9,]+) results?</h5>", markup)
     total = int(total_text.replace(",", ""))
     keywords = re.findall(r'<input\b[^>]*role="searchbox"[^>]*placeholder="Search art and artists"[^>]*value="([^"]*)"', markup)

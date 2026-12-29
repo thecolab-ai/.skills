@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 URL = "https://www.jobs.act.gov.au/opportunities/all"
 OWNER = "Australian Capital Territory"
@@ -103,6 +104,7 @@ def advert(card, now):
 
 
 def parse(page, now):
+    page = visible_html(page, markers={"comment": lambda text: "<!--.position-->" if text == ".position" else ""})
     page = re.sub(r"<!--(?!\.position-->).*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.S | re.I)
     tile = re.compile(r'<a\b[^>]*class="position-tile"[^>]*>.*?</a>\s*<!--\.position-->', re.S)
     if ("<title>All opportunities - Careers and Employment</title>" not in page

@@ -18,6 +18,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.festool.com.au"
 ROOT = f"https://{HOST}"
@@ -169,6 +170,7 @@ def card(block):
 
 
 def listing(page):
+    page = visible_html(page, prices=True, retain_hidden=r'<li\b')
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require(page.count("</html>") == 1 and page.count(f'rel="canonical" href="{URL}"') == 1
             and not PAGED.search(page),

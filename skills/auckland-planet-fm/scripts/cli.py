@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 OWNER = "Planet FM"
 BASE = "https://www.planetaudio.org.nz"
@@ -55,6 +56,7 @@ def labels(block, field):
 
 
 def parse(page, skipped=None):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ('>All programmes</h3>' not in page or "</html>" not in page
             or re.search(r"""rel\s*=\s*['"]?next\b|pagination|[?&]page=""", page, re.I)):

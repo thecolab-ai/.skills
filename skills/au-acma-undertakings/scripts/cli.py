@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 URL = "https://www.acma.gov.au/enforceable-undertakings-accepted"
 OWNER = "Australian Communications and Media Authority"
@@ -84,6 +85,7 @@ def entry(act, item, modified):
 
 
 def parse(page, now):
+    page = visible_html(page, keep_scripts=True, retain_hidden=r'<(?:ul|li)\b')
     relations = re.findall(r"""\brel\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)""", page, re.I)
     if ("</html>" not in page
             or re.search(r"[?&]page=\d|pager__item", page, re.I)

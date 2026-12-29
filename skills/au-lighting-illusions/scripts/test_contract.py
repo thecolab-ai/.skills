@@ -21,6 +21,14 @@ def hostile_checks():
         fetch.assert_not_called()
         assert run("another-123")[0] == 6
         assert run(cli.ROOT + ITEM)[0] == 0
+        streamed = PAGE.replace("<html>", '<html><template id="B:0"></template><div hidden id="S:0">')
+        streamed = streamed.replace("</html>", '</div><script type="abcd-text/javascript">$RC("B:0","S:0")</script></html>')
+        fetch.return_value = streamed
+        assert run(ITEM)[0] == 6
+        loader = ('<script src="/cdn-cgi/scripts/1234/cloudflare-static/rocket-loader.min.js" '
+                  'data-cf-settings="abcd-|49" defer></script>')
+        fetch.return_value = streamed.replace("</html>", loader + "</html>")
+        assert run(ITEM)[0] == 0
         for key in ("</html>", "123456", "399.00", "AUD", "dimensionData", "specsData", "performanceSpecsData", "sku", "productID", "Fan |"):
             fetch.return_value = PAGE.replace(key, "changed", 1)
             assert run(ITEM)[0] == 6, key

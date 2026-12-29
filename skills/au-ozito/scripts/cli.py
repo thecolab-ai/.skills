@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 ROOT = "https://www.ozito.com.au/"
 NOTE = ("Australian pages. Sitemap lastmod dates can reflect site-wide changes. Spec update dates unknown. "
@@ -119,6 +120,7 @@ MIN_MODELS = 300
 
 
 def parse(page, item, skipped=None):
+    page = visible_html(page)
     if skipped is None:
         skipped = []
     require("</html>" in page and "\ufffd" not in page and

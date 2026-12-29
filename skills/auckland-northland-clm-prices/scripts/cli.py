@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 # The rel attribute can contain several space-separated tokens in any order.
 NEXT_REL = r"""\srel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next(?=[\s"'/>])"""
@@ -128,6 +129,7 @@ def rates(table, section, centre):
 
 
 def parse(page, centre):
+    page = visible_html(page, prices=True, retain_hidden=r'<(?:table|tr|td|p)\b')
     if "</html>" not in page or re.search(NEXT_REL + r"""|class="[^"]*pagination""", page, re.I):
         raise ValueError("Incomplete or paginated price page")
     title, = re.findall(r"<title>(.*?)</title>", page, re.S)

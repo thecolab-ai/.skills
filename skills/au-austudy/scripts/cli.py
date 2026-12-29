@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.servicesaustralia.gov.au"
 URL = f"https://{HOST}/how-much-austudy-you-can-get?context=22441"
@@ -178,6 +179,7 @@ def schedule(page, income, alternate):
 
 
 def parse(page, income, alternate=False):
+    page = visible_html(page)
     columns, bands, effective, body = schedule(page, income, alternate)
     if income and alternate and schedule(page, True, False)[1] != bands:
         raise ValueError("Different income bands under the general conditions")

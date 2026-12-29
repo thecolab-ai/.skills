@@ -17,6 +17,7 @@ from provenance import error_envelope, provenance, result_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from nztime import NZ
 import nzfetch
+from source_markup import unstruck_prices, visible_html
 
 SITES = {
     "gulf": ("Gulf Harbour Marina", "https://gulfharbourmarina.co.nz/rates/", ("mono", "multi")),
@@ -199,6 +200,8 @@ def bayswater(page, skipped):
 
 
 def parse(page, marina, table=None):
+    page = visible_html(page, prices=True)
+    unstruck_prices(page)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I):
         raise ValueError

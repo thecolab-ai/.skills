@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 # rel can contain several space-separated link types.
 NEXT_PAGE = re.compile(r"""(?<![\w-])rel\s*=\s*(?:["'](?:[^"'<>]*\s)?)?next(?=[\s"'/>]|$)""", re.I)
@@ -181,6 +182,7 @@ def matches(row, query):
 
 
 def parse(page, region, depot=False):
+    page = visible_html(page, keep_scripts=True, prices=True, retain_hidden=r'<tr\b|\brole="tabpanel"')
     if ("</html>" not in page or NEXT_PAGE.search(page)
             or "\ufffd" in re.sub(r"<td\b[^>]*>.*?</td>", "", page, flags=re.S)):
         raise ValueError("Incomplete schedule page")

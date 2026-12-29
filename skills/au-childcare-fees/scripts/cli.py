@@ -18,6 +18,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "www.education.gov.au"
 PATH = "/early-childhood/about/data-and-reports/quarterly-reports"
@@ -142,6 +143,7 @@ def chart(report, heading, title, labels):
 
 
 def read_report(report, label, end, today):
+    report = visible_html(report, keep_scripts=True)
     headings = re.findall(r"<h1\b[^>]*>(.*?)</h1>", report, re.S)
     if [clean(h) for h in headings] != [f"Child Care Subsidy data report – {label}"]:
         raise ValueError("Report heading does not match quarter")

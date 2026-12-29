@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "www.brotherhoodbooks.org.au"
 ROOT = "https://" + HOST
@@ -93,6 +94,7 @@ def without_suggestions(panel, isbn):
 
 
 def listing(html, isbn):
+    html = visible_html(html)
     html = re.sub(r"<!--.*?-->|<(script|template|style)\b[^>]*>.*?</\1>", "", html, flags=re.I | re.S)
     if title(html) != f"Search results for: '{isbn}'":
         raise ValueError("Different search")

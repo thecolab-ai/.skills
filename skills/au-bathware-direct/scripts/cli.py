@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 HOST = "www.bathwaredirect.com.au"
 BASE = "https://" + HOST
@@ -108,6 +109,7 @@ class SaleVisibility(HTMLParser):
 
 
 def parse(page, number):
+    page = visible_html(page, keep_scripts=True, prices=True)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require("</html>" in page and "\ufffd" not in page and
             one(r'<link rel="canonical" href="([^"]+)"', page) == page_url(number),

@@ -14,6 +14,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import unstruck_prices, visible_html
 from nztime import NZ
 
 URL = "https://at.govt.nz/driving-and-parking/monthly-parking-leases/lease-car-park-locations"
@@ -93,6 +94,8 @@ def listing(name, block):
 
 
 def parse(page, today):
+    page = visible_html(page, prices=True)
+    unstruck_prices(page)
     pagination = (r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?)?next\b|(?:[?&]|&amp;)page=\d+"""
                   r"""|href\s*=\s*["'][^"']*/page/\d+\b|>\s*(?:load|show)\s+more\s*<""")
     if ("</html>" not in page or "�" in page or re.search(pagination, page, re.I)

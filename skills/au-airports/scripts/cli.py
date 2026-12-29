@@ -16,6 +16,7 @@ from provenance import add_spatial_arguments, error_envelope, geojson_envelope, 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 INDEX = "https://ourairports.com/countries/AU/"
 URL = INDEX + "airports.csv"
@@ -85,6 +86,7 @@ def airport(r, now):
 
 
 def parse(page, text, now, skipped=None):
+    page = visible_html(page)
     page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or re.search(r"""\brel\s*=\s*['"]?next\b""", page, re.I):
         raise ValueError("Incomplete country page or CSV")

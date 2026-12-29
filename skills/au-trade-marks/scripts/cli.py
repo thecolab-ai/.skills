@@ -13,6 +13,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 SOURCE = "https://search.ipaustralia.gov.au/trademarks/search"
 OWNER = "IP Australia"
@@ -98,6 +99,7 @@ def fields(text, allow_empty=False, allow_blank=False):
 
 
 def read_record(page, args, today):
+    page = visible_html(page)
     if page.count("</html>") != 1 or "goods-service-container" not in page or PAGING.search(page):
         raise ValueError("incomplete or paged trade mark page")
     summary = fields(single(r'<dl class="list-of-definition list-up-down tm-numbers">(.*?)'

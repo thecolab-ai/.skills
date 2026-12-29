@@ -13,6 +13,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import unstruck_prices, visible_html
 
 BASE = "https://www.paradice.co.nz/"
 OWNER = "Paradice Limited"
@@ -139,6 +140,8 @@ def prices(block, activity):
 
 
 def parse(page, venue, activity, now):
+    page = visible_html(page, prices=True)
+    unstruck_prices(page)
     if ("</html>" not in page or re.search(r"""rel=['"]next|[?&]page=\d""", page)):
         raise ValueError("Incomplete or paginated source")
     stamp, = re.findall(r'property="article:modified_time" content="([^"]+)"', page)

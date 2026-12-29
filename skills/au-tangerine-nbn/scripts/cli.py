@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import unstruck_prices, visible_html
 
 
 HOST = "www.tangerine.com.au"
@@ -88,6 +89,7 @@ def comparison(page, skipped):
 
 
 def card_data(block, name, today):
+    unstruck_prices(block)
     body = text(block)
     (down, up), = re.findall(SPEED + " Download /" + SPEED + r" Upload Typical Evening Speed \(7-11pm\)", body)
     if "UNLIMITED DATA NO LOCK-IN CONTRACT FREE STANDARD CONNECTION" not in body:
@@ -131,6 +133,8 @@ def card_data(block, name, today):
 
 
 def parse(page, today, info=None):
+    modal = r'^<div id="check_nbn_plan_suits" class="modal-sections" style="display: none; ">$'
+    page = visible_html(page, prices=True, retain_hidden=modal)
     if "</html>" not in page or 'rel="next"' in page:
         raise ValueError("Incomplete plan page")
     page = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", "", page, flags=re.S)
@@ -138,7 +142,8 @@ def parse(page, today, info=None):
     entries = comparison(page, skipped)
     total = len(entries) + len(skipped)
     # A shorter plan name can be the suffix of another plan's headline.
-    headlines = [text(section) for section in re.split(r"<h2\b[^>]*>", page, flags=re.I)]
+    headlines = [text(section) for section in re.split(r"<h2\b[^>]*>", visible_html(page), flags=re.I)
+                 if not re.search(r"<(?:s|strike|del)\b", section, re.I)]
     (count, area), = re.findall(r'vff-plans--(\d+) " id="tech-wise-speed">(.*?)Add a router', page, re.S)
     blocks = re.split(r'<div class="btn plan-btn[^"]*"\s+id="\d+_speed_active">', area)[1:]
     if not blocks or len(blocks) != int(count) or area.count('class="btn plan-btn') != len(blocks):

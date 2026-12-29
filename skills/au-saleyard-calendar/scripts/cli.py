@@ -16,6 +16,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 HOST = "saleyardsaustralia.com.au"
 URL = f"https://{HOST}/my-calendar/"
@@ -174,7 +175,7 @@ def list_days(page, month):
 
 
 def parse(page, month):
-    page = re.sub(r"<!--.*?-->|<(script|style|template)\b.*?</\1>", "", page, flags=re.I | re.S)
+    page = visible_html(page)
     label = month.strftime("%B %Y")
     if (re.findall(r"<span>Events in ([^<]+)</span>", page) != [label] or "</html>" not in page
             or re.search(r"""class=['"][^'"]*pagination|>Load more|rel\s*=\s*['"]?next\b""", page, re.I)):

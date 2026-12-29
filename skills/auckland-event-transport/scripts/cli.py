@@ -15,6 +15,7 @@ from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 from nztime import NZ
 
 URL = "https://at.govt.nz/bus-train-ferry/event-transport"
@@ -81,6 +82,7 @@ def event(card, today):
 
 
 def parse(page, today):
+    page = visible_html(page, keep_scripts=True)
     if ("</html>" not in page or "�" in page or "<title>Travel to major events in Auckland</title>" not in page
             or re.search(r"""rel\s*=\s*['"]?next\b|(?:[?&]|&amp;)page=\d""", page, re.I)):
         raise ValueError("Unexpected or incomplete event page")

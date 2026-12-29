@@ -15,6 +15,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 URL = "https://www.jemalongwool.com.au/"
 OWNER = "Jemalong Wool"
@@ -63,6 +64,7 @@ def price(token):
 
 
 def row(line):
+    line = visible_html(line)
     code, current, change, previous, year, average = [clean(x) for x in re.findall(
         r"<td\b[^>]*>(.*?)</td>", line, re.S)]
     if not re.fullmatch(r"NRI|MCI|[0-9]{2}(?:\.[0-9]+)?", code) or line.count("<td") != 6:

@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_markup import visible_html
 
 URL = "https://www.art.gov.au/about-us/accountability-and-reporting/processing-times"
 PUBLISHER = "Administrative Review Tribunal"
@@ -86,6 +87,7 @@ def valid_percentiles(pair):
 
 
 def parse(page, today, skipped=None):
+    page = visible_html(page)
     if skipped is None:
         skipped = []
     # The site repeats the section for different screens. Never mix reporting windows.

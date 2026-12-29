@@ -14,6 +14,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 URL = "https://www.adelaideentertainmentcentre.com.au/events/"
 OWNER = "Adelaide Entertainment Centre"
@@ -88,6 +89,7 @@ def event(card):
 def fill_room(row):
     """Only trust a single-day detail header for this event and date."""
     page = fetch_page(row["url"])
+    page = visible_html(page)
     main = one(r"<main>(.*?)</main>", page)
     title = one(r'<h1 class="mb-0">([^<]+)</h1>', main)
     if "</html>" not in page or plain(title) != plain(row["title"]):
@@ -102,6 +104,7 @@ def fill_room(row):
 
 
 def parse(page, today):
+    page = visible_html(page)
     main = one(r"<main>(.*?)</main>", page)
     if ("</html>" not in page or 'id="post-loop"' not in main or "event-items" not in main
             or re.search(r"""\brel\s*=\s*(?:["'](?:[^"']*\s)?)?next\b|class=['"][^'"]*(?:pagination|page-numbers)|load[ -]more""", page, re.I)):

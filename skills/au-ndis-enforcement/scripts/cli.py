@@ -16,6 +16,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch
+from source_markup import visible_html
 
 OWNER = "NDIS Quality and Safeguards Commission"
 URL = "https://www.ndiscommission.gov.au/compliance-and-enforcement-actions"
@@ -160,11 +161,11 @@ def record(block, query, by_abn, position, details):
 
 
 def parse(text, query, page, by_abn, today, details):
+    text = visible_html(text.replace("<!-- nosa/wcf -->", ""),
+                        markers={"comment": "<!-- -->", "script": "<script></script>"})
     if not text.rstrip().endswith("</html>"):
         raise ValueError("incomplete search page")
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", text, re.S)
-    # The Commission inserts these comments throughout the live search form.
-    main = main.replace("<!-- nosa/wcf -->", "")
     echo, = re.findall(r'<input name="prov"[^>]* value="([^"]*)"', main)
     if html.unescape(echo) != query:
         raise ValueError("search term not confirmed")
@@ -172,14 +173,10 @@ def parse(text, query, page, by_abn, today, details):
     if len(blocks) != main.count('<div class="views-row">') or len(blocks) != main.count("<article"):
         raise ValueError("incomplete action entries")
     if 'class="view-empty"' in main:
-        visible = re.sub(r"<!--.*?-->|<(script|template|style)\b.*?</\1>", "", text, flags=re.I | re.S)
-        panel, = re.findall(r"<main\b[^>]*>(.*?)</main>", visible, re.S)
-        if 'class="view-empty"' not in panel or 'name="prov"' not in panel:
-            raise ValueError("hidden empty search panel")
         messages = re.findall(r'<div class="view-empty">(.*?)</div>', main, re.S)
         if (not blocks and "\ufffd" not in text and "Showing " not in main and main.count('class="view-empty"') == 1
                 and not re.search(r"""<!--|<script|pager__""", main, re.I)
-                and not re.search(r"""\brel\s*=\s*['"]?next\b""", visible, re.I)
+                and not re.search(r"""\brel\s*=\s*['"]?next\b""", text, re.I)
                 and not re.search(r"unavailable|unable to load|maintenance", clean(main), re.I)
                 and len(messages) == 1 and " ".join(messages[0].split()) == EMPTY_MESSAGE):
             if page > 1:
