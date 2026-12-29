@@ -20,7 +20,9 @@ def main():
         return 0
     assert code == 0, data.get("error")
     rows = data["results"]
-    assert len(rows) == data["meta"]["type_total"] > 0
+    total = data["meta"]["type_total"]
+    # The feed can carry bad rows; the CLI reports them as skipped.
+    assert 0 < len(rows) <= total <= len(rows) + data["meta"]["skipped_count"]
     assert all(r["suburbs"] and r["reported_status"] for r in rows)
     print("[PASS] live Ausgrid unplanned listings", len(rows))
     return 0

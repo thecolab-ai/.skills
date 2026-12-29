@@ -51,6 +51,7 @@ def clean(text):
 
 
 def report_time(label, now):
+    label = re.sub(r"^(\d{1,2})\.(\d{2})", r"\1:\2", label)
     clock = "%I:%M%p" if ":" in label else "%I%p"
     stamp = datetime.strptime(label, clock + " on %A %d %B %Y").replace(tzinfo=AEST)
     if stamp > now + timedelta(minutes=5):

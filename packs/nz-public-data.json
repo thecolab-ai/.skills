@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 1125,
+  "skill_count": 1124,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -595,7 +595,6 @@
     "melbourne-pedestrian-counts",
     "melbourne-public-trees",
     "melbourne-rail-works",
-    "melbourne-rmh-emergency-waits",
     "melbourne-state-library-hours",
     "melbourne-tram-changes",
     "melbourne-triple-r-events",

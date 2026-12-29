@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-27",
-  "skill_count": 1516,
+  "skill_count": 1515,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -21397,31 +21397,6 @@
         "transport.vic.gov.au"
       ],
       "last_verified": "2026-12-27",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "melbourne-rmh-emergency-waits",
-      "description": "Check the Royal Melbourne Hospital emergency department in Parkville, Victoria, Australia. Read the estimated non-urgent wait from triage to seeing a doctor, patients waiting and being treated, and the dashboard update time. No individual forecasts, triage or advice.",
-      "path": "skills/melbourne-rmh-emergency-waits",
-      "category": "health",
-      "source_owner": "The Royal Melbourne Hospital",
-      "source_type": "official",
-      "source_url": "https://www.thermh.org.au/services/emergency/emergency-wait-times",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.thermh.org.au"
-      ],
-      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
