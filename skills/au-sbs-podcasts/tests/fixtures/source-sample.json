@@ -1,0 +1,5 @@
+[
+  {"rowNumber":1,"elementType":"PodcastSeriesShelf","elementText":"Hidden example","sectionName":"History","tileNumber":1,"clickURL":"/language/french/fr/podcast/example","clickType":"clickSource"},
+  {"rowNumber":1,"elementType":"PodcastSeriesShelf","elementText":"Example & sample","sectionName":"History","tileNumber":2,"clickURL":"/topics/podcastcollection/sample","clickType":"clickSource"},
+  {"rowNumber":2,"elementType":"PodcastSeriesPlaylistShelf","elementText":"例子","sectionName":"Sample section","tileNumber":1,"clickURL":"/audio/podcast/example","clickType":"clickSource"}
+]

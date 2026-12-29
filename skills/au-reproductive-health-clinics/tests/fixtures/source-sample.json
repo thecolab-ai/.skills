@@ -1,0 +1,159 @@
+{
+  "perinatal": [
+    {
+      "snippet": "Perinatal Mental Health Centres are providing new and expectant parents with access to free mental health support. This dataset was published November 2026.",
+      "id": "939ddcb462c04d96bffcb1de522478bc",
+      "access": "public",
+      "licenseInfo": "<p>Creative Commons Attribution (CC BY) 4.0 International</p>",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Perinatal_Mental_Health_Centres/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "Partner"
+        },
+        {
+          "name": "Centre_Name"
+        },
+        {
+          "name": "Operational_Status"
+        },
+        {
+          "name": "STATE_NAME_2026"
+        },
+        {
+          "name": "Address"
+        },
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "Locality"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "Centre_Name": "Central Coast Perinatal Mental Health Centre",
+            "Operational_Status": "Under establishment",
+            "STATE_NAME_2026": "New South Wales",
+            "Address": "Tuggerah Medicare Mental Health Hub, 3A/152-156 Pacific Highway, Tuggerah NSW 2259",
+            "OBJECTID": 1,
+            "Locality": "Tuggerah",
+            "Partner": "TBC"
+          }
+        },
+        {
+          "attributes": {
+            "Centre_Name": "Fairfield Perinatal Mental Health Centre",
+            "Operational_Status": "Operational",
+            "STATE_NAME_2026": "New South Wales",
+            "Address": "Polding Street & Prairievale Road, Prairiewood, NSW 2176",
+            "OBJECTID": 2,
+            "Locality": "Prairiewood",
+            "Partner": "Fairfield Hospital"
+          }
+        },
+        {
+          "attributes": {
+            "Centre_Name": "Casey Perinatal Mental Health Centre",
+            "Operational_Status": "Due to be established in 2026-27",
+            "STATE_NAME_2026": "Victoria",
+            "Address": "TBC",
+            "OBJECTID": 3,
+            "Locality": "TBC",
+            "Partner": "TBC"
+          }
+        }
+      ]
+    }
+  ],
+  "pelvic": [
+    {
+      "snippet": "Endometriosis and Pelvic Pain Clinic locations as at June 2026, by the Department of Health, Disability and Ageing. Further information about Endometriosis and Pelvic Pain Clinics can be found at https://www.health.gov.au/our-work/endometriosis-and-pelvic-pain-clinics",
+      "id": "15bd35d39f134e7186becb5e9e8e22ad",
+      "access": "public",
+      "licenseInfo": "<p>Creative Commons Attribution (CC BY) 4.0 International</p>",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Endometriosis_and_Pelvic_Pain_Clinics/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        25,
+        32
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "PHN_NAME23"
+        },
+        {
+          "name": "PHN_CODE23"
+        },
+        {
+          "name": "Postcode"
+        },
+        {
+          "name": "Website"
+        },
+        {
+          "name": "Clinic_Name"
+        },
+        {
+          "name": "State"
+        },
+        {
+          "name": "Category"
+        },
+        {
+          "name": "Address"
+        },
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "Locality"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "Clinic_Name": "Family Planning Queensland",
+            "State": "QLD",
+            "Category": "Operational",
+            "Address": "Solander Centre, Ground Floor, 182 Grafton Street, Cairns QLD 4870",
+            "OBJECTID": 25,
+            "Locality": "Cairns",
+            "PHN_NAME23": "Northern Queensland",
+            "PHN_CODE23": "PHN307",
+            "Postcode": "4870",
+            "Website": "https://www.true.org.au/our-services/sexual-health-clinics"
+          }
+        },
+        {
+          "attributes": {
+            "Clinic_Name": "Northside Health Darwin",
+            "State": "NT",
+            "Category": "Operational",
+            "Address": "4/1 Caryota Court, Coconut Grove NT 0810",
+            "OBJECTID": 32,
+            "Locality": "Coconut Grove",
+            "PHN_NAME23": "Northern Territory",
+            "PHN_CODE23": "PHN701",
+            "Postcode": "0810",
+            "Website": "https://www.northsidehealthnt.com.au/lgbti-clinic"
+          }
+        }
+      ]
+    }
+  ]
+}

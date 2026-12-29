@@ -1,0 +1,150 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 91,
+        "PLACE_ID": 105891,
+        "NAME": "Australian Alps National Parks and Reserves",
+        "CLASS": "Natural",
+        "STATUS": "Listed place",
+        "STATE": "NSW",
+        "UPDATED": 1588204800000,
+        "REGISTER_DATE": 1226016000000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/australia-alps"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 92,
+        "PLACE_ID": 105891,
+        "NAME": "Australian Alps National Parks and Reserves",
+        "CLASS": "Natural",
+        "STATUS": "Listed place",
+        "STATE": "VIC",
+        "UPDATED": 1588204800000,
+        "REGISTER_DATE": 1226016000000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/australia-alps"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 93,
+        "PLACE_ID": 105891,
+        "NAME": "Australian Alps National Parks and Reserves",
+        "CLASS": "Natural",
+        "STATUS": "Listed place",
+        "STATE": "ACT",
+        "UPDATED": 1588204800000,
+        "REGISTER_DATE": 1226016000000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/australia-alps"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 29,
+        "PLACE_ID": 105738,
+        "NAME": "Sydney Opera House",
+        "CLASS": "Historic",
+        "STATUS": "Listed place",
+        "STATE": "NSW",
+        "UPDATED": 1114992000000,
+        "REGISTER_DATE": 1121126400000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national/sydney-opera-house"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 68,
+        "PLACE_ID": 105698,
+        "NAME": "Macquarie Island",
+        "CLASS": "Natural",
+        "STATUS": "Listed place",
+        "STATE": "TAS",
+        "UPDATED": 1360627200000,
+        "REGISTER_DATE": 1179705600000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/world/macquarie-island"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 69,
+        "PLACE_ID": 105698,
+        "NAME": "Macquarie Island",
+        "CLASS": "Natural",
+        "STATUS": "Listed place",
+        "STATE": "TAS",
+        "UPDATED": 1360627200000,
+        "REGISTER_DATE": 1179705600000,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/world/macquarie-island"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 26,
+        "PLACE_ID": 105696,
+        "NAME": "The Greater Blue Mountains Area - Additional Values and Areas",
+        "CLASS": "Natural",
+        "STATUS": "Nominated place",
+        "STATE": "NSW",
+        "UPDATED": 1426204800000,
+        "REGISTER_DATE": null,
+        "URL": "https://www.dcceew.gov.au/parks-heritage/heritage/places/national-heritage-list"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "name": "OBJECTID",
+      "alias": "OBJECTID",
+      "type": "esriFieldTypeOID"
+    },
+    {
+      "name": "PLACE_ID",
+      "alias": "PLACE_ID",
+      "type": "esriFieldTypeInteger"
+    },
+    {
+      "name": "NAME",
+      "alias": "NAME",
+      "type": "esriFieldTypeString",
+      "length": 80
+    },
+    {
+      "name": "CLASS",
+      "alias": "CLASS",
+      "type": "esriFieldTypeString",
+      "length": 10
+    },
+    {
+      "name": "STATUS",
+      "alias": "STATUS",
+      "type": "esriFieldTypeString",
+      "length": 60
+    },
+    {
+      "name": "STATE",
+      "alias": "STATE",
+      "type": "esriFieldTypeString",
+      "length": 3
+    },
+    {
+      "name": "UPDATED",
+      "alias": "UPDATED",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "REGISTER_DATE",
+      "alias": "REGISTER_DATE",
+      "type": "esriFieldTypeDate",
+      "length": 8
+    },
+    {
+      "name": "URL",
+      "alias": "URL",
+      "type": "esriFieldTypeString",
+      "length": 100
+    }
+  ],
+  "objectIdFieldName": "OBJECTID"
+}

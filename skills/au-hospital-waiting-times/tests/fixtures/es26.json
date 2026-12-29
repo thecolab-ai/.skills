@@ -1,0 +1,58 @@
+{
+  "result": {
+    "data": [
+      {
+        "reporting_unit_type_code": "H",
+        "reporting_unit_code": "H0371",
+        "measure_category_code": "MYH-ES",
+        "measure_code": "MYH0009",
+        "measure_name": "Median waiting time for elective surgery",
+        "data_period_type": "FinancialYear",
+        "reporting_start_date": "2025-07-01",
+        "reporting_end_date": "2026-06-30",
+        "reported_measure_code": "MYH-RM0068",
+        "reported_measure_name": "Total knee replacement",
+        "formatted_value": "244 days",
+        "suppression": null,
+        "reporting_unit_name": "Royal Melbourne Hospital [City Campus]",
+        "mapped_state": "Vic",
+        "reported_measure_category_type_name": "Intended procedure",
+        "caveat_footnotes": null,
+        "data_set_caveat_footnotes": null,
+        "proxy_reporting_unit_name": null,
+        "caveat": null,
+        "data_set_caveat": null
+      },
+      {
+        "reporting_unit_type_code": "H",
+        "reporting_unit_code": "H0371",
+        "measure_category_code": "MYH-ES",
+        "measure_code": "MYH0009",
+        "measure_name": "Median waiting time for elective surgery",
+        "data_period_type": "FinancialYear",
+        "reporting_start_date": "2025-07-01",
+        "reporting_end_date": "2026-06-30",
+        "reported_measure_code": "MYH-RM0053",
+        "reported_measure_name": "Myringoplasty/tympanoplasty",
+        "formatted_value": "NP",
+        "suppression": "NP",
+        "reporting_unit_name": "Royal Melbourne Hospital [City Campus]",
+        "mapped_state": "Vic",
+        "reported_measure_category_type_name": "Intended procedure",
+        "caveat_footnotes": "NP Reported data did not meet the criteria to calculate this indicator.",
+        "data_set_caveat_footnotes": null,
+        "proxy_reporting_unit_name": null,
+        "caveat": "NP",
+        "data_set_caveat": null
+      }
+    ],
+    "pagination": {
+      "results_returned": 2,
+      "starting_result_index": 1,
+      "total_results_available": 2
+    }
+  },
+  "version_information": {
+    "date_uploaded": "2026-12-09T00:00:00"
+  }
+}

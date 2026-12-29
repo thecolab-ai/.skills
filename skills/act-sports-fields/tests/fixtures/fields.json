@@ -1,0 +1,108 @@
+[
+  {
+    "the_geom": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              149.046713572918,
+              -35.248848925183
+            ],
+            [
+              149.047378823855,
+              -35.248952962399
+            ],
+            [
+              149.047191889342,
+              -35.24974928375
+            ],
+            [
+              149.046526654,
+              -35.249645245361
+            ],
+            [
+              149.046713572918,
+              -35.248848925183
+            ]
+          ]
+        ]
+      ]
+    },
+    "objectid": "783",
+    "asset_type": "SPORTS FIELD",
+    "asset_sub_type": "RUGBY",
+    "asset_id": "SFLD547",
+    "asset_name": "WEETANGERA NEIGHBOURHOOD OVAL RUGBY",
+    "location": "WEETANGERA NEIGHBOURHOOD OVAL",
+    "surface_material": "GRASS",
+    "field_number": "101",
+    "sportsground_number": "1",
+    "surface_area": "5545.63217099",
+    "surface_area_unit": "Square Metre",
+    "length": "90",
+    "length_unit": "Metre",
+    "width": "62",
+    "width_unit": "Metre",
+    "field_overlap": "OVERLAPS WITH ANOTHER FIELD",
+    "leased": "UNLEASDED",
+    "suburb": "WEETANGERA",
+    "address": "WEETANGERA,ACT,2614,AUSTRALIA",
+    "ownership": "SPORTS AND RECREATION FACILITIES",
+    "maintained_by": "SPORTS AND RECREATION FACILITIES",
+    "globalid": "26583823-f80b-4910-ab38-83254d41ba0e",
+    "shape_area": "5545.611083984375",
+    "shape_length": "303.2192596252462",
+    "operational_state": "ACTIVE",
+    ":updated_at": "2026-10-09T01:12:38.038Z"
+  },
+  {
+    "the_geom": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              149.12513809436,
+              -35.261106442564
+            ],
+            [
+              149.125111609054,
+              -35.261090753105
+            ],
+            [
+              149.125129363991,
+              -35.26104399062
+            ],
+            [
+              149.125166048124,
+              -35.26105593906
+            ],
+            [
+              149.12513809436,
+              -35.261106442564
+            ]
+          ]
+        ]
+      ]
+    },
+    "objectid": "814",
+    "asset_type": "SPORTS FIELD",
+    "asset_sub_type": "PRACTICE NETS",
+    "asset_id": "FACI169",
+    "asset_name": "O'CONNOR ENCLOSED OVAL PRACTICE NETS",
+    "location": "O'CONNOR ENCLOSED OVAL",
+    "surface_area": "18.69939486",
+    "surface_area_unit": "Square Metre",
+    "suburb": "O'CONNOR",
+    "address": "O'CONNOR,ACT,2602,AUSTRALIA",
+    "ownership": "SPORTS AND RECREATION FACILITIES",
+    "maintained_by": "SPORTS AND RECREATION FACILITIES",
+    "globalid": "36f2fa48-2795-4928-b64b-9566c50337d9",
+    "shape_area": "18.6982421875",
+    "shape_length": "18.153123045164929",
+    "last_edited_date": "2021-05-04T08:32:38.000Z",
+    "operational_state": "ACTIVE",
+    ":updated_at": "2026-10-09T01:12:38.038Z"
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "note": "Trimmed comparison and card structure with synthetic plans, prices, speeds and dates.",
+  "table": "<table class=\"table mt-4 table_size\" border=\"0\"><tr><td>Plan name</td><td>Test**</td><td>Example</td></tr><tr><td>nbn® speed tier*</td><td>300/30</td><td>75/15</td></tr><tr><td>Typical busy speeds^ download (↓) &amp; upload (↑)</td><td>280Mbps ↓ 29Mbps ↑</td><td>72Mbps ↓ 14Mbps ↑</td></tr><tr><td>Great for</td><td>...</td><td>...</td></tr></table>",
+  "card": "<div class=\"btn plan-btn active-speed  active  \" id=\"9_speed_active\"><h3 class=\"mb1 text-left\">Test</h3>$45.00/mth For 2 months, then $70.00 ongoing^ <span title=\"Sign up to a Test plan between 01/01/21 and 28/02/21 and get $25/mth off RRP for 2mths. Available on 1 nbn plan per account. T&Cs apply^\">NEW CUSTOMER DISCOUNT</span>"
+}

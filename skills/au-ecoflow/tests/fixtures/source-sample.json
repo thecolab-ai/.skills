@@ -1,0 +1,58 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "handle": "model-1",
+      "title": "Example Station",
+      "variants": [
+        {
+          "id": 10,
+          "product_id": 1,
+          "title": "Station",
+          "sku": "PART-0",
+          "price": "349.00",
+          "compare_at_price": "349.00",
+          "updated_at": "2026-12-24T02:25:00+11:00",
+          "available": true
+        },
+        {
+          "id": 11,
+          "product_id": 1,
+          "title": "Station + Panel",
+          "sku": "PART-1",
+          "price": "512.00",
+          "compare_at_price": null,
+          "updated_at": "2026-12-24T02:25:00+11:00",
+          "available": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "handle": "model-2",
+      "title": "Example Station (Refurbished)",
+      "variants": [
+        {
+          "id": 20,
+          "product_id": 2,
+          "title": "Station",
+          "sku": "PART-0",
+          "price": "349.00",
+          "compare_at_price": "349.00",
+          "updated_at": "2026-12-24T02:25:00+11:00",
+          "available": true
+        },
+        {
+          "id": 21,
+          "product_id": 2,
+          "title": "Station + Panel",
+          "sku": "PART-1",
+          "price": "512.00",
+          "compare_at_price": null,
+          "updated_at": "2026-12-24T02:25:00+11:00",
+          "available": false
+        }
+      ]
+    }
+  ]
+}

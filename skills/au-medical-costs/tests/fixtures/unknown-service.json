@@ -1,0 +1,25 @@
+{
+  "data": {
+    "Service": {
+      "__typename": "Service",
+      "hasSpecialistFees": false,
+      "hasSpecialistServices": false,
+      "id": "H999999",
+      "serviceId": "",
+      "name": "N/A",
+      "description": "",
+      "anaesthesiaFee": null,
+      "aggregateItems": {
+        "__typename": "RelatedMbsItems",
+        "inHospital": [],
+        "outHospital": {}
+      },
+      "hasInHospitalAggregateFees": false,
+      "hasOutHospitalAggregateFees": false,
+      "specialistServices": [],
+      "specialities": [],
+      "aggregateInHospitalFee": null,
+      "aggregateOutHospitalFee": null
+    }
+  }
+}

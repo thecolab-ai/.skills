@@ -1,0 +1,82 @@
+[
+  {
+    "code": "R01",
+    "description": "&nbsp;",
+    "amount": "$179"
+  },
+  {
+    "code": "I02",
+    "description": "&nbsp;",
+    "amount": "$171"
+  },
+  {
+    "code": "A51",
+    "description": "A public company (except special purpose entities)",
+    "amount": "$1,234"
+  },
+  {
+    "code": "A52",
+    "description": "A proprietary company (except special purpose entities)",
+    "amount": "$168"
+  },
+  {
+    "code": "A54",
+    "description": "&nbsp;",
+    "amount": "$1,234"
+  },
+  {
+    "code": "LPF1_ETM",
+    "description": "&nbsp;",
+    "amount": "$600"
+  },
+  {
+    "code": "LPF2_ETM",
+    "description": "&nbsp;",
+    "amount": "$601"
+  },
+  {
+    "code": "LPF1_ETM",
+    "description": "&nbsp;",
+    "amount": "$600"
+  },
+  {
+    "code": "LPF2_ETM",
+    "description": "&nbsp;",
+    "amount": "$601"
+  },
+  {
+    "code": "A15",
+    "description": "&nbsp;",
+    "amount": "$167"
+  },
+  {
+    "code": "BZA",
+    "description": "&nbsp;",
+    "amount": "$221"
+  },
+  {
+    "code": "BZB",
+    "description": "&nbsp;",
+    "amount": "$222"
+  },
+  {
+    "code": "I02",
+    "description": "&nbsp;",
+    "amount": "$171"
+  },
+  {
+    "code": "A15",
+    "description": "&nbsp;",
+    "amount": "$167"
+  },
+  {
+    "code": "R01",
+    "description": "&nbsp;",
+    "amount": "$179"
+  },
+  {
+    "code": "YEARFEE",
+    "description": "&nbsp;",
+    "amount": "2026"
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "result": {
+    "data": [
+      {
+        "reporting_unit_type_code": "H",
+        "reporting_unit_code": "H0632",
+        "measure_category_code": "MYH-ED-WAITS",
+        "measure_code": "MYH0010",
+        "measure_name": "Percentage of patients who commenced treatment within the recommended time",
+        "data_period_type": "FinancialYear",
+        "reporting_start_date": "2025-07-01",
+        "reporting_end_date": "2026-06-30",
+        "reported_measure_code": "MYH-RM0037",
+        "reported_measure_name": "Urgent",
+        "formatted_value": "16%",
+        "suppression": null,
+        "reporting_unit_name": "Royal Perth Hospital Wellington Street Campus",
+        "mapped_state": "WA",
+        "reported_measure_category_type_name": "Triage category",
+        "caveat_footnotes": null,
+        "data_set_caveat_footnotes": null,
+        "proxy_reporting_unit_name": null,
+        "caveat": null,
+        "data_set_caveat": null
+      }
+    ],
+    "pagination": {
+      "results_returned": 1,
+      "starting_result_index": 1,
+      "total_results_available": 1
+    }
+  },
+  "version_information": {
+    "date_uploaded": "2026-12-09T00:00:00"
+  }
+}

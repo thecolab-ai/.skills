@@ -1,0 +1,22 @@
+{
+  "fixture": "Synthetic values in trimmed storefront structures",
+  "suggestions": [
+    {"url":"/products/demo?_pos=1","title":"Test Appliance","handle":"demo"},
+    {"url":"/products/mini?_pos=2","title":"Test Mini","handle":"mini"}
+  ],
+  "page": {
+    "@type":"Product",
+    "url":"https://kitchenaid.com.au/products/demo",
+    "offers":[
+      {"@type":"Offer","url":"https://kitchenaid.com.au/products/demo?variant=22","priceCurrency":"AUD","price":"38.5","sku":"TEST02","availability":"https://schema.org/OutOfStock","priceValidUntil":"2099-12-31"},
+      {"@type":"Offer","url":"https://kitchenaid.com.au/products/demo?variant=11","priceCurrency":"AUD","price":"25.0","sku":"TEST01","availability":"https://schema.org/InStock","priceValidUntil":"2099-12-31"}
+    ]
+  },
+  "feed": {
+    "handle":"demo","url":"/products/demo","title":"Test Appliance","published_at":"2020-06-03T08:20:15+10:00",
+    "variants":[
+      {"id":11,"title":"Red","sku":"TEST01","price":2500,"available":true},
+      {"id":22,"title":"Blue","sku":"TEST02","price":3850,"available":false}
+    ]
+  }
+}

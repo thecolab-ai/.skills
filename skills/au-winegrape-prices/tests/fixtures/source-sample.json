@@ -1,0 +1,7 @@
+{
+  "index": "<h3>National Vintage Report 2026</h3><a href=\"/getContentAsset/0232899e-a3bc-4453-aa27-4006869d3b6d/2a6464f5-7547-4f96-aacf-a0c3da1718f8/Price-dispersion-report-2019-2026.xlsx?language=en-AU\" class=\"c-quick-link\">Price Dispersion Report 2019-2026</a></html>",
+  "header": ["Vintage", "Combination", "Region", "Variety", "Price range", "Total purchased tonnes", "Total value of purchases", "Average price"],
+  "zero": [2026, "Example Valley Shiraz", "Example Valley", "Shiraz", "11: Under $50", 2, 0, 0],
+  "band": [2026, "Example Valley Shiraz", "Example Valley", "Shiraz", "16: $250 - <$300", 5, 1300, 260],
+  "unreliable": [2025, "Example Valley Shiraz", "Example Valley", "Shiraz", "92: unreliable", 1, 15000, 15000]
+}

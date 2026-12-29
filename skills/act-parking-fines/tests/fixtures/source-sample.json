@@ -1,0 +1,41 @@
+[
+  {
+    "date": "2026-11-11T00:00:00.000",
+    "inf_type": "PIN",
+    "offence_desc": "197 (1) Stop On Path/Strip In Built-Up Area",
+    "offence_location": "GARRAN",
+    "sum_of_penalty_amount": "145",
+    "infringement_count": "1"
+  },
+  {
+    "date": "2026-11-08T00:00:00.000",
+    "inf_type": "PIN_LPR",
+    "offence_desc": "168 (1) Disobey No Parking Sign",
+    "offence_location": "GARRAN",
+    "sum_of_penalty_amount": "145",
+    "infringement_count": "1"
+  },
+  {
+    "date": "2026-11-25T00:00:00.000",
+    "inf_type": "PIN",
+    "offence_desc": "197 (1) Stop On Path/Strip In Built-Up Area",
+    "offence_location": "GARRAN",
+    "infringement_count": "1"
+  },
+  {
+    "date": "2026-11-04T00:00:00.000",
+    "inf_type": "PIN_MAO",
+    "offence_desc": "205 (1) Park Continuously For Longer Than Permitted",
+    "offence_location": "KINGSTON",
+    "sum_of_penalty_amount": "145",
+    "infringement_count": "1"
+  },
+  {
+    "date": "2026-11-04T00:00:00.000",
+    "inf_type": "PIN",
+    "offence_desc": "185 (1) Stop In Permit Zone Medical Practitioner",
+    "offence_location": "KINGSTON",
+    "sum_of_penalty_amount": "145",
+    "infringement_count": "1"
+  }
+]

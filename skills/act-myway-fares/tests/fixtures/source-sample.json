@@ -1,0 +1,13 @@
+{
+  "intro": ["MyWay+ calculates example fares.", "90-minute transfer for paid trips. Free start exception means this does not apply.", "Transition notice, default fares are not being applied."],
+  "adult": ["Peak: $3.11", "Off-peak: $2.22 (sample hours)"],
+  "concession": ["Peak: $1.11", "Off-peak: $0.88 (free for some)"],
+  "school": ["For primary and secondary students", "School days*: $1.02", "Non-school days: $1.31"],
+  "tertiary": ["For full time study", "All days and times: $1.51"],
+  "daily": ["Daily cap", "Weekday: $9.33", "Weekend and public holiday: $4.44", "Monthly cap"],
+  "monthly": ["The calendar month requires the same payment method.", "Default fare", "An additional charge of $1.12 may apply.", "Transition notice, default fares are not being applied."],
+  "ticket": ["Adult", "Single: $5.11", "Daily: $9.33 weekdays/$4.44 weekends and public holidays", "Concession", "Single: $2.11", "Daily: $4.11 weekdays/$2.01 weekends and public holidays"],
+  "card": ["Adult: $6.01", "Concession: $3.01", "Holders of sample passes: Free"],
+  "change": "From 1 July 2026, the monthly tertiary student fare cap changes for financial year 2026-27.",
+  "conditions": ["Off-peak discounts listed here, no off-peak discount for pre-paid tickets.", "Example paid trip cap with same payment method and proof of concession."]
+}

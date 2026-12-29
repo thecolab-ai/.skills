@@ -1,0 +1,42 @@
+[
+  [
+    "program_or_subject",
+    "station_or_licensee",
+    "issue",
+    "findings",
+    "linked_content",
+    "report_published"
+  ],
+  [
+    "Tipping Point Australia",
+    "Eastern Australia Satellite Broadcasters Pty Ltd",
+    "Captioning",
+    "Breach of subsection 130ZZA(4) in Part 9D of the BSA [which requires a commercial television licensee to comply with the Standard]\nBreach of paragraph 7(1)(o) of Schedule 2 to the BSA [licence condition requiring compliance with applicable provisions in Part 9D of the BSA]\nRef BI-772",
+    "https://www.acma.gov.au/publications/2026-12/report/investigation-report-eastern-australia-satellite-broadcasters-pty-ltd",
+    "15/12/2026"
+  ],
+  [
+    "Freya Fires Up",
+    "Foxtel Cable Television Pty Limited",
+    "",
+    "No Breach of subclause 2.1 (a) [provoke intense dislike, serious contempt on the grounds of national or ethnic origin or race, or religion]\nBreach of subclause 2.1 (b) [seriously offend culturally and linguistically diverse communities in Australia]\nSubscription Broadcast Television Codes of Practice (2013) (revised 2018) (ASTRA Code)\n(re: BI-757)",
+    "https://www.acma.gov.au/publications/2026-12/report/investigation-report-foxtel-cable-television-pty-limited",
+    "08/12/2026"
+  ],
+  [
+    "Freya Fires Up",
+    "Network Ten (Melbourne) Pty Limited",
+    "",
+    "No Breach of subclause 2.6.2 [Material not suitable for broadcast]\nNo Breach of subclause 3.2.1 [Material which may cause distress]\nof the Commercial Television Industry Code of Practice 2015 (revised 2018) (Free TV Code)\n(re: BI-758)",
+    "https://www.acma.gov.au/publications/2026-12/report/investigation-report-network-ten-melbourne-pty-limited",
+    "08/12/2026"
+  ],
+  [
+    "Hard Quiz",
+    "Australian Broadcasting Corporation",
+    "Harm and Offence",
+    "Breach of harm and offence\nof the Australian Broadcasting Corporation Code of Practice 2024\n(ref: BI-760)",
+    "https://www.acma.gov.au/publications/2026-11/report/investigation-report-australian-broadcasting-corporation",
+    "27/11/2026"
+  ]
+]

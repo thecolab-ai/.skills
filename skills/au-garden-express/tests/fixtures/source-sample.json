@@ -1,0 +1,14 @@
+{
+  "product": {
+    "title": "Daffodil Yellow Trumpet",
+    "handle": "daffodil-yellow-trumpet",
+    "updated_at": "2026-12-23T21:40:42+11:00",
+    "variants": [
+      {"id": 53828616290488, "title": "Pack of 25", "sku": "PKDAFYTR", "price": "36.00", "price_currency": "AUD"},
+      {"id": 53828616323256, "title": "Pack of 10", "sku": "PKDAFYTR010", "price": "11.90", "price_currency": "AUD"}
+    ]
+  },
+  "resources": {"results": {"products": [
+    {"title": "Daffodil Yellow Trumpet", "handle": "daffodil-yellow-trumpet", "url": "/products/daffodil-yellow-trumpet"}
+  ]}}
+}

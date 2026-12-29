@@ -1,0 +1,12 @@
+{
+  "data": {
+    "products": []
+  },
+  "links": {
+    "self": "https://public.cdr.bankaust.com.au/cds-au/v1/banking/products?effective=CURRENT&product-category=PERS_LOANS&page-size=100"
+  },
+  "meta": {
+    "totalRecords": 0,
+    "totalPages": 0
+  }
+}

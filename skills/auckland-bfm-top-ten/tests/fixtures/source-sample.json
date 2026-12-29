@@ -1,0 +1,8 @@
+{
+  "fixture": "trimmed-top-ten-row",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "heading": "<h2 class=\"block-title\">Wednesday, 16 December 2026</h2>",
+  "table": "<table  class=\"views-table cols-5 table\"><thead><tr><th>This wk</th><th>Last wk</th><th>Artist</th><th>Title</th><th>NZ Artist</th></tr></thead><tbody>",
+  "row": "<tr  class=\"odd views-row-first\"><td  class=\"views-field views-field-counter\">1</td><td  class=\"views-field views-field-last-week\">-</td><td  class=\"views-field views-field-field-artist\">Echomatica</td><td  class=\"views-field views-field-title\">Flowers</td><td  class=\"views-field views-field-field-asset-is-nz\">✓</td></tr>"
+}

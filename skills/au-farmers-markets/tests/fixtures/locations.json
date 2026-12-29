@@ -1,0 +1,8 @@
+[
+  {
+    "id": "5879", "store": "Example Farmers&#8217; Market", "address": "Example Street",
+    "address2": "Carpark", "city": "Example", "state": "NSW", "zip": "2000",
+    "lat": "-33.86", "lng": "151.20", "market_days": "1st & 3rd Sundays",
+    "hours": "<table role=\"presentation\" class=\"wpsl-opening-hours\"><tr><td>Sunday</td><td><time>8:30 AM - 12:30 PM</time></td></tr></table>"
+  }
+]

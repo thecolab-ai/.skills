@@ -1,0 +1,4 @@
+<members>
+  <member division="New England" firstname="Example" fromdate="2025-11-27" fromwhy="changed_party" house="representatives" id="old" lastname="Member" party="Former label" title="" todate="2025-12-08" towhy="changed_party" />
+  <member division="New England" firstname="Example" fromdate="2025-12-08" fromwhy="changed_party" house="representatives" id="new" lastname="Member" party="Example party" title="" todate="9999-12-31" towhy="still_in_office" />
+</members>

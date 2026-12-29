@@ -1,0 +1,23 @@
+{
+  "data": {
+    "plans": [
+      {
+        "type": "MARKET",
+        "brand": "example",
+        "planId": "EXA101MRG1@EME",
+        "fuelType": "GAS",
+        "brandName": "Example",
+        "geography": {"distributors": ["Example network"], "includedPostcodes": ["4000", "4005"]},
+        "displayName": "Example Residential",
+        "lastUpdated": "2026-12-09T04:45:23.442Z",
+        "customerType": "RESIDENTIAL",
+        "effectiveFrom": "2026-12-09T00:00:00.000Z"
+      }
+    ]
+  },
+  "links": {
+    "self": "https://cdr.energymadeeasy.gov.au/example/cds-au/v1/energy/plans?effective=CURRENT&fuelType=GAS&page=1&page-size=1",
+    "next": "https://cdr.energymadeeasy.gov.au/example/cds-au/v1/energy/plans?effective=CURRENT&fuelType=GAS&page=2&page-size=1"
+  },
+  "meta": {"totalRecords": 2, "totalPages": 2}
+}

@@ -1,0 +1,8 @@
+{
+  "headers": ["#", "Active Private health insurer", "Membership", "Profit status"],
+  "percentage_cell": "<c r=\"AH2\" s=\"27\"><v>5.121E-2</v></c>",
+  "number_format": "10",
+  "missing": "-",
+  "industry": "Industry Average",
+  "end": "end of report"
+}

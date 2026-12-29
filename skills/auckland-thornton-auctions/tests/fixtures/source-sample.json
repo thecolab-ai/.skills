@@ -1,0 +1,8 @@
+{
+  "fixture": "trimmed-thornton-sale-with-substitute-title-and-venue",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "event": {"id":"133322","title":"Fixture Auction","url":"/auctions/detail/bw133322","start":"2027-01-14T13:00:00","displayTime":"1:00pm NZDT"},
+  "grid": "<a id=\"auctions-start\"></a><span class=\"auction-date-overlay\"></span><h2><a href=\"/auctions/detail/bw133322\">Fixture Auction</a></h2><ul class=\"list-unstyled\"><li><i class=\"fa-regular fa-clock\"></i>&nbsp; Dec 23 @ 8:00pm NZDT (Start)</li><li><i class=\"fa-solid fa-circle-exclamation\"></i>&nbsp; <strong>Jan 14 @ 1:00pm NZDT (End)</strong></li><li><i class=\"fa-regular fa-calendar-days\"></i>&nbsp; <a href=\"/auctions/save-the-date/bw133322\">Add to Calendar</a></li></ul>",
+  "venue": "<ul class=\"list-unstyled\"><li><i class=\"fa-solid fa-location-dot\"></i>&nbsp; <a href=\"#\">Example venue</a></li></ul>"
+}

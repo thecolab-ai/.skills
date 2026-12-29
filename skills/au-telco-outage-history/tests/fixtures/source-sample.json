@@ -1,0 +1,4 @@
+{
+  "vodafone": ["Example, Region", "2001-001", "Significant Local Outage", "1/08/2001", "23:00:00", "2/08/2001", "03:30:00", "4 hr 25 min", "Example; Test Place", "NT", "0800; 0832:0835", "Voice, data", "Approx 20", "12", "Example", "Test cause", "No", "", "1/07/2001", "3/08/2001"],
+  "launtel": ["Example outage", "#1010", "Major outage", "02/08/2001", "19:00 AEST", "02/08/2001", "23:00 AEST", "4.00", "EXAMPLE;TEST PLACE", "QLD", "4000;4005", "FTTP;FTTN", "11;12", "21", "Example", "Unknown", "No", "", "03/08/2001", ""]
+}

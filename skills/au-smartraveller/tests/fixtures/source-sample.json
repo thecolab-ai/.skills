@@ -1,0 +1,28 @@
+[
+  {
+    "title": "Sample Islands",
+    "field_overall_advice_level": "Exercise normal safety precautions",
+    "field_last_update": "Example &amp;**notice&amp;**.",
+    "field_last_update_notes": "Exercise normal safety precautions. Higher levels apply in some areas.",
+    "field_region": "Pacific",
+    "field_advice_levels": "Exercise normal safety precautions overall. Do not travel to Example Mountain.",
+    "field_url": "https://www.smartraveller.gov.au/destinations/pacific/sample-islands",
+    "changed": "Thu, 2026-12-03 10:30"
+  },
+  {
+    "title": "Example &amp; Co",
+    "field_overall_advice_level": "Do not travel",
+    "field_last_update": "Sample update.",
+    "field_last_update_notes": "Do not travel.",
+    "field_region": "Asia",
+    "field_advice_levels": "Do not travel to Example &amp; Co.",
+    "field_url": "https://www.smartraveller.gov.au/destinations/asia/example",
+    "changed": "Tue, 2026-12-15 17:34"
+  },
+  {
+    "title": "No travel advice",
+    "field_overall_advice_level": "No travel advice",
+    "field_region": "",
+    "field_url": "https://www.smartraveller.gov.au/destinations/no-travel-advice"
+  }
+]

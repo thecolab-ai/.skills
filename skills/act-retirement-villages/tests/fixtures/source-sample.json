@@ -1,0 +1,14 @@
+[
+  {
+    "suburb": " SAMPLE HILL", "village_name": "Example  Court  ",
+    "address": "123 Fiction Street, SAMPLE HILL ACT 2999", "operator": "Example Group",
+    "phone_number": "02 5550 0000", "website": "example.org",
+    ":id": "row-a", ":updated_at": "2026-12-19T18:31:31.573Z"
+  },
+  {
+    "suburb": " SAMPLE HILL", "village_name": "Test Village",
+    "address": "10 Fiction Lane, SAMPLE HILL ACT 2999",
+    "phone_number": "02 5550 0001", "website": "example.org",
+    ":id": "row-b", ":updated_at": "2026-12-19T18:31:31.573Z"
+  }
+]

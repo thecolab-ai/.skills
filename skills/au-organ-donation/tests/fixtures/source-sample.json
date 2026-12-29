@@ -1,0 +1,11 @@
+{
+  "fixture": "Trimmed link and PDF operator layout with synthetic dates and figures",
+  "index": "<article><a href=\"https://anzorrg.org.au/reports/anzod-monthly-report-on-deceased-organ-donation-australia-february-2026\"><h2>ANZOD Monthly Report on Deceased Organ Donation Australia - February 2026</h2></a></article></html>",
+  "page": "<link href=\"https://anzorrg.org.au/reports/anzod-monthly-report-on-deceased-organ-donation-australia-february-2026\" rel=\"canonical\"><li><strong>Posted</strong>7 Mar 2026</li><a href=\"https://assets.anzorrg.org.au/assets/publications/20260307_ANZODMonthlyReport_2026February.pdf\">PDF</a></html>",
+  "pdf": "https://assets.anzorrg.org.au/assets/publications/20260307_ANZODMonthlyReport_2026February.pdf",
+  "cover": ["(MonthlyReportonDeceasedOrgan)", "(DonationinAustralia)", "(February)-375(2026)", "(Produced)-333(7)-333(March)-333(2026)", "(Data)-333(Received)-333(by)-333(ANZ)-1(O)1(D)-334(up)-333(to)-333(6)-334(March)-333(2026)"],
+  "columns": "(Jan)-667(F)86(eb)-667(Mar)-666(Apr)-667(Ma)29(y)-667(Jun)-667(Jul)-666(Aug)-667(Sep)-666(Oct)-667(No)29(v)-667(Dec)-667(T)86(otal)",
+  "sample_row": "(QLD)-5811(1)1(5)-1624(6)]TJ/F55 8.9664 Tf [-3972(21)",
+  "contains_live_credentials": false,
+  "contains_personal_data": false
+}

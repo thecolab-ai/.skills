@@ -1,0 +1,88 @@
+{
+  "credit": "Reproduced courtesy of Meat & Livestock Australia Limited – www.mla.com.au",
+  "indicators": {
+    "message": "Data returned",
+    "data": [
+      {
+        "indicator_id": 0,
+        "indicator_desc": "Eastern Young Cattle Indicator",
+        "species_id": "Cattle",
+        "indicator_units": "c/kg cwt"
+      },
+      {
+        "indicator_id": 7,
+        "indicator_desc": "National Trade Lamb Indicator",
+        "species_id": "Sheep",
+        "indicator_units": "c/kg cwt"
+      },
+      {
+        "indicator_id": 16,
+        "indicator_desc": "Online Lamb Indicator",
+        "species_id": "Sheep",
+        "indicator_units": "$/head"
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  },
+  "yards": {
+    "message": "Data returned",
+    "total number rows": 2,
+    "data": [
+      {
+        "saleyard_id": "DUB",
+        "saleyard_desc": "Dubbo",
+        "state_id": "NSW",
+        "nrmr_desc": "Central West"
+      },
+      {
+        "saleyard_id": "HAM",
+        "saleyard_desc": "Hamilton",
+        "state_id": "VIC",
+        "nrmr_desc": "Glenelg Hopkins"
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  },
+  "overall": {
+    "message": "Data returned",
+    "total number rows": 2,
+    "data": [
+      {
+        "calendar_date": "2026-12-21",
+        "species_id": "Cattle",
+        "indicator_id": 0,
+        "indicator_desc": "Eastern Young Cattle Indicator",
+        "indicator_units": "c/kg cwt",
+        "head_count": 10365.0,
+        "indicator_value": 1070.7208237627
+      },
+      {
+        "calendar_date": "2026-12-22",
+        "species_id": "Cattle",
+        "indicator_id": 0,
+        "indicator_desc": "Eastern Young Cattle Indicator",
+        "indicator_units": "c/kg cwt",
+        "head_count": 3162.0,
+        "indicator_value": 1039.5877331436
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  },
+  "yard": {
+    "message": "Data returned",
+    "total number rows": 1,
+    "data": [
+      {
+        "calendar_date": "2026-12-16",
+        "species_id": "Sheep",
+        "saleyard_id": "HAM",
+        "indicator_id": 7,
+        "indicator_desc": "National Trade Lamb Indicator",
+        "indicator_units": "c/kg cwt",
+        "head_count": 22060.0,
+        "indicator_value": "1154.8436"
+      }
+    ],
+    "Disclaimer": "All use of MLA publications, reports and information is subject to MLA's Market Report and Information Terms of Use. Please read our Terms of Use (https://www.mla.com.au/globalassets/mla-corporate/prices--markets/documents/minlrs-information-brochures-etc/mla-market-reports-data-and-information-terms-of-use.pdf) carefully and ensure you are familiar with its content."
+  }
+}

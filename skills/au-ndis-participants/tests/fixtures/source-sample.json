@@ -1,0 +1,5 @@
+{
+  "lga": "ReportDt,StateCd,RsdsInSrvcDstrctNm,LGANm2020,PrtcpntCnt\n30SEP2026,ACT,ACT,Unincorporated ACT,12833\n30SEP2026,NSW,Central Coast,Central Coast (C) (NSW),13489\n30SEP2026,NT,Barkly,Barkly (R),193\n30SEP2026,QLD,Beenleigh,Logan (C),14663\n30SEP2026,SA,Adelaide Hills,Adelaide Hills (DC),1064\n30SEP2026,TAS,Other,TAS - Other,<11\n30SEP2026,VIC,Barwon,Colac-Otway (S),850\n30SEP2026,WA,Central North Metro,Cambridge (T),509\n30SEP2026,ACT,Other,ACT - Other,<11\n",
+  "sa2": "RprtDt,StateCd,SA2Cd2016,SA2Nm2016,PrtcpntCnt\n30SEP2026,ACT,801011001,Aranda,49\n30SEP2026,NSW,101021007,Braidwood,74\n30SEP2026,NT,701011002,Darwin City,62\n30SEP2026,QLD,301011001,Alexandra Hills,640\n30SEP2026,SA,401011001,Adelaide,517\n30SEP2026,TAS,601011001,Bridgewater - Gagebrook,528\n30SEP2026,VIC,201011001,Alfredton,727\n30SEP2026,WA,501011001,Augusta,179\n30SEP2026,ACT,801031114,Canberra Airport,<11\n",
+  "html": "Data current as at:&nbsp;30 September 2026</p><ul><li><a href=\"/media/4237/download?attachment\">Participants by LGA data&nbsp;(CSV 498KB)</a>"
+}

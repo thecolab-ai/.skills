@@ -1,0 +1,149 @@
+{
+  "layer": {
+    "name": "TrackTrailCycleway",
+    "serviceItemId": "bfc82f2e2b7b448bb904096a5b51d491",
+    "editingInfo": {
+      "lastEditDate": 1797734081714,
+      "schemaLastEditDate": 1797734081714,
+      "dataLastEditDate": 1797734081714
+    },
+    "geometryType": "esriGeometryPolyline",
+    "objectIdField": "OBJECTID",
+    "fields": [
+      {
+        "name": "STATUS",
+        "type": "esriFieldTypeString",
+        "alias": "STATUS",
+        "sqlType": "sqlTypeOther",
+        "length": 254,
+        "nullable": true,
+        "editable": false,
+        "domain": {
+          "type": "codedValue",
+          "name": "dTrackTrailStatus",
+          "mergePolicy": "esriMPTDefaultValue",
+          "splitPolicy": "esriSPTDefaultValue",
+          "description": "Status of access to tracks / trails ",
+          "codedValues": [
+            {
+              "name": "Open track",
+              "code": "Open"
+            },
+            {
+              "name": "Proposed",
+              "code": "Proposed"
+            },
+            {
+              "name": "Open track - pending upgrade",
+              "code": "Open pending upgrade"
+            },
+            {
+              "name": "Open track - pending closure",
+              "code": "Open pending closure"
+            },
+            {
+              "name": "Temporarily closed pending repairs",
+              "code": "Temp Closed"
+            },
+            {
+              "name": "Temporarily closed pending upgrade",
+              "code": "Closed upgrade"
+            },
+            {
+              "name": "New track - pending build",
+              "code": "New Track"
+            },
+            {
+              "name": "Indefinite closure",
+              "code": "Closed"
+            },
+            {
+              "name": "Closed Dieback",
+              "code": "Closed Dieback"
+            },
+            {
+              "name": "Permanently closed",
+              "code": "Permanent"
+            }
+          ]
+        },
+        "defaultValue": null
+      }
+    ]
+  },
+  "web": {
+    "operationalLayers": [
+      {
+        "itemId": "bfc82f2e2b7b448bb904096a5b51d491",
+        "url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/TrackTrailCycleway/FeatureServer/0",
+        "layerDefinition": {
+          "definitionExpression": "STATUS NOT IN ('Closed', 'Closed Dieback', 'Proposed', 'Permanent')",
+          "drawingInfo": {
+            "renderer": {
+              "type": "uniqueValue",
+              "field1": "STATUS",
+              "uniqueValueInfos": [
+                {
+                  "value": "Open",
+                  "label": "Open track"
+                },
+                {
+                  "value": "Open pending closure",
+                  "label": "Open track"
+                },
+                {
+                  "value": "Open pending upgrade",
+                  "label": "Open track"
+                },
+                {
+                  "value": "Closed upgrade",
+                  "label": "Temporarily closed"
+                },
+                {
+                  "value": "Temp Closed",
+                  "label": "Temporarily closed"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "geo": {
+    "type": "FeatureCollection",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "EPSG:4326"
+      }
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 71,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              174.6,
+              -36.9
+            ],
+            [
+              174.61,
+              -36.91
+            ]
+          ]
+        },
+        "properties": {
+          "TRACKNAME": "Clark Bush Track",
+          "CONDITIONSOFUSE": "Waitakere Central Regional Park",
+          "STATUS": "Temp Closed",
+          "OBJECTID": 71,
+          "last_edited_date": 1797734077218,
+          "WEBLINK": null
+        }
+      }
+    ]
+  }
+}

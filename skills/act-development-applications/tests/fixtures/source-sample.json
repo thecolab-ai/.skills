@@ -1,0 +1,92 @@
+{
+  "active": {
+    "layer": {
+      "editingInfo": {
+        "lastEditDate": 1797962241932,
+        "schemaLastEditDate": 1790880987533,
+        "dataLastEditDate": 1797962241932
+      },
+      "dateFieldsTimeReference": {
+        "timeZone": "UTC",
+        "timeZoneIANA": "Etc/UTC",
+        "respectsDaylightSaving": false
+      }
+    },
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 9770,
+          "DA_NUMBER": 202645487,
+          "DISTRICT": "CANBERRA CENTRAL",
+          "DIVISION": "DICKSON",
+          "SECTION": 11,
+          "BLOCK": 7,
+          "LODGEMENT_DATE": 1788825600000,
+          "APPLICATION_TYPE": "SUBC",
+          "SUBCLASS": "NEW DEVELOPMENT"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 9773,
+          "DA_NUMBER": 202645487,
+          "DISTRICT": "CANBERRA CENTRAL",
+          "DIVISION": "DICKSON",
+          "SECTION": 11,
+          "BLOCK": 7,
+          "LODGEMENT_DATE": 1788825600000,
+          "APPLICATION_TYPE": "SUBC",
+          "SUBCLASS": "MULTI DWELLING"
+        }
+      }
+    ]
+  },
+  "completed": {
+    "layer": {
+      "editingInfo": {
+        "lastEditDate": 1797962987262,
+        "schemaLastEditDate": 1784775866458,
+        "dataLastEditDate": 1797962987262
+      },
+      "dateFieldsTimeReference": {
+        "timeZone": "UTC",
+        "timeZoneIANA": "Etc/UTC",
+        "respectsDaylightSaving": false
+      }
+    },
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 159022,
+          "DA_NUMBER": 202645758,
+          "DIVISION": "DICKSON",
+          "SECTION": 4,
+          "BLOCK": 84,
+          "LODGEMENT_DATE": 1794960000000,
+          "DECISION_DATE": 1797465600000,
+          "DECISION": "Approval Conditional",
+          "APPLICATION_TYPE": "SUBC",
+          "SUBCLASS": "DESIGN AND SITING",
+          "ACTUAL_FINISH_DATE": 1797465600000,
+          "DISTRICT": "CANBERRA CENTRAL"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 146827,
+          "DA_NUMBER": 202240705,
+          "DIVISION": "DICKSON",
+          "SECTION": 4,
+          "BLOCK": 93,
+          "LODGEMENT_DATE": 1662681600000,
+          "DECISION_DATE": 1683244800000,
+          "DECISION": "Approval Conditional",
+          "APPLICATION_TYPE": "SUBC",
+          "SUBCLASS": "DESIGN AND SITING",
+          "ACTUAL_FINISH_DATE": null,
+          "DISTRICT": "CANBERRA CENTRAL"
+        }
+      }
+    ]
+  }
+}

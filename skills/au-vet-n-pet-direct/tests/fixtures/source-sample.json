@@ -1,0 +1,140 @@
+{
+  "search": {
+    "resources": {
+      "results": {
+        "products": [
+          {
+            "title": "Sample kibble",
+            "handle": "sample-kibble"
+          }
+        ]
+      }
+    }
+  },
+  "detail": {
+    "product": {
+      "id": 101,
+      "title": "Sample kibble",
+      "handle": "sample-kibble",
+      "updated_at": "2025-12-23T21:39:12+11:00",
+      "variants": [
+        {
+          "id": 22,
+          "title": "3kg",
+          "sku": "TEST/M",
+          "price": "99.95",
+          "price_currency": "AUD",
+          "updated_at": "2025-12-23T21:39:12+11:00",
+          "barcode": "0012345678905"
+        },
+        {
+          "id": 23,
+          "title": "8kg",
+          "sku": "TEST/L",
+          "price": "80.00",
+          "price_currency": "AUD",
+          "updated_at": "2025-12-23T21:39:12+11:00",
+          "barcode": null
+        }
+      ]
+    }
+  },
+  "ajax": {
+    "id": 101,
+    "handle": "sample-kibble",
+    "variants": [
+      {
+        "id": 23,
+        "title": "8kg",
+        "price": 8000,
+        "available": false,
+        "sku": "TEST/L",
+        "barcode": null,
+        "requires_selling_plan": false,
+        "selling_plan_allocations": [
+          {
+            "price": 7840,
+            "compare_at_price": 8000,
+            "per_delivery_price": 7840,
+            "price_adjustments": [
+              {
+                "position": 1,
+                "price": 7840
+              }
+            ],
+            "selling_plan_group_id": "group1",
+            "selling_plan_id": 3
+          },
+          {
+            "price": 7840,
+            "compare_at_price": 8000,
+            "per_delivery_price": 7840,
+            "price_adjustments": [
+              {
+                "position": 1,
+                "price": 7840
+              }
+            ],
+            "selling_plan_group_id": "group1",
+            "selling_plan_id": 5
+          }
+        ]
+      },
+      {
+        "id": 22,
+        "title": "3kg",
+        "price": 9995,
+        "available": true,
+        "sku": "TEST/M",
+        "barcode": "0012345678905",
+        "requires_selling_plan": false,
+        "selling_plan_allocations": [
+          {
+            "price": 9795,
+            "compare_at_price": 9995,
+            "per_delivery_price": 9795,
+            "price_adjustments": [
+              {
+                "position": 1,
+                "price": 9795
+              }
+            ],
+            "selling_plan_group_id": "group1",
+            "selling_plan_id": 3
+          },
+          {
+            "price": 9795,
+            "compare_at_price": 9995,
+            "per_delivery_price": 9795,
+            "price_adjustments": [
+              {
+                "position": 1,
+                "price": 9795
+              }
+            ],
+            "selling_plan_group_id": "group1",
+            "selling_plan_id": 5
+          }
+        ]
+      }
+    ],
+    "selling_plan_groups": [
+      {
+        "id": "group1",
+        "name": "Example Autoship",
+        "selling_plans": [
+          {
+            "id": 3,
+            "name": "Every 3 Weeks",
+            "recurring_deliveries": true
+          },
+          {
+            "id": 5,
+            "name": "Every 5 Weeks",
+            "recurring_deliveries": true
+          }
+        ]
+      }
+    ]
+  }
+}

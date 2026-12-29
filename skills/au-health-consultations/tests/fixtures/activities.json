@@ -1,0 +1,24 @@
+{
+  "health": [
+    {
+      "status": "open", "visibility": "public",
+      "startdate": "2026/12/08", "enddate": "2027/01/15",
+      "type_string": "Online Survey", "title": "Example review",
+      "url": "https://consultations.health.gov.au/example/review/consult_view"
+    }
+  ],
+  "tga": [
+    {
+      "status": "open", "visibility": "public",
+      "startdate": "2026/11/13", "enddate": "2027/01/15",
+      "type_string": "Online Survey", "title": "Example review",
+      "url": "https://consultations.tga.gov.au/example/survey/consult_view"
+    },
+    {
+      "status": "open", "visibility": "public",
+      "startdate": "2026/03/23", "enddate": "2100/01/01",
+      "type_string": "Online Survey", "title": "Example form",
+      "url": "https://consultations.tga.gov.au/example/form/consult_view"
+    }
+  ]
+}

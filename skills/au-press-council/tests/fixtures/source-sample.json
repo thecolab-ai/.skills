@@ -1,0 +1,6 @@
+{
+  "index": "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc>https://presscouncil.org.au/document-sitemap1.xml</loc></sitemap><sitemap><loc>https://presscouncil.org.au/document-sitemap2.xml</loc></sitemap></sitemapindex>",
+  "page": "<link rel=\"canonical\" href=\"https://presscouncil.org.au/latest-adjudications\" /><h1><span>Latest Adjudications</span></h1>{cards}<nav><a aria-label=\"Current Page, Page 1\" data-page=\"1\">1</a><a data-page=\"2\">Next</a></nav></html>",
+  "card": "<div class=\"ct-div-block repeater-div-wrap\" data-id=\"div_block-29-580\"><a href=\"{url}\" data-id=\"div_block-67-580\">Adjudication <span data-id=\"span-32-580\">{number}</span><span data-id=\"span-34-580\">{date}</span><h3><span data-id=\"span-43-580\">/&nbsp;Example &amp; Sample</span></h3></a></div>",
+  "document": "<link rel=\"canonical\" href=\"{url}\" /><div id=\"div_block-1137-7\"><span id=\"span-2130-7\" class=\"ct-span publisher\">/&nbsp;Example &amp; Sample</span><h1>&nbsp;/ <span id=\"span-1139-7\">Example &amp; Sample</span></h1></div><main>Adjudication <span id=\"span-164-7\">{number}</span><span id=\"span-190-7\">{date}</span><article></article></main></html>"
+}

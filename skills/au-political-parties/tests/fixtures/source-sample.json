@@ -1,0 +1,31 @@
+{
+  "Info": {
+    "Title": "Register Of Political Parties",
+    "GeneratedOn": "/Date(1797555645070)/"
+  },
+  "Details": [
+    {
+      "id": 2,
+      "nameOfParty": "Australian Labor Party (ALP)",
+      "partyRegisterDate": "31 May 1984",
+      "abbreviation": "ALP",
+      "isParliamentaryParty": true,
+      "branches": [
+        {
+          "id": 200,
+          "nameOfParty": "Australian Labor Party (ACT Branch)",
+          "partyRegisterDate": "13 June 1985",
+          "abbreviation": "Australian Labor Party",
+          "isParliamentaryParty": true
+        }
+      ]
+    },
+    {
+      "id": 1347,
+      "nameOfParty": "Australian Christians",
+      "partyRegisterDate": "19 December 2011",
+      "abbreviation": null,
+      "isParliamentaryParty": false
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<hansard>
+  <session.header><date>2020-03-02</date><chamber>Senate</chamber><proof>1</proof></session.header>
+  <chamber.xscript>
+    <debate>
+      <debateinfo><type>QUESTIONS WITHOUT NOTICE</type></debateinfo>
+      <subdebate.1>
+        <subdebateinfo><title>Example topic</title></subdebateinfo>
+        <question>
+          <talk.start><talker><page.no>7</page.no><name>Member A</name><name.id>A</name.id></talker></talk.start>
+          <talk.text><body>
+            <p><span><a href="A" type="MemberQuestion"><span>Member A</span></a> (14:01): Sample question?</span></p>
+            <a href="C" type="GeneralIInterjecting"><p><span>Member C interjecting</span></p></a>
+          </body></talk.text>
+          <interjection><talk.start/><talk.text/></interjection>
+        </question>
+        <answer>
+          <talk.start><talker><page.no>8</page.no><name>Member B</name><name.id>B</name.id></talker></talk.start>
+          <talk.text><body>
+            <p><span><a href="B" type="MemberAnswer">Member B</a> (14:02): Example response.</span></p>
+          </body></talk.text>
+        </answer>
+      </subdebate.1>
+    </debate>
+  </chamber.xscript>
+</hansard>

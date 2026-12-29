@@ -1,0 +1,13 @@
+{
+  "timeZone": "LOCAL",
+  "tariffPeriod": [
+    {
+      "startDate": "07-01",
+      "endDate": "06-30",
+      "rateBlockUType": "singleRate",
+      "singleRate": {"rates": [{"volume": 10, "unitPrice": "0.01"}, {"unitPrice": "0.02"}], "period": "P1D", "displayName": "Example"},
+      "dailySupplyChargeType": "SINGLE",
+      "dailySupplyCharge": "1.00"
+    }
+  ]
+}

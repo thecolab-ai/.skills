@@ -1,0 +1,25 @@
+{
+  "productId": "example",
+  "brand": "Bankwest",
+  "name": "Fixed Rate Home Loan",
+  "lastUpdated": "2025-01-02T03:04:05.000Z",
+  "productCategory": "RESIDENTIAL_MORTGAGES",
+  "isTailored": false,
+  "additionalInformation": {"overviewUri": "https://www.bankwest.com.au/home-loans/fixed-rate"},
+  "fees": [{"name": "Example fee", "currency": "AUD", "feeMethodUType": "variable", "variable": {}, "additionalInfo": "External costs vary"}],
+  "constraints": [{"constraintType": "MIN_LIMIT", "additionalValue": "30000.00"}],
+  "eligibility": [{"eligibilityType": "NATURAL_PERSON"}],
+  "lendingRates": [
+    {"lendingRateType": "FIXED", "rate": "0.05", "comparisonRate": "0.06", "additionalValue": "P12M",
+     "calculationFrequency": "P1D", "applicationFrequency": "P1M", "applicationType": "PERIODIC", "interestPaymentDue": "IN_ARREARS",
+     "loanPurpose": "OWNER_OCCUPIED", "repaymentType": "PRINCIPAL_AND_INTEREST",
+     "tiers": [{"name": "LVR", "unitOfMeasure": "PERCENT", "minimumValue": "0.8001", "maximumValue": "0.9", "rateApplicationMethod": "WHOLE_BALANCE"},
+               {"name": "Term", "unitOfMeasure": "MONTH", "minimumValue": "12", "maximumValue": "12"}]},
+    {"lendingRateType": "FIXED", "rate": "0.04", "comparisonRate": "0.05", "additionalValue": "P12M",
+     "calculationFrequency": "P1D", "applicationFrequency": "P1M", "applicationType": "PERIODIC", "interestPaymentDue": "IN_ARREARS",
+     "loanPurpose": "OWNER_OCCUPIED", "repaymentType": "PRINCIPAL_AND_INTEREST",
+     "tiers": [{"name": "LVR", "unitOfMeasure": "PERCENT", "minimumValue": "0.8001", "maximumValue": "0.9", "rateApplicationMethod": "WHOLE_BALANCE",
+                "applicabilityConditions": [{"rateApplicabilityType": "OTHER", "additionalInfo": "Example scheme participants only"}, {"rateApplicabilityType": "NEW_ACCOUNTS"}]},
+               {"name": "Term", "unitOfMeasure": "MONTH", "minimumValue": "12", "maximumValue": "12"}]}
+  ]
+}

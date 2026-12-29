@@ -1,0 +1,15 @@
+{
+  "listing": "<a href=\"https://download.asic.gov.au/media/epvermzp/asic-insolvency-statistics-series-1-and-series-2-published-21-december-2026.xlsx\">Series 1 and 2</a></html>",
+  "contents": {"4":{"B":"Released:", "C":"46377"}, "5":{"B":"Data to:", "C":"46362"}},
+  "table": {
+    "3":{"C":"46377"},
+    "5":{"B":"Table 1.4.2: Sample"},
+    "8":{"B":"Series 1 (companies entering)", "C":"Yes"},
+    "11":{"B":"Period (financial year)", "C":"Period (calendar year)", "D":"Period (quarter)", "E":"Period (month)", "F":"Principal place of business (state or territory)"}
+  },
+  "sample_counts": [
+    {"C":"2026","E":"Dec","F":"New South Wales","K":"3","AA":"3"},
+    {"C":"2026","E":"Dec","F":"Victoria","R":"4","AA":"4"},
+    {"C":"2026","E":"Dec Total","K":"3","R":"4","AA":"7"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "index": "<h3>Active providers' data</h3><p>Data current as at: 30 September 2026</p><a href=\"/media/4621/download?attachment\" data-entity-type=\"media\" data-entity-uuid=\"7dc8d32c-b5be-46ef-839f-1209410a5a46\" data-entity-substitution=\"media_download\" title=\"Active providers data as at 30 September 2026.csv\">Active providers data as at 30 September 2026 (CSV 3.9MB)</a><h3>Provider datasets</h3></html>",
+  "rows": [
+    "RprtDt,StateCd,SrvcDstrctNm,DsbltyGrpNm,AgeBnd,SuppClass,PrvdrCnt",
+    "30SEP2026,ALL,ALL,ALL,ALL,ALL,11083",
+    "30SEP2026,SA,ALL,ALL,ALL,ALL,1010",
+    "30SEP2026,ALL,\"Barossa, Light and Lower North\",ALL,ALL,ALL,143",
+    "30SEP2026,ALL,ALL,Autism,ALL,ALL,6297",
+    "30SEP2026,SA,\"Barossa, Light and Lower North\",ALL,ALL,ALL,143",
+    "30SEP2026,SA,ALL,Autism,ALL,ALL,538",
+    "30SEP2026,ALL,\"Barossa, Light and Lower North\",Autism,ALL,ALL,79",
+    "30SEP2026,SA,\"Barossa, Light and Lower North\",Autism,ALL,ALL,79"
+  ]
+}

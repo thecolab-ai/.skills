@@ -1,0 +1,18 @@
+{
+  "alcohol_drug_tests": [
+    ["YEAR", "JURISDICTION", "METRIC", "COUNT"],
+    ["2025", "ACT", "breath_tests_conducted", "90"],
+    ["2025", "NT", "breath_tests_conducted", "70"],
+    ["2025", "ACT", "drug_tests_conducted", "25"]
+  ],
+  "positive_breath_tests": [
+    ["YEAR", "JURISDICTION", "METRIC", "COUNT"],
+    ["2025", "NT", "positive_breath_tests", "2"],
+    ["2025", "ACT", "positive_breath_tests", "0"]
+  ],
+  "positive_drug_tests": [
+    ["YEAR", "JURISDICTION", "METRIC", "BEST_DETECTION_METHOD", "COUNT"],
+    ["2025", "ACT", "positive_drug_tests", "Yes", "3"],
+    ["2025", "NT", "positive_drug_tests", "Yes", "1"]
+  ]
+}

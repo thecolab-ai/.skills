@@ -1,0 +1,16 @@
+<tv>
+  <channel id="259107auepg.com.au">
+    <display-name>SBS WA</display-name>
+    <lcn>3</lcn>
+  </channel>
+  <channel id="415671auepg.com.au">
+    <display-name>WTV</display-name>
+    <lcn>44</lcn>
+  </channel>
+  <programme start="20261224100000 +0000" stop="20261224103000 +0000" channel="259107auepg.com.au">
+    <title>Mastermind Australia</title>
+  </programme>
+  <programme start="20261224103000 +0000" stop="20261224113000 +0000" channel="259107auepg.com.au">
+    <title>SBS World News</title>
+  </programme>
+</tv>

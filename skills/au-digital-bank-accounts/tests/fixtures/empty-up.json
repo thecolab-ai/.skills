@@ -1,0 +1,12 @@
+{
+  "data": {
+    "products": []
+  },
+  "links": {
+    "self": "https://api.up.com.au/cds-au/v1/banking/products?effective=CURRENT&page-size=100&page=1&product-category=TRANS_AND_SAVINGS_ACCOUNTS&updated-since=2026-12-26T17%3A00%3A00Z"
+  },
+  "meta": {
+    "totalRecords": 0,
+    "totalPages": 0
+  }
+}

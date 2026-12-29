@@ -1,0 +1,9 @@
+{
+  "fixture": "trimmed-public-programme-labels",
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "open": "<h3 class=\"side-nav__heading\">All programmes</h3><section class=\"program\">",
+  "card": "<div class=\"excerpt excerpt--large\"><h3 class=\"excerpt__heading\">\n<a href=\"/vibe-fm-1046\" target=\"plfm__page\">Vibe FM 104.6</a></h3>\n<ul class=\"meta\"><li class=\"meta__date\"><span>7:30am MONDAY</span><span>7:00am TUESDAY</span></li>\n<li class=\"meta__tag\"><ul class=\"inline-list \"><li><a href=\"/programmes/community-magazine\" target=\"plfm__page\">Community magazine</a></li></ul></li>\n<li class=\"meta__languages\">Language:<ul class=\"inline-list \">\n<li><a href=\"/programmes/all/tamil\" target=\"plfm__page\">Tamil</a></li>\n<li><a href=\"/programmes/all/malayalam\" target=\"plfm__page\">Malayalam</a></li></ul></li></ul>\n<div class=\"excerpt__desc\"></div></div>",
+  "empty": "<span style=\"text-transform: uppercase;\">No shows scheduled this week</span>",
+  "close": "</section></html>"
+}

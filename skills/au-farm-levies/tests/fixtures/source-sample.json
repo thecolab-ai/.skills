@@ -1,0 +1,202 @@
+{
+  "Animal products": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "General",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Dairy produce levy",
+      "Whole milk (milk fat content)",
+      "0.0580 cents per kilogram",
+      "nil",
+      "2.8683 cents per kilogram",
+      "nil",
+      "n/a",
+      "2.9263 cents per kilogram"
+    ]
+  ],
+  "Animal slaughter": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "Marketing",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Buffalo slaughter levy",
+      "Buffalo slaughtered",
+      "n/a",
+      "n/a",
+      "n/a",
+      "$5.00 per head",
+      "$4.60 per head",
+      "$9.60 per head"
+    ]
+  ],
+  "Chickens and eggs": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "Marketing",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Eggs levy",
+      "Eggs",
+      "n/a",
+      "n/a",
+      "32.5 cents per laying chicken",
+      "n/a",
+      "n/a",
+      "32.5 cents per laying chicken"
+    ]
+  ],
+  "Field crops": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Grain levy (wheat)",
+      "Wheat",
+      "0.01% of the sale value or market value",
+      "0.005% of the sale value or market value",
+      "0.015% of the sale value or market value",
+      "0.99% of the sale value or market value",
+      "1.02% of the sale value or market value"
+    ]
+  ],
+  "Fisheries": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Marketing",
+      "National residue testing",
+      "Research and development",
+      "White Spot Disease Repayment",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Farmed prawns levy",
+      "Farmed prawns delivered, sold or processed",
+      "n/a",
+      "n/a",
+      "3.64 cents per kilogram",
+      "3.01 cents per kilogram",
+      "6.65 cents per kilogram"
+    ]
+  ],
+  "Forestry": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "General",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Forest growers levy",
+      "Plantation logs",
+      "5 cents per m3",
+      "nil",
+      "5 cents per m3",
+      "8.5 cents per m3",
+      "18.5 cents per m3"
+    ]
+  ],
+  "Horticulture": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "Marketing",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Chestnuts levy and export charge (from 1 October 2026)",
+      "All chestnuts",
+      "0.5 cents per kilogram",
+      "nil",
+      "2.5 cents per kilogram",
+      "n/a",
+      "11 cents per kilogram",
+      "14 cents per kilogram"
+    ],
+    [
+      "Chestnuts levy and export charge (up to 30 September 2026)",
+      "All chestnuts",
+      "0.5 cents per kilogram",
+      "1 cent per kilogram",
+      "5 cents per kilogram",
+      "n/a",
+      "4.5 cents per kilogram",
+      "11 cents per kilogram"
+    ]
+  ],
+  "Live animals": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "Marketing",
+      "National residue testing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Buffalo export charge",
+      "Buffalo exported",
+      "n/a",
+      "n/a",
+      "n/a",
+      "n/a",
+      "$4.60 per head",
+      "$4.60 per head"
+    ]
+  ],
+  "Wine": [
+    [
+      "Levy/export charge type",
+      "Product",
+      "Biosecurity activity",
+      "Biosecurity response",
+      "Marketing",
+      "Research and development",
+      "Total levy/export charge rate"
+    ],
+    [
+      "Grape research levy",
+      "Fresh grapes",
+      "1.6 cents per tonne",
+      "nil",
+      "n/a",
+      "$1.984 per tonne",
+      "$2.00 per tonne"
+    ]
+  ]
+}

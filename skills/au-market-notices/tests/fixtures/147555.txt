@@ -1,0 +1,41 @@
+-------------------------------------------------------------------
+                           MARKET NOTICE
+-------------------------------------------------------------------
+
+From :              AEMO
+To   :              NEMITWEB1
+Creation Date :     23/12/2026     19:08:55
+
+-------------------------------------------------------------------
+
+Notice ID               :         147555
+Notice Type ID          :         RECLASSIFY CONTINGENCY
+Notice Type Description :         Reclassify contingency events
+Issue Date              :         23/12/2026
+External Reference      :         Cancellation of a Non-Credible Contingency Event: Eildon PS - Mt Beauty No.1 220 kV line and Eildon PS - Mt Beauty No.2 220 kV line in VIC1 due to Lightning.
+
+-------------------------------------------------------------------
+
+Reason :
+
+AEMO ELECTRICITY MARKET NOTICE
+
+Cancellation of reclassification of a Non-Credible Contingency Event as a Credible Contingency Event due to Lightning. AEMO considers the simultaneous trip of the following circuits is no longer reasonably possible. There is no longer any lightning activity in the vicinity of the following lines. Accordingly its classification has reverted to a non-credible contingency event.
+
+Region: VIC1
+
+Lines: Eildon PS - Mt Beauty No.1 220 kV and Eildon PS - Mt Beauty No.2 220 kV
+
+Cancellation time: 23/12/2026 19:08
+
+Constraint set(s) revoked:
+NONE
+
+Refer AEMO Electricity Market Notice 147546
+
+Auto-generated on behalf of Manager NEM Real Time Operations
+
+
+-------------------------------------------------------------------
+END OF REPORT
+-------------------------------------------------------------------

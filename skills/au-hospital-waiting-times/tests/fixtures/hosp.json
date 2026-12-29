@@ -1,0 +1,33 @@
+{
+  "result": [
+    {
+      "closed": false,
+      "private": false,
+      "mapped_reporting_units": [
+        {
+          "mapped_reporting_unit": {
+            "reporting_unit_code": "Vic",
+            "reporting_unit_name": "Victoria",
+            "reporting_unit_type": {
+              "reporting_unit_type_code": "S",
+              "reporting_unit_type_name": "State"
+            }
+          },
+          "map_type": {
+            "mapped_reporting_unit_code": "STATE_MAPPING",
+            "mapped_reporting_unit_name": "ReportingUnit to State mapping"
+          }
+        }
+      ],
+      "reporting_unit_code": "H0371",
+      "reporting_unit_name": "Royal Melbourne Hospital [City Campus]",
+      "reporting_unit_type": {
+        "reporting_unit_type_code": "H",
+        "reporting_unit_type_name": "Hospital"
+      }
+    }
+  ],
+  "version_information": {
+    "date_uploaded": "2026-12-09T00:00:00"
+  }
+}

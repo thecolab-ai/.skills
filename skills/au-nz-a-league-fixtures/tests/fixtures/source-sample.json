@@ -1,0 +1,5 @@
+[
+  {"MatchNumber": 1, "RoundNumber": 1, "DateUtc": "2025-11-15 05:00:00Z", "Location": "Sample Park", "HomeTeam": "East", "AwayTeam": "West", "Group": null, "HomeTeamScore": 0, "AwayTeamScore": 0, "Winner": "Draw"},
+  {"MatchNumber": 2, "RoundNumber": 2, "DateUtc": "2026-03-16 00:00:00Z", "Location": "TBA", "HomeTeam": "West", "AwayTeam": "North", "Group": null, "HomeTeamScore": null, "AwayTeamScore": null, "Winner": ""},
+  {"MatchNumber": 3, "RoundNumber": 3, "DateUtc": "2026-05-10 09:30:00Z", "Location": "Sample Oval", "HomeTeam": "West", "AwayTeam": "East", "Group": null, "HomeTeamScore": 1, "AwayTeamScore": 1, "Winner": "East"}
+]

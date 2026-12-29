@@ -1,0 +1,209 @@
+[
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "financial_year": "2023-24",
+    "time_period": "Oct 2023",
+    "monthly_outcome": "1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "financial_year": "2023-24",
+    "time_period": "Jul 2023",
+    "monthly_outcome": "1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "financial_year": "2025-26",
+    "time_period": "Mar 2026",
+    "monthly_outcome": "0.8",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "0.8",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Jul 2023",
+    "monthly_outcome": "1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Oct 2023",
+    "monthly_outcome": "1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Mar 2026",
+    "monthly_outcome": "1.1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "1.1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Jul 2023",
+    "monthly_outcome": "1.2",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Oct 2023",
+    "monthly_outcome": "1.1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Mar 2026",
+    "monthly_outcome": "0.2",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "0.2",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "University of Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Jul 2023",
+    "monthly_outcome": "0.4",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "University of Canberra Hospital",
+    "financial_year": "2023-24",
+    "time_period": "Oct 2023",
+    "monthly_outcome": "0.4",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "University of Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Mar 2026",
+    "monthly_outcome": "0.4",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "University of Canberra Hospital",
+    "financial_year": "2026-27",
+    "time_period": "Aug 2026",
+    "monthly_outcome": "0.8",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Estimated hand hygiene rate",
+    "unit_of_measure": "Percentage",
+    "location": "ACT",
+    "financial_year": "2023-24",
+    "time_period": "Oct 2023",
+    "monthly_outcome": "81.6",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Estimated hand hygiene rate",
+    "unit_of_measure": "Percentage",
+    "location": "ACT",
+    "financial_year": "2025-26",
+    "time_period": "Mar 2026",
+    "monthly_outcome": "82",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "ACT",
+    "financial_year": "2025-26",
+    "time_period": "Oct 2025",
+    "monthly_outcome": "0.8",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Oct 2025",
+    "monthly_outcome": "1",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "North Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Oct 2025",
+    "monthly_outcome": "0.7",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Staphylococcus aureus bloodstream infection rate",
+    "unit_of_measure": "Number",
+    "location": "University of Canberra Hospital",
+    "financial_year": "2025-26",
+    "time_period": "Oct 2025",
+    "monthly_outcome": "0",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  },
+  {
+    "measure": "Estimated hand hygiene rate",
+    "unit_of_measure": "Percentage",
+    "location": "ACT",
+    "financial_year": "2025-26",
+    "time_period": "Oct 2025",
+    "monthly_outcome": "82.2",
+    ":updated_at": "2026-12-07T01:09:41.554Z"
+  }
+]

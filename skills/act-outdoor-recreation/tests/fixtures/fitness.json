@@ -1,0 +1,62 @@
+[
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.062167385663,
+        -35.25842658771
+      ]
+    },
+    "asset_type": "FITNESS SITE",
+    "asset_sub_type": "PARALLEL BARS",
+    "asset_id": "FISI143",
+    "asset_name": "TEMPLETON CRESCENT NEIGHBOURHOOD PARK PARALLEL BARS",
+    "location": "TEMPLETON CRESCENT NEIGHBOURHOOD PARK",
+    "circuit_name": "TEMPLETON CRESCENT NEIGHBOURHOOD PARK FITNESS CIRCUIT",
+    "surface_type": "GRAVEL",
+    "suburb": "COOK",
+    "address": "COOK,ACT,2614,AUSTRALIA",
+    "last_edited_date": "2019-06-20T12:21:19.000Z",
+    ":updated_at": "2026-04-06T03:53:34.790Z"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.074348456919,
+        -35.236942702968
+      ]
+    },
+    "asset_type": "FITNESS SITE",
+    "asset_sub_type": "ROMAN RINGS",
+    "asset_id": "FISI237",
+    "asset_name": "JOHN KNIGHT MEMORIAL PARK ROMAN RINGS",
+    "location": "JOHN KNIGHT MEMORIAL PARK",
+    "circuit_name": "JOHN KNIGHT MEMORIAL PARK FITNESS CIRCUIT EAST",
+    "surface_type": "GRAVEL",
+    "suburb": "BELCONNEN",
+    "address": "BELCONNEN,ACT,2617,AUSTRALIA",
+    "last_edited_date": "2019-06-20T12:21:19.000Z",
+    ":updated_at": "2026-04-06T03:53:34.790Z"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.046774234892,
+        -35.270693994649
+      ]
+    },
+    "asset_type": "FITNESS SITE",
+    "asset_sub_type": "PING PONG TABLE",
+    "asset_id": "FISI371",
+    "asset_name": "MCDONAGH CRESCENT NEIGHBOURHOOD PARK PING PONG TABLE",
+    "location": "MCDONAGH CRESCENT NEIGHBOURHOOD PARK",
+    "circuit_name": "MCDONAGH CRESCENT NEIGHBOURHOOD PARK FITNESS CIRCUIT",
+    "surface_type": "CONCRETE",
+    "suburb": "WHITLAM",
+    "address": "WHITLAM,ACT,2615,AUSTRALIA",
+    "last_edited_date": "2026-07-10T06:19:08.000Z",
+    ":updated_at": "2026-08-08T11:10:10.665Z"
+  }
+]

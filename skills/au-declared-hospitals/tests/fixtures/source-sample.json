@@ -1,0 +1,156 @@
+{
+  "public": [
+    {
+      "snippet": "Declared public hospital locations as at September 2026, by the Australian Government Department of Health, Disability and Ageing.\nFurther information about what a declared hospital is can be found at: https://www.health.gov.au/topics/hospital-care/our-role/hospital-declarations",
+      "id": "993306f6a3f948b4a8224f54b0e1944a",
+      "access": "public",
+      "licenseInfo": "<p>Creative Commons Attribution (CC BY) 4.0 International</p>",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Declared_Public_Hospitals/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        213,
+        332,
+        702
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "DRVD_HSPTL_NM"
+        },
+        {
+          "name": "HSPTL_TYP"
+        },
+        {
+          "name": "DRVD_HSPTL_STREET"
+        },
+        {
+          "name": "DRVD_HSPTL_SUBRB_NM"
+        },
+        {
+          "name": "HSPTL_ST"
+        },
+        {
+          "name": "HSPTL_PCDE_CD"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 213,
+            "DRVD_HSPTL_NM": "CAIRNS BASE HOSPITAL",
+            "HSPTL_TYP": "PUBLIC HOSPITAL",
+            "DRVD_HSPTL_STREET": "165 THE ESPLANADE",
+            "DRVD_HSPTL_SUBRB_NM": "CAIRNS",
+            "HSPTL_ST": "QLD",
+            "HSPTL_PCDE_CD": "4870"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 332,
+            "DRVD_HSPTL_NM": "ROYAL DARWIN HOSPITAL",
+            "HSPTL_TYP": "PUBLIC HOSPITAL",
+            "DRVD_HSPTL_STREET": "ROCKLANDS DRIVE",
+            "DRVD_HSPTL_SUBRB_NM": "TIWI",
+            "HSPTL_ST": "NT",
+            "HSPTL_PCDE_CD": "0810"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 702,
+            "DRVD_HSPTL_NM": "NORTHERN BEACHES HOSPITAL",
+            "HSPTL_TYP": "PUBLIC HOSPITAL",
+            "DRVD_HSPTL_STREET": "105 FRENCHS FOREST ROAD WEST",
+            "DRVD_HSPTL_SUBRB_NM": "FRENCHS FOREST",
+            "HSPTL_ST": "NSW",
+            "HSPTL_PCDE_CD": "2086"
+          }
+        }
+      ]
+    }
+  ],
+  "private": [
+    {
+      "snippet": "Declared private hospital locations as at December 2026, by the Australian Government Department of Health, Disability and Ageing.\nFurther information about what a declared hospital is can be found at: https://www.health.gov.au/topics/hospital-care/our-role/hospital-declarations",
+      "id": "07a4bd1c78a94411adb7ede33f02053e",
+      "access": "public",
+      "licenseInfo": "<p>Creative Commons Attribution (CC BY) 4.0 International</p>",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Declared_Private_Hospitals/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        275,
+        372,
+        513
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "DRVD_HSPTL_NM"
+        },
+        {
+          "name": "HSPTL_TYP"
+        },
+        {
+          "name": "DRVD_HSPTL_STREET"
+        },
+        {
+          "name": "DRVD_HSPTL_SUBRB_NM"
+        },
+        {
+          "name": "HSPTL_ST"
+        },
+        {
+          "name": "HSPTL_PCDE_CD"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 275,
+            "DRVD_HSPTL_NM": "DARWIN PRIVATE HOSPITAL",
+            "HSPTL_TYP": "PRIVATE OVERNIGHT",
+            "DRVD_HSPTL_STREET": "ROCKLANDS DRIVE",
+            "DRVD_HSPTL_SUBRB_NM": "TIWI",
+            "HSPTL_ST": "NT",
+            "HSPTL_PCDE_CD": "0810"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 372,
+            "DRVD_HSPTL_NM": "DARWIN DAY SURGERY",
+            "HSPTL_TYP": "PRIVATE SAME DAY",
+            "DRVD_HSPTL_STREET": "LEVEL 1/7B GSELL STREET",
+            "DRVD_HSPTL_SUBRB_NM": "WANGURI",
+            "HSPTL_ST": "NT",
+            "HSPTL_PCDE_CD": "0810"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 513,
+            "DRVD_HSPTL_NM": "NORTHERN BEACHES HOSPITAL",
+            "HSPTL_TYP": "PRIVATE OVERNIGHT",
+            "DRVD_HSPTL_STREET": "105 FRENCHS FOREST ROAD",
+            "DRVD_HSPTL_SUBRB_NM": "FRENCHS FOREST",
+            "HSPTL_ST": "NSW",
+            "HSPTL_PCDE_CD": "2086"
+          }
+        }
+      ]
+    }
+  ]
+}

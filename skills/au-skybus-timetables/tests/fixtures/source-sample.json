@@ -1,0 +1,42 @@
+{
+  "feed": {
+    "ok": true,
+    "data": {
+      "201": {
+        "SUNSTN": "06:18",
+        "MEL_T4": "06:48",
+        "MEL_T1": "06:51"
+      },
+      "202": {
+        "SUNSTN": "06:48",
+        "MEL_T4": "07:18",
+        "MEL_T1": "07:21"
+      },
+      "203": {
+        "SUNSTN": "07:18",
+        "MEL_T4": "07:48",
+        "MEL_T1": "07:51"
+      }
+    },
+    "error": "",
+    "msg": "",
+    "req": {
+      "service_id": "17",
+      "stop_city": "SUNSTN",
+      "stop_airport": "MEL_T1",
+      "direction": "to_airport",
+      "day_of_week": "Wed",
+      "travel_date": "",
+      "travel_time": "00:00",
+      "fetch": "ALL",
+      "max": "ALL",
+      "all_stops": "1"
+    }
+  },
+  "stops": [
+    "stopToAirport[\"P\"].push({val:\"SUNSTN\", lbl:\"Sunshine Station\", num: \"1\", abbrv:\"SUNSTN\"})",
+    "stopToAirport[\"D\"].push({val:\"MEL_T4\", lbl:\"Melbourne Tullamarine Airport T4\", num: \"T4\", abbrv:\"MEL_T4\"})",
+    "stopToAirport[\"D\"].push({val:\"MEL_T1\", lbl:\"Melbourne Tullamarine Airport T1\", num: \"T1\", abbrv:\"MEL_T1\"})"
+  ],
+  "menu": "<select name=\"travel_dow\" id=\"travel_dow_KTAa\" data-cls=\"no-joiner\" autocomplete=\"off\">\n<option value=\"Mon\" data-stop_num=\"Mo\">Monday</option>\n<option value=\"Tue\" data-stop_num=\"Tu\">Tuesday</option>\n<option value=\"Wed\" data-stop_num=\"We\">Wednesday</option>\n<option value=\"Thu\" data-stop_num=\"Th\" selected=\"selected\">Thursday</option>\n<option value=\"Fri\" data-stop_num=\"Fr\">Friday</option>\n<option value=\"Sat\" data-stop_num=\"Sa\">Saturday</option>\n<option value=\"Sun\" data-stop_num=\"Su\">Sunday</option>\n</select>"
+}

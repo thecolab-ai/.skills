@@ -1,0 +1,11 @@
+{
+  "catalogue": {"success": true, "data": {"health": [
+    {"name": "Fluoride", "type": "health", "units": "mg/L"}
+  ]}},
+  "chart": {"success": true, "message": "Scatter chart retrieved successfully", "data": [
+    {"_id": "sample-1", "community": {"name": "Example West", "state": {"code": "VIC"}}, "year": 2024,
+     "healthParameters": {"avg": 0.5, "max": 0.75}},
+    {"_id": "sample-2", "community": {"name": "Example East", "state": {"code": "VIC"}}, "year": 2024,
+     "healthParameters": {"min": 0, "max": 0.7, "95th": 0.6}}
+  ]}
+}

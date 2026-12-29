@@ -1,0 +1,60 @@
+[
+  {
+    "acttaxonid": "1581",
+    "scientificname": "Pseudolycopodium densum",
+    "vernacularname": "Bushy Club Moss",
+    "listedas": "Lycopodium deuterodensum",
+    "taxonomicrank": "species",
+    "category": "Plant",
+    "actconservationstatus": "Data Deficient",
+    "sourcelist": "PNSL",
+    "taxonnotes": "Name changed from Lycopodium deuterodensum.",
+    "eligibility_criteria": "3(a)",
+    ":updated_at": "2026-11-11T05:02:59.344Z",
+    "family": "Lycopodiaceae",
+    "subcategory": "Ferns and Allies"
+  },
+  {
+    "acttaxonid": "154",
+    "scientificname": "Callocephalon fimbriatum",
+    "vernacularname": "Gang-gang Cockatoo",
+    "listedas": "Callocephalon fimbriatum",
+    "taxonomicrank": "species",
+    "category": "Bird",
+    "actconservationstatus": "Endangered",
+    "sourcelist": "TNSL",
+    "dateoflisting": "14/04/2023",
+    ":updated_at": "2026-11-11T05:02:59.344Z",
+    "family": "Cacatuidae",
+    "subcategory": "Parrot",
+    "ngunnawalname": "Gang-Gang"
+  },
+  {
+    "acttaxonid": "2145",
+    "scientificname": "Spiranthes australis",
+    "vernacularname": "Austral Ladies Tresses",
+    "listedas": "Spiranthes alticola",
+    "taxonomicrank": "species",
+    "category": "Plant",
+    "actconservationstatus": "Restricted Trade Species",
+    "sourcelist": "PNSL",
+    "eligibility_criteria": "1 (as Orchidaceae)",
+    ":updated_at": "2026-11-11T05:02:59.344Z",
+    "family": "Orchidaceae",
+    "subcategory": "Orchid"
+  },
+  {
+    "acttaxonid": "2145",
+    "scientificname": "Spiranthes australis",
+    "vernacularname": "Austral Ladies Tresses",
+    "listedas": "Spiranthes australis",
+    "taxonomicrank": "species",
+    "category": "Plant",
+    "actconservationstatus": "Restricted Trade Species",
+    "sourcelist": "PNSL",
+    "eligibility_criteria": "1 (as Orchidaceae)",
+    ":updated_at": "2026-11-11T05:02:59.344Z",
+    "family": "Orchidaceae",
+    "subcategory": "Orchid"
+  }
+]

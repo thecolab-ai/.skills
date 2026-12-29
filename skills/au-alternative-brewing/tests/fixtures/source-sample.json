@@ -1,0 +1,66 @@
+{
+  "fixture": "Synthetic values in trimmed storefront structures",
+  "suggestions": [
+    {
+      "url": "/products/demo?_pos=1",
+      "title": "Test Appliance",
+      "handle": "demo"
+    },
+    {
+      "url": "/products/mini?_pos=2",
+      "title": "Test Mini",
+      "handle": "mini"
+    }
+  ],
+  "page": {
+    "@type": "Product",
+    "url": "/products/demo",
+    "offers": [
+      {
+        "@type": "Offer",
+        "url": "/products/demo?variant=22",
+        "priceCurrency": "AUD",
+        "price": "38.50",
+        "sku": "TEST02",
+        "availability": "https://schema.org/OutOfStock",
+        "priceValidUntil": "2099-12-31",
+        "name": "Blue"
+      },
+      {
+        "@type": "Offer",
+        "url": "/products/demo?variant=11",
+        "priceCurrency": "AUD",
+        "price": "1,025.00",
+        "sku": "TEST01",
+        "availability": "https://schema.org/InStock",
+        "priceValidUntil": "2099-12-31",
+        "name": "Red"
+      }
+    ]
+  },
+  "feed": {
+    "handle": "demo",
+    "title": "Test Appliance",
+    "variants": [
+      {
+        "id": 11,
+        "title": "Red",
+        "sku": "TEST01",
+        "price": "1025.00",
+        "product_id": 8,
+        "price_currency": "AUD",
+        "updated_at": "2025-03-10T11:04:24+10:00"
+      },
+      {
+        "id": 22,
+        "title": "Blue",
+        "sku": "TEST02",
+        "price": "38.50",
+        "product_id": 8,
+        "price_currency": "AUD",
+        "updated_at": "2025-03-10T11:04:24+10:00"
+      }
+    ],
+    "id": 8
+  }
+}

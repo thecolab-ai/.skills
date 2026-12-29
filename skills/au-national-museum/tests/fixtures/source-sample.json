@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "id": "107894",
+      "type": "object",
+      "identifier": "2007.0101.0012",
+      "extent": {
+        "type": "Measurement",
+        "height": 100,
+        "width": 72,
+        "depth": 85,
+        "unitText": "mm"
+      },
+      "_meta": {
+        "modified": "2025-02-19",
+        "issued": "2012-06-29",
+        "hasFormat": "https://collectionsearch.nma.gov.au/s/hw/EMU.EMUIRN/107894",
+        "copyright": "Copyright National Museum of Australia / CC BY-NC",
+        "licence": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      "hasVersion": [
+        {
+          "id": "MA81652626",
+          "type": "StillImage",
+          "rights": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "rightsTitle": "CC BY-SA 4.0"
+        }
+      ],
+      "title": "Example item"
+    }
+  ],
+  "meta": {
+    "results": 20
+  },
+  "links": {
+    "next": "object?text=bicycle&media=%2A&limit=1&offset=1"
+  }
+}

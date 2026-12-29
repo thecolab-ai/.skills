@@ -1,0 +1,106 @@
+{
+  "1528712": {
+    "meta": {
+      "data_version": "1.3.0",
+      "created": "2026-12-21",
+      "revision": 1
+    },
+    "info": {
+      "dates": [
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21"
+      ],
+      "gender": "male",
+      "match_type": "Test",
+      "team_type": "international",
+      "teams": [
+        "New Zealand",
+        "Australia"
+      ],
+      "venue": "Adelaide Oval",
+      "outcome": {
+        "winner": "New Zealand",
+        "by": {
+          "runs": 77
+        }
+      }
+    }
+  },
+  "1528711": {
+    "meta": {
+      "data_version": "1.3.0",
+      "created": "2026-12-13",
+      "revision": 1
+    },
+    "info": {
+      "dates": [
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13"
+      ],
+      "gender": "male",
+      "match_type": "Test",
+      "team_type": "international",
+      "teams": [
+        "Australia",
+        "New Zealand"
+      ],
+      "venue": "Perth Stadium",
+      "outcome": {
+        "result": "draw"
+      }
+    }
+  },
+  "1345425": {
+    "meta": {
+      "data_version": "1.3.0",
+      "created": "2022-12-12",
+      "revision": 2
+    },
+    "info": {
+      "dates": [
+        "2022-12-11"
+      ],
+      "gender": "female",
+      "match_type": "T20",
+      "team_type": "international",
+      "teams": [
+        "Australia",
+        "India"
+      ],
+      "venue": "Dr DY Patil Sports Academy, Navi Mumbai",
+      "outcome": {
+        "result": "tie",
+        "eliminator": "India"
+      }
+    }
+  },
+  "1563432": {
+    "meta": {
+      "data_version": "1.3.0",
+      "created": "2026-12-18",
+      "revision": 1
+    },
+    "info": {
+      "dates": [
+        "2026-12-18"
+      ],
+      "gender": "female",
+      "match_type": "ODI",
+      "team_type": "international",
+      "teams": [
+        "Australia",
+        "Sri Lanka"
+      ],
+      "venue": "Rangiri Dambulla International Stadium",
+      "outcome": {
+        "result": "no result"
+      }
+    }
+  }
+}

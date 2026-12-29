@@ -1,0 +1,28 @@
+{
+  "productId": "e9a3b4fe-240c-388e-2282-42db8f570e63",
+  "brand": "ANZ",
+  "name": "ANZ Progress Saver",
+  "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+  "isTailored": false,
+  "lastUpdated": "2026-11-12T13:03:00.000Z",
+  "depositRates": [
+    {"depositRateType": "VARIABLE", "rate": "0.0001", "applicationFrequency": "P1M"},
+    {
+      "depositRateType": "BONUS",
+      "rate": "0.0424",
+      "applicabilityConditions": [
+        {"additionalValue": "10.00", "rateApplicabilityType": "MIN_DEPOSIT_AMOUNT"},
+        {"additionalValue": "0", "rateApplicabilityType": "MAX_WITHDRAWALS"}
+      ]
+    }
+  ],
+  "fees": [
+    {
+      "name": "Staff Assisted Transaction",
+      "feeMethodUType": "fixedAmount",
+      "feeType": "TRANSACTION",
+      "fixedAmount": {"amount": "2.50"},
+      "currency": "AUD"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "editingInfo": {
+      "dataLastEditDate": 1787882340723
+    },
+    "name": "MUCC_WEBSERVICE_AUST"
+  },
+  {
+    "objectIdFieldName": "OBJECTID",
+    "objectIds": [
+      1,
+      26,
+      125
+    ]
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 1,
+          "Clinic_Name": "Albury Medicare Urgent Care Clinic",
+          "Practice": "Border General Practice",
+          "Address": "425 David Street, Albury NSW 2640",
+          "State": "NSW",
+          "EXTERNAL_LINK_ClinicWebsite": "https://www.borderucc.au/"
+        },
+        "geometry": {
+          "x": 146.92020806800008,
+          "y": -36.085685515101545
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 26,
+          "Clinic_Name": "Penrith Medicare UCC",
+          "Practice": "Octa Medical Centre",
+          "Address": "Suite G01, 13 Barber Ave, Kingswood NSW 2747",
+          "State": "NSW",
+          "EXTERNAL_LINK_ClinicWebsite": null
+        },
+        "geometry": {
+          "x": 150.7122304840001,
+          "y": -33.75772573012785
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 125,
+          "Clinic_Name": "Darwin Medicare Urgent Care Clinic",
+          "Practice": "Palmerston GP Super Clinic",
+          "Address": "8 Osgood Drive, Eaton NT 0820",
+          "State": "NT",
+          "EXTERNAL_LINK_ClinicWebsite": "https://www.fcdhealth.org.au/dmucc"
+        },
+        "geometry": {
+          "x": 130.8620484390001,
+          "y": -12.397956562603804
+        }
+      }
+    ],
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    }
+  }
+]

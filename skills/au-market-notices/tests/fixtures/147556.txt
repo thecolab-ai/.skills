@@ -1,0 +1,42 @@
+-------------------------------------------------------------------
+                           MARKET NOTICE
+-------------------------------------------------------------------
+
+From :              AEMO
+To   :              NEMITWEB1
+Creation Date :     23/12/2026     19:44:16
+
+-------------------------------------------------------------------
+
+Notice ID               :         147556
+Notice Type ID          :         INTER-REGIONAL TRANSFER
+Notice Type Description :         Inter-Regional Transfer limit variation
+Issue Date              :         23/12/2026
+External Reference      :         Cancellation - Inter-regional transfer limit variation - constraint to manage Power System Security in Vic and NSW regions - 23/12/2026
+
+-------------------------------------------------------------------
+
+Reason :
+
+AEMO ELECTRICITY MARKET NOTICE
+
+Cancellation - Inter regional transfer limit variation - Vic and NSW regions
+
+Refer AEMO Electricity Market Notice 147554
+
+In order to maintain the power system in a secure operating state in the Vic and NSW regions, AEMO had invoked constraint sets
+
+I-NV_1000
+I-VN_1000
+
+These constraint sets contain equations with the following interconnectors on the LHS;
+
+VIC1-NSW1
+
+These constraint sets have been revoked at 1940 hrs 23/12/2026.
+
+Manager NEM Real Time Operations
+
+-------------------------------------------------------------------
+END OF REPORT
+-------------------------------------------------------------------

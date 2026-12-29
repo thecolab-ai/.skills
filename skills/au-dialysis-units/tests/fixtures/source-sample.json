@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Mount Barker Dialysis Centre",
+    "type": "Dialysis Unit - Public",
+    "address": "87 Wellington Road, MOUNT BARKER, SA, 5251",
+    "number": null
+  },
+  {
+    "name": "Royal Darwin Hospital Renal Unit",
+    "type": "Dialysis Unit - Public",
+    "address": "105 Rocklands Drive, TIWI, NT, 0810",
+    "number": "0889228400"
+  },
+  {
+    "name": "Cairns Hospital Dialysis Unit",
+    "type": "Dialysis Unit - Public",
+    "address": "165-171 Esplanade, CAIRNS NORTH, QLD, 4870",
+    "number": "0742268540"
+  },
+  {
+    "name": "Bankstown Renal Dialysis Unit",
+    "type": "Dialysis Unit - Public",
+    "address": "8 Haddon Crescent, REVESBY, NSW",
+    "number": "0297228624"
+  },
+  {
+    "name": "Cairns Hospital Dialysis Unit",
+    "type": "Dialysis Unit - Public",
+    "address": "165-171 Esplanade, CAIRNS NORTH, QLD, 4870",
+    "number": "0742266669"
+  },
+  {
+    "name": "Darwin Hospital Dialysis Unit",
+    "type": "Dialysis Unit - Public",
+    "address": "Ward 7A Royal Darwin Hospital, TIWI, NT, 811",
+    "number": "0889228935"
+  },
+  {
+    "name": "St Vincent's Hospital on the Park (SVHOP)",
+    "type": "Dialysis Unit - Private",
+    "address": "ST. VINCENT’S HOSPITAL MELBOURNE, NEPHROLOGY/DIALYSIS SVHOP, EAST MELBOURNE, VIC, 3002",
+    "number": "9075 2629"
+  }
+]

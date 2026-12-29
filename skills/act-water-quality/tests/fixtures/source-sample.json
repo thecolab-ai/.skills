@@ -1,0 +1,9 @@
+{
+  "park": "https://www.parks.act.gov.au/find-a-nature-park/test",
+  "map": "https://www.google.com/maps/place/test?a=1&amp;b=2",
+  "short_map": "https://goo.gl/maps/example",
+  "start": "<html><meta name=\"DCTERMS.modified\" content=\"2026-12-18\"/><h2>Current water quality status</h2><p>Last updated: <strong>10 December 2026</strong></p>",
+  "groups": ["Lake Ginninderra", "Lake Tuggeranong", "Molonglo River", "Murrumbidgee River", "Paddys River", "Cotter River"],
+  "table": "<h3>{group}</h3><table><tbody><tr><th>Recreational area</th><th>Primary contact <strong>(Swimming)</strong></th><th>Secondary contact (Boating)</th></tr><tr><td>Example {n}<br />West (<a href=\"#\">view map</a>)</td><td><p><strong> </strong>Label A</p></td><td>Label B</td></tr></tbody></table>",
+  "end": "<h3>Lake Burley Griffin</h3><h2>Dog swimming areas</h2><table><tbody><tr><th>Recreational area</th><th>Dog swimming</th></tr><tr><td>Example Pond</td><td>Label C</td></tr></tbody></table><h2>How we monitor water quality</h2></html>"
+}

@@ -1,0 +1,29 @@
+{
+  "inspection": [
+    "<h1 id=\"skip-to\">Vehicle inspection fees</h1><h2>Fees</h2><p>Fees are correct as at 1 July 2026. All fees are subject to change without notice.</p><p><style> div.overflowtable {overflow: auto;} </style></p><div class=\"overflowtable\"><table border=\"1\" id=\"table51197\"><thead>",
+    "<tr><th width=\"200px\" rowspan=\"1\" colspan=\"1\" style=\"padding: 0.75rem !important\" id=\"table51197r1c1\"> Vehicle inspection type</th><th width=\"150px\" rowspan=\"1\" colspan=\"1\" style=\"padding: 0.75rem !important\" id=\"table51197r1c2\">Fee</th></tr>",
+    "</thead><tbody>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Motorcycle </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $68.40 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Light vehicle </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $89.20 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Heavy vehicle (over 4.5 tonne GVM) </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $203.80 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Trailer (up to 4.5 tonne GVM) </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $51.10 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Trailer (over 4.5 tonne GVM) </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $124.50 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Re-examination of vehicle within one month of initial inspection </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $21.70</td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Basic identity inspection </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $68.40 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Written-off vehicle and complex identity inspection </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $745.50 </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Change of details inspection </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> Nil (Hume only) </td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c1\"> Change of details inspection with engineering certificate </td><td rowspan=\"1\" colspan=\"1\" headers=\"table51197r1c2\"> $89.20</td></tr>",
+    "</tbody></table>"
+  ],
+  "registration": [
+    "<h1 id=\"skip-to\">Transferring vehicle registration fees</h1><h2>Fees</h2><p>Fees are correct as at 1 July 2026. All fees are subject to change without notice.</p><table border=\"1\" style=\"width: 100%;\" id=\"table23869\"><thead>",
+    "<tr><th width=\"85%\" rowspan=\"1\" colspan=\"1\" style=\"padding: 0.75rem !important\" id=\"table23869r1c1\">Description</th><th width=\"15%\" rowspan=\"1\" colspan=\"1\" style=\"padding: 0.75rem !important\" id=\"table23869r1c2\">Fee</th></tr>",
+    "</thead><tbody>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c1\"> Fee payable when the operatorship of an ACT registered vehicle changes hands, usually through the sale of a vehicle. </td><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c2\"> $51.70</td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c1\"> Late transfer fee (transfer applied for later than 14 days after the date the vehicle was purchased or acquired). </td><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c2\"> $139.50</td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c1\"> Fee payable when establishing registration for vehicles that have not previously been registered in the ACT. </td><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c2\"> $118.80</td></tr>",
+    "<tr><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c1\"> Re-registration of a vehicle (all vehicle types) that has previously been registered on the ACT vehicle register.</td><td rowspan=\"1\" colspan=\"1\" headers=\"table23869r1c2\"> $60.20</td></tr>",
+    "<tr><td headers=\"table23869r1c1\">Fee payable when registering a goods trailer, fixed load (equipment) trailer or motorbike in the ACT for the first time. </td><td headers=\"table23869r1c2\">$71.50</td></tr>",
+    "</tbody></table><p>Please note the late fee is required in addition to the fee payable when the operatorship of an ACT registered vehicle changes hands, if the transfer occurs outside of 14 days. If you have evidence of extenuating circumstances, then the late transfer fee may not apply. Once the late transfer fee is paid, it is not refundable under legislation.</p><p>For current vehicle registration and MAI charges please refer to the <a href=\"https://www.accesscanberra.act.gov.au/driving-transport-and-parking/registration/renewing-vehicle-registration\">Renewing vehicle registration</a> page.</p>"
+  ]
+}

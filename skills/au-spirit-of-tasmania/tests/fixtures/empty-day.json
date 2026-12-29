@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-26T18:41:45+00:00",
+  "ttl_seconds": 300,
+  "from_unix": 1798243200,
+  "to_unix": 1799452800,
+  "directions": {
+    "geelong-to-devonport": {
+      "departs_from": "Geelong",
+      "travels_to": "Devonport",
+      "departs_from_code": "GEX",
+      "travels_to_code": "DPO",
+      "sailings": [
+        {
+          "id": 644714,
+          "date": "2026-12-26",
+          "date_unix": 1798243200,
+          "day": null,
+          "night": null
+        },
+        {
+          "id": 644715,
+          "date": "2026-12-27",
+          "date_unix": 1798329600,
+          "day": null,
+          "night": {
+            "scheduled_depart": "2026-12-27T18:45:00",
+            "scheduled_arrive": "2026-12-28T06:00:00",
+            "estimated_depart": "2026-12-27T18:45:00",
+            "estimated_arrive": "2026-12-28T06:00:00",
+            "depart_delayed": false,
+            "arrive_delayed": false,
+            "cancelled": false,
+            "checkin_start": "2026-12-27T16:15:00",
+            "checkin_end": "2026-12-27T18:00:00",
+            "status_label": "On-time"
+          }
+        }
+      ]
+    },
+    "devonport-to-geelong": {
+      "departs_from": "Devonport",
+      "travels_to": "Geelong",
+      "departs_from_code": "DPO",
+      "travels_to_code": "GEX",
+      "sailings": [
+        {
+          "id": 644735,
+          "date": "2026-12-26",
+          "date_unix": 1798243200,
+          "day": null,
+          "night": null
+        },
+        {
+          "id": 644736,
+          "date": "2026-12-27",
+          "date_unix": 1798329600,
+          "day": null,
+          "night": {
+            "scheduled_depart": "2026-12-27T18:45:00",
+            "scheduled_arrive": "2026-12-28T06:00:00",
+            "estimated_depart": "2026-12-27T18:45:00",
+            "estimated_arrive": "2026-12-28T06:00:00",
+            "depart_delayed": false,
+            "arrive_delayed": false,
+            "cancelled": false,
+            "checkin_start": "2026-12-27T16:15:00",
+            "checkin_end": "2026-12-27T18:00:00",
+            "status_label": "On-time"
+          }
+        }
+      ]
+    }
+  }
+}
