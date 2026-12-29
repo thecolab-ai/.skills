@@ -67,6 +67,8 @@ def main():
     outage = (Path(__file__).resolve().parents[1] / "tests/fixtures/unavailable.html").read_text()
     unavailable = invoke(page=outage, expected=5)["error"]
     assert unavailable["type"] == "upstream_unavailable" and "temporarily unavailable" in unavailable["message"]
+    mixed_board = PAGE.replace("<table>", f"<p>{cli.OUTAGE_NOTICE}</p><table>", 1)
+    invoke(page=mixed_board, expected=6)
     malformed_notice = outage.replace("</p>", "</p><table>")
     invoke(page=malformed_notice, expected=6)
     for page, status, marker in ((outage, 0, "[SKIP]"), (malformed_notice, 1, "[FAIL]")):

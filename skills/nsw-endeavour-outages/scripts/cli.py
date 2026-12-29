@@ -240,10 +240,12 @@ def main(argv=None):
             warning = f"Stale feed, over {minutes} minutes old. Current outages unknown. " + warning
         selected = [r for r in records if not term or any(
             matches(term, area) for area in r["areas"])]
-        incomplete = [r["incident_id"] for r in selected if not r["area_coverage_complete"]]
+        incomplete = [r["incident_id"] for r in records if not r["area_coverage_complete"]]
         if incomplete:
             warning += (f" Incomplete area coverage for {', '.join(incomplete)}: "
                         "grouped rows do not match incident customer totals.")
+            if term:
+                warning += " Other matches may be missing."
         for item in selected:
             if "withheld_fields" in item:
                 warning += (f" Withheld invalid or conflicting fields for {item['incident_id']} "
@@ -251,7 +253,7 @@ def main(argv=None):
         if rows and not selected:
             if skipped:
                 raise ValueError("Cannot verify area in partial feed." + skip_notice(skipped))
-            if any(not r["area_coverage_complete"] for r in records):
+            if incomplete:
                 raise ValueError("Cannot verify area in feed with incomplete area coverage.")
             raise InputError("No matching area in this feed. Check spelling and network. Supply unknown.")
     except InputError as exc:
@@ -264,7 +266,8 @@ def main(argv=None):
         return fail(6, f"Invalid outage feed: {exc}")
 
     meta = provenance(url, OWNER, licence=LICENCE, latest_data=stamp.isoformat() if stamp else None)
-    meta.update(dataset_url=dataset, outage_type=args.type, source_rows=total, complete=not skipped,
+    meta.update(dataset_url=dataset, outage_type=args.type, source_rows=total,
+                complete=not skipped and not (term and incomplete),
                 skipped_count=len(skipped), skipped=skipped,
                 source_groups=len(rows), paging_complete=True, total_incidents=len(records), returned=len(selected), warning=warning)
     if args.json:

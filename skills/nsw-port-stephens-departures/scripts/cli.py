@@ -24,7 +24,8 @@ OWNER = "Love Port Stephens"
 LICENCE = "No open licence found"
 NOTICE = ("Scheduled listings only. The board may omit earlier departures and services. "
           "Board update time does not establish operator confirmation, seats or boarding point.")
-OUTAGE_NOTICE = "Live departure information is temporarily unavailable. Please check again shortly."
+OUTAGE_MESSAGE = "Live departure information is temporarily unavailable"
+OUTAGE_NOTICE = OUTAGE_MESSAGE + ". Please check again shortly."
 # HTML rel is a space-separated list of link types.
 PAGING = re.compile(
     r"""(?<![\w-])rel\s*=\s*(?:["'](?:[^"']*\s)?)?next(?=["'\s/>])"""
@@ -141,6 +142,8 @@ def parse(page, now, skipped=None):
         raise ValueError("Paged departure board")
     if re.fullmatch(rf"<p>\s*{re.escape(OUTAGE_NOTICE)}\s*</p>", table.strip()):
         raise BoardUnavailable(OUTAGE_NOTICE)
+    if OUTAGE_MESSAGE in table:
+        raise ValueError("Temporary-outage notice mixed with other board content")
     stamp = None
     if "Last Updated:" in table:
         stamp, = re.findall(r'Last Updated: <time datetime="([^"]+)">', table)

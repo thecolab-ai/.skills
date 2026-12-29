@@ -34,14 +34,16 @@ group positions in `meta.skipped` and `skipped_count`. With omissions,
 `source_rows` counts the grouped source rows for retained incidents before
 filtering, and `total_incidents` counts those incidents. Fail if no incident
 survives or the requested area cannot be verified in a feed with skipped
-incidents or incomplete area coverage.
+incidents or incomplete area coverage. Area searches keep known matches,
+but warn and set `complete` false if any incident has incomplete area
+coverage, even when that incident is not among the matches.
 
 Keep `outage_cause_sub` and the operator's offset-free `start_date_time`,
 `end_date_time` and `est_restore_time` text. Treat blanks, None and
 the epoch placeholder 1970-01-01 00:00 as missing. If one of these four
 extra fields is malformed or disagrees across areas, withhold that field
 and report it in `withheld_fields` and the warning. The `complete` flag
-refers to incident coverage. Separately cached catalogue metadata
+refers to incident coverage, not supplementary fields. Separately cached catalogue metadata
 can lag this feed. Filter only after collecting all areas and emit one
 record per incident. The single-premise dataset is outside scope.
 

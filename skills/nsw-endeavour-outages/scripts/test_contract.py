@@ -19,7 +19,8 @@ STAMP = "2026-12-23T10:59:19+00:00"
 NOW = datetime(2026, 12, 23, 11, 5, tzinfo=timezone.utc)
 
 
-def run(code, *args, kind="unplanned", rows=ROWS, count=77, now=NOW, error=None, groups=None, skipped=()):
+def run(code, *args, kind="unplanned", rows=ROWS, count=77, now=NOW, error=None, groups=None, skipped=(),
+        incomplete_area_search=False):
     info = {"data_processed": STAMP, "records_count": str(count)}
     dataset = {"dataset_id": cli.SOURCES[kind], "metas": {"default": info}}
     def response(url, **kwargs):
@@ -42,7 +43,7 @@ def run(code, *args, kind="unplanned", rows=ROWS, count=77, now=NOW, error=None,
     elif rows:
         meta = payload["meta"]
         assert datetime.fromisoformat(meta["latest_data"]) == datetime.fromisoformat(rows[0]["updated_at"])
-        assert meta["complete"] == (not skipped)
+        assert meta["complete"] == (not skipped and not incomplete_area_search), meta
         if skipped:
             assert meta["skipped"] == list(skipped) and meta["skipped_count"] == len(skipped)
             assert all(name in meta["warning"] for name in skipped)
@@ -61,13 +62,21 @@ def check_incomplete_areas():
     kwargs = dict(kind="planned", rows=rows, now=datetime(2026, 12, 29, 7, tzinfo=timezone.utc))
     data = run(0, **kwargs)
     assert len(data["results"]) == 3 and data["meta"]["source_rows"] == 30
+    mount_lambie = dict(rows[0], incident_id="Test Mount Lambie", cityname="MOUNT LAMBIE", postcode="2790",
+                        customers_affected=rows[0]["n"])
+    result = run(0, "--area", "Mount Lambie", **dict(kwargs, rows=[mount_lambie, *rows]),
+                 incomplete_area_search=True)
+    match, = result["results"]
+    assert match["incident_id"] == mount_lambie["incident_id"] and match["area_coverage_complete"]
+    assert all(row["incident_id"] in result["meta"]["warning"] for row in rows)
+    assert "Other matches may be missing" in result["meta"]["warning"]
     for record, source in zip(data["results"], rows):
         assert not record["area_coverage_complete"]
         assert record["incident_id"] == source["incident_id"] and record["incident_status"] == source["incident_status"]
         assert record["incident_customers"] == source["customers_affected"]
         assert record["start_date_time"] == source["start_date_time"] and record["cause"] == source["cause"]
         assert record["areas"] == [dict(suburb=source["cityname"], postcode=source["postcode"], source_rows=source["n"])]
-        assert run(0, "--area", source["cityname"], **kwargs)["results"] == [record]
+        assert run(0, "--area", source["cityname"], **kwargs, incomplete_area_search=True)["results"] == [record]
         assert record["incident_id"] in data["meta"]["warning"]
     assert "area coverage" in data["meta"]["warning"].lower()
     run(6, "--area", "Unknown", **kwargs)
