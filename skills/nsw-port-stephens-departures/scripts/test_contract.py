@@ -69,6 +69,19 @@ def main():
     assert unavailable["type"] == "upstream_unavailable" and "temporarily unavailable" in unavailable["message"]
     mixed_board = PAGE.replace("<table>", f"<p>{cli.OUTAGE_NOTICE}</p><table>", 1)
     invoke(page=mixed_board, expected=6)
+    for notice in (
+            "<p>Live departure\ninformation is temporarily unavailable.</p>",
+            "<p>Live dep<em>ar<strong>ture</strong></em> information is temporarily unavailable.</p>",
+            "<p>LIVE&nbsp;DEPARTURE INFORMATION IS TEMPORARILY UNAVAIL&#65;BLE.</p>",
+            "<div>Live departure<br/>information is</div><div>temporarily unavailable.</div>"):
+        invoke(page=PAGE.replace("<table>", notice + "<table>", 1), expected=6)
+    baseline = invoke()["results"]
+    for hidden_notice in (
+            f"<!-- {cli.OUTAGE_NOTICE} -->",
+            f"<script>const message = '{cli.OUTAGE_NOTICE}';</script>",
+            f"<style>/* {cli.OUTAGE_NOTICE} */</style>"):
+        board = invoke(page=PAGE.replace("<table>", hidden_notice + "<table>", 1))
+        assert len(board["results"]) == 2 and board["results"] == baseline
     malformed_notice = outage.replace("</p>", "</p><table>")
     invoke(page=malformed_notice, expected=6)
     for page, status, marker in ((outage, 0, "[SKIP]"), (malformed_notice, 1, "[FAIL]")):

@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://loveps.com.au/departures/"
@@ -142,7 +143,7 @@ def parse(page, now, skipped=None):
         raise ValueError("Paged departure board")
     if re.fullmatch(rf"<p>\s*{re.escape(OUTAGE_NOTICE)}\s*</p>", table.strip()):
         raise BoardUnavailable(OUTAGE_NOTICE)
-    if OUTAGE_MESSAGE in table:
+    if OUTAGE_MESSAGE.casefold() in empty_page.visible(table).casefold():
         raise ValueError("Temporary-outage notice mixed with other board content")
     stamp = None
     if "Last Updated:" in table:
