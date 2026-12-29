@@ -1,0 +1,35 @@
+[
+  {
+    "resultId": 6563,
+    "fullHouse": "Legislative Council",
+    "session": "55th/1st",
+    "house": "LC",
+    "type": "Motion",
+    "title": "Residential Tenancies",
+    "dateIntroduced": "2024-02-07T00:00:00",
+    "status": "Lapsed in LC",
+    "billNumber": -1
+  },
+  {
+    "resultId": 5042,
+    "fullHouse": "Legislative Council",
+    "session": "55th/1st",
+    "house": "LC",
+    "type": "Bill",
+    "title": "Residential Tenancies (Rent Control) Amendment",
+    "dateIntroduced": "2022-07-06T00:00:00",
+    "status": "Negatived in LC",
+    "billNumber": 25
+  },
+  {
+    "resultId": 5667,
+    "fullHouse": "Legislative Council",
+    "session": "56th/1st",
+    "house": "LC",
+    "type": "Bill",
+    "title": "Residential Tenancies (Rent Control) Amendment",
+    "dateIntroduced": "2026-09-02T00:00:00",
+    "status": "2nd Reading",
+    "billNumber": 25
+  }
+]

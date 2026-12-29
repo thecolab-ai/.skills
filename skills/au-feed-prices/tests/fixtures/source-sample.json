@@ -1,0 +1,7 @@
+{
+  "link": "https://assets.dairyaustralia.com.au/api/public/content/Hay-Report-Historical-Data-18-December-2026?v=76629cd2",
+  "historical": "Hay Report - Historical Data - 18 December 2026",
+  "insights": "Hay Report - Weekly Insights - 18 December 2026",
+  "unit": "historical weekly price ranges and midpoints, by region and variety ($/tonne)",
+  "fields": ["Min", "Max", "Midpoint", "$ Change"]
+}

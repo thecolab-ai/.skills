@@ -1,0 +1,83 @@
+{
+  "package": {
+    "name": "social-housing-register",
+    "license_id": "CC-BY-4.0",
+    "resources": [
+      {
+        "name": "Social housing register at 30 Sep 2026 - Data File",
+        "format": "CSV",
+        "id": "a8adf2cd-922f-48f0-95c3-f9c37bb8030d",
+        "url": "https://www.data.qld.gov.au/dataset/963c1f5e-3819-4b02-af0c-8695739ca4cf/resource/a8adf2cd-922f-48f0-95c3-f9c37bb8030d/download/social-housing-register-at-30-september-2026.csv",
+        "datastore_active": true
+      },
+      {
+        "name": "Social Housing Register at 30 Sep 2026 - Explanatory Notes",
+        "format": "CSV",
+        "id": "6c964325-4509-41ac-9772-c7e4a9d66774",
+        "url": "https://www.data.qld.gov.au/dataset/963c1f5e-3819-4b02-af0c-8695739ca4cf/resource/6c964325-4509-41ac-9772-c7e4a9d66774/download/social-housing-register-at-30-september-2026-explanatory-notes.csv",
+        "datastore_active": true
+      }
+    ],
+    "num_resources": 2
+  },
+  "query": {
+    "sql": "SELECT \"LocalGovtAuthority\", \"ApplicationListStatusDesc\", \"ApplicationListCategory\", \"RehousingListDesc\", COUNT(*) AS applications, COUNT(\"PeopleonApplication\") AS populated, SUM(\"PeopleonApplication\") AS people, MIN(\"PeopleonApplication\") AS smallest FROM \"a8adf2cd-922f-48f0-95c3-f9c37bb8030d\" GROUP BY 1,2,3,4",
+    "records": [
+      {
+        "LocalGovtAuthority": "Gold Coast City Council",
+        "ApplicationListStatusDesc": "ACTIVE",
+        "ApplicationListCategory": "Very High",
+        "RehousingListDesc": "Housing Register Applicants",
+        "applications": 1990,
+        "populated": 1990,
+        "people": 2824,
+        "smallest": 1
+      },
+      {
+        "LocalGovtAuthority": "Brisbane City Council",
+        "ApplicationListStatusDesc": "ACTIVE",
+        "ApplicationListCategory": "Very High",
+        "RehousingListDesc": "Housing Register Applicants",
+        "applications": 5121,
+        "populated": 5121,
+        "people": 8083,
+        "smallest": 1
+      },
+      {
+        "LocalGovtAuthority": "Brisbane City Council",
+        "ApplicationListStatusDesc": "INACTIVE",
+        "ApplicationListCategory": "High",
+        "RehousingListDesc": "Housing Register Applicants",
+        "applications": 18,
+        "populated": 18,
+        "people": 23,
+        "smallest": 1
+      },
+      {
+        "LocalGovtAuthority": "Gold Coast City Council",
+        "ApplicationListStatusDesc": "INACTIVE",
+        "ApplicationListCategory": "Very High",
+        "RehousingListDesc": "Housing Register Applicants",
+        "applications": 77,
+        "populated": 77,
+        "people": 99,
+        "smallest": 1
+      },
+      {
+        "LocalGovtAuthority": "Brisbane City Council",
+        "ApplicationListStatusDesc": "INACTIVE",
+        "ApplicationListCategory": "Very High",
+        "RehousingListDesc": "Housing Register Applicants",
+        "applications": 538,
+        "populated": 538,
+        "people": 814,
+        "smallest": 1
+      }
+    ]
+  },
+  "count": {
+    "total": 7744,
+    "total_was_estimated": false,
+    "resource_id": "a8adf2cd-922f-48f0-95c3-f9c37bb8030d"
+  }
+}

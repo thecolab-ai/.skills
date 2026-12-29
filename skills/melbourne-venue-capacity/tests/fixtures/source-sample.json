@@ -1,0 +1,54 @@
+{
+  "seats": [
+    {
+      "census_year": "2025",
+      "property_id": "110655",
+      "clue_small_area": "Melbourne (CBD)",
+      "trading_name": "Riverland Bar",
+      "business_address": "Vault 1-12 & 13A-13B 1 Princes Walk MELBOURNE VIC 3000",
+      "industry_anzsic4_description": "Pubs, Taverns and Bars",
+      "seating_type": "Seats - Outdoor",
+      "number_of_seats": 285,
+      "longitude": 144.96893489784398,
+      "latitude": -37.8186591927878
+    },
+    {
+      "census_year": "2025",
+      "property_id": "110655",
+      "clue_small_area": "Melbourne (CBD)",
+      "trading_name": "Riverland Bar",
+      "business_address": "Vault 1-12 & 13A-13B 1 Princes Walk MELBOURNE VIC 3000",
+      "industry_anzsic4_description": "Pubs, Taverns and Bars",
+      "seating_type": "Seats - Indoor",
+      "number_of_seats": 20,
+      "longitude": 144.96893489784398,
+      "latitude": -37.8186591927878
+    }
+  ],
+  "patrons": [
+    {
+      "census_year": "2025",
+      "property_id": "110655",
+      "clue_small_area": "Melbourne (CBD)",
+      "trading_name": "Riverland Bar",
+      "business_address": "Vault 1-12 & 13A-13B 1 Princes Walk MELBOURNE VIC 3000",
+      "number_of_patrons": 300,
+      "longitude": 144.96893489784398,
+      "latitude": -37.8186591927878
+    }
+  ],
+  "missing": [
+    {
+      "census_year": "2002",
+      "property_id": "101345",
+      "clue_small_area": "Melbourne (CBD)",
+      "trading_name": "Bar Rush",
+      "business_address": "Kiosk 12, 0 Campbell Arcade MELBOURNE 3000",
+      "industry_anzsic4_description": "Takeaway Food Services",
+      "seating_type": "Seats - Indoor",
+      "number_of_seats": 20,
+      "longitude": null,
+      "latitude": null
+    }
+  ]
+}

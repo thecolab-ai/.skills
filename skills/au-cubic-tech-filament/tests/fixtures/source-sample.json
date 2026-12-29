@@ -1,0 +1,14 @@
+{
+  "products": [{
+    "id": 7939244617,
+    "handle": "pla-filament-1-75",
+    "title": "Example PLA+ 1.75mm 1kg",
+    "options": [{"name": "Color", "position": 1, "values": ["Black", "Cold White"]}],
+    "variants": [
+      {"id": 25568980361, "product_id": 7939244617, "title": "Black", "option1": "Black",
+       "price": "21.56", "sku": "PLA0101", "available": true, "updated_at": "2026-12-24T05:51:34+11:00"},
+      {"id": 2, "product_id": 7939244617, "title": "Cold White", "option1": "Cold White",
+       "price": "21.56", "sku": "PLA0102", "available": false, "updated_at": "2026-12-23T12:34:56+11:00"}
+    ]
+  }]
+}

@@ -1,0 +1,16 @@
+{
+  "intro": "<html><p>Our&nbsp;all-day solar feed-in benchmark for 2026-27&nbsp;is 3.4 to 6.5 c/kWh.</p><table>",
+  "rows": [
+    "<tr><td><strong>Year</strong></td><td><strong>IPART’s all -day benchmark range&nbsp;</strong></td></tr>",
+    "<tr><td>2026-27</td><td><span>3.4 to 6.5 c/kW</span></td></tr>",
+    "<tr><td>2025-26</td><td><span>4.8 to 7.3 c/kWh</span></td></tr>",
+    "<tr><td>2024-25</td><td>4.9 to 6.3 c/kWh</td></tr>",
+    "<tr><td>2023-24</td><td>7.7 to 9.4 c/kWh</td></tr>",
+    "<tr><td>2022-23</td><td>6.2 to 10.4 c/kWh</td></tr>",
+    "<tr><td>2021-22</td><td>4.6-5.5c/kWh</td></tr>",
+    "<tr><td>2020-21</td><td>6.0 – 7.3 c/kWh</td></tr>",
+    "<tr><td>2019-20</td><td>8.5 - 10.4 c/kWh</td></tr>",
+    "<tr><td>2018-19</td><td>6.9 to 8.4 c/kWh</td></tr>"
+  ],
+  "end": "</table></html>"
+}

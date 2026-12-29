@@ -1,0 +1,53 @@
+{
+  "total_count": 4,
+  "results": [
+    {
+      "council_ref": "BP-2019-1041",
+      "permit_number": "23655-190148-0",
+      "issue_date": "2019-07-22",
+      "address": "Queen Victoria Market, 65-159 Victoria Street, MELBOURNE VIC 3000",
+      "desc_of_works": "Proposed alterations to existing building at Queen Victoria Market (Loading Dock Building)",
+      "estimated_cost_of_works": 100000,
+      "rbs_number": "BS-U 23655",
+      "commence_by_date": "2020-06-12",
+      "completed_by_date": "2022-06-12",
+      "permit_certificate_type": "Certificate of Final Inspection"
+    },
+    {
+      "council_ref": "BP-2019-1041",
+      "permit_number": "23655-190148-0V",
+      "issue_date": "2019-07-22",
+      "address": "Queen Victoria Market, 65-159 Victoria Street, MELBOURNE VIC 3000",
+      "desc_of_works": "Proposed alterations to existing building at Queen Victoria Market (Loading Dock Building)",
+      "estimated_cost_of_works": 100000,
+      "rbs_number": "BS-U 23655",
+      "commence_by_date": "2020-06-12",
+      "completed_by_date": "2022-06-12",
+      "permit_certificate_type": "Certificate of Final Inspection"
+    },
+    {
+      "council_ref": "BP-2019-1041",
+      "permit_number": "23655-190148-0",
+      "issue_date": "2019-06-12",
+      "address": "Queen Victoria Market, 65-159 Victoria Street, MELBOURNE VIC 3000",
+      "desc_of_works": "Proposed alterations to existing building at Queen Victoria Market (Loading Dock Building)",
+      "estimated_cost_of_works": 100000,
+      "rbs_number": "BS-U 23655",
+      "commence_by_date": "2020-06-12",
+      "completed_by_date": "2022-06-12",
+      "permit_certificate_type": "Building Permit"
+    },
+    {
+      "council_ref": "BP-2019-1041",
+      "permit_number": "23655-190148-0V",
+      "issue_date": "2019-06-12",
+      "address": "Queen Victoria Market, 65-159 Victoria Street, MELBOURNE VIC 3000",
+      "desc_of_works": "Proposed alterations to existing building at Queen Victoria Market (Loading Dock Building)",
+      "estimated_cost_of_works": 100000,
+      "rbs_number": "BS-U 23655",
+      "commence_by_date": "2020-06-12",
+      "completed_by_date": "2022-06-12",
+      "permit_certificate_type": "Building Permit"
+    }
+  ]
+}

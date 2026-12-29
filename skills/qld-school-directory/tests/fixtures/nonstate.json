@@ -1,0 +1,28 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          151.978026,
+          -28.035706
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "CentreName": "St Patrick's School (Allora)",
+        "CentreCode": "5183",
+        "IsOrgUnit": false,
+        "CentreType": "NSS",
+        "CentreTypeDescription": "Non-State School",
+        "SchoolType": "Primary school",
+        "ActualAddress": [
+          "35 Arnold Street",
+          "Allora 4362"
+        ],
+        "YearRange": "Prep Year to Year 6"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

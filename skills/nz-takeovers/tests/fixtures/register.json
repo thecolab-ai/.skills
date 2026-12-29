@@ -1,0 +1,97 @@
+{
+  "Transactions": [
+    {
+      "ID": 1094,
+      "Title": "Smartpay Holdings Limited",
+      "OtherCompany": "Shift4 Holdings Limited",
+      "Date": "2025-10-14",
+      "TransactionType": "Scheme of arrangement",
+      "Exemptions": "No",
+      "Link": "/transactions/transactions-register/smartpay-holdings-limited-2025"
+    },
+    {
+      "ID": 1110,
+      "Title": "Rakon Limited",
+      "OtherCompany": "Bourns, Inc",
+      "Date": "2026-02-09",
+      "TransactionType": "Takeover offer (Full)",
+      "Exemptions": "Yes",
+      "Link": "/transactions/transactions-register/rakon-limited-2026"
+    },
+    {
+      "ID": 1112,
+      "Title": "Bremworth Limited",
+      "OtherCompany": "Floorscape Limited (a subsidiary of Mohawk Industries, Inc., which was also the guarantor)",
+      "Date": "",
+      "TransactionType": "Scheme of arrangement",
+      "Exemptions": "Yes",
+      "Link": "/transactions/transactions-register/bremworth-limited"
+    },
+    {
+      "ID": 1113,
+      "Title": "Goodman NZ Limited ",
+      "OtherCompany": "",
+      "Date": "2026-07-27",
+      "TransactionType": "Shareholder meeting (Share buyback)",
+      "Exemptions": "No",
+      "Link": "/transactions/transactions-register/goodman-nz-limited"
+    },
+    {
+      "ID": 1118,
+      "Title": "Bremworth Limited",
+      "OtherCompany": "Mangawhai Collective Limited",
+      "Date": "2026-09-04",
+      "TransactionType": "Takeover offer (Partial)",
+      "Exemptions": "No",
+      "Link": "/transactions/transactions-register/bremworth-limited-2026"
+    }
+  ],
+  "TransactionTypes": [
+    {
+      "ID": "Scheme of arrangement",
+      "Title": "Scheme of arrangement"
+    },
+    {
+      "ID": "Shareholder meeting",
+      "Title": "Shareholder meeting"
+    },
+    {
+      "ID": "Allotment",
+      "Title": "&nbsp;&nbsp;• Allotment"
+    },
+    {
+      "ID": "Acquisition",
+      "Title": "&nbsp;&nbsp;• Acquisition"
+    },
+    {
+      "ID": "Share buyback",
+      "Title": "&nbsp;&nbsp;• Share buyback"
+    },
+    {
+      "ID": "Takeover offer",
+      "Title": "Takeover offer"
+    },
+    {
+      "ID": "Full",
+      "Title": "&nbsp;&nbsp;• Full"
+    },
+    {
+      "ID": "Partial",
+      "Title": "&nbsp;&nbsp;• Partial"
+    },
+    {
+      "ID": "Compulsory acquisition",
+      "Title": "&nbsp;&nbsp;• Compulsory acquisition"
+    }
+  ],
+  "Exemptions": [
+    {
+      "ID": "Yes",
+      "Title": "Yes"
+    },
+    {
+      "ID": "No",
+      "Title": "No"
+    }
+  ]
+}

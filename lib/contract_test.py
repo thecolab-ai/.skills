@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import ast
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import re
 import subprocess
@@ -32,6 +34,16 @@ NON_OUTBOUND_LITERAL_HOSTS = {
     "www.w3.org",
 }
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def assert_empty_text(main, arguments: list[str], note: str) -> None:
+    """Check default output under the caller's deterministic source fixture."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = main(arguments)
+    assert code == 0, (code, out.getvalue(), err.getvalue())
+    assert not err.getvalue(), err.getvalue()
+    assert note in out.getvalue(), out.getvalue()
 
 
 def _python_files(skill_dir: Path) -> list[Path]:

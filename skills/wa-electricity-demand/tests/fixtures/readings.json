@@ -1,0 +1,4 @@
+{
+  "estimate": {"asAtTimeStamp":"2026-12-23T20:34:32+08:00","operationalDemandEstimate":2866.6606,"operationalWithdrawalEstimate":-7.8730},
+  "interval": {"dispatchInterval":"2026-12-21T08:00:00+08:00","asAtTimeStamp":"2026-12-21T08:05:00+08:00","operationalDemand":1977.75867,"operationalWithdrawal":-16.31800}
+}

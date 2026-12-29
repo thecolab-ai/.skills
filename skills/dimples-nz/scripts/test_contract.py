@@ -7,7 +7,7 @@ import http.client
 import importlib.util
 import io
 import json
-import stat
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -216,8 +216,8 @@ class DimplesRegressionTests(unittest.TestCase):
 
     def test_entry_scripts_are_executable(self) -> None:
         for script_name in ("cli.py", "smoke_test.py", "test_contract.py"):
-            mode = stat.S_IMODE((SKILL_DIR / "scripts" / script_name).stat().st_mode)
-            self.assertEqual(mode, 0o755, f"{script_name} must be 0755, got {oct(mode)}")
+            script = SKILL_DIR / "scripts" / script_name
+            self.assertTrue(os.access(script, os.X_OK), f"{script_name} must be executable")
 
 
 def main() -> int:

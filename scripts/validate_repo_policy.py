@@ -40,6 +40,7 @@ LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 SHARED_RUNTIME_MODULES = frozenset(
     {
         "contract_test.py",
+        "empty_page.py",
         "nzfetch.py",
         "nztime.py",
         "result_contract.py",

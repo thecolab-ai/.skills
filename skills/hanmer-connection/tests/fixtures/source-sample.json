@@ -1,0 +1,22 @@
+{
+  "daily": [
+    "<h1>Daily Scenic Service</h1><h2>Departures &amp; Arrivals</h2>",
+    "<div class=\"faq__item\"><h5>Christchurch to Hanmer Springs</h5><div class=\"faq__answer typography\">",
+    "<p>Bus Interchange - 8.50am</p>",
+    "<p>Rolleston Ave opposite Canterbury Museum - 9.00am</p>",
+    "<p>Christchurch Airport (only if selected at time of booking) - 9.15am</p>",
+    "<p>Amberley - 10.00am</p>",
+    "<p>Hanmer Springs - 11.00am</p>",
+    "</div></div>",
+    "<div class=\"faq__item\"><h5>Hanmer Springs to Christchurch</h5><div class=\"faq__answer typography\">",
+    "<p>Hanmer Springs - 4.30pm</p>",
+    "<p>Amberley - 5.30pm</p>",
+    "<p>Christchurch Airport (only if selected at time of booking) - 6.15pm</p>",
+    "<p>Bus Interchange - 6.20pm</p>",
+    "<p>Rolleston Ave opposite Canterbury Museum - 6.30pm</p>",
+    "</div></div>",
+    "<p>Christchurch Airport has an extra $20 charge per person included if selected.</p>",
+    "<p>The coach does not stop without a booking.</p></html>"
+  ],
+  "home": "<h2>Daily Scenic Service $80 Adult Return</h2></html>"
+}

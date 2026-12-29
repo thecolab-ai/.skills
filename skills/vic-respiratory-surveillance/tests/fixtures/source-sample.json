@@ -1,0 +1,14 @@
+{
+  "published": "11 December 2026",
+  "as_at": "9 December 2026",
+  "ending": "5 December 2026",
+  "periods": ["22 Nov 2026 to 28 Nov 2026", "29 Nov 2026 to 5 Dec 2026"],
+  "activity": {"COVID-19": "low", "Influenza": "low-moderate", "RSV": "low"},
+  "counts": {
+    "COVID-19": [528, 620],
+    "influenza A": [1383, 1234],
+    "influenza B": [209, 151],
+    "influenza (overall)": [1593, 1385],
+    "RSV": [118, 141]
+  }
+}

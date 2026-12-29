@@ -1,0 +1,30 @@
+[
+  {
+    "identifier": "00000000001",
+    "name": "Example Person",
+    "periodstart": "2025-05-29T00:00:00.000",
+    "periodend": "2028-05-29T00:00:00.000",
+    "status": "Active",
+    "license_class": "Civil;Structural",
+    "license_condition": "Not able to work in the building and construction industry",
+    "verification_status": "Authorized"
+  },
+  {
+    "identifier": "00000000002",
+    "name": "Example Tester",
+    "periodstart": "2025-06-11T00:00:00.000",
+    "periodend": "2028-06-11T00:00:00.000",
+    "status": "Active",
+    "license_class": "Mechanical;Fire Safety;Electrical",
+    "verification_status": "Authorized"
+  },
+  {
+    "identifier": "00000000003",
+    "name": "Example Person",
+    "periodstart": "2025-03-05T00:00:00.000",
+    "periodend": "2028-03-06T00:00:00.000",
+    "status": "Active",
+    "license_class": "Civil",
+    "verification_status": "Authorized"
+  }
+]

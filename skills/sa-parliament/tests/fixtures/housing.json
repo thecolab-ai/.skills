@@ -1,0 +1,24 @@
+[
+  {
+    "resultId": 7516,
+    "fullHouse": "House of Assembly",
+    "session": "56th/1st",
+    "house": "HA",
+    "type": "Motion",
+    "title": "Regional South Australia",
+    "dateIntroduced": "2026-11-25T12:03:54.017",
+    "status": null,
+    "billNumber": -1
+  },
+  {
+    "resultId": 2362,
+    "fullHouse": "Legislative Council",
+    "session": "51st/2nd",
+    "house": "LC",
+    "type": "Bill",
+    "title": "Statutes Amendment (Affordable Housing)",
+    "dateIntroduced": "0001-01-01T00:00:00",
+    "status": "Passed in LC",
+    "billNumber": 1
+  }
+]

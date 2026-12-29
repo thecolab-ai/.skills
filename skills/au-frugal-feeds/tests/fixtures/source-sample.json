@@ -1,0 +1,5 @@
+[
+  {"id": 31, "date_gmt": "2026-03-08T10:00:00", "modified_gmt": "2026-03-08T10:02:00", "link": "https://www.frugalfeeds.com.au/2026/example-one/", "title": {"rendered": "Example’s $8 Chips &#038; Drink Today Only"}, "categories": [10, 12]},
+  {"id": 30, "date_gmt": "2026-03-01T10:02:00", "modified_gmt": "2026-03-01T10:02:00", "link": "https://www.frugalfeeds.com.au/2026/example-two/", "title": {"rendered": "Sample App Deal"}, "categories": [10]},
+  {"id": 29, "date_gmt": "2026-03-01T10:01:59", "modified_gmt": "2026-03-08T10:00:00", "link": "https://www.frugalfeeds.com.au/2026/example-old/", "title": {"rendered": "Old Announcement"}, "categories": [10]}
+]

@@ -1,0 +1,10 @@
+{
+  "fixture": "trimmed-maori-plus-page-with-invented-records",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "markup": "<link rel=\"canonical\" href=\"https://www.maoriplus.co.nz/categories/advanced-reo\"/><h2 class=\"text-2xl font-bold uppercase mb-4\">Advanced Reo</h2><a href=\"/show/fixture-one\"><picture></picture></a><a href=\"/show/fixture-maori-two\"><picture></picture></a>",
+  "shows": [
+    {"title": "Fixture One", "slug": "fixture-one", "type": "show", "active": true, "publishDate": "2025-01-01T00:00:00.000Z", "unpublishDate": null},
+    {"title": "Fixture Māori Two", "slug": "fixture-maori-two", "type": "show", "active": true, "publishDate": "2025-02-01T00:00:00.000Z", "unpublishDate": "2029-01-01T00:00:00.000Z"}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "note": "Trimmed board structure. All vessel, voyage and berth details are synthetic.",
+  "header": ["Date &amp; Time", "Expected", "ARR / DEP", "Vessel", "Vessel type", "Agent", "From", "To", "In port"],
+  "rows": [
+    ["Wed 23 Dec<br>23:30", "N/A", "<span>Departure</span>", "Sample Ship", "General Cargo Ship", "XXX", "Test Berth", "", "Yes"],
+    ["Thu 24 Dec<br>00:05", "N/A", "<span>Shift</span>", "Trial One", "Bulk Carrier", "XXX", "Wharf A", "Wharf B", "Yes"],
+    ["Tue 5 Jan<br>09:00", "N/A", "<span>Arrival</span>", "Sample Ship", "General Cargo Ship", "XXX", "Test Port", "Test Berth", "No"]
+  ]
+}

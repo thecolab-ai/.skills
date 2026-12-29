@@ -1,0 +1,129 @@
+{
+  "listing": "<strong>Updated: 21 December 2026</strong><a href=\"/system/files/2026-12/List%20of%20RSES%20and%20RSE%20Licensees%20and%20MySuper%20Authtorised%20products%2021%20December%202026.xlsx\">XLSX</a></html>",
+  "List of RSE": [
+    {
+      "A": "Fund ABN",
+      "B": "Registration Number",
+      "C": "Fund Name",
+      "D": "Fund Type",
+      "E": "Fund Status",
+      "F": "Register Address",
+      "G": "Postal Address",
+      "H": "Contact Person",
+      "I": "Contact Telephone Number",
+      "J": "Contact Facsimile Number",
+      "K": "Trustee ABN",
+      "L": "Trustee Name",
+      "M": "Licence Number",
+      "N": "Class of Licence"
+    },
+    {
+      "A": "65714394898",
+      "B": "R1001693",
+      "C": "AustralianSuper",
+      "D": "Public offer fund",
+      "E": "Complying",
+      "K": "94006457987",
+      "L": "AustralianSuper Pty Ltd",
+      "M": "L0000796",
+      "N": "Public offer entities"
+    },
+    {
+      "A": "53226460365",
+      "B": "R1005134",
+      "C": "Aware Super",
+      "D": "Public offer fund",
+      "E": "Complying",
+      "K": "11118202672",
+      "L": "Aware Super Pty Ltd",
+      "M": "L0002127",
+      "N": "Public offer entities"
+    },
+    {
+      "A": "19905422981",
+      "B": "R1067088",
+      "C": "Mercer Super Trust",
+      "D": "Public offer fund",
+      "E": "Complying",
+      "K": "79004717533",
+      "L": "Mercer Superannuation (Australia) Limited",
+      "M": "L0000819",
+      "N": "Extended public offer entities"
+    }
+  ],
+  "List of Licensee": [
+    {
+      "A": "Trustee ABN",
+      "B": "Licence Number",
+      "C": "Trustee Name",
+      "D": "Postal Address",
+      "E": "Class of Licence"
+    },
+    {
+      "A": "94006457987",
+      "B": "L0000796",
+      "C": "AustralianSuper Pty Ltd",
+      "E": "Public offer entities"
+    },
+    {
+      "A": "11118202672",
+      "B": "L0002127",
+      "C": "Aware Super Pty Ltd",
+      "E": "Public offer entities"
+    },
+    {
+      "A": "79004717533",
+      "B": "L0000819",
+      "C": "Mercer Superannuation (Australia) Limited",
+      "E": "Extended public offer entities"
+    }
+  ],
+  "MySuper Products": [
+    {
+      "A": "Trustee Name",
+      "B": "Trustee ABN",
+      "C": "Fund Name",
+      "D": "Fund ABN",
+      "E": "Registration Number",
+      "F": "Fund Type",
+      "G": "Current MySuper Product Name",
+      "H": "Product Unique Identifier",
+      "I": "MySuper Product Type",
+      "J": "Employer Name",
+      "K": "Employer ABN"
+    },
+    {
+      "A": "AustralianSuper Pty Ltd",
+      "B": "94006457987",
+      "C": "AustralianSuper",
+      "D": "65714394898",
+      "E": "R1001693",
+      "F": "Public offer fund",
+      "G": "AustralianSuper MySuper",
+      "H": "65714394898856",
+      "I": "Generic"
+    },
+    {
+      "A": "Mercer Superannuation (Australia) Limited",
+      "B": "79004717533",
+      "C": "Mercer Super Trust",
+      "D": "19905422981",
+      "E": "R1067088",
+      "F": "Public offer fund",
+      "G": "Mercer Santos MySuper",
+      "H": "19905422981977",
+      "I": "Large Employer"
+    },
+    {
+      "A": "Mercer Superannuation (Australia) Limited",
+      "B": "79004717533",
+      "C": "Mercer Super Trust",
+      "D": "19905422981",
+      "E": "R1067088",
+      "F": "Public offer fund",
+      "G": "Mercer WGSP MySuper",
+      "H": "19905422981588",
+      "I": "Large Employer"
+    }
+  ]
+}

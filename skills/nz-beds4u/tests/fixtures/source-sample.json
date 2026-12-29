@@ -1,0 +1,24 @@
+{
+  "suggest": {"resources": {"results": {"products": [
+    {"handle": "test-bed", "title": "Test Bed"}
+  ]}}},
+  "ajax": {
+    "id": 99, "handle": "test-bed", "title": "Test Bed",
+    "available": true, "price_min": 30005, "price_max": 34000,
+    "options": [
+      {"name": "Size", "position": 1, "values": ["Single", "King Single"]},
+      {"name": "Bed or Mattress", "position": 2, "values": ["Mattress Only", "Mattress & Base"]}
+    ],
+    "variants": [
+      {"id": 11, "sku": null, "options": ["Single","Mattress Only"], "price": 30005, "compare_at_price": null, "available": false},
+      {"id": 12, "sku": "EX2", "options": ["King Single","Mattress & Base"], "price": 34000, "compare_at_price": 42500, "available": true}
+    ]
+  },
+  "product": {
+    "id": 99, "handle": "test-bed", "title": "Test Bed", "updated_at": "2026-03-01T10:20:30+13:00",
+    "variants": [
+      {"id": 12, "product_id": 99, "sku": "EX2", "option1": "King Single", "option2": "Mattress & Base", "price": "340.00", "price_currency": "NZD", "compare_at_price": "425.00", "compare_at_price_currency": "NZD"},
+      {"id": 11, "product_id": 99, "sku": null, "option1": "Single", "option2": "Mattress Only", "price": "300.05", "price_currency": "NZD", "compare_at_price": "", "compare_at_price_currency": ""}
+    ]
+  }
+}

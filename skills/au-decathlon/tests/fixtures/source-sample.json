@@ -1,0 +1,26 @@
+{
+  "category": {
+    "category": {"name": "Sample Category", "url": "/sample.html", "numberOfProducts": 1},
+    "seoProductCount": 70,
+    "seoProducts": [
+      {"name": "Sample Shirt", "currency": "AUD", "price": 29.99, "url": "/p/sample-shirt-120.html"},
+      {"name": "Sample Shorts", "currency": "AUD", "price": 30, "url": "/p/sample-shorts-125.html"}
+    ]
+  },
+  "product": {
+    "modelId": "120",
+    "product": {
+      "modelId": "120", "name": "Sample Shirt", "brand": {"name": "Sample"},
+      "partnerName": "Example Seller", "price": {"currency": "AUD", "value": 29.99},
+      "url": "/p/sample-shirt-120.html",
+      "items": [
+        {"itemId": "10", "modelId": "120", "url": "/p/sample-shirt-120.html",
+         "partnerName": "Example Seller", "size": "S", "currency": "AUD",
+         "currentPrice": 29.99, "desactivated": false, "ean": "0123456789012"},
+        {"itemId": "11", "modelId": "120", "url": "/p/sample-shirt-120.html",
+         "partnerName": "Example Seller", "size": "M", "currency": "AUD",
+         "currentPrice": 35, "desactivated": true, "ean": null}
+      ]
+    }
+  }
+}

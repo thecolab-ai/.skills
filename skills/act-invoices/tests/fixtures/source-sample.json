@@ -1,0 +1,112 @@
+[
+  {
+    "id": "kzmf-7uhp",
+    "name": "Notifiable Invoices Register",
+    "licenseId": "CC_40_BY",
+    "rowsUpdatedAt": 1797829506,
+    "metadata": {
+      "custom_fields": {
+        "Data Set Coverage": {
+          "Geospatial Coverage": "ACT",
+          "Update Frequency": "Monthly",
+          "Temporal Coverage": "July 2015 - October 2026"
+        }
+      }
+    },
+    "columns": [
+      {
+        "fieldName": "supplier_name",
+        "dataTypeName": "text",
+        "format": {}
+      },
+      {
+        "fieldName": "supplier_abn",
+        "dataTypeName": "text",
+        "format": {}
+      },
+      {
+        "fieldName": "reporting_entity",
+        "dataTypeName": "text",
+        "format": {}
+      },
+      {
+        "fieldName": "publish_description",
+        "dataTypeName": "text",
+        "format": {}
+      },
+      {
+        "fieldName": "date_invoice_received",
+        "dataTypeName": "calendar_date",
+        "format": {
+          "view": "date_dmy",
+          "align": "left"
+        }
+      },
+      {
+        "fieldName": "payment_date",
+        "dataTypeName": "calendar_date",
+        "format": {
+          "view": "date_dmy",
+          "align": "left"
+        },
+        "cachedContents": {
+          "largest": "2026-11-30T00:00:00.000"
+        }
+      },
+      {
+        "fieldName": "payment_amount",
+        "dataTypeName": "number",
+        "format": {
+          "precisionStyle": "currency",
+          "currencyStyle": "AUD",
+          "precision": "2"
+        }
+      },
+      {
+        "fieldName": "contract_number",
+        "dataTypeName": "text",
+        "format": {}
+      }
+    ]
+  },
+  [
+    {
+      "total": "20"
+    }
+  ],
+  [
+    {
+      "supplier_name": "TELSTRA LIMITED",
+      "supplier_abn": "64 086 174 781",
+      "reporting_entity": "DCBR",
+      "publish_description": "ICT - TELECOMMUNICATIONS EXPENDITURE",
+      "date_invoice_received": "2026-11-09T00:00:00.000",
+      "payment_date": "2026-11-17T00:00:00.000",
+      "payment_amount": "78210.63",
+      "contract_number": "RITM2605667",
+      "row_id": "row-eyvf-2nci~kh5e"
+    },
+    {
+      "supplier_name": "ICT-TELECOMMUNICATION USAGE EXPENDITURE",
+      "supplier_abn": "64 086 174 781",
+      "reporting_entity": "DCBR",
+      "publish_description": "ICT-TELECOMMUNICATION USAGE EXPENDITURE",
+      "date_invoice_received": "2026-10-05T00:00:00.000",
+      "payment_date": "2026-10-27T00:00:00.000",
+      "payment_amount": "78630.39",
+      "contract_number": "RITM2605667",
+      "row_id": "row-i639_ref5_2sy5"
+    },
+    {
+      "supplier_name": "ICT-TELECOMMUNICATION USAGE EXPENDITURE",
+      "supplier_abn": "64 086 174 781",
+      "reporting_entity": "DCBR",
+      "publish_description": "ICT-TELECOMMUNICATION USAGE EXPENDITURE",
+      "date_invoice_received": "2026-09-08T00:00:00.000",
+      "payment_date": "2026-10-06T00:00:00.000",
+      "payment_amount": "78708.07",
+      "contract_number": "RITM2605667",
+      "row_id": "row-hwuz-ea6e.i8jx"
+    }
+  ]
+]

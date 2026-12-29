@@ -1,0 +1,10 @@
+{
+  "resources":{"results":{"products":[{"handle":"snuggle-sofa-bed","url":"/products/snuggle-sofa-bed","title":"Cushie Snuggle Sofa Bed"}]}},
+  "product":{
+    "title":"Cushie Snuggle Sofa Bed","handle":"snuggle-sofa-bed","updated_at":"2026-12-23T21:56:38+11:00",
+    "variants":[
+      {"id":43082843357226,"title":"Sleeper Chair Bed / Denim","price":"602.00","price_currency":"AUD","sku":"CUSB-TW-DNM-SET"},
+      {"id":43082843389994,"title":"Sleeper Chair Bed / Light Green","price":"657.00","price_currency":"AUD","sku":"CUSB-TW-LTGN-SET"}
+    ]
+  }
+}

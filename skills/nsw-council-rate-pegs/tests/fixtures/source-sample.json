@@ -1,0 +1,48 @@
+{
+  "2026-27": [
+    {
+      "B": "Final rate pegs and components for all councils, 2026-27"
+    },
+    {
+      "B": "Council",
+      "I": "Core Rate Peg",
+      "L": "Population factor",
+      "M": "Final Rate Peg"
+    },
+    {
+      "B": "Albury ",
+      "I": "0.03",
+      "L": "6.0000000000000001E-3",
+      "M": "3.5999999999999997E-2"
+    },
+    {
+      "B": "Yass Valley",
+      "I": "3.4000000000000002E-2",
+      "L": "0",
+      "M": "3.4000000000000002E-2"
+    }
+  ],
+  "2027-28": [
+    {
+      "B": "Final rate pegs and components for all councils, 2027-28"
+    },
+    {
+      "B": "Council",
+      "H": "Core Rate Peg",
+      "K": "Population factor",
+      "L": "Final Rate Peg"
+    },
+    {
+      "B": "Albury ",
+      "H": "3.7999999999999999E-2",
+      "K": "5.0000000000000001E-3",
+      "L": "4.2999999999999997E-2"
+    },
+    {
+      "B": "Yass Valley",
+      "H": "3.9E-2",
+      "K": "0",
+      "L": "3.9E-2"
+    }
+  ]
+}

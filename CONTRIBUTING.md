@@ -78,6 +78,17 @@ when the final bounded attempt ends in HTTP 429 and exposes the raw upstream `Re
 `retry_after` (`None` when absent). Preserve that value in structured output so a caller can decide
 when to schedule a later request; do not turn rate limiting into an empty result.
 
+**An empty answer needs proof.** An honest error is fine. A false "no results" is not. Pass `same_page=True` so
+a redirect to anything but another way of writing the same address raises instead of being read as an answer.
+Before an HTML page is reported as empty, run `empty_page.check(page, region=..., notice=..., fields=...)` from the
+same `lib/` folder on the whole, unedited page. `region` is a CSS selector for the element the source displays its
+answer in, `notice` the source's own "no results" line or zero count, and `fields` the form controls that must show
+the search that was made. It refuses hidden notices, loading or failure text, damaged markup, other searches and
+further pages. If the source shows nothing of the kind, exit 6: an empty table is not evidence. Use
+`empty_page.whole_list(page)` when a populated page is presented as the whole list, `empty_page.loaded(page)` on each
+earlier page of a longer one, and wrap decoded JSON in
+`empty_page.no_error(...)`, which refuses an error sent beside the data.
+
 **Pick the right entry point — it decides challenge handling for you:**
 
 - `fetch_text(url, ...)` for HTML / XML / RSS / CSV / any text. It **never** mis-reads a real page

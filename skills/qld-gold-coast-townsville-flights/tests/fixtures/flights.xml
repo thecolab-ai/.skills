@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<flights TimeStamp="2026-07-07T23:56:00">
+  <flight><public>N</public><flightNumber>XX404</flightNumber></flight>
+  <flight>
+    <homeAirport>YBCG</homeAirport><public>Y</public><vector>A</vector>
+    <flightNumber>XX20</flightNumber><codeShares><codeShare>AB123</codeShare><codeShare>CD23</codeShare></codeShares>
+    <portIATA>AAA</portIATA><portName>Example North</portName>
+    <scheduled>2026-07-07T23:55:00</scheduled><estimated>2026-07-08T00:19:00</estimated>
+    <statusMsgPublic>Delayed</statusMsgPublic><statusMsgStaff>Internal</statusMsgStaff>
+    <gate>3</gate><carousel>1</carousel>
+  </flight>
+  <flight>
+    <homeAirport>YBCG</homeAirport><public>Y</public><vector>D</vector>
+    <flightNumber>XX20</flightNumber><codeShares/>
+    <portIATA>BBB</portIATA><portName>Example South</portName>
+    <scheduled>2026-07-08T01:10:00</scheduled><estimated></estimated>
+    <actual>2026-07-08T01:10:00</actual><statusMsgPublic>Cancelled</statusMsgPublic>
+    <gate>32</gate><carousel/>
+  </flight>
+</flights>
