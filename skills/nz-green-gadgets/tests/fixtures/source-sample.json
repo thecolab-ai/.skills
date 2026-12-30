@@ -1,0 +1,25 @@
+{
+  "suggest": {"resources": {"results": {"products": [
+    {"handle": "sample-phone", "title": "Sample Phone | New Battery"}
+  ]}}},
+  "ajax": {
+    "id": 99, "handle": "sample-phone", "title": "Sample Phone | New Battery",
+    "available": true, "price_min": 30005, "price_max": 34000,
+    "options": [
+      {"name": "Storage", "position": 1, "values": ["64GB"]},
+      {"name": "Colour", "position": 2, "values": ["Black"]},
+      {"name": "Condition", "position": 3, "values": ["Good", "Excellent"]}
+    ],
+    "variants": [
+      {"id": 11, "sku": "EX1", "options": ["64GB","Black","Good"], "price": 30005, "available": false},
+      {"id": 12, "sku": "EX2", "options": ["64GB","Black","Excellent"], "price": 34000, "available": true}
+    ]
+  },
+  "product": {
+    "id": 99, "handle": "sample-phone", "title": "Sample Phone | New Battery", "updated_at": "2026-03-01T10:20:30+13:00",
+    "variants": [
+      {"id": 12, "product_id": 99, "sku": "EX2", "option1": "64GB", "option2": "Black", "option3": "Excellent", "price": "340.00", "price_currency": "NZD"},
+      {"id": 11, "product_id": 99, "sku": "EX1", "option1": "64GB", "option2": "Black", "option3": "Good", "price": "300.05", "price_currency": "NZD"}
+    ]
+  }
+}

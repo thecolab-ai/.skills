@@ -1,0 +1,41 @@
+<html>
+<link rel="canonical" href="https://podiatristsboard.org.nz/search-register/" />
+<table id="PRTable" class="display table">
+<thead>
+<tr>
+<th class="all">Registration No</th>
+<th class="desktop">Surname</th>
+<th class="desktop">First Names</th>
+<th class="desktop">Practising Status</th>
+<th class="none">Qualification(s)</th>
+<th class="none">Date of Registration</th>
+<th class="none">Scope(s) of Practice</th>
+<th class="none">Conditions on Scope(s) of Practice</th>
+<th class="none">Region</th>
+<th class="not-desktop">Name</th>
+</tr>
+</thead>
+</table>
+<script>
+var table = jQuery('#PRTable').DataTable({
+responsive: true,
+data: [{"RegistrationNo": "00-00001", "FirstName": "Example", "MiddleName": "", "Surname": "Sample", "RegistrationDate": "2011-07-09T00:00:00", "Qualifications": "", "Location": "", "PractisingStatus": "Registered, IM fee paid", "Scope1": "Podiatrist", "Scope2": "", "Scope3": "", "Scope1Conditions": "", "Scope2Conditions": "", "Scope3Conditions": ""}, {"RegistrationNo": "00-00002", "FirstName": "Example", "MiddleName": "", "Surname": "Sample", "RegistrationDate": "2012-07-09T00:00:00", "Qualifications": "Example degree &amp; diploma, 2008", "Location": "Example Region", "PractisingStatus": "Registered, current certificate", "Scope1": "Podiatrist", "Scope2": "Podiatric Surgeon", "Scope3": "", "Scope1Conditions": "", "Scope2Conditions": "", "Scope3Conditions": ""}],
+bAutoWidth: true,
+'columns': [
+{ 'data': 'Qualifications', 'render': function(data, type, row) {
+return '<br />' + row.Qualifications;
+}},
+{ 'data': 'PractisingStatus', 'render': function(data, type, row) {
+var status = row.PractisingStatus;
+if (status == 'Registered, IM fee paid')
+status = 'Registered, not practising';
+return status;
+}},
+{ 'data': 'Conditions', 'render': function(data, type, row) {
+var conditionsText = row.Scope1Conditions || row.Scope2Conditions || row.Scope3Conditions;
+if (!conditionsText) conditionsText = 'None';
+return conditionsText;
+}}
+]});
+</script>
+</html>

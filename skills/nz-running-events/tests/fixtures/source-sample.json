@@ -1,0 +1,30 @@
+[
+  {
+    "countryCode": "nz",
+    "slug": "example-trail",
+    "name": "Example Trail",
+    "cityName": "Taupō",
+    "isTest": false,
+    "currentEdition": {
+      "startDate": "2027-02-13",
+      "endDate": "2027-02-14",
+      "timeZone": "Pacific/Auckland",
+      "status": "scheduled",
+      "races": [{"name": "14K"}, {"name": "23K"}]
+    }
+  },
+  {
+    "countryCode": "nz",
+    "slug": "example-beach",
+    "name": "Example Beach",
+    "cityName": "Mount Maunganui",
+    "isTest": false,
+    "currentEdition": {
+      "startDate": "2027-04-24",
+      "endDate": null,
+      "timeZone": "Pacific/Auckland",
+      "status": "cancelled",
+      "races": []
+    }
+  }
+]

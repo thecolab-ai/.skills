@@ -1,0 +1,116 @@
+measure,quantile,time,sex,age,value,ethnic
+lx,2.50%,2022-2024,Female,0,100000,NZ total
+ex,2.50%,2022-2024,Female,0,83.36,NZ total
+ex,2.50%,2022-2024,Female,65,21.48,NZ total
+ex,2.50%,2022-2024,Female,100,1.89,NZ total
+ex,2.50%,2022-2024,Female,105+,1.28,NZ total
+ex,2.50%,2022-2024,Male,0,80.02,NZ total
+ex,2.50%,2022-2024,Male,65,19.37,NZ total
+ex,2.50%,2022-2024,Male,100,1.67,NZ total
+ex,2.50%,2022-2024,Male,105+,1.1,NZ total
+ex,50%,2022-2024,Female,0,83.45,NZ total
+ex,50%,2022-2024,Female,65,21.55,NZ total
+ex,50%,2022-2024,Female,100,1.99,NZ total
+ex,50%,2022-2024,Female,105+,1.51,NZ total
+ex,50%,2022-2024,Male,0,80.12,NZ total
+ex,50%,2022-2024,Male,65,19.43,NZ total
+ex,50%,2022-2024,Male,100,1.8,NZ total
+ex,50%,2022-2024,Male,105+,1.36,NZ total
+ex,97.50%,2022-2024,Female,0,83.54,NZ total
+ex,97.50%,2022-2024,Female,65,21.61,NZ total
+ex,97.50%,2022-2024,Female,100,2.09,NZ total
+ex,97.50%,2022-2024,Female,105+,1.82,NZ total
+ex,97.50%,2022-2024,Male,0,80.21,NZ total
+ex,97.50%,2022-2024,Male,65,19.5,NZ total
+ex,97.50%,2022-2024,Male,100,1.97,NZ total
+ex,97.50%,2022-2024,Male,105+,1.77,NZ total
+ex,2.50%,2022-2024,Female,0,77.76,Maori
+ex,2.50%,2022-2024,Female,65,17.92,Maori
+ex,2.50%,2022-2024,Female,100+,1.8,Maori
+ex,2.50%,2022-2024,Male,0,73.43,Maori
+ex,2.50%,2022-2024,Male,65,15.43,Maori
+ex,2.50%,2022-2024,Male,100+,1.59,Maori
+ex,2.50%,2022-2024,Female,0,84.17,nonMaori
+ex,2.50%,2022-2024,Female,65,21.83,nonMaori
+ex,2.50%,2022-2024,Female,100+,2.12,nonMaori
+ex,2.50%,2022-2024,Male,0,81.05,nonMaori
+ex,2.50%,2022-2024,Male,65,19.74,nonMaori
+ex,2.50%,2022-2024,Male,100+,1.83,nonMaori
+ex,50%,2022-2024,Female,0,77.97,Maori
+ex,50%,2022-2024,Female,65,18.08,Maori
+ex,50%,2022-2024,Female,100+,2.16,Maori
+ex,50%,2022-2024,Male,0,73.67,Maori
+ex,50%,2022-2024,Male,65,15.6,Maori
+ex,50%,2022-2024,Male,100+,1.92,Maori
+ex,50%,2022-2024,Female,0,84.26,nonMaori
+ex,50%,2022-2024,Female,65,21.89,nonMaori
+ex,50%,2022-2024,Female,100+,2.23,nonMaori
+ex,50%,2022-2024,Male,0,81.14,nonMaori
+ex,50%,2022-2024,Male,65,19.81,nonMaori
+ex,50%,2022-2024,Male,100+,1.97,nonMaori
+ex,97.50%,2022-2024,Female,0,78.17,Maori
+ex,97.50%,2022-2024,Female,65,18.24,Maori
+ex,97.50%,2022-2024,Female,100+,2.66,Maori
+ex,97.50%,2022-2024,Male,0,73.88,Maori
+ex,97.50%,2022-2024,Male,65,15.75,Maori
+ex,97.50%,2022-2024,Male,100+,2.35,Maori
+ex,97.50%,2022-2024,Female,0,84.35,nonMaori
+ex,97.50%,2022-2024,Female,65,21.96,nonMaori
+ex,97.50%,2022-2024,Female,100+,2.36,nonMaori
+ex,97.50%,2022-2024,Male,0,81.24,nonMaori
+ex,97.50%,2022-2024,Male,65,19.87,nonMaori
+ex,97.50%,2022-2024,Male,100+,2.16,nonMaori
+ex,2.50%,2022-2024,Female,0,78.57,Pacific
+ex,2.50%,2022-2024,Female,65,18.16,Pacific
+ex,2.50%,2022-2024,Female,100+,1.64,Pacific
+ex,2.50%,2022-2024,Male,0,74.57,Pacific
+ex,2.50%,2022-2024,Male,65,15.75,Pacific
+ex,2.50%,2022-2024,Male,100+,1.44,Pacific
+ex,50%,2022-2024,Female,0,78.88,Pacific
+ex,50%,2022-2024,Female,65,18.43,Pacific
+ex,50%,2022-2024,Female,100+,2.05,Pacific
+ex,50%,2022-2024,Male,0,74.91,Pacific
+ex,50%,2022-2024,Male,65,16.02,Pacific
+ex,50%,2022-2024,Male,100+,1.83,Pacific
+ex,97.50%,2022-2024,Female,0,79.16,Pacific
+ex,97.50%,2022-2024,Female,65,18.67,Pacific
+ex,97.50%,2022-2024,Female,100+,2.71,Pacific
+ex,97.50%,2022-2024,Male,0,75.23,Pacific
+ex,97.50%,2022-2024,Male,65,16.27,Pacific
+ex,97.50%,2022-2024,Male,100+,2.4,Pacific
+ex,2.50%,2022-2024,Female,0,87.4,Asian
+ex,2.50%,2022-2024,Female,65,24.09,Asian
+ex,2.50%,2022-2024,Female,100+,2.36,Asian
+ex,2.50%,2022-2024,Male,0,84.76,Asian
+ex,2.50%,2022-2024,Male,65,22.11,Asian
+ex,2.50%,2022-2024,Male,100+,2.06,Asian
+ex,50%,2022-2024,Female,0,87.63,Asian
+ex,50%,2022-2024,Female,65,24.32,Asian
+ex,50%,2022-2024,Female,100+,2.8,Asian
+ex,50%,2022-2024,Male,0,85,Asian
+ex,50%,2022-2024,Male,65,22.34,Asian
+ex,50%,2022-2024,Male,100+,2.48,Asian
+ex,97.50%,2022-2024,Female,0,87.89,Asian
+ex,97.50%,2022-2024,Female,65,24.57,Asian
+ex,97.50%,2022-2024,Female,100+,3.39,Asian
+ex,97.50%,2022-2024,Male,0,85.25,Asian
+ex,97.50%,2022-2024,Male,65,22.57,Asian
+ex,97.50%,2022-2024,Male,100+,3.04,Asian
+ex,2.50%,2022-2024,Female,0,84.26,European or Other
+ex,2.50%,2022-2024,Female,65,21.85,European or Other
+ex,2.50%,2022-2024,Female,100+,2.1,European or Other
+ex,2.50%,2022-2024,Male,0,81.17,European or Other
+ex,2.50%,2022-2024,Male,65,19.79,European or Other
+ex,2.50%,2022-2024,Male,100+,1.8,European or Other
+ex,50%,2022-2024,Female,0,84.35,European or Other
+ex,50%,2022-2024,Female,65,21.92,European or Other
+ex,50%,2022-2024,Female,100+,2.22,European or Other
+ex,50%,2022-2024,Male,0,81.27,European or Other
+ex,50%,2022-2024,Male,65,19.85,European or Other
+ex,50%,2022-2024,Male,100+,1.97,European or Other
+ex,97.50%,2022-2024,Female,0,84.45,European or Other
+ex,97.50%,2022-2024,Female,65,21.99,European or Other
+ex,97.50%,2022-2024,Female,100+,2.36,European or Other
+ex,97.50%,2022-2024,Male,0,81.38,European or Other
+ex,97.50%,2022-2024,Male,65,19.92,European or Other
+ex,97.50%,2022-2024,Male,100+,2.14,European or Other

@@ -1,0 +1,4 @@
+{"RASP":{"JOBS":[{"total":[{"count":"2"}],"jobs":[
+  {"positionTitle":"Registered Nurse - M&#257;ori health","agency":"Sample service","jobreference":"EX/123","jobtype":"Casual","location":"Northland","region":"Northland","island":"North Island","district":"Whangarei","dateposted":"05-Dec-2026","closedate":"01-Jan-2099","href":"/jobs/19739/EX-123"},
+  {"positionTitle":"Nurse","agency":"Example clinic","jobreference":"EX/123","jobtype":"Permanent Full time","location":"Canterbury","region":"<MULTIH08B>","island":"South Island","district":"<MULTIH08C>","dateposted":"04-Dec-2026","closedate":"10-Dec-2026","href":"jncustomsearch.viewFullSingle?in_organid=19739&amp;in_jnCounter=100001&amp;in_orderby=scoring desc"}
+]}]}}

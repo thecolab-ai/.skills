@@ -1,0 +1,5 @@
+{
+  "offered": "<td class=\"availability start-of-year\" aria-label=\"Jan - available\"><span class=\"year-label\" aria-label=\"Year 2027\">2027</span><div class=\"availability-base availability-offered\"><button class=\"block-type block-type--open\" data-open=\"availModal--Jan\"></button><div id=\"availModal--Jan\"><h2>January enrolment dates</h2><div class=\"enrolment-dates first last\"><div class=\"labels\">Enrol by - <br/> Course starts - <br/> Course ends - <br/></div><div class=\"dates\">21 Dec 2026<br/> 9 Jan 2027<br/> 18 Apr 2027<br/></div></div></div></div></td>",
+  "unavailable": "<td class=\"availability availability-not-offered\" aria-label=\"MONTH - not available\"><span class=\"show-for-sr\">Not available</span></td>",
+  "costs": "<li class=\"cost\" role=\"listitem\"><div class=\"costinfo rhdiv\"><div class=\"costamount\"><span class=\"costamount-label\">$0 <span class=\"costtype\">NZ Domestic</span><p>This is an approximate cost for fees only.</p></span></div><div class=\"costamount\"><span class=\"costamount-label\">$1,004 <span class=\"costtype\">NZ International</span></span></div></div></li>"
+}

@@ -1,0 +1,21 @@
+{
+  "@type": "ListItem",
+  "position": 1,
+  "url": "https://www.getawaymotorhomesales.co.nz/catalog/example-one",
+  "item": {
+    "@type": ["Product", "Vehicle"],
+    "name": "COMING SOON | 4 Berth | Example",
+    "sku": "SAMPLE1",
+    "brand": {"@type": "Brand", "name": "Example"},
+    "model": "Tourer",
+    "releaseDate": "2024",
+    "offers": {
+      "@type": "Offer", "price": 114800, "priceCurrency": "NZD",
+      "availability": "https://schema.org/InStock",
+      "itemCondition": "https://schema.org/UsedCondition",
+      "url": "https://www.getawaymotorhomesales.co.nz/catalog/example-one"
+    },
+    "mileageFromOdometer": {"@type": "QuantitativeValue", "value": 54500, "unitCode": "KMT"},
+    "seatingCapacity": 2
+  }
+}

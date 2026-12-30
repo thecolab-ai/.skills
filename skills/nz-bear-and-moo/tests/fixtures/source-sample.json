@@ -1,0 +1,40 @@
+{
+  "products": [
+    {
+      "id": 9522024218713,
+      "title": "Tranquil Turtles Cloth Nappy | One Size Fits Most",
+      "handle": "tranquil-turtles-cloth-nappy-one-size-fits-most",
+      "vendor": "Bear & Moo",
+      "options": [
+        {
+          "name": "Nappy Lining Fabric",
+          "position": 1,
+          "values": [
+            "Suede Cloth",
+            "Bamboo"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": 47350498918489,
+          "product_id": 9522024218713,
+          "title": "Suede Cloth",
+          "available": true,
+          "updated_at": "2026-12-24T03:42:17+13:00",
+          "price": "18.95",
+          "sku": "BMO-CNOS-CH786-S"
+        },
+        {
+          "id": 47775419695193,
+          "product_id": 9522024218713,
+          "title": "Bamboo",
+          "available": false,
+          "updated_at": "2026-12-24T03:42:17+13:00",
+          "price": "18.95",
+          "sku": "BMO-CNOS-CH786-B"
+        }
+      ]
+    }
+  ]
+}

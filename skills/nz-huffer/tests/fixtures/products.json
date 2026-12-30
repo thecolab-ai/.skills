@@ -1,0 +1,6 @@
+{"products":[{"id":11,"handle":"demo-shirt","title":"DEMO SHIRT NAVY",
+ "options":[{"name":"Color","position":1,"values":["NAVY"]},{"name":"Size","position":2,"values":["M","XL"]}],
+ "variants":[
+ {"id":21,"product_id":11,"title":"NAVY / M","option1":"NAVY","option2":"M","option3":null,"price":"49.00","compare_at_price":"89.90","available":true,"updated_at":"2026-12-23T12:15:00+13:00"},
+ {"id":22,"product_id":11,"title":"NAVY / XL","option1":"NAVY","option2":"XL","option3":null,"price":"49.00","compare_at_price":null,"available":false,"updated_at":"2026-12-23T12:15:00+13:00"}
+ ]}]}

@@ -1,0 +1,18 @@
+[
+  {
+    "Title": "CAB Thames",
+    "PhysicalAddress": "301d Queen St\r\nThames",
+    "OpeningHours": "Monday, Wednesday and Fridays 10am to 1pm",
+    "LastEdited": "2026-01-05T11:50:18+13:00",
+    "PhoneNumber": null,
+    "URLSegment": "cab-thames"
+  },
+  {
+    "Title": "CAB North Canterbury",
+    "PhysicalAddress": "Located now at:\r\n209 High Street\r\nRangiora",
+    "OpeningHours": "CLOSING 4.30pm Tuesday 22 December 2026\r\nREOPENING 9am Monday 11 January 2027\r\nNormal hours:\r\nMonday to Friday 9am to 4.30pm\r\n",
+    "LastEdited": "2026-12-17T14:13:05+13:00",
+    "PhoneNumber": null,
+    "URLSegment": "cab-north-canterbury"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "index": "Pub Quizzes Near You <a data-target=\"#auckland\">Auckland</a><ul class=\"collapse\" id=\"auckland\"><script>appendItems(\"https://static.sky.co.nz/bion/North_Island_Auckland.csv.json\", \"auckland\")</script></ul></html>",
+  "rows": [
+    {"Name":"The Alcott","Suburb":"CBD","Address":"41 Shortland Street, Auckland CBD, Auckland 1010","Datetime":"Tuesdays, 6.30pm"},
+    {"Name":"Fire Station Eatery and Bar","Suburb":"Pukekohe","Address":"27 Edinburgh Street, Pukekohe, Pukekohe Hill 2120","Datetime":"Tuesdays, 7pm and Wednesdays, 7pm"},
+    {"Name":"BBC Tasting Studio","Suburb":"Birkenhead","Address":"17 Birkenhead Avenue, Birkenhead, Auckland 0626","Datetime":"Second Tuesday of the month, 7:15pm"}
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "ClinicData": [
+    {
+      "id": "recpVDAmvaEIU3NKP",
+      "fields": {
+        "ID": "recpVDAmvaEIU3NKP",
+        "Title": "Timaru",
+        "Single And Multi Day Clinic Date And Time": [
+          "recFBzIqjNofmqPwN"
+        ],
+        "Region Name": [
+          "recbl7C5IREF6fNLQ"
+        ],
+        "Clinic Type Name": [
+          "recJ78PlMfvfrgQ75"
+        ],
+        "Address": "NEXT Timaru, 10 Bank Street, Timaru, 7910"
+      }
+    }
+  ],
+  "SingleAndMultiDayClinics": [
+    {
+      "id": "recFBzIqjNofmqPwN",
+      "fields": {
+        "Session Start Time": "2024-12-18T23:00:00.000Z",
+        "Session End Time": "2024-12-19T04:00:00.000Z",
+        "Clinic Data": [
+          "recpVDAmvaEIU3NKP"
+        ],
+        "Date And Time": "2024-12-19 12:00 - 2024-12-19 17:00"
+      }
+    }
+  ],
+  "ContinuousClinics": [],
+  "ClinicTypes": [
+    {
+      "id": "recJ78PlMfvfrgQ75",
+      "fields": {
+        "Clinic Type Name": "Open to public"
+      }
+    }
+  ],
+  "Providers": [],
+  "Regions": [
+    {
+      "id": "recbl7C5IREF6fNLQ",
+      "fields": {
+        "Region Name": "Canterbury"
+      }
+    }
+  ],
+  "SessionExceptions": []
+}

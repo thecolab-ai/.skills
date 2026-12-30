@@ -1,0 +1,25 @@
+{
+  "totalCount": 2,
+  "studies": [
+    {"protocolSection": {
+      "identificationModule": {"nctId":"NCT00000001","briefTitle":"Example study"},
+      "statusModule": {"statusVerifiedDate":"2025-12","overallStatus":"RECRUITING","lastUpdatePostDateStruct":{"date":"2026-12-14"}},
+      "conditionsModule": {"conditions":["Sample condition"]},
+      "contactsLocationsModule":{"locations":[
+        {"facility":"Site A","status":"COMPLETED","city":"Taupō","country":"New Zealand"},
+        {"facility":"Site A","status":"RECRUITING","city":"Taupō","country":"New Zealand"},
+        {"facility":"Site A","status":"RECRUITING","city":"Taupō","country":"New Zealand"},
+        {"status":"RECRUITING","city":"Nelson","country":"New Zealand"}
+      ]}
+    }},
+    {"protocolSection": {
+      "identificationModule":{"nctId":"NCT00000002","briefTitle":"Example comparison"},
+      "statusModule":{"statusVerifiedDate":"2026-11","overallStatus":"RECRUITING","lastUpdatePostDateStruct":{"date":"2026-11-18"}},
+      "conditionsModule":{"conditions":["Example condition"]},
+      "contactsLocationsModule":{"locations":[
+        {"facility":"Site B","status":"NOT_YET_RECRUITING","city":"Rotorua","country":"New Zealand"},
+        {"facility":"Site C","status":"RECRUITING","city":"Sydney","country":"Australia"}
+      ]}
+    }}
+  ]
+}

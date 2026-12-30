@@ -1,0 +1,9 @@
+{
+  "total": 2, "perPage": null, "searchLocationNice": "Example West",
+  "data": [{"title": "Sample Area", "results": [
+    {"title": "Example Clinic", "link": "https://www.plunket.org.nz/plunket-near-me/example/",
+     "group": "Sample Area", "hours": "", "address": "Example Square"},
+    {"title": "Example Group", "link": "https://www.plunket.org.nz/plunket-near-me/example/group/",
+     "group": "Sample Area", "hours": "Tuesday in term only", "address": "Example Square"}
+  ]}]
+}

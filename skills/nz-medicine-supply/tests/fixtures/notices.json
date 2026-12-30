@@ -1,0 +1,51 @@
+{
+  "Data": {
+    "Items": [
+      {
+        "ID": 16060,
+        "Title": "Tranexamic acid (Mercury Pharma) 500 mg tablets: Supply issue",
+        "Link": "/medicine-funding-and-supply/medicine-notices/tranexamic",
+        "LastUpdatedDate": "23 Dec 2026",
+        "Status": "",
+        "Type": [
+          {
+            "Title": "Supply issue",
+            "Icon": "alert"
+          }
+        ]
+      },
+      {
+        "ID": 13921,
+        "Title": "Calcitriol (0.25 mcg and 0.5 mcg caps): Brand change",
+        "Link": "/medicine-funding-and-supply/medicine-notices/calcitrol",
+        "LastUpdatedDate": "21 Dec 2026",
+        "Status": "",
+        "Type": [
+          {
+            "Title": "Brand change",
+            "Icon": "bottleWithTabletAndCapsule"
+          }
+        ]
+      },
+      {
+        "ID": 16049,
+        "Title": "Propofol (Fresofol) Inj 10 mg per ml, 50 ml and 100 ml vial: Supply issue",
+        "Link": "/medicine-funding-and-supply/medicine-notices/propofol",
+        "LastUpdatedDate": "23 Dec 2026",
+        "Status": "",
+        "Type": [
+          {
+            "Title": "Supply issue",
+            "Icon": "alert"
+          },
+          {
+            "Title": "Hospital only",
+            "Icon": "hospitalBuilding"
+          }
+        ]
+      }
+    ],
+    "Total": 3,
+    "Pages": 1
+  }
+}

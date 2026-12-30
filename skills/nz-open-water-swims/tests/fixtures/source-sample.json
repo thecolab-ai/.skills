@@ -1,0 +1,116 @@
+[
+  {
+    "api_version": 1,
+    "season": 2026,
+    "cache_fetched_at": "2026-12-23T14:52:08+00:00",
+    "cache_is_stale": false,
+    "total": 5,
+    "offset": 0,
+    "limit": 3,
+    "next_offset": 3,
+    "events": [
+      {
+        "season": 2026,
+        "slug": "orewa-ocean-swim-race-1",
+        "url": "https://oceanswims.nz/2026/orewa-ocean-swim-race-1",
+        "name": "Ōrewa Ocean Swim - Race 1",
+        "date": "2026-10-21",
+        "timezone": "Pacific/Auckland",
+        "location": "Ōrewa Beach",
+        "country": "NZ",
+        "distances_text": "600m, 1.2km, 1.8km, 2.4km, 3km",
+        "distances_metres": [
+          600,
+          1200,
+          1800,
+          2400,
+          3000
+        ],
+        "status_text": null,
+        "event_status": "EventScheduled",
+        "source_url": "https://www.oswim.co.nz/orewa-ocean-swim.html"
+      },
+      {
+        "season": 2026,
+        "slug": "takapuna-beach-series-backup-date-1",
+        "url": "https://oceanswims.nz/2026/takapuna-beach-series-backup-date-1",
+        "name": "Takapuna Beach Series - Backup date 1",
+        "date": "2026-12-01",
+        "timezone": "Pacific/Auckland",
+        "location": "Takapuna, Auckland",
+        "country": "NZ",
+        "distances_text": "2km, 1.5km, 1km, 500m, 250m",
+        "distances_metres": [
+          2000,
+          1500,
+          1000,
+          500,
+          250
+        ],
+        "status_text": null,
+        "event_status": "EventScheduled",
+        "source_url": "https://beachseries.co.nz/pages/event-schedule"
+      },
+      {
+        "season": 2026,
+        "slug": "new-zealand-southern-lakes-swim-series-lake-te-anau-across-the-lake-swim",
+        "url": "https://oceanswims.nz/2026/new-zealand-southern-lakes-swim-series-lake-te-anau-across-the-lake-swim",
+        "name": "New Zealand Southern Lakes Swim Series - Lake Te Anau Across the Lake swim",
+        "date": "2027-02-06",
+        "timezone": "Pacific/Auckland",
+        "location": "Te Anau",
+        "country": "NZ",
+        "distances_text": "",
+        "distances_metres": null,
+        "status_text": null,
+        "event_status": "EventScheduled",
+        "source_url": "https://www.lakesswimseries.org/"
+      }
+    ]
+  },
+  {
+    "api_version": 1,
+    "season": 2026,
+    "cache_fetched_at": "2026-12-23T14:52:08+00:00",
+    "cache_is_stale": false,
+    "total": 5,
+    "offset": 3,
+    "limit": 3,
+    "next_offset": null,
+    "events": [
+      {
+        "season": 2026,
+        "slug": "nz-ocean-swim-series-whangamat-island-swims",
+        "url": "https://oceanswims.nz/2026/nz-ocean-swim-series-whangamat-island-swims",
+        "name": "NZ Ocean Swim Series - Whangamatā Island Swims",
+        "date": "2027-03-13",
+        "timezone": "Pacific/Auckland",
+        "location": "Whangamata",
+        "country": "NZ",
+        "distances_text": "3.km, 2km, 500m, 200m, 100m",
+        "distances_metres": null,
+        "status_text": null,
+        "event_status": "EventScheduled",
+        "source_url": "https://www.oceanswim.co.nz/pages/whangamata"
+      },
+      {
+        "season": 2026,
+        "slug": "round-the-rock-swim-matakatia-bay",
+        "url": "https://oceanswims.nz/2026/round-the-rock-swim-matakatia-bay",
+        "name": "Round The Rock Swim Matakatia Bay",
+        "date": "2027-04-10",
+        "timezone": "Pacific/Auckland",
+        "location": "Auckland",
+        "country": "NZ",
+        "distances_text": "2km, 3km",
+        "distances_metres": [
+          2000,
+          3000
+        ],
+        "status_text": null,
+        "event_status": "EventScheduled",
+        "source_url": "https://www.facebook.com/events/1356419113183204/"
+      }
+    ]
+  }
+]

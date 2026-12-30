@@ -1,0 +1,9 @@
+{
+  "search": {"resources":{"results":{"products":[
+    {"handle":"sample-sofa","title":"Sample Sofa","price_min":"1299.00","price_max":"1299.00","available":true}
+  ]}}},
+  "detail": {"product":{
+    "title":"Sample Sofa","handle":"sample-sofa","updated_at":"2026-07-14T20:01:03+12:00",
+    "variants":[{"title":"Default Title","sku":"12345","price":"1299.00","price_currency":"NZD"}]
+  }}
+}

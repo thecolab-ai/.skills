@@ -1,0 +1,11 @@
+{
+    "api_version": 1,
+    "season": 2026,
+    "cache_fetched_at": "2026-12-26T18:33:44+00:00",
+    "cache_is_stale": false,
+    "total": 0,
+    "offset": 0,
+    "limit": 100,
+    "next_offset": null,
+    "events": []
+}

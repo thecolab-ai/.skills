@@ -1,0 +1,9 @@
+[
+  ["All Kānoa - RDU projects"],
+  ["System Date: 30 November 2026"],
+  ["NB: Some data shown is a month in arrears"],
+  ["Region","Fund","Contract Status","Funding Type","Title","Recipient/Organisation","Approved Funding","Contract Funding","Paid Funding","Forecast Spend","Aggregate Approved","Aggregate Contract","Aggregate Paid","Aggregate Forecast Spend","Total Jobs","Sector","Lead Agency","Allocation","Approved Date","Project Description"],
+  ["West Coast","Regional Infrastructure Fund","Contracted","Loan","Example airport","Example Council","9800000","9800000","2000000",null,null,null,null,null,null,"Airports",null,null,"45714",null],
+  ["Tairāwhiti / East Coast","Provincial Growth Fund","Complete","Grant","Example parent","Example Trust",null,null,"793189",null,"793189","793189","793189",null,null,"Capability / Capacity",null,null,null,null],
+  ["Auckland","Provincial Growth Fund","Approved","Grant","Third project","Example Council","323731.09999999998",null,"0",null,null,null,null,null,null,"Forestry",null,null,null,null]
+]

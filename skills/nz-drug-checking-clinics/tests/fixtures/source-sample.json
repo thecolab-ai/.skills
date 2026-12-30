@@ -1,0 +1,14 @@
+{
+  "ClinicData": [
+    {"id":"recA","fields":{"ID":"recA","Title":"Sample Hall","Address":"Example Street","Region Name":["recR"],"Clinic Type Name":["recP"],"Single And Multi Day Clinic Date And Time":["rec1","rec2"]}},
+    {"id":"recB","fields":{"ID":"recB","Title":"Example Festival","Address":"Example Fields","Region Name":["recS"],"Clinic Type Name":["recE"],"Single And Multi Day Clinic Date And Time":["rec3"]}}
+  ],
+  "Regions":[{"id":"recR","fields":{"Region Name":"Ōne"}},{"id":"recS","fields":{"Region Name":"Two"}}],
+  "ClinicTypes":[{"id":"recP","fields":{"Clinic Type Name":"Open to public"}},{"id":"recE","fields":{"Clinic Type Name":"Event"}}],
+  "SingleAndMultiDayClinics":[
+    {"id":"rec1","fields":{"Session Start Time":"2026-01-03T22:30:00.000Z","Session End Time":"2026-01-04T02:00:00.000Z","Date And Time":"2026-01-04 11:30 - 2026-01-04 15:00","Clinic Data":["recA"]}},
+    {"id":"rec2","fields":{"Session Start Time":"2026-06-01T22:00:00.000Z","Session End Time":"2026-06-02T03:00:00.000Z","Date And Time":"2026-06-02 10:00 - 2026-06-02 15:00","Clinic Data":["recA"]}},
+    {"id":"rec3","fields":{"Session Start Time":"2026-12-30T23:00:00.000Z","Session End Time":"2027-01-02T06:00:00.000Z","Date And Time":"2026-12-31 12:00 - 2027-01-02 19:00","Clinic Data":["recB"]}}
+  ],
+  "Providers":[], "ContinuousClinics":[], "SessionExceptions":[]
+}

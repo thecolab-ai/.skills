@@ -1,0 +1,18 @@
+[
+  {
+    "surName": "Sample",
+    "registrationNumber": "000002",
+    "registrationCategory": "Tūturu | Full",
+    "firstName": "Example B",
+    "certificateExpiry": "2025-03-31",
+    "annotations": "Example note"
+  },
+  {
+    "surName": "Sample",
+    "registrationNumber": "000001",
+    "registrationCategory": "Kaiako Rehita | Registration",
+    "firstName": "Example A",
+    "certificateExpiry": "",
+    "annotations": ""
+  }
+]

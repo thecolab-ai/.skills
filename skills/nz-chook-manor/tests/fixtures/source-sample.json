@@ -1,0 +1,29 @@
+{
+  "products": [
+    {
+      "id": 10731221713055,
+      "title": "Stainless Steel Poultry Drinker",
+      "handle": "metal-poultry-drinker",
+      "variants": [
+        {
+          "id": 62147635937439,
+          "title": "3L",
+          "sku": "10548",
+          "product_id": 10731221713055,
+          "price": "49.90",
+          "available": true,
+          "updated_at": "2026-12-24T02:59:52+13:00"
+        },
+        {
+          "id": 62147635970207,
+          "title": "9L",
+          "sku": "10549",
+          "product_id": 10731221713055,
+          "price": "72.90",
+          "available": false,
+          "updated_at": "2026-12-24T02:59:52+13:00"
+        }
+      ]
+    }
+  ]
+}

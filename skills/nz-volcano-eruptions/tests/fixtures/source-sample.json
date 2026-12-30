@@ -1,0 +1,189 @@
+{
+  "fixture": "GVP WFS trimmed NZ features",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "volcanoes": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "properties": {
+          "Volcano_Number": 242010,
+          "Volcano_Name": "Curtis Island",
+          "Volcanic_Landform": "Composite",
+          "Country": "New Zealand"
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241040,
+          "Volcano_Name": "Whakaari/White Island",
+          "Volcanic_Landform": "Composite",
+          "Country": "New Zealand"
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241070,
+          "Volcano_Name": "Taupo",
+          "Volcanic_Landform": "Caldera",
+          "Country": "New Zealand"
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241080,
+          "Volcano_Name": "Tongariro",
+          "Volcanic_Landform": "Composite",
+          "Country": "New Zealand"
+        }
+      }
+    ],
+    "numberReturned": 4,
+    "numberMatched": 4,
+    "totalFeatures": 4
+  },
+  "eruptions": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "properties": {
+          "Volcano_Number": 242010,
+          "Volcano_Name": "Curtis Island",
+          "Eruption_Number": 14679,
+          "Activity_Type": "Uncertain Eruption",
+          "ExplosivityIndexMax": null,
+          "ExplosivityIndexModifier": null,
+          "ActivityArea": null,
+          "ActivityUnit": null,
+          "StartEvidenceMethod": null,
+          "StartDateYearModifier": null,
+          "StartDateYear": 1936,
+          "StartDateYearUncertainty": null,
+          "StartDateDayModifier": null,
+          "StartDateMonth": 6,
+          "StartDateDay": 18,
+          "StartDateDayUncertainty": null,
+          "EndDateYearModifier": null,
+          "EndDateYear": 1936,
+          "EndDateYearUncertainty": null,
+          "EndDateDayModifier": null,
+          "EndDateMonth": 12,
+          "EndDateDay": 16,
+          "EndDateDayUncertainty": 15
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241040,
+          "Volcano_Name": "Whakaari/White Island",
+          "Eruption_Number": 22338,
+          "Activity_Type": "Confirmed Eruption",
+          "ExplosivityIndexMax": 2,
+          "ExplosivityIndexModifier": null,
+          "ActivityArea": "1978/90 Crater Complex",
+          "ActivityUnit": null,
+          "StartEvidenceMethod": "Observations: Reported",
+          "StartDateYearModifier": null,
+          "StartDateYear": 2019,
+          "StartDateYearUncertainty": null,
+          "StartDateDayModifier": null,
+          "StartDateMonth": 12,
+          "StartDateDay": 9,
+          "StartDateDayUncertainty": null,
+          "EndDateYearModifier": null,
+          "EndDateYear": 2019,
+          "EndDateYearUncertainty": null,
+          "EndDateDayModifier": null,
+          "EndDateMonth": 12,
+          "EndDateDay": 9,
+          "EndDateDayUncertainty": null
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241070,
+          "Volcano_Name": "Taupo",
+          "Eruption_Number": 14553,
+          "Activity_Type": "Confirmed Eruption",
+          "ExplosivityIndexMax": 6,
+          "ExplosivityIndexModifier": "?",
+          "ActivityArea": "Horomatangi Reefs area",
+          "ActivityUnit": "Unit Y",
+          "StartEvidenceMethod": "Isotopic: 14C (calibrated)",
+          "StartDateYearModifier": null,
+          "StartDateYear": 233,
+          "StartDateYearUncertainty": 13,
+          "StartDateDayModifier": null,
+          "StartDateMonth": 3,
+          "StartDateDay": 15,
+          "StartDateDayUncertainty": 20,
+          "EndDateYearModifier": null,
+          "EndDateYear": null,
+          "EndDateYearUncertainty": null,
+          "EndDateDayModifier": null,
+          "EndDateMonth": null,
+          "EndDateDay": null,
+          "EndDateDayUncertainty": null
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241070,
+          "Volcano_Name": "Taupo",
+          "Eruption_Number": 14554,
+          "Activity_Type": "Confirmed Eruption",
+          "ExplosivityIndexMax": 0,
+          "ExplosivityIndexModifier": null,
+          "ActivityArea": "East Lake Taupo (Horomatangi Reefs)",
+          "ActivityUnit": null,
+          "StartEvidenceMethod": "Correlation: Tephrochronology",
+          "StartDateYearModifier": "?",
+          "StartDateYear": 260,
+          "StartDateYearUncertainty": null,
+          "StartDateDayModifier": null,
+          "StartDateMonth": 0,
+          "StartDateDay": 0,
+          "StartDateDayUncertainty": null,
+          "EndDateYearModifier": null,
+          "EndDateYear": null,
+          "EndDateYearUncertainty": null,
+          "EndDateDayModifier": null,
+          "EndDateMonth": null,
+          "EndDateDay": null,
+          "EndDateDayUncertainty": null
+        }
+      },
+      {
+        "properties": {
+          "Volcano_Number": 241080,
+          "Volcano_Name": "Tongariro",
+          "Eruption_Number": 14555,
+          "Activity_Type": "Confirmed Eruption",
+          "ExplosivityIndexMax": null,
+          "ExplosivityIndexModifier": null,
+          "ActivityArea": null,
+          "ActivityUnit": "UT1 tephra",
+          "StartEvidenceMethod": "Isotopic: 14C (calibrated)",
+          "StartDateYearModifier": "?",
+          "StartDateYear": -9850,
+          "StartDateYearUncertainty": null,
+          "StartDateDayModifier": null,
+          "StartDateMonth": 0,
+          "StartDateDay": 0,
+          "StartDateDayUncertainty": null,
+          "EndDateYearModifier": null,
+          "EndDateYear": null,
+          "EndDateYearUncertainty": null,
+          "EndDateDayModifier": null,
+          "EndDateMonth": null,
+          "EndDateDay": null,
+          "EndDateDayUncertainty": null
+        }
+      }
+    ],
+    "numberReturned": 5,
+    "numberMatched": 5,
+    "totalFeatures": 5
+  }
+}

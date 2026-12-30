@@ -1,0 +1,31 @@
+{
+  "@graph": [
+    {
+      "@type": "schema:Organization",
+      "@id": "https://catalogue.data.govt.nz/organization/402afbd0-e9e4-48ef-bb96-1bcea1a52a2a",
+      "schema:name": "Department of Internal Affairs"
+    },
+    {
+      "@type": "schema:DataDownload",
+      "@id": "https://catalogue.data.govt.nz/dataset/01ee87cd-ecf8-44a1-ad33-b376a689e597/resource/0b0b326c-d720-480f-8f86-bf2d221c7d3f",
+      "schema:encodingFormat": "CSV",
+      "schema:contentSize": 303,
+      "schema:description": "This dataset includes the counts of names per year. Names are only included when they have 10 or more instances in a year. Currently includes names from 1900-2025",
+      "schema:url": "https://catalogue.data.govt.nz/dataset/01ee87cd-ecf8-44a1-ad33-b376a689e597/resource/0b0b326c-d720-480f-8f86-bf2d221c7d3f/download/baby-names-1900-to-2025.csv"
+    },
+    {
+      "@type": "schema:Dataset",
+      "@id": "https://catalogue.data.govt.nz/dataset/01ee87cd-ecf8-44a1-ad33-b376a689e597",
+      "schema:name": "Baby Name popularity over time",
+      "schema:publisher": {
+        "@id": "https://catalogue.data.govt.nz/organization/402afbd0-e9e4-48ef-bb96-1bcea1a52a2a"
+      },
+      "schema:license": "https://creativecommons.org/licenses/by/4.0/",
+      "schema:distribution": [
+        {
+          "@id": "https://catalogue.data.govt.nz/dataset/01ee87cd-ecf8-44a1-ad33-b376a689e597/resource/0b0b326c-d720-480f-8f86-bf2d221c7d3f"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "fixture": "MANA station TSV header with synthetic rows",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "text": "Date\tTime\tH30value\n2025/12/14\t20:00\t0.25\n2025/12/14\t20:30\t3\n2025/12/14\t21:00\t2\n"
+}

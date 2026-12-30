@@ -1,0 +1,8 @@
+{
+  "fixture": "trimmed-exhibition-facts",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "grid": "<meta property=\"article:modified_time\" content=\"2026-11-19T02:07:44+00:00\" />",
+  "card": "<div class=\"elementor elementor-1192 e-loop-item e-loop-item-35096 post-35096 category-exhibitions region-lower-south-island\"><h1 class=\"elementor-heading-title elementor-size-default\"><a href=\"https://artnews.co.nz/cerulean-astor-bristed/\">Cerulean @ Astor Bristed</a></h1>",
+  "detail": "<meta property=\"article:modified_time\" content=\"2026-12-11T02:58:13+00:00\" /><h1 class=\"elementor-heading-title elementor-size-default\">Cerulean @ Astor Bristed</h1><div class=\"wp-block-group article-footnotes is-layout-constrained wp-block-group-is-layout-constrained\"><p class=\"wp-block-paragraph\">3 December 2026 – 31 January 2027</p><p class=\"wp-block-paragraph\">ASTOR BRISTED<br>Kā-muriwai Arrowtown<br>Aotearoa New Zealand</p></div></html>"
+}

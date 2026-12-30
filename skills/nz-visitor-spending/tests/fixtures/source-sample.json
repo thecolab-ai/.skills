@@ -1,0 +1,12 @@
+[
+{"publisher": "MBIE", "datasetName": "International Visitor Survey", "datasetURL": "https://www.mbie.govt.nz/immigration-and-tourism/tourism-research-and-data/tourism-data-releases/international-visitor-survey-ivs/international-visitor-survey-data-download/", "instructions": "", "license": "", "publishingDate": "2026-12-01 11:00:00"},
+{"data":{
+"Total spend": {"2026-09-30": {"Country": [{"Category": "All countries", "Value": 10}, {"Category": "Example market", "Value": 11}], "Travel purpose": [{"Category": "All purposes", "Value": 10}, {"Category": "Example purpose", "Value": 11}]}},
+"Mean spend per visitor": {"2026-09-30": {"Country": [{"Category": "Example market", "Value": 21}, {"Category": "All countries", "Value": 20}], "Travel purpose": [{"Category": "Example purpose", "Value": 21}, {"Category": "All purposes", "Value": 20}]}},
+"Median spend per visitor": {"2026-09-30": {"Country": [{"Category": "All countries", "Value": 30}, {"Category": "Example market", "Value": 31}], "Travel purpose": [{"Category": "All purposes", "Value": 30}, {"Category": "Example purpose", "Value": 31}]}},
+"Mean daily spend per visitor": {"2026-09-30": {"Country": [{"Category": "Example market", "Value": 41}, {"Category": "All countries", "Value": 40}], "Travel purpose": [{"Category": "Example purpose", "Value": 41}, {"Category": "All purposes", "Value": 40}]}},
+"Median daily spend per visitor": {"2026-09-30": {"Country": [{"Category": "All countries", "Value": 50}, {"Category": "Example market", "Value": 51}], "Travel purpose": [{"Category": "All purposes", "Value": 50}, {"Category": "Example purpose", "Value": 51}]}},
+"Mean length of stay": {"2026-09-30": {"Country": [{"Category": "Example market", "Value": 61}, {"Category": "All countries", "Value": 60}], "Travel purpose": [{"Category": "Example purpose", "Value": 61}, {"Category": "All purposes", "Value": 60}]}},
+"Median length of stay": {"2026-09-30": {"Country": [{"Category": "All countries", "Value": 70}, {"Category": "Example market", "Value": 71}], "Travel purpose": [{"Category": "All purposes", "Value": 70}, {"Category": "Example purpose", "Value": 71}]}}
+}}
+]

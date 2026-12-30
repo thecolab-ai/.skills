@@ -1,0 +1,14 @@
+{
+  "count_html": "<link rel=\"canonical\" href=\"https://feedcentral.co.nz/collections/hay-chaff\"><p class=\"products-count text-small\">2 products</p></html>",
+  "products": [
+    {"id": 1, "handle": "example-bag", "title": "Sample Hay Bag", "body_html": "<p>Example</p>", "tags": ["hay"],
+     "variants": [
+       {"id": 11, "product_id": 1, "title": "Small", "price": "13.00", "available": false, "sku": "ABX1", "updated_at": "2026-12-24T02:32:57+13:00"},
+       {"id": 12, "product_id": 1, "title": "Large", "price": "20.00", "available": true, "sku": "", "updated_at": "2026-12-24T02:32:57+13:00"}
+     ]},
+    {"id": 2, "handle": "example-hay™®", "title": "Example Hay 12kg", "body_html": "<p>Example</p>", "tags": ["hay", "PICK UP ONLY"],
+     "variants": [
+       {"id": 21, "product_id": 2, "title": "Default Title", "price": "14.00", "available": true, "sku": null, "updated_at": "2026-12-24T02:32:57+13:00"}
+     ]}
+  ]
+}

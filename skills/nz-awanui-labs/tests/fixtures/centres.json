@@ -1,0 +1,21 @@
+{
+  "west": {
+    "title": "Sample West", "slug": "west", "id": 14,
+    "data": [
+      {"id": 15, "slug": "sample", "name": "Kākā Collection Centre",
+       "address": "", "street": "5 Sample Road", "region": "Example", "city": "Example", "post_code": "0123",
+       "opening_hours": ["Closed 20 December", "Mon-Fri 8am-2pm"], "extra_info": "<strong>Example restriction</strong>"},
+      {"id": 16, "slug": "second", "name": "Second Centre",
+       "address": "6 Sample Road", "street": "", "region": "", "city": "Example", "post_code": "0124",
+       "opening_hours": ["By appointment"], "extra_info": ""}
+    ]
+  },
+  "map_data": [
+    {"id": 16, "slug": "second", "name": "Second Centre",
+     "address": "6 Sample Road", "street": "", "region": "", "city": "Example", "post_code": "0124",
+     "opening_hours": ["By appointment"], "extra_info": ""},
+    {"id": 15, "slug": "sample", "name": "Kākā Collection Centre",
+     "address": "", "street": "5 Sample Road", "region": "Example", "city": "Example", "post_code": "0123",
+     "opening_hours": ["Closed 20 December", "Mon-Fri 8am-2pm"], "extra_info": "<strong>Example restriction</strong>"}
+  ]
+}

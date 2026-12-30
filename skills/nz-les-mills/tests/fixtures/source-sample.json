@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "responseData": {
+    "weekdays": [{"date":"24 Dec 2026"},{"date":"25 Dec 2026"},{"date":"26 Dec 2026"},{"date":"27 Dec 2026"},{"date":"28 Dec 2026"},{"date":"29 Dec 2026"},{"date":"30 Dec 2026"},{"date":"31 Dec 2026"}],
+    "clubs": [{"crmClubCode":"01","clubName":"Example"}],
+    "cards": [
+      {"clubName":"Example","crmClubCode":"01","className":"VIRTUAL SAMPLE","siteName":"Room A","startDate":"24 Dec 2026","startTime":"05:15","displayStartTime":" 5:15 AM","startDateTime":"24 Dec 2026 05:15","durationMins":30,"status":null},
+      {"clubName":"Example","crmClubCode":"01","className":"SAMPLE","siteName":"Room B","startDate":"25 Dec 2026","startTime":"17:00","displayStartTime":" 5:00 PM","startDateTime":"25 Dec 2026 17:00","durationMins":45,"status":null}
+    ]
+  }
+}

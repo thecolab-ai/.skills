@@ -1,0 +1,71 @@
+{
+  "items": [
+    {
+      "id": 17892,
+      "permalink": "https://www.itmstratford.co.nz/product/pink-batts-r7-0-275mm-ceiling-3-3m2/",
+      "name": "Pink Batts R7.0 275mm Ceiling 3.3M2",
+      "sku": "7113170",
+      "type": "simple",
+      "is_password_protected": false,
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "is_purchasable": true,
+      "on_sale": false,
+      "stock_availability": {
+        "text": "7 in stock",
+        "class": "in-stock"
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>130.94 <span class=\"price-currency-suffix\">NZD</span></span> <small class=\"woocommerce-price-suffix\">(incl. GST)</small> <span class=\"uom\">Each</span>",
+      "prices": {
+        "price": "13094",
+        "price_range": null,
+        "currency_code": "NZD",
+        "currency_minor_unit": 2
+      }
+    },
+    {
+      "id": 17430,
+      "permalink": "https://www.itmstratford.co.nz/product/decking-90-x-19-kwila/",
+      "name": "Decking 90 x 19 Kwila",
+      "sku": "10025KD",
+      "type": "simple",
+      "is_password_protected": false,
+      "is_in_stock": false,
+      "is_on_backorder": false,
+      "is_purchasable": true,
+      "on_sale": false,
+      "stock_availability": {
+        "text": "Out of stock",
+        "class": "out-of-stock"
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>9.30 <span class=\"price-currency-suffix\">NZD</span></span> <small class=\"woocommerce-price-suffix\">(incl. GST)</small> <span class=\"uom\">Lineal meter</span>",
+      "prices": {
+        "price": "930",
+        "price_range": null,
+        "currency_code": "NZD",
+        "currency_minor_unit": 2
+      }
+    }
+  ],
+  "counts": {
+    "price_range": null,
+    "attribute_counts": null,
+    "rating_counts": null,
+    "stock_status_counts": [
+      {
+        "status": "instock",
+        "count": "24"
+      },
+      {
+        "status": "outofstock",
+        "count": "3"
+      },
+      {
+        "status": "onbackorder",
+        "count": "0"
+      }
+    ],
+    "taxonomy_counts": null
+  },
+  "page": "<html><meta property=\"og:url\" content=\"https://www.itmstratford.co.nz/product/pink-batts-r7-0-275mm-ceiling-3-3m2/\" /><meta property=\"article:modified_time\" content=\"2026-12-10T02:20:13+00:00\" /></html>"
+}

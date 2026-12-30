@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/on-the-menu", "staticQueryHashes": ["3593756770"],
+    "result": {"data": {"contentfulLandingPage": {"pageSections": [
+      {"title": "My Gourmet Bag", "content": [{"__typename": "ContentfulRecipeCarousel", "sku": "demo"}]}
+    ]}}}
+  },
+  {"data": {"allProductDb": {"edges": [{"node": {
+    "sku": "demo", "name": "Example", "recipeCollections": [
+      {"productName": "Example", "collections": [
+        {"day": "Sunday 27 Dec", "date": "2026-12-27T00:00:00+13:00", "recipes": [{"rid": 1, "name": "Hidden"}]},
+        {"day": "Sunday 3 Jan", "date": "2027-01-03T00:00:00+13:00", "recipes": [{"rid": 2, "name": "Example soup"}, {"rid": 3, "name": "Demo salad"}]},
+        {"day": "Sunday 10 Jan", "date": "2027-01-10T00:00:00", "recipes": [{"rid": 4, "name": "Sample soup"}]}
+      ]}
+    ]
+  }}]}}}
+]

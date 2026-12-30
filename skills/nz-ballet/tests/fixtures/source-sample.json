@@ -1,0 +1,23 @@
+{
+  "slug": "alice-in-wonderland",
+  "showFields": {
+    "currentSeason": true,
+    "showTitle": "Alice in Wonderland",
+    "openingDate": "2027-10-28T00:00:00+00:00",
+    "closingDate": "2027-12-19T00:00:00+00:00"
+  },
+  "showSessions": {
+    "sessions": {
+      "nodes": [{
+        "sessionShow": {"show": {"node": {"slug": "alice-in-wonderland"}}},
+        "sessionOptions": {
+          "accessibility": ["Audio Description available"],
+          "cancelled": false,
+          "soldOut": false,
+          "date": "2027-10-30T13:30:00+00:00",
+          "location": {"node": {"title": "St James Theatre", "locationOptions": {"city": "Wellington"}}}
+        }
+      }]
+    }
+  }
+}

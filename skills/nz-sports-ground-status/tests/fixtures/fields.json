@@ -1,0 +1,16 @@
+{
+  "objectIdFieldName": "OBJECTID",
+  "fields": [
+    {"name": "Field_Status", "domain": {"codedValues": [
+      {"code": "Maintain", "name": "Closed - Maintenance"},
+      {"code": "Open", "name": "Open"},
+      {"code": "NC", "name": "Non-Council managed. Phone omitted"}
+    ]}},
+    {"name": "EditDate", "alias": "Inspection Date"}
+  ],
+  "features": [
+    {"attributes": {"OBJECTID": 3, "Ground_Name": "Sample Reserve", "Field_Name": "North 1", "Field_Status": "Maintain", "EditDate": 1767225600000}},
+    {"attributes": {"OBJECTID": 5, "Ground_Name": null, "Field_Name": "Kōwhai 2", "Field_Status": "Open", "EditDate": 1782864000000}},
+    {"attributes": {"OBJECTID": 6, "Ground_Name": "Other", "Field_Name": "West", "Field_Status": "NC", "EditDate": null}}
+  ]
+}

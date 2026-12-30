@@ -1,0 +1,82 @@
+{
+  "success": true,
+  "message": "",
+  "responseData": {
+    "weekdays": [
+      {
+        "date": "27 Dec 2026"
+      },
+      {
+        "date": "28 Dec 2026"
+      },
+      {
+        "date": "29 Dec 2026"
+      },
+      {
+        "date": "30 Dec 2026"
+      },
+      {
+        "date": "31 Dec 2026"
+      },
+      {
+        "date": "01 Jan 2027"
+      },
+      {
+        "date": "02 Jan 2027"
+      },
+      {
+        "date": "03 Jan 2027"
+      }
+    ],
+    "clubs": [
+      {
+        "crmClubCode": "10",
+        "clubName": "Lambton Quay"
+      }
+    ],
+    "collapseTimes": [
+      {
+        "name": "Morning",
+        "startTime": "00:00"
+      },
+      {
+        "name": "Lunch",
+        "startTime": "12:00"
+      },
+      {
+        "name": "Afternoon",
+        "startTime": "13:00"
+      },
+      {
+        "name": "Evening",
+        "startTime": "17:00"
+      }
+    ],
+    "cards": [
+      {
+        "clubName": "Lambton Quay",
+        "crmClubCode": "10",
+        "className": "VIRTUAL BODYBALANCE",
+        "siteName": "Studio 1",
+        "startDate": "31 Dec 2026",
+        "startTime": "07:15",
+        "displayStartTime": " 7:15 AM",
+        "startDateTime": "31 Dec 2026 07:15",
+        "durationMins": 60,
+        "status": null
+      },
+      {
+        "clubName": "Lambton Quay",
+        "crmClubCode": "10",
+        "className": "VIRTUAL RPM",
+        "siteName": "Cycle Studio",
+        "startDate": "03 Jan 2027",
+        "startTime": "07:15",
+        "displayStartTime": " 7:15 AM",
+        "startDateTime": "03 Jan 2027 07:15",
+        "durationMins": 45,
+        "status": null
+      }
+    ]
+  }
+}

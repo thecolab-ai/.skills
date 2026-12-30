@@ -1,0 +1,39 @@
+[
+  {
+    "B2": "Floating",
+    "C2": "6 months",
+    "D2": "1 year",
+    "E2": "18 months",
+    "F2": "2 years",
+    "A4": "Unit",
+    "B4": "%",
+    "C4": "%",
+    "D4": "%",
+    "E4": "%",
+    "F4": "%",
+    "A5": "Series Id",
+    "B5": "NCFA.MAM1PR.A",
+    "C5": "NCFA.MAM1PR.C6",
+    "D5": "NCFA.MAM1PR.D1",
+    "E5": "NCFA.MAM1PR.D18",
+    "F5": "NCFA.MAM1PR.D2",
+    "A6": "44316",
+    "B6": "4.18",
+    "C6": "3.33",
+    "D6": "2.33",
+    "E6": "2.71",
+    "F6": "2.5299999999999998",
+    "A72": "46326",
+    "B72": "6.03",
+    "C72": "4.84",
+    "D72": "4.8600000000000003",
+    "E72": "5.05",
+    "F72": "5.17"
+  },
+  {
+    "B1": "Reserve Bank of New Zealand",
+    "B2": "New weighted average residential mortgage interest rates - hb30",
+    "A4": "Published Date",
+    "B4": "46360"
+  }
+]

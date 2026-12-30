@@ -1,0 +1,5 @@
+[
+  ["Recipient", "Project progress", "Recipient description", "Project or site location", "Project title", "Project benefits", "Primary fuel reduced", "Approved co-funding", "Estimated annual abatement (tonnes)"],
+  ["Test Factory", "Under way", "Example", "Whakatane", "Heat", "Example", "Coal/Natural Gas", "43212.1", "255"],
+  ["Test Factory", "Operational", "Example", "Whakatane", "Steam", "Example", "Coal", "350000", "500"]
+]

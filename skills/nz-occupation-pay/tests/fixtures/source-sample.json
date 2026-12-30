@@ -1,0 +1,49 @@
+{
+  "props": {
+    "pageProps": {
+      "tecApiData": {
+        "code": "106",
+        "nameEnglish": "Electrical",
+        "url": "https://tahatu.govt.nz/work/explore-career-ideas/106-electrical",
+        "occupations": [
+          {
+            "code": "T00775",
+            "titleEnglish": "Lift technician",
+            "titleMaori": "Kaihangarau ararewa",
+            "url": "https://tahatu.govt.nz/work/explore-career-ideas/occupation/T00775-lift-technician",
+            "remunerations": [
+              {
+                "frequency": "Yearly",
+                "lowerBound": 50000,
+                "midLowerBound": 63000,
+                "midUpperBound": 115000,
+                "upperBound": 145000,
+                "median": 87000
+              }
+            ]
+          },
+          {
+            "code": "T00750",
+            "titleEnglish": "Electrician",
+            "titleMaori": "Kaimahi hiko",
+            "url": "https://tahatu.govt.nz/work/explore-career-ideas/occupation/T00750-electrician",
+            "remunerations": [
+              {
+                "frequency": "Yearly",
+                "lowerBound": 50000,
+                "midLowerBound": 66000,
+                "midUpperBound": 107000,
+                "upperBound": 133000,
+                "median": 86000
+              }
+            ]
+          }
+        ]
+      },
+      "key": "work/explore-career-ideas/106-electrical",
+      "pageData": {
+        "publishDate": "09 Oct 2026"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "publicRegisterContacts": [
+    {
+      "registrationNumber": 999999,
+      "fullName": "Sample Worker",
+      "contactType": "P",
+      "registrations": [
+        {
+          "registrationStatusCode": "ACTV",
+          "registrationTypeName": "Plumber",
+          "conditions": null,
+          "registeredDate": "2021-01-15T00:00:00"
+        }
+      ],
+      "licences": [
+        {
+          "licenceStatusCode": "ACTV",
+          "licenceTypeCode": "RP",
+          "licenceTypeName": "Plumber",
+          "licenceConditions": null,
+          "suspensionReason": null,
+          "startDate": "2025-01-15T00:00:00",
+          "expiryDate": "2026-01-14T23:59:00",
+          "supervision": {
+            "supervisor": {}
+          }
+        }
+      ]
+    }
+  ],
+  "totalCount": 1
+}

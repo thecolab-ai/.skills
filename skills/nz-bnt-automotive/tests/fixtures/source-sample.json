@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [174.7, -36.7]},
+      "properties": {
+        "name": "BNT Māpua Example",
+        "description": "<div class=\"street-block\"><div class=\"thoroughfare\">1 Sample Lane</div></div><div class=\"addressfield-container-inline locality-block country-NZ\"><span class=\"locality\">Example</span> <span class=\"postal-code\">0123</span></div><span class=\"country\">New Zealand</span>",
+        "gsl_props_phone_rendered": "09 000 0000",
+        "open_hours": "Mon-Fri: 8am - 5pm<br />\r\nSaturdays: Operating from another branch"
+      }
+    }
+  ]
+}

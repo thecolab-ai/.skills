@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "sample-1",
+      "tournament_name": "2027 New Zealand Disc Golf Open",
+      "city": "Auckland", "region": "", "venueName": "",
+      "start_date": "2027-01-30", "end_date": "2027-02-01",
+      "tier": "B", "format": "singles", "isPdga": true,
+      "pdgaEventUrl": "https://www.pdga.com/tour/event/108319",
+      "status": "approved", "tour": true, "major": false,
+      "pointsBadge": "50 pts tour event", "nzdgApproved": true,
+      "community": false, "sanctionRulesExempt": true,
+      "sanctionExemptionNote": "Exempt from the new NZDG sanctioning process (approved before the 16 November 2026 changes)."
+    },
+    {
+      "id": "sample-2",
+      "tournament_name": "Roxburgh Open Returns",
+      "city": "Roxburgh", "region": "Otago", "venueName": "280 Scotland Street (Roxburgh Golf Club), Roxburgh",
+      "start_date": "2027-02-20", "end_date": "2027-02-21",
+      "tier": "C", "format": "", "isPdga": false,
+      "pdgaEventUrl": "", "status": "approved", "tour": false, "major": false,
+      "pointsBadge": "", "nzdgApproved": true, "community": false,
+      "sanctionRulesExempt": false, "sanctionExemptionNote": ""
+    }
+  ]
+}

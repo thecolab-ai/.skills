@@ -1,0 +1,21 @@
+{
+  "count": 1,
+  "page_size": 36,
+  "paging_start": 1,
+  "paging_end": 1,
+  "current_page": 1,
+  "num_pages": 1,
+  "search_engine": "elasticsearch",
+  "closest_matches": false,
+  "results": [
+    {
+      "title": "WHALE RIDER",
+      "reference_number": "F56694",
+      "year": 2002,
+      "media_type": "Moving image",
+      "url": "/search-use-collection/search/F56694/",
+      "available_online": true,
+      "type": "CollectionItem"
+    }
+  ]
+}
