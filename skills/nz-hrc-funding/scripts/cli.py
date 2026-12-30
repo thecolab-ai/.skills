@@ -14,6 +14,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -79,11 +80,8 @@ def stamp(value, fmt="%d %b, %Y %I%p"):
 
 
 def calendar(page):
+    empty_page.no_failure(page)
     zone, = re.findall(r'<div id="funding-calendar-zone"[^>]*>(.*?)<a href="#" class="scrollup">', page, re.S)
-    if zone.strip() == "</div>":
-        if re.search(r"unavailable|unable to load|maintenance|fcHeading|dl-funding-calendar", page, re.I):
-            raise ValueError("Unverified calendar")
-        return {}, []
     # Separate rows before validating headings so one damaged heading does
     # not merge that row's dates into the previous round.
     prefix, *blocks = re.split(r'<div class="row(?: [^"]*)?">', zone)
@@ -193,9 +191,6 @@ def lookup(argv):
         info = dict(meta(), listed=len(rounds) + len(skipped), paging_complete=not skipped,
                     partial=bool(skipped), skipped_count=len(skipped), skipped=skipped)
         note = NOTE
-        if not rounds and not skipped:
-            return result_envelope([], dict(info, total=0, latest_data=None, timezone=ZONE,
-                                            note="No rounds listed. Availability unknown. " + note))
         if args.cmd == "find":
             rows = [r for r in rounds.values() if term in normal(r["round"])]
             note += " Calendar stages only. Use dates for the application creation window."

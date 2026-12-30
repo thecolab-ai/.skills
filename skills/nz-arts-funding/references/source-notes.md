@@ -23,4 +23,4 @@ No matches or bad input exit 2, access refusals 4, network failures 5 and
 unverified calendar data 6. See https://creativenz.govt.nz/copyright for the
 footer's linked statement, unavailable at verification.
 
-An intact empty section returns no rounds. A missing or unreadable section exits 6.
+An empty, missing or unreadable section exits 6.

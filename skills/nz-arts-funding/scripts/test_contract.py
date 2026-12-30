@@ -121,10 +121,8 @@ def check_empty():
     invoke(6, empty.replace("<h2>Closed", "Unavailable<h2>Closed"))
     invoke(6, PAGE.replace("<h2>Open", "<p>Service unavailable</p><h2>Open"))
     invoke(6, PAGE.replace("<h2>Open", "<p><del>Dates changed</del></p><h2>Open"))
-    assert invoke(0, empty)["results"] == []
+    invoke(6, empty)
     invoke(6, empty.replace("</html>", "<a href='?page=2'>Next</a></html>"))
-    with patch.object(cli, "read_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main([]) == 0 and "No rounds listed" in out.getvalue()
     invoke(6, empty.replace("<h2>Closed", "<hr /><h2>Closed"))
 
 

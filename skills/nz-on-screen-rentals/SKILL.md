@@ -51,7 +51,7 @@ free viewing. No playback, downloads, sign-in or purchases.
 skipped count, card positions in `skipped`, corresponding `skipped_titles`
 (null if unreadable) and any missing fields in `unknown`.
 Blank groups are flagged as partial. A filter miss on a complete list exits 2.
-An intact catalogue with all groups empty reports no listed films. A damaged page
+A catalogue without any verifiable cards exits 6. A damaged page
 or a miss with skipped cards or missing coverage in a populated catalogue exits 6.
 
 Digital Media Trust’s [website terms](https://www.nzonscreen.com/nz-on-screen-nzos-ts-cs-feb-2026/)

@@ -64,9 +64,8 @@ def check_empty_results():
     start = SAMPLE.index('<div class="avotree-item-product')
     end = SAMPLE.index("</div></main>")
     empty = SAMPLE[:start] + SAMPLE[end:]
-    assert invoke(0, empty)["results"] == []
-    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main([]) == 0 and "No avocado boxes listed" in out.getvalue()
+    invoke(6, empty)
+    invoke(6, SAMPLE.replace("<main>", "<main><p>Unable to load boxes</p>"))
     invoke(6, empty.replace("<main>", '<main><a href="/product/hass/">Hass</a>'))
     invoke(6, empty.replace("<main>", "<main>Unable to load"))
     invoke(6, SAMPLE.replace("</html>", '<link REL = next href="?offset=12"></html>'))

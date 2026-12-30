@@ -112,10 +112,8 @@ assert not cli.plain(" ’ ")
 def check_empty():
     import re
     empty = re.sub(r"<article.*?</article>", "", PAGE, flags=re.S)
-    from contextlib import redirect_stdout
-    with patch.object(cli, "fetch", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.read([])["results"] == []
-        assert cli.main([]) == 0 and "No sales listed" in out.getvalue()
+    with patch.object(cli, "fetch", return_value=empty):
+        assert cli.read([])["error"]["code"] == 6
     for bad in (empty.replace("</html>", "<a rel='next'></a></html>"), PAGE.replace("article", "aside"), empty.replace("</div>", "Unavailable</div>")):
         with patch.object(cli, "fetch", return_value=bad):
             assert cli.read([])["error"]["code"] == 6

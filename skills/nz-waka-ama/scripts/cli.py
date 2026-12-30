@@ -145,7 +145,7 @@ def listings(page, today, unverified=None, skipped=None):
                 continue
             seen.add(key)
             rows.append(row)
-    if not rows and (skipped or not unverified):
+    if not rows:
         raise ValueError("No verifiable calendar events")
     return rows
 
@@ -234,8 +234,7 @@ def main(argv=None):
         rows = [r for r in listed if (not args.event or r["event_id"] == args.event)
                 and (not args.month or r["start_date"][:7] == args.month)
                 and (not term or any(matches(r[k], term) for k in ("title", "venue", "distance_or_type")))]
-        verified_empty = not skipped and (args.month in unverified if args.month else not listed)
-        if not rows and not verified_empty:
+        if not rows:
             missing_month = args.month and not any(r["start_date"][:7] == args.month for r in listed)
             if skipped or missing_month or (unverified and not args.month):
                 raise ValueError("Cannot verify a match with missing or unreadable calendar records")
@@ -247,7 +246,7 @@ def main(argv=None):
         meta.update(calendar=CALENDAR, listed=len(listed), returned=len(rows), paging_complete=True,
                     latest_data=None, partial=True, warning=NOTE, date_context="Pacific/Auckland")
         if unverified:
-            meta["warning"] += " No events listed for " + ", ".join(unverified) + ". Coverage unknown."
+            meta["warning"] += " No verified rows for " + ", ".join(unverified) + ". Coverage unknown."
         result = result_envelope(rows, meta)
     except (ValueError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, Invalid) else 6

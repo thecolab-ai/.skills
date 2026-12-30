@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Offline repository and Breakers contracts."""
 from unittest.mock import patch
-from contextlib import redirect_stdout
-import io
 import json
 import sys
 from pathlib import Path
@@ -67,10 +65,10 @@ if __name__ == "__main__":
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(sample.encode(), "text/html", cli.URL + "/")):
         assert run("--round", "13")[0] == 0
     with patch.object(cli, "fetch_page", return_value=empty):
-        code, data = run("--round", "13")
-        assert code == 0 and data["results"] == [] and data["meta"]["schedule_through"] is None
-        with redirect_stdout(io.StringIO()) as out:
-            assert cli.main(["--round", "13"]) == 0 and "No fixtures listed" in out.getvalue()
+        assert run("--round", "13")[0] == 6
+    outage = sample.replace("</h1>", "</h1><p>Unable to load fixtures</p>", 1)
+    with patch.object(cli, "fetch_page", return_value=outage):
+        assert run("--round", "13")[0] == 6
     for bad in (empty.replace("Season Schedule", "Season Schedule unavailable"), empty.replace("</div>", "Unable to load</div>", 1), empty + "<a rel='next'>",
                 sample.replace("schedule-collection-item", "other")):
         with patch.object(cli, "fetch_page", return_value=bad):

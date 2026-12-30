@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Check rental rails, title and genre filters, optional fields and failures."""
-from contextlib import redirect_stdout
-import io
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -87,10 +85,8 @@ def check_empty():
 
     pattern = r"(<h2[^>]*>TITLES [^<]+</h2>).*?(?=<h2|<footer)"
     empty = re.sub(pattern, r"\1", PAGE, flags=re.S)
-    data = offline(page=empty)
-    assert "error" not in data and data["results"] == [] and data["meta"]["total"] == 0
-    with patch.object(cli, "fetch_page", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main([]) == 0 and "No films listed" in out.getvalue()
+    assert offline(page=empty)["error"]["code"] == 6
+    assert offline(page=PAGE.replace("<main>", "<main><p>Unable to load films</p>"))["error"]["code"] == 6
     for extra in ("<a rel='alternate next'>More</a>", '<a href="/videos/apple">Apple</a>', "Unavailable"):
         assert offline(page=empty.replace("<main>", "<main>" + extra))["error"]["code"] == 6
     hidden = PAGE.replace("<main>", "Unavailable<!--<main>").replace("</main>", "</main>-->")

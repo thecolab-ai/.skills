@@ -65,6 +65,6 @@ give no open licence or commercial reuse grant for this calendar.
 Check permission before reuse. See [source notes](references/source-notes.md).
 
 Report any `skipped_count` and named `skipped` cards with the verified
-events. Report no events for an intact empty month. A wholly unreadable
-calendar, an absent requested month, or a miss with skipped cards exits 6. Coverage
-of unlisted months is unknown.
+events. A calendar with no verifiable events, a requested month without
+verified rows, or a miss with skipped cards exits 6. Coverage of unlisted
+months is unknown.

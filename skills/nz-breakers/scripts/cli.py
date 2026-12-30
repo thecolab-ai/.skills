@@ -12,6 +12,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -78,17 +79,13 @@ def fetch_page():
 
 
 def parse(page):
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if ("</html>" not in page or "Season Schedule" not in page or "\ufffd" in page
             or page.count('class="w-pagination-wrapper"></div>') != 1
             or re.search(r"""\srel\s*=\s*(?:["'][^"'<>]*\s|["']?)next(?=[\s"'/>])|w-pagination-next|[?&][\w-]*page=\d""", page, re.I)):
         raise ValueError("Incomplete or paged schedule")
     blocks = page.split('<div class="schedule-collection-item">')[1:]
-    if (not blocks and re.search(
-            r'<div fs-list-load="more" fs-list-element="list" role="list" class="list rows-1em w-dyn-items">\s*</div>'
-            r'\s*<div class="w-pagination-wrapper"></div>', page)
-            and not re.search(r"fs-list-field=|data-card-to-update|/schedule/[^\s'\"]+|unavailable|unable to load|maintenance|failed to load|access denied", page, re.I)):
-        return [], []
     if (not blocks or len(blocks) < page.count('fs-list-field="date"')
             or len(blocks) < page.count("data-card-to-update")):
         raise ValueError("Missing or partial schedule cards")
@@ -148,7 +145,7 @@ def main(argv=None):
         warning = NOTE
         if skipped:
             warning += f" Skipped {len(skipped)} invalid fixtures ({', '.join(skipped)}). Dates cover readable cards only."
-        if listed and not rows:
+        if not rows:
             if skipped:
                 raise ValueError("Cannot verify requested fixtures. " + warning)
             raise Invalid("No matching round, opponent or venue in the published schedule")
@@ -156,9 +153,7 @@ def main(argv=None):
         meta.update(listed=len(listed) + len(skipped), returned=len(rows), paging_complete=True, partial=True,
                     skipped=len(skipped), skipped_rows=skipped, warning=warning, time_zone=None, units="points",
                     schedule_through=max((r["date"] for r in listed), default=None))
-        if not listed:
-            meta["warning"] += " No fixtures listed. Game dates unknown."
-        elif not skipped and meta["schedule_through"] < datetime.now(NZ).date().isoformat():
+        if not skipped and meta["schedule_through"] < datetime.now(NZ).date().isoformat():
             meta["warning"] += " All dates have passed. Historical schedule only."
         result = result_envelope(rows, meta)
     except (ValueError, nzfetch.FetchError) as exc:

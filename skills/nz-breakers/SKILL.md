@@ -52,7 +52,7 @@ returned counts, latest matching fixture date (`latest_data`) and last
 listed date (`schedule_through`). Report any fixtures in `meta.skipped_rows`.
 The listed count includes skipped cards and dates cover readable cards only.
 Only the single schedule page is covered.
-Update time and season completeness are unknown. An intact empty list reports no fixtures. Invalid filters or unmatched
+Update time and season completeness are unknown. An empty schedule without verifiable fixtures exits 6. Invalid filters or unmatched
 filters on a populated schedule exit 2, access and network failures 4 or 5 and changed layouts 6.
 
 [NBL terms](https://nbl.com.au/pages/nbl-experience-terms-and-conditions)

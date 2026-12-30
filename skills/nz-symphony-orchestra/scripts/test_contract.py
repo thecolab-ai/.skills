@@ -94,9 +94,9 @@ def main():
 
 def check_empty():
     empty = SAMPLE.split('<div class="performance-list-item')[0] + "</div>" + SAMPLE[SAMPLE.index('<div id="performance-schedule-grid"'):]
-    assert invoke(0, empty, "--city", "Wellington")["results"] == []
-    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main(["--city", "Wellington"]) == 0 and "No performances listed" in out.getvalue()
+    invoke(6, empty, "--city", "Wellington")
+    invoke(6, SAMPLE.replace('id="performance-schedule-list"', 'id="performance-schedule-list" aria-busy="true"'),
+           "--city", "Wellington")
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(SAMPLE.encode(), "text/html", cli.URL + "/archive")):
         assert cli.lookup(["--query", "example"])["error"]["code"] == 6
     for bad in (SAMPLE.replace("performance-list-card", "event"),

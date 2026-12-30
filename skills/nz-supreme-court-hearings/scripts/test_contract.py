@@ -133,14 +133,12 @@ if __name__ == "__main__":
     index = re.search(r'<span class="table-of-contents__link-text">.*?</span>', july)[0]
     panel = july[july.index('<span class="accordion'):july.index("</main>")].replace("content-1", "content-2")
     mixed = PAGE.replace("<p class=", index + "<p class=", 1).replace("</main>", panel + "</main>")
-    assert query(page=blank)["results"] == []
-    query(page=blank.replace("</main>", "Unable to load</main>"), code=6)
-    with patch.object(cli, "read_source", return_value=blank), redirect_stdout(io.StringIO()) as out:
-        assert cli.main([]) == 0 and "No hearings listed" in out.getvalue()
+    query(page=blank, code=6)
+    query(page=PAGE.replace("</main>", "<p>Calendar unavailable</p></main>"), code=6)
     partial = query(page=mixed)
     assert partial["results"] == query()["results"]
     assert partial["meta"]["partial"] and "July 2025" in partial["meta"]["warning"]
-    assert query("--month", "2025-07", page=mixed)["results"] == []
+    query("--month", "2025-07", page=mixed, code=6)
     query("--month", "2025-08", page=mixed, code=6)
     assert query("--case", "SC 902/2024", page=mixed)["results"]
     query(page=mixed.replace("July 2025", "Nonsense"), code=6)

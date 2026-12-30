@@ -89,17 +89,15 @@ def check_empty_listing():
             assert run()[0] == 6, pager
     empty = page.split("<a href=")[0] + page.split("</a>")[1]
     with patch.object(cli, "fetch_text", return_value=empty):
-        status, result = run("--event", "2413")
-        assert status == 0 and result["results"] == []
-        with redirect_stdout(io.StringIO()) as out:
-            assert cli.main([]) == 0 and "No events listed" in out.getvalue()
+        assert run("--event", "2413")[0] == 6
+        assert run()[0] == 6
         assert run("--month", "2027-02")[0] == 6
     mixed = page.replace("Copy", '<h3 class="mt-5 pt-3"><strong>Feb 2027</strong></h3>Copy')
     with patch.object(cli, "fetch_text", return_value=mixed):
         status, result = run()
         assert status == 0 and result["results"][0]["event_id"] == "2413"
         assert "2027-02" in result["meta"]["warning"] and result["meta"]["partial"]
-        assert run("--month", "2027-02")[0] == 0
+        assert run("--month", "2027-02")[0] == 6
     with patch.object(cli, "fetch_text", side_effect=[mixed, SAMPLE["event"]]):
         assert run("--event", "2413")[0] == 0
     for bad in (empty.replace("mt-5", "other"), mixed.replace("Copy", "Unavailable Copy"), page.replace("events__item", "other"), empty.replace("Copy", "unavailable Copy")):

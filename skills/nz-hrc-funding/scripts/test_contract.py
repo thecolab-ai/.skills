@@ -108,9 +108,10 @@ def check_empty():
     page = (FIX / "calendar.html").read_text()
     empty = page.split('<div class="row">')[0] + page.split("</dl></div>")[1]
     with patch.object(cli, "fetch_text", return_value=empty):
-        assert cli.lookup(["find"])["results"] == []
-        with redirect_stdout(io.StringIO()) as out:
-            assert cli.main(["find"]) == 0 and "No rounds listed" in out.getvalue()
+        assert cli.lookup(["find"])["error"]["code"] == 6
+    outage = page.replace('<div id="funding-calendar-zone"', '<p>Unable to load calendar</p><div id="funding-calendar-zone"')
+    with patch.object(cli, "fetch_text", return_value=outage):
+        assert cli.lookup(["find"])["error"]["code"] == 6
     for bad in (page.replace("fcHeading", "other"), empty.replace("</div>", "Unable to load</div>"),
                 empty.replace("</html>", "<a rel='next'></a></html>")):
         with patch.object(cli, "fetch_text", return_value=bad):

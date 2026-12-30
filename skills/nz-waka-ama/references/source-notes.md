@@ -29,5 +29,4 @@ Report the event page's Host field when supplied. No host is inferred.
 Keep verified cards alongside blank months or isolated unreadable,
 out-of-order or repeated cards. Report the month, card position, ID
 when available and visible text for skips. Broken section boundaries,
-wholly unreadable cards and requests for absent months exit 6. An intact
-month with no cards reports no listed events.
+wholly unreadable cards and requests for months without verified rows exit 6.

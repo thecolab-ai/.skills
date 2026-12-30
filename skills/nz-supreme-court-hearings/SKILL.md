@@ -39,8 +39,8 @@ Both filters are optional and intersect. Use the hearing month and the
 case number including SC and its filing year. Compact numbers such as
 `sc47/2026` and spaces around the slash work. These examples age out as
 the Court changes the page. Report partial coverage, including blank months
-and the count and identifiers of skipped entries. An intact empty calendar or selected
-empty month returns no listings. Other misses on a partial calendar exit 6. A miss on a complete calendar exits 2
+and the count and identifiers of skipped entries. A calendar with only blank months
+or a miss on a partial calendar exits 6. A miss on a complete calendar exits 2
 and cannot establish whether a hearing will take place.
 
 - Keep the printed hearing wording with the New Zealand dates

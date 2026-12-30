@@ -40,8 +40,7 @@ Pacific/Auckland. Combine filters to narrow the results.
 Cite the calendar and event link, venue, inclusive dates and UTC retrieval
 time. Report returned versus total entries and any skipped item numbers.
 When a section is blank, totals cover visible cards only. Report the partial
-calendar warning. A miss on a partial calendar exits 6. If all lists are
-intact and empty, report no meets listed. An unreadable page exits 6.
+calendar warning. A miss on a partial calendar exits 6. A calendar without any verifiable meets exits 6.
 The latest listed end date among readable entries is `latest_data`.
 The page has no update timestamp. If `past_only` is true, only past meets
 could be verified. No event status, session times, qualifying criteria,

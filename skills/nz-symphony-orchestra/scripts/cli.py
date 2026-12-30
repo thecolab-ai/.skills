@@ -12,6 +12,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 import nztime
 
@@ -83,6 +84,9 @@ def performance(card):
 
 
 def parse(markup, skipped=None):
+    # The footer's newsletter form contains its own failure messages, even
+    # when the performances have loaded.
+    empty_page.no_failure(re.split(r"<footer\b", markup, maxsplit=1, flags=re.I)[0])
     if re.search(r"<(?:title|h1)\b[^>]*>[^<]*\b(?:maintenance|unavailable|access denied|unable to load)\b",
                  markup, re.I):
         raise ValueError("Source unavailable")
@@ -96,12 +100,6 @@ def parse(markup, skipped=None):
     listing, _ = tail.split('id="performance-schedule-grid"')
     parts = listing.split('class="performance-list-item ')[1:]
     if not parts:
-        # Even populated pages include a hidden "No events found" message.
-        if (re.search(r'<div id="performance-schedule-list">\s*</div>\s*'
-                      r'<div id="performance-schedule-grid">\s*</div>', markup)
-                and not re.search(r"performance-(?:list|grid)-item|data-sort-schedule=|/events/|"
-                                  r"unavailable|unable to load|maintenance", markup, re.I)):
-            return [], stamp
         raise ValueError("No verifiable NZSO performance cards")
     if listing.count('<div class="performance-list-card">') > len(parts) or listing.count("data-sort-schedule=") > len(parts):
         raise ValueError("Missing or incomplete list cards")
@@ -159,9 +157,7 @@ def lookup(argv):
             meta.update(skipped=skipped, skipped_count=len(skipped))
         if unreadable:
             meta["warning"] += " Some composer labels are unreadable. Composer matches may be incomplete."
-        if not rows:
-            meta["warning"] += " No performances listed. Programme availability unknown."
-        elif all(r["starts_nz"][:10] < now.date().isoformat() for r in matches):
+        if all(r["starts_nz"][:10] < now.date().isoformat() for r in matches):
             meta["warning"] += " All returned performances are in the past."
         return result_envelope(matches, meta)
     except Invalid as exc:

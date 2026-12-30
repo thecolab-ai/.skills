@@ -45,4 +45,4 @@ the note. Both ignore case, macrons, quotes and dash styles. Filters combine. Ad
 
 See [source notes](references/source-notes.md) for parsing limits.
 
-An intact empty schedule returns no sales. A missing or unreadable schedule exits 6.
+An empty, missing or unreadable schedule exits 6.

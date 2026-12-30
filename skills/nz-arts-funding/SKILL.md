@@ -44,4 +44,4 @@ python3 skills/nz-arts-funding/scripts/cli.py --fund "Arts Organisations" --json
 
 The calendar footer credits Creative NZ, copyright 2021. Its [general copyright statement](https://creativenz.govt.nz/copyright) returned a page-not-found notice at verification. Reuse and commercial permissions are unknown. See [source notes](references/source-notes.md).
 
-An intact empty section returns no rounds. A missing or unreadable section exits 6.
+An empty, missing or unreadable section exits 6.

@@ -60,8 +60,6 @@ def parse(page, today, skipped=None):
     section = re.sub(r"<!--.*?-->", "", section, flags=re.S)
     card = re.compile(r'<article id="aid-(\d+)" class="clearfix">(.*?)</article>', re.S)
     cards = card.findall(section)
-    if not section.strip() and not re.search(r"<article|event-title|unavailable|maintenance", page, re.I):
-        return []
     if not cards or card.sub("", section).strip() or len(cards) != section.count("<article"):
         raise ValueError("Unrecognised sales listing")
     rows = []
@@ -146,8 +144,6 @@ def read(argv):
                     last_sale_date=max((r["date"] for r in rows), default=None))
         if skipped:
             meta["scope"] += f" Skipped {len(skipped)} unreadable sales: " + ", ".join(skipped)
-        elif not rows:
-            meta["scope"] += " No sales listed. Upcoming sales unknown."
         elif all(r["past_date"] for r in rows):
             meta["scope"] += " Calendar contains only past dates. Upcoming sales unknown."
         result = [r for r in rows if title in plain(r["title"])

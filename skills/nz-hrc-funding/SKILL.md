@@ -44,7 +44,7 @@ If `partial` is true, report `skipped_count` and the affected rounds from
 `skipped` (calendar position, title and slug where available). `listed`
 includes these rounds. A miss in a partial calendar exits 6.
 
-An intact empty calendar returns no rounds. A missing or damaged calendar exits 6. A miss or unknown slug in a populated calendar is an error. JSON includes matched and listed
+An empty, missing or damaged calendar exits 6. A miss or unknown slug in a populated calendar is an error. JSON includes matched and listed
 round counts, source URLs and UTC retrieval time. No publication date
 is shown (`latest_data` is null).
 

@@ -12,6 +12,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 # A rel attribute can contain several space-separated link types.
@@ -112,6 +113,7 @@ def parse(page):
 
 
 def parse_catalogue(page):
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if (one(r'<link rel="canonical" href="([^"]+)"', page) != URL or not page.rstrip().endswith("</html>")
             or NEXT_PAGE.search(page)):
@@ -129,9 +131,6 @@ def parse_catalogue(page):
                        r'''\{\s*content:\s*["']([^"']+)["']''', styles)
     if len(dict(rules)) != len(rules) or styles.count(".avotree-out-of-season-txt::after") != len(rules):
         raise ValueError("unrecognised season badges")
-    if grid.strip() == "</div>" and not re.search(
-            r"/product/|data-item-title=|unavailable|unable to load|maintenance|failed to load|access denied", page, re.I):
-        return [], [], banner, 0
     cards = re.split(r'(<div class="avotree-item-product\b[^>]*>)', grid)
     count = len(cards) // 2
     if not count or count < grid.count("data-item-title=") or count < grid.count('class="avotree-avocado-card-title'):

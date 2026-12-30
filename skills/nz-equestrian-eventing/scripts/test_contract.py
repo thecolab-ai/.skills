@@ -26,12 +26,9 @@ def check_empty():
     with patch.object(cli, "fetch_page", return_value=mixed):
         code, data = run()
         assert code == 0 and len(data["results"]) == 12 and "No verifiable rows for 2026-05" in data["meta"]["warning"]
-        assert run("--month", "2026-05")[0] == 0
+        assert run("--month", "2026-05")[0] == 6
     with patch.object(cli, "fetch_page", return_value=empty):
-        code, result = run()
-        assert code == 0 and not result["results"]
-        with redirect_stdout(io.StringIO()) as out:
-            assert cli.main([]) == 0 and "No events listed" in out.getvalue()
+        assert run()[0] == 6
     hidden = page.replace("<table>", "Unavailable<!--<table>").replace("</table>", "</table>-->")
     for bad in (hidden, page.replace("<tr><td>31", "<other><td>31"), empty.replace("</tbody>", "unavailable</tbody>"),
                 empty.replace("</table>", "</table><a rel='next'>Next</a>")):

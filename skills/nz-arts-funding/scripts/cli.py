@@ -103,10 +103,6 @@ def parse(page, today):
     damaged = re.compile(r"<(?:del|s|strike)\b|line-through|�", re.I)
     if damaged.search(intro) or re.search(r"service unavailable|unable to load|down for maintenance", intro + section, re.I):
         raise ValueError("Cannot verify calendar notices")
-    if not section.strip():
-        if re.search(r"[?&]page=|service unavailable|unable to load", page, re.I):
-            raise ValueError("Unverified funding calendar")
-        return stamp, [], [], calendar_notes, site_notices(page)
     blocks = re.split(r"<h3>(.*?)</h3>", section, flags=re.S)
     if (clean(blocks[0]) or len(blocks) == 1 or section.count("<h3") != len(blocks) // 2
             or section.count("<ul") != section.count("</ul>")):
@@ -183,15 +179,13 @@ def lookup(argv):
         stamp, rows, skipped, calendar_notes, notices = parse(page, today)
         term = plain(args.fund)
         matches = [r for r in rows if term in plain(r["fund"])]
-        if rows and not matches:
+        if not matches:
             if skipped:
                 raise ValueError("Cannot verify a match. Skipped " + ", ".join(skipped))
             raise Invalid("No matching fund in the open and upcoming section")
         meta = provenance(URL, OWNER, licence="Copyright Creative NZ. Reuse terms unknown.", latest_data=stamp)
         warning = NOTE
-        if not rows:
-            warning = "No rounds listed. Availability unknown. " + warning
-        elif not skipped and all(r["closing_date_passed"] for r in rows):
+        if not skipped and all(r["closing_date_passed"] for r in rows):
             warning = "All listed closing dates have passed. " + warning
         meta.update(total=len(rows) + len(skipped), returned=len(matches), paging_complete=True, timezone="Pacific/Auckland",
                     skipped=skipped, skipped_count=len(skipped), partial=bool(skipped), calendar_notes=calendar_notes,

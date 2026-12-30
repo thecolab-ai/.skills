@@ -167,11 +167,9 @@ def main(argv=None):
             if not rows:
                 raise ValueError("Cannot verify filtered events. " + warning)
         if not rows:
-            if listed and args.month not in empty:
-                if args.month is None and empty:
-                    raise ValueError("Cannot verify events under blank month headings")
-                raise Invalid("No matching records in the 2026–27 eventing table")
-            warning += " No events listed. Event status unknown."
+            if args.month in empty or (args.month is None and empty):
+                raise ValueError("Cannot verify events under blank month headings")
+            raise Invalid("No matching records in the 2026–27 eventing table")
         if empty:
             warning += " No verifiable rows for " + ", ".join(empty) + ". Event status unknown."
         if datetime.now(NZ).strftime("%Y-%m") > "2027-05":

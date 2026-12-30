@@ -62,4 +62,4 @@ changed tables 6.
 disclaims liability for use or interpretation. No open reuse licence found.
 Credit ESNZ and link to the calendar. See [source notes](references/source-notes.md).
 
-A complete table with no events, or a selected empty month, returns no listings. Event status remains unknown. Missing headings remain an error.
+A table with no verifiable events, a selected blank month, or missing month headings exits 6. Event status remains unknown.

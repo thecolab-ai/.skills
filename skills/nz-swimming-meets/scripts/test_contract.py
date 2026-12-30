@@ -42,11 +42,10 @@ def tests():
     fixtures()
     import re
     blank = re.sub(r'(<div [^>]*role="list">).*?</div></section>', r'\1</div></section>', PAGE, flags=re.S)
-    assert check(page=blank)["results"] == []
+    assert check(page=blank, code=6)["results"] == []
     check(page=blank.replace("</main>", "<a rel='next'>Next</a></main>"), code=6)
     check(page=blank.replace("</main>", "Unable to load</main>"), code=6)
-    with patch.object(cli, "read_source", return_value=blank), redirect_stdout(io.StringIO()) as out:
-        assert cli.main([]) == 0 and "No meets listed" in out.getvalue()
+    check(page=PAGE.replace("</main>", "<p>Unable to load meets</p></main>"), code=6)
     mixed = re.sub(r'(<div [^>]*role="list">).*?</div></section>', r'\1</div></section>', PAGE, count=1, flags=re.S)
     partial = check(page=mixed)
     assert partial["results"] == check()["results"][-1:]

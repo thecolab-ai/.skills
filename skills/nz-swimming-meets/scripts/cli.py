@@ -14,6 +14,7 @@ import unicodedata
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 import nztime
 
@@ -86,6 +87,7 @@ def meet(block):
 
 
 def parse(page):
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if (not page.rstrip().endswith("</html>") or f'rel="canonical" href="{URL}"' not in page
             or 'National Competition Calendar' not in page
@@ -121,8 +123,8 @@ def parse(page):
             rows.append(row)
         except ValueError:
             skipped.append(f"Calendar item {i}")
-    if not rows and (cards or re.search(r"unavailable|unable to load|maintenance|<a\b", main, re.I)):
-        raise ValueError
+    if not rows:
+        raise ValueError("No verifiable swimming meets")
     return rows, skipped, blank
 
 
@@ -151,12 +153,10 @@ def lookup(argv):
         meta = provenance(URL, OWNER, licence="Swimming New Zealand website terms sections 2.2–2.3")
         meta.update(total=len(rows) + len(skipped), returned=len(selected), paging_complete=True,
                     latest_data=last, timezone="Pacific/Auckland", note=NOTE, past_only=past_only,
-                    partial=bool((rows and blank) or skipped or past_only), skipped_count=len(skipped), skipped=skipped)
-        if not rows:
-            meta["note"] = "No meets listed. " + NOTE
-        elif blank:
+                    partial=bool(blank or skipped or past_only), skipped_count=len(skipped), skipped=skipped)
+        if blank:
             meta["note"] += " Partial calendar. Dates unknown for section " + ", ".join(blank) + "."
-        if rows and not selected:
+        if not selected:
             return error_envelope(6 if skipped or blank else 2, "No match in readable calendar items", meta)
         return result_envelope(selected, meta)
     except Invalid as exc:

@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 
@@ -120,6 +121,7 @@ def parse(page, blank_months=None, skipped=None):
     require("</html>" in page and not re.search(r'rel\s*=\s*["\x27]?next\b|[?&]page=', page, re.I)
             and "Upcoming cases - Supreme Court</h1>" in page)
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", page, re.S)
+    empty_page.no_failure(main)
     stamp, = re.findall(r"Latest updates (\d{1,2} \w+ \d{4})\.", main)
     updated = datetime.strptime(stamp, "%d %B %Y").date()
     index = re.findall(r'class="table-of-contents__link-text">([^<]+)</span>', main)
@@ -137,7 +139,6 @@ def parse(page, blank_months=None, skipped=None):
     # A missing name marker invalidates that case. Extra markers could
     # indicate an unrecognised boundary between two cases.
     if any(not block.strip() for block in blocks):
-        require(not re.search(r"unavailable|unable to load|maintenance|failed to load", main, re.I))
         require(main.count("<h3>") == sum(block.count("<h3>") for block in blocks))
     require((rows or not skipped) and len(rows) + len(skipped) == main.count("Case number") >= main.count("<h5>Case name"))
     return updated, rows
@@ -162,13 +163,9 @@ def lookup(args, today):
     warning = NOTE
     if blank:
         warning = "Partial calendar. Hearings unknown for " + ", ".join(blank) + ". " + NOTE
-    requested = datetime.strptime(args.month, "%Y-%m").strftime("%B %Y") if args.month else None
-    empty_listing = not skipped and (not rows or requested in blank)
-    if empty_listing:
-        warning = "No hearings listed. Hearing status unknown. " + warning
     if skipped:
         warning = f"Partial calendar. Skipped {len(skipped)}. " + ", ".join(skipped) + ". " + warning
-    return matches, dict(empty_listing=empty_listing, latest_data=updated.isoformat(), calendar_total=len(rows) + len(skipped), total=len(matches),
+    return matches, dict(latest_data=updated.isoformat(), calendar_total=len(rows) + len(skipped), total=len(matches),
                          skipped=skipped, skipped_count=len(skipped), paging_complete=True,
                          partial=bool(blank or skipped), time_zone="Pacific/Auckland", warning=warning,
                          all_dates_past=bool(matches) and all(r["end_date"] < today.isoformat() for r in matches),
@@ -184,7 +181,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         rows, fields = lookup(args, datetime.now(NZ).date())
-        if fields.pop("empty_listing") or rows:
+        if rows:
             payload = result_envelope(rows, fields)
         elif fields["partial"]:
             payload = error_envelope(6, "Cannot verify a match. " + fields["warning"], fields)

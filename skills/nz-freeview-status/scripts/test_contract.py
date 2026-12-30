@@ -93,8 +93,8 @@ def check_empty_listing():
         with redirect_stdout(io.StringIO()) as out:
             assert cli.main([]) == 0 and "no notices listed" in out.getvalue()
     for listing in (empty, page):
-        for extra in ("Unable to load", "<p>Under maintenance</p>", "<a rel=next>Next</a>"):
-            with patch.object(cli, "fetch", return_value=listing.replace("</main>", extra + "</main>")):
+        for extra in ("<p>Unable to load results</p>", "<p>Under maintenance</p>", "<a rel=next>Next</a>"):
+            with patch.object(cli, "fetch", return_value=listing.replace("<main>", "<main>" + extra, 1)):
                 assert cli.run([])["error"]["code"] == 6
     with patch.object(cli, "fetch", return_value=page.replace("UHF&nbsp;example", "UHF temporarily unavailable")):
         assert cli.run(["--service", "uhf"])["results"][0]["notices"] == ["UHF temporarily unavailable"]

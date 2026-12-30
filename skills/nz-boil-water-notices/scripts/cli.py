@@ -12,6 +12,7 @@ import unicodedata
 from urllib.parse import unquote, urljoin, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -168,6 +169,7 @@ class NoticeGuard(HTMLParser):
 
 
 def parse(page, key, now):
+    document = empty_page.read(page)
     guard = NoticeGuard()
     guard.feed(page)
     guard.close()
@@ -215,6 +217,8 @@ def parse(page, key, now):
     if statements:
         require("unavailable" not in visible.casefold())
         require("\ufffd" not in page or skipped)
+        displayed = document.lines()
+        require(all(displayed.count(statement) == 1 for statement in statements))
     return stamp, records, statements, skipped
 
 

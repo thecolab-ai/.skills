@@ -11,6 +11,7 @@ pairs, date order and consistency with the printed number of weeks. It
 returns the published dates without deriving any missing deadlines.
 
 JSON meta.latest_data is the latest listed course start. The listed count
-covers all combinations on that page. Paging is complete for this download when each listed month has rows
-only. A date is past when strictly before today in Pacific/Auckland.
+covers the combinations read from that page. The download has complete
+month coverage when each listed month has rows. A date is past when strictly
+before today in Pacific/Auckland.
 The fixture retains four factual rows from the January–March 2027 table.

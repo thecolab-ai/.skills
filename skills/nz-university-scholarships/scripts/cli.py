@@ -185,8 +185,6 @@ def run(argv):
                 raise ValueError("Cannot verify name in partial directory. Skipped " + ", ".join(skipped))
             raise InvalidInput("No matching name in this directory. Availability unknown.")
         meta.update(level=args.level, note=NOTE, total=len(rows) + len(skipped), returned=len(selected), paging_complete=True)
-        if not rows:
-            meta["note"] = "No scholarships listed. " + NOTE
         return result_envelope(selected, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)

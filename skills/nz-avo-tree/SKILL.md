@@ -50,7 +50,7 @@ python3 scripts/cli.py --query "5kg seconds"
   dispatch for a specific order. Dates refer to New Zealand local time.
 - Give the link and UTC retrieval time. The shop supplies no price date,
   so freshness is unknown. Report any skipped cards with partial results.
-  A verified voucher-only list has zero boxes. An intact empty grid also reports zero boxes. No matching title in a populated list exits 2. A blocked request exits 4, network failure 5
+  A verified voucher-only list has zero boxes. A grid without verifiable cards exits 6. No matching title in a populated list exits 2. A blocked request exits 4, network failure 5
   and an unverifiable listing 6.
 
 The [terms of use](https://theavotree.co.nz/terms-of-use/) specify NZD

@@ -107,6 +107,9 @@ def check_empty():
         assert cli.lookup(["tararua"])["error"]["code"] == 6
     run("tararua", 6, current.replace("<h2>Current", "<section hidden><h2>Current")
         .replace("</html>", "</section></html>"))
+    run("tararua", 6, current.replace("<h2>Current",
+        '<style>.old-notices { display: none }</style><section class="old-notices"><h2>Current')
+        .replace("</html>", "</section></html>"))
     run("tararua", 6, current.replace("<h1>", "<p>Service unavailable</p><h1>"))
     run("tararua", 6, current.replace("There are currently no Boil Water Notice issued", "No active boil water notices"))
     active = current.replace("There are currently no Boil Water Notice issued", "Boil water notice for Example")

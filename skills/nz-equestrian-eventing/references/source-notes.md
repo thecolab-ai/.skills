@@ -21,4 +21,4 @@ November row used 31-1. Retain the label without inferring October dates.
 ESNZ disclaims liability for use or interpretation of the information
 in the calendar page footer. No separate website reuse licence found.
 
-A complete table with no events, or a selected empty month, returns no listings. Event status remains unknown. Missing headings remain an error.
+A table with no verifiable events, a selected blank month, or missing month headings exits 6. Event status remains unknown.

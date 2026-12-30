@@ -13,6 +13,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 
 SOURCE_URL = "https://www.nzonscreen.com/nzos-all-titles/"
@@ -91,6 +92,7 @@ def fetch_page():
 
 
 def parse(page):
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?(?:-->|\Z)", "", page, flags=re.S)
     if ("</main>" not in page or "</html>" not in page or "</footer>" not in page or re.search(r"""\srel\s*=\s*(?:["'][^"'<>]*\s|["']?)next(?=[\s"'/>])""", page, re.I)
             or "<title>NZOS+ all rental titles | NZ On Screen</title>" not in page):
@@ -123,8 +125,7 @@ def parse(page):
                 continue
             seen.add(row["url"])
             rows.append(row)
-    if not rows and (skipped or len(empty) != len(GROUPS) or re.search(
-            r"/videos/|aria-roledescription|unavailable|unable to load|maintenance|failed to load|access denied", main, re.I)):
+    if not rows:
         raise ValueError("No verifiable film listings")
     return rows, skipped, empty
 
@@ -150,11 +151,9 @@ def lookup(argv):
                     data_date=None, currency=None, region=REGION, note=NOTE, unknown=unknown,
                     skipped_count=len(skipped), skipped=[pos for pos, _ in skipped],
                     skipped_titles=[name for _, name in skipped], partial=bool(skipped or unknown or empty))
-        if empty and rows:
+        if empty:
             meta["note"] += " No verifiable cards in " + ", ".join(empty) + ". Availability unknown."
-        if not rows:
-            meta["note"] += " No films listed. Availability unknown."
-        elif not matches:
+        if not matches:
             warning = " " + skipped_notice(meta) if skipped else ""
             if empty:
                 warning += " Unverified groups: " + ", ".join(empty)
