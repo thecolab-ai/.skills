@@ -143,7 +143,10 @@ def parse(page, now, skipped=None):
         raise ValueError("Paged departure board")
     if re.fullmatch(rf"<p>\s*{re.escape(OUTAGE_NOTICE)}\s*</p>", table.strip()):
         raise BoardUnavailable(OUTAGE_NOTICE)
-    if OUTAGE_MESSAGE.casefold() in empty_page.visible(table).casefold():
+    # A CSS override can reveal hidden DOM text, and aria-hidden only affects accessibility.
+    # A contradictory board is unsafe to quote when we cannot resolve its visibility.
+    board_text = " ".join(empty_page.read(table).lines(include_hidden=True))
+    if OUTAGE_MESSAGE.casefold() in board_text.casefold():
         raise ValueError("Temporary-outage notice mixed with other board content")
     stamp = None
     if "Last Updated:" in table:

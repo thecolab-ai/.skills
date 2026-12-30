@@ -57,6 +57,8 @@ if __name__ == "__main__":
     assert hit["meta"]["warnings"] and hit["meta"]["returned"] == 1
     assert hit["results"][0]["park"] == "Example School"
     assert check(html=page().replace("8:30am", "2pm"))["meta"]["latest_data"].endswith("14:00:00+10:00")
+    dotted = check(html=page().replace("8:30am", "8.30am"))["meta"]
+    assert dotted["latest_data"] == "2026-12-23T08:30:00+10:00"
     conflict = check(html=page().replace("Wednesday", "Monday"))["meta"]
     assert conflict["latest_data"] is None and "Monday" in conflict["printed_update"]
     assert "weekday" in conflict["warnings"][0]

@@ -70,6 +70,9 @@ def main():
     mixed_board = PAGE.replace("<table>", f"<p>{cli.OUTAGE_NOTICE}</p><table>", 1)
     invoke(page=mixed_board, expected=6)
     for notice in (
+            f'<p aria-hidden="true">{cli.OUTAGE_NOTICE}</p>',
+            '<style>#board-status {display: block !important}</style>'
+            f'<p id="board-status" style="display:none">{cli.OUTAGE_NOTICE}</p>',
             "<p>Live departure\ninformation is temporarily unavailable.</p>",
             "<p>Live dep<em>ar<strong>ture</strong></em> information is temporarily unavailable.</p>",
             "<p>LIVE&nbsp;DEPARTURE INFORMATION IS TEMPORARILY UNAVAIL&#65;BLE.</p>",
