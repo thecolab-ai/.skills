@@ -32,7 +32,7 @@ def main():
     assert len(doc["results"]) == m["returned"] <= m["total_studies_scanned"]
     assert doc["results"] or (m["total_studies_scanned"] == 0 and "No studies listed" in m["note"])
     assert all(r["locations"] for r in doc["results"])
-    print("[PASS]", m["latest_data"], m["returned"], "of", m["total_studies_scanned"], "skips", m["skipped_count"])
+    print("[PASS] live", m["latest_data"], m["returned"], "of", m["total_studies_scanned"], "skips", m["skipped_count"])
     return 0
 
 

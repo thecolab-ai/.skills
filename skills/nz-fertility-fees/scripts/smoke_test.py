@@ -28,7 +28,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] fee and condition fixtures")
+    print("[PASS] fixture fee and condition fixtures")
     data = cli.lookup(["ivf"])
     if "error" in data:
         if data["error"]["code"] in (4, 5):
@@ -38,4 +38,4 @@ if __name__ == "__main__":
             raise SystemExit(1)
     else:
         assert data["meta"]["returned"] and data["meta"]["paging_complete"]
-        print("[PASS] IVF rows", len(data["results"]), "skipped", data["meta"]["skipped"])
+        print("[PASS] live IVF rows", len(data["results"]), "skipped", data["meta"]["skipped"])

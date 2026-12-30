@@ -29,7 +29,7 @@ def main():
         return 0 if skip else 1
     row, = data["results"]
     assert row["reference"] == "NZ2612-CIVL" and (row["intakes"] or row["fees"])
-    print("[PASS]", row["reference"], "fee blocks", len(row["fees"]), "intake cards", len(row["intakes"]))
+    print("[PASS] live", row["reference"], "fee blocks", len(row["fees"]), "intake cards", len(row["intakes"]))
     return 0
 
 

@@ -28,7 +28,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] repeated links, NZ dates and topic filters")
+    print("[PASS] fixture repeated links, NZ dates and topic filters")
     data = cli.lookup([])
     if "error" in data:
         if data["error"]["code"] in (4, 5):
@@ -39,4 +39,4 @@ if __name__ == "__main__":
     else:
         m = data["meta"]
         assert m["returned"] and m["index_age_days"] >= 0
-        print("[PASS] recent entries", m["returned"], "revised", m["index_revised"], "skipped", m["skipped"])
+        print("[PASS] live recent entries", m["returned"], "revised", m["index_revised"], "skipped", m["skipped"])

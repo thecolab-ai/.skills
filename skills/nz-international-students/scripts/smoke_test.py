@@ -26,7 +26,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] provider groups and year selection")
+    print("[PASS] fixture provider groups and year selection")
     data = cli.lookup(["--json"])
     if "error" in data:
         error = data["error"]
@@ -35,4 +35,4 @@ if __name__ == "__main__":
         raise SystemExit(0 if skip else 1)
     meta = data["meta"]
     assert meta["returned"] == len(data["results"]) and not meta["skipped"]
-    print("[PASS]", meta["year"], meta["returned"], "counts", meta["warnings"])
+    print("[PASS] live", meta["year"], meta["returned"], "counts", meta["warnings"])

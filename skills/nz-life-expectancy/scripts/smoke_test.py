@@ -29,4 +29,4 @@ if __name__ == "__main__":
         raise SystemExit(0 if skip else 1)
     assert not data["meta"]["partial"]
     assert {r["sex"] for r in data["results"]} == set(cli.SEXES)
-    print("[PASS]", data["meta"]["latest_data"], data["meta"]["returned"], "birth estimates")
+    print("[PASS] live", data["meta"]["latest_data"], data["meta"]["returned"], "birth estimates")

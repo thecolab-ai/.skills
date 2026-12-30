@@ -50,7 +50,7 @@ def main():
         return 0 if skip else 1
     meta = result["meta"]
     assert meta["published_total"] and not meta["skipped"], meta["skipped"]
-    print("[PASS] March year", meta["year_ended"], "bands", meta["total"], meta["warnings"])
+    print("[PASS] live March year", meta["year_ended"], "bands", meta["total"], meta["warnings"])
     return 0
 
 

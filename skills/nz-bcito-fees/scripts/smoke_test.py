@@ -25,7 +25,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", data["error"]["message"])
         return 0 if skip else 1
     assert data["meta"]["trade"] == "Flooring" and data["results"]
-    print("[PASS] Flooring rows", data["meta"]["returned"])
+    print("[PASS] live Flooring rows", data["meta"]["returned"])
     return 0
 
 

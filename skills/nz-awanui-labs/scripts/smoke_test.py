@@ -28,7 +28,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", data["error"]["message"])
         return 0 if skip else 1
     assert len(data["results"]) == data["meta"]["total"] > 0
-    print("[PASS] Northland centres", data["meta"]["total"])
+    print("[PASS] live Northland centres", data["meta"]["total"])
     return 0
 
 

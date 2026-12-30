@@ -33,7 +33,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] fee types, exclusions, dates and annual prices")
+    print("[PASS] fixture fee types, exclusions, dates and annual prices")
     for mode in cli.URL:
         data = cli.lookup([mode])
         if "error" in data:
@@ -44,4 +44,4 @@ if __name__ == "__main__":
             raise SystemExit(1)
         m = data["meta"]
         assert m["returned"] and m["latest_data"] and m["conditions"]
-        print("[PASS]", mode, m["latest_data"], m["returned"], "skipped", m["skipped"])
+        print("[PASS] live", mode, m["latest_data"], m["returned"], "skipped", m["skipped"])

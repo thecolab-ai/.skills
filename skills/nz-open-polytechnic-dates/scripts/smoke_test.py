@@ -16,7 +16,7 @@ def fixture():
 
 def main():
     fixture()
-    print("[PASS] two durations and monthly headers")
+    print("[PASS] fixture two durations and monthly headers")
     try:
         page = cli.nzfetch.fetch_text(cli.URL, allowed_hosts=[cli.HOST], timeout=15, max_bytes=2000000)
     except cli.nzfetch.FetchError as exc:
@@ -27,10 +27,10 @@ def main():
     rows = cli.parse(page, empty=[], skipped=skipped)
     if not rows:
         assert not skipped
-        print("[PASS] calendar with no listed starts")
+        print("[PASS] live calendar with no listed starts")
         return
     assert max(r["end"] for r in rows) >= datetime.now(cli.NZ).date().isoformat()
-    print("[PASS] calendar", len(rows), rows[0]["start"], rows[-1]["start"])
+    print("[PASS] live calendar", len(rows), rows[0]["start"], rows[-1]["start"])
     return 0
 
 

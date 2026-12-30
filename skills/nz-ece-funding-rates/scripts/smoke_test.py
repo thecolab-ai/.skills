@@ -26,7 +26,7 @@ def main():
         return 0 if skip else 1
     m = data["meta"]
     assert m["returned"] == m["total"] == len(data["results"]) > 0
-    print("[PASS]", m["total"], "band rows", m["effective_dates"], "partial", m["partial"])
+    print("[PASS] live", m["total"], "band rows", m["effective_dates"], "partial", m["partial"])
     return 0
 
 

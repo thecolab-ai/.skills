@@ -16,7 +16,7 @@ def main():
     if not all(r["counts"]["Total"] is not None for r in out["results"]):
         print("[FAIL] live monthly totals")
         return 1
-    print("[PASS] 12 monthly bankruptcy totals through", out["meta"]["latest_data"])
+    print("[PASS] live 12 monthly bankruptcy totals through", out["meta"]["latest_data"])
     return 0
 
 

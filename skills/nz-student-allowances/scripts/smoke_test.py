@@ -22,7 +22,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and len(result["results"]) == 6
-    print("[PASS] couple income band", result["meta"]["total"])
+    print("[PASS] live couple income band", result["meta"]["total"])
     return 0
 
 

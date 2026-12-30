@@ -25,7 +25,7 @@ def main():
     assert result["meta"]["paging_complete"]
     if not result["results"]:
         assert result["meta"]["listed"] == 0 and "No classes listed" in result["meta"]["notice"]
-    print("[PASS] NZSL classes", result["meta"]["total"])
+    print("[PASS] live NZSL classes", result["meta"]["total"])
     return 0
 
 

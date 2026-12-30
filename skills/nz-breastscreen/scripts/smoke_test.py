@@ -27,7 +27,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and all("Hutt" in r["community"] or "Hutt" in r["location"] for r in result["results"])
-    print("[PASS] Lower Hutt", result["meta"]["total"])
+    print("[PASS] live Lower Hutt", result["meta"]["total"])
     return 0
 
 

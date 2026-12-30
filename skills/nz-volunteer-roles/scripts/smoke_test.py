@@ -22,7 +22,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", data["error"]["message"])
         return 0 if skip else 1
     assert data["results"] and all(r["region"].strip() for r in data["results"])
-    print("[PASS] Wellington opportunities", data["meta"]["total"])
+    print("[PASS] live Wellington opportunities", data["meta"]["total"])
     return 0
 
 

@@ -24,7 +24,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and any("Rangiora" in r["address"] for r in result["results"])
-    print("[PASS] Rangiora", result["meta"]["total"])
+    print("[PASS] live Rangiora", result["meta"]["total"])
     return 0
 
 

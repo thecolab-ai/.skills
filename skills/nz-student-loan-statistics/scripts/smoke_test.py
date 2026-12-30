@@ -27,7 +27,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] units, quarter dates and inconsistent historical totals")
+    print("[PASS] fixture units, quarter dates and inconsistent historical totals")
     out = cli.lookup(["--json"])
     if "error" in out:
         error = out["error"]
@@ -36,4 +36,4 @@ if __name__ == "__main__":
         raise SystemExit(0 if skip else 1)
     meta = out["meta"]
     assert meta["returned"] == len(cli.TABLES) and not meta["skipped"], meta["skipped"]
-    print("[PASS]", meta["quarter_ended"], meta["returned"], "tables", meta["warnings"])
+    print("[PASS] live", meta["quarter_ended"], meta["returned"], "tables", meta["warnings"])

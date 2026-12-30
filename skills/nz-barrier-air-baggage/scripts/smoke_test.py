@@ -14,18 +14,18 @@ def fixture():
     return template.format(groups=groups, first=price.format(10, "3.25"), second=price.format(15, "7.00"))
 
 
-def check(page):
+def check(page, kind_of_probe):
     for kind in ("bags", "equipment"):
         rows, meta = cli.parse(page, kind)
         assert meta["total"] == len(rows) == (2 if kind == "bags" else 3) and meta["latest_data"]
-        print("[PASS]", kind, meta["total"], meta["latest_data"])
+        print("[PASS]", kind_of_probe, kind, meta["total"], meta["latest_data"])
 
 
 if __name__ == "__main__":
-    check(fixture())
+    check(fixture(), "fixture")
     try:
         page = cli.nzfetch.fetch_text(cli.URL, allowed_hosts={"www.barrierair.co.nz"}, timeout=16, max_bytes=500_000)
     except cli.nzfetch.FetchError:
         print("[SKIP] Source unavailable")
     else:
-        check(page)
+        check(page, "live")

@@ -31,7 +31,7 @@ def main():
         return 0 if skip else 1
     assert not data["meta"]["partial"], data["meta"]["skipped"]
     assert {r["breakdown"] for r in data["results"]} == cli.GROUPS.keys()
-    print("[PASS] year ended", data["meta"]["year_ended"], "categories", data["meta"]["total"])
+    print("[PASS] live year ended", data["meta"]["year_ended"], "categories", data["meta"]["total"])
     return 0
 
 

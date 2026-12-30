@@ -35,7 +35,7 @@ def main():
         print("[SKIP]" if skip else "[FAIL]", error["message"])
         return 0 if skip else 1
     assert result["results"] and all(row["route"] == "D140308" for row in result["results"])
-    print("[PASS] D140308 labels", result["meta"]["total"])
+    print("[PASS] live D140308 labels", result["meta"]["total"])
     return 0
 
 
