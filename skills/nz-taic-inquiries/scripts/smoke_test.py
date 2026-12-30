@@ -18,6 +18,16 @@ def main():
         print("[FAIL] live TAIC Manahau inquiry missing")
         return 1
     print("[PASS] live TAIC Manahau number and incident date")
+    empty = cli.run(["search", "zzzxqnomatch93", "--mode", "rail", "--status", "published"])
+    if "error" in empty:
+        error = empty["error"]
+        skipped = error["code"] in (4, 5)
+        print("[SKIP]" if skipped else "[FAIL]", "live TAIC no-match", error["message"])
+        return 0 if skipped else 1
+    if empty["results"] or empty["meta"]["total"] != 0 or not empty["meta"]["paging_finished"]:
+        print("[FAIL] live TAIC no-match was not a verified zero")
+        return 1
+    print("[PASS] live TAIC verified zero for a filtered no-match search")
     return 0
 
 

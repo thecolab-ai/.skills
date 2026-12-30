@@ -17,6 +17,7 @@ import nzfetch  # noqa: E402
 
 ROOT = "https://taic.org.nz"
 INDEX = ROOT + "/inquiries-recommendations"
+MAP_RESULTS = INDEX + "-map"
 OWNER = "Transport Accident Investigation Commission"
 LICENCE = "Crown copyright, CC BY 4.0 unless indicated. Use in context. No use in legal proceedings."
 MODES = {"aviation": "9", "maritime": "261", "rail": "262"}
@@ -88,7 +89,7 @@ def request(argv):
     return search_url(args, args.page), args
 
 
-def search_url(args, page):
+def search_url(args, page, base=INDEX):
     params = {}
     if args.keyword:
         params["search_api_fulltext"] = args.keyword
@@ -98,7 +99,7 @@ def search_url(args, page):
             params[f"field_{field}[{value}]"] = value
     if page > 1:
         params["page"] = page - 1
-    return INDEX + ("?" + urlencode(params) if params else "")
+    return base + ("?" + urlencode(params) if params else "")
 
 
 def one(pattern, body):
@@ -170,15 +171,33 @@ def check_filters(body, args, *, require_controls):
             raise ValueError("TAIC returned different search filters")
 
 
-def empty_page(body, args):
+def empty_page(body, args, *, check_map=False):
     visible = re.sub(r"<[^>]*>", " ", body)
     if (re.search(r"""card-type--inquiry|rel\s*=\s*['"]?next\b|href=['"]/inquiry/""", body, re.I)
             or re.search(r'maintenance|unavailable|unable to load|\berror\b', visible, re.I)):
         raise ValueError("Unverified empty TAIC response")
+    evidence = {}
+    if check_map:
+        # The exposed search form also feeds TAIC's public JSON map results.
+        # Check the whole query from page 1, independent of the HTML pager.
+        url = search_url(args, 1, MAP_RESULTS)
+        try:
+            raw, content_type, final = nzfetch.fetch_bytes(
+                url, allowed_hosts={"taic.org.nz"}, timeout=12, max_bytes=16_384,
+                accept="application/json", expect_json=True)
+        except (nzfetch.ResponseTooLarge, nzfetch.UnexpectedReply) as exc:
+            if exc.limited:
+                raise
+            raise ValueError(f"TAIC JSON search could not confirm an empty list ({exc})") from exc
+        if (destination(final) != destination(url)
+                or content_type.partition(";")[0].strip() != "application/json"
+                or json.loads(raw) != []):
+            raise ValueError("TAIC JSON search did not confirm an empty list")
+        evidence["zero_source_url"] = url
     if args.page > 1:
         raise InputError("Page outside search results")
     return [], dict(total=0, page=1, first=None, last=None, partial=False, skipped=[],
-                    skipped_count=0, next_page=None, paging_finished=True)
+                    skipped_count=0, next_page=None, paging_finished=True, **evidence)
 
 
 def search_page(body, args):
@@ -198,7 +217,7 @@ def search_page(body, args):
                                  r'<section class="container search-results mt-12 mb-24" aria-label="Search results">'
                                  r'\s*</section>\s*</div>\s*</main>', body)):
             raise ValueError("Unverified empty TAIC response")
-        return empty_page(body, args)
+        return empty_page(body, args, check_map=True)
 
     summary = clean(one(r'<output class="results-count"[^>]*>(.*?)</output>', section))
     match = re.fullmatch(r"(\d+)-(\d+) of (\d+) results?", summary)

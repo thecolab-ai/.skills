@@ -16,8 +16,12 @@ QUERY = ["search", "Manahau", "--json"]
 GET = ["get", "MO-2024-205", "--json"]
 
 
-def offline(args, body, final=None):
+def offline(args, body, final=None, *, map_body=None, map_final=None, map_type="application/json"):
     def fetch(url, **kwargs):
+        if url.startswith(cli.INDEX + "-map?"):
+            assert map_body is not None, "Unexpected TAIC JSON request"
+            assert kwargs["expect_json"]
+            return map_body.encode(), map_type, map_final or url
         return body.encode(), "text/html", final or url
 
     with patch.object(cli.nzfetch, "fetch_bytes", side_effect=fetch):
@@ -130,7 +134,9 @@ def check_filters():
     empty = (FIXTURES / "empty.html").read_text()
     international = filters.replace(' checked="checked"', '').replace('value="10"', 'value="10" checked')
     query = ["search", "zzzxqnomatch93", "--jurisdiction", "international"]
-    assert offline(query, international + empty)["meta"]["total"] == 0
+    result = offline(query, international + empty, map_body="[]")
+    assert result["meta"]["total"] == 0
+    assert "field_jurisdiction%5B10%5D=10" in result["meta"]["zero_source_url"]
     assert offline(query, filters + empty)["error"]["code"] == 6
     assert offline(query, empty)["error"]["code"] == 6
     assert "field_jurisdiction%5B10%5D=10" in cli.search_url(cli.request(query)[1], 2)
@@ -153,8 +159,10 @@ def check_empty():
     filtered = (FIXTURES / "empty-filtered.html").read_text()
     query = ["search", "zzzxqnomatch93"]
     url = cli.request(query)[0]
+    map_url = cli.INDEX + "-map?" + url.split("?")[1]
+    replies = [(empty.encode(), "text/html", url), (b"[]", "application/json", map_url)]
     for flags in (["--json"], []):
-        with patch.object(cli.nzfetch, "fetch_bytes", return_value=(empty.encode(), "text/html", url)), \
+        with patch.object(cli.nzfetch, "fetch_bytes", side_effect=replies), \
                 redirect_stdout(io.StringIO()) as out:
             assert cli.main(query + flags) == 0
         assert "none listed" in out.getvalue().lower()
@@ -162,20 +170,36 @@ def check_empty():
             data = json.loads(out.getvalue())
             assert data["results"] == [] and data["meta"]["total"] == 0
             assert data["meta"]["paging_finished"] and data["meta"]["next_page"] is None
+            assert data["meta"]["zero_source_url"] == map_url
     args = query + ["--mode", "rail", "--status", "published"]
     canonical = cli.INDEX + "/?field_status[260]=260&field_mode[262]=262&search_api_fulltext=zzzxqnomatch93"
-    assert offline(args, filtered, canonical)["meta"]["total"] == 0
+    result = offline(args, filtered, canonical, map_body="[]")
+    assert result["meta"]["total"] == 0
+    map_query = result["meta"]["zero_source_url"]
+    assert "field_mode%5B262%5D=262" in map_query and "field_status%5B260%5D=260" in map_query
     assert offline(args, filtered, url)["error"]["code"] == 6
     assert offline(args, empty)["error"]["code"] == 6
     assert offline(args, filtered.replace('value="262"', 'value="9"'))["error"]["code"] == 6
     assert offline(query, empty.replace("</main>", "Maintenance</main>"))["error"]["code"] == 6
     assert offline(query, filtered)["error"]["code"] == 6
     assert offline(query, empty, cli.ROOT + "/?" + url.split("?")[1])["error"]["code"] == 6
-    assert offline([*query, "--page", "2"], empty)["error"]["code"] == 2
+    assert offline([*query, "--page", "2"], empty, map_body="[]")["error"]["code"] == 2
     for bad in ("", "<!--" + empty + "-->", empty.replace("</section>", "Unavailable</section>"),
                 empty.replace("zzzxqnomatch93", "other"), empty.replace("field_mode", "old"),
                 empty.replace("</section>", '<output class="results-count">0-0 of 0 results</output></section>')):
         assert offline(query, bad)["error"]["code"] == 6
+    # Remove the count and inquiry list from a populated response, leaving its
+    # actual search controls and outer results section in place.
+    shell = empty.replace("zzzxqnomatch93", "Manahau")
+    section = SEARCH.split('aria-label="Search results">', 1)[1].split("</section>", 1)[0]
+    populated = shell.replace("</section>", section + "</section>")
+    assert offline(QUERY, populated)["meta"]["total"] == 3
+    removed = populated.replace(section, "")
+    assert offline(QUERY, removed, map_body='[{"field_incident_id":[{"value":"MO-2024-205"}]}]')["error"]["code"] == 6
+    for bad in ("", "{}", '{"error":"unavailable"}'):
+        assert offline(query, empty, map_body=bad)["error"]["code"] == 6
+    assert offline(query, empty, map_body="[]", map_type="text/html")["error"]["code"] == 6
+    assert offline(query, empty, map_body="[]", map_final=cli.INDEX + "-map")["error"]["code"] == 6
     detail = (FIXTURES / "no-reports.html").read_text()
     args = ["get", "AO-2026-011"]
     assert offline(args, detail)["results"][0]["reports"] == []
