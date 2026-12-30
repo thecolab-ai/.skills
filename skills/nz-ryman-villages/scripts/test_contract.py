@@ -97,8 +97,7 @@ def check_fixtures():
 def check_empty_listing():
     for records in ([], [{"hidden": True}]):
         empty = fixture(records).split("</script>")[0] + "</script></html>"
-        outcome = check(empty)
-        assert outcome["results"] == [] and "No villages listed" in outcome["meta"]["note"]
+        check(empty, 6)
         check(empty.replace("</html>", "unavailable</html>"), 6)
     check(fixture().replace('class="card"', 'class="other"'), 6)
     check(fixture().replace("</html>", "<a rel='next'></a></html>"), 6)

@@ -42,4 +42,4 @@ python3 skills/nz-ryman-villages/scripts/cli.py 0626 --json
 
 See [source notes](references/source-notes.md) for parsing and checks.
 
-A verified empty listing exits 0. No villages listed. Availability unknown.
+A directory with no village cards exits 6, because the page has no message that confirms zero villages.

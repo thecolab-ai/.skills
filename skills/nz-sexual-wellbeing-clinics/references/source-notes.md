@@ -33,4 +33,4 @@ The fixtures use trimmed markup patterns with fictitious sites, alerts,
 addresses and hours. No clinic records are bundled. Personal use only.
 See https://sexualwellbeing.org.nz/terms-and-conditions/ for permissions.
 
-A verified empty directory or hours section succeeds. Report which section lists no hours and retain any other hours. Availability remains unknown.
+A verified empty directory or holiday hours section succeeds. Blank regular hours are unverified: any holiday hours are kept and marked partial, otherwise the command exits 6. Report which section lists no hours. Availability remains unknown.

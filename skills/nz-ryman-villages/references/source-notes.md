@@ -12,4 +12,4 @@ One public GET retrieves the directory cards and map JSON. Match visible entries
 
 The fixture uses trimmed card markup and map fields for two public villages. It omits images, phone numbers and internal metadata. Run scripts/test_contract.py offline and scripts/smoke_test.py for an Auckland search.
 
-A verified empty listing exits 0. No villages listed. Availability unknown.
+A directory with no village cards exits 6, because the page has no message that confirms zero villages.

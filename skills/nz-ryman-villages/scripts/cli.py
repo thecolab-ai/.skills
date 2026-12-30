@@ -84,7 +84,6 @@ def parse_card(card, name, url, location):
 
 def parse(page):
     skipped = []
-    source_page = page
     page = re.sub(r"<!--.*?-->|<template\b[^>]*>.*?</template>", "", page, flags=re.I | re.S)
     if page.count("</html>") != 1 or "<title>Retirement Villages" not in page:
         raise ValueError("Incomplete Ryman directory.")
@@ -112,7 +111,8 @@ def parse(page):
         raise ValueError("Paged village directory.")
     if re.search(r"service unavailable|temporarily unavailable|unable to load|under maintenance", page, re.I):
         raise ValueError("Directory unavailable.")
-    if not cards and (visible or unnamed or re.search(r"card__|unavailable|maintenance|\ufffd", source_page, re.I)):
+    # The page has no "no villages" message, so a missing list is never a confirmed zero.
+    if not cards:
         raise ValueError("Unverified empty directory.")
     # Check all card identities before trusting a link or consuming a map entry.
     candidates = []
@@ -185,8 +185,6 @@ def run(argv):
         meta.update(total=len(rows), returned=len(rows), scanned=scanned,
                     skipped_count=len(skipped), skipped_rows=skipped, paging_complete=True,
                     note=note, directory_updated=None)
-        if not records:
-            meta["note"] += " No villages listed. Availability unknown."
         return result_envelope(rows, meta)
     except nzfetch.UnexpectedReply as exc:
         return error_envelope(6, str(exc), meta)
