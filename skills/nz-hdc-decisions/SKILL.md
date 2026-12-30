@@ -66,4 +66,4 @@ avoid misleading or inappropriate contexts. Exclude the logo and check
 rights to linked material separately. See [terms](https://www.hdc.org.nz/terms-conditions/)
 and [source notes](references/source-notes.md).
 
-A first page with the selected filters and no list exits 0 as partial, with the total unknown. HDC gives no message, so it cannot confirm there are no matches. Say none were shown, not that none exist.
+A first page with the selected filters and no list exits 0 as partial, with the total unknown. HDC gives no message, so it cannot confirm there are no matches. Say none were shown, not that none exist. A later page with no list exits 6, since HDC answers out-of-range pages with HTTP 404 (exit 2).

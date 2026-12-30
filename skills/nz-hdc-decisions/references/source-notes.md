@@ -22,7 +22,7 @@ The fixture trims the search markup and substitutes synthetic decision
 content and paging values. No decisions or case data are bundled.
 [Copyright and reuse](https://www.hdc.org.nz/copyright/).
 
-A first page with the selected filters and no list exits 0 as partial, with the total unknown. HDC gives no message, so it cannot confirm there are no matches. Say none were shown, not that none exist.
+A first page with the selected filters and no list exits 0 as partial, with the total unknown. HDC gives no message, so it cannot confirm there are no matches. Say none were shown, not that none exist. A later page with no list exits 6, since HDC answers out-of-range pages with HTTP 404 (exit 2).
 
 The trimmed empty.html captures the 26 December 2026 index search for
 1998, Midwife and 4(1). The selected filters led directly to the footer.

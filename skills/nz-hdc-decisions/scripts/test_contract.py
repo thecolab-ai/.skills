@@ -119,7 +119,7 @@ def check_empty():
 
     empty = (SKILL / "tests/fixtures/empty.html").read_text(encoding="utf-8")
     args = ["1998", *ARGS[1:-2]]
-    assert read(empty, [*args, "--page", "2"])["error"]["code"] == 2
+    assert read(empty, [*args, "--page", "2"])["error"]["code"] == 6
     for bad in (empty.replace("</section>", "Unavailable</section>"),
                 empty.replace(">1998</option>", ">1999</option>"),
                 empty.replace(">Midwife</option>", ">Nurse</option>"),

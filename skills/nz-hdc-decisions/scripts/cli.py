@@ -165,7 +165,7 @@ def parse(body, query, page, today, info):
                                     r'<div class="l-page__footer">\s*</div>\s*', panel)):
             raise ValueError("Unverified HDC results panel")
         if page > 1:
-            raise InputError("Page outside results")
+            raise ValueError("Unverified blank HDC page")
         info.update(filters=labels, returned=0, page=1, pages=None, paging_complete=False,
                     next_page=None, partial=True, skipped=0, skipped_cards=[], skipped_titles=[], total=None,
                     notice="No decisions shown, unverified. HDC omits the list both for no matches and when it "
