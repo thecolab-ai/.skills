@@ -81,6 +81,7 @@ def display_times(table, today):
     if re.sub(r"<tr>.*?</tr>", "", body, flags=re.S).strip() or body.count("<tr") != len(groups):
         raise ValueError("Missing or changed departure rows")
     displayed = {}
+    duplicates = set()
     count = 0
     for group in groups:
         operator, service, duration, _, _, current, upcoming = re.findall(r"<td>(.*?)</td>", group, re.S)
@@ -105,12 +106,13 @@ def display_times(table, today):
                     continue
                 key = clean(operator), name, dt
                 if key in displayed:
-                    raise ValueError("Duplicate displayed departure")
+                    duplicates.add(key)
+                    continue
                 details = dict(vessel=vessel or None, duration=None if duration == "Not listed" else duration or None)
                 if label != text:
                     details["board_label"] = "sold out"
                 displayed[key] = details
-    return displayed, count
+    return displayed, count, duplicates
 
 
 def departure_key(event, today, zone):
@@ -161,7 +163,7 @@ def parse(page, now, skipped=None):
     if (listing["@type"] != "ItemList" or listing["url"] != URL or not isinstance(items, list)
             or type(listing["numberOfItems"]) is not int or len(items) != listing["numberOfItems"]):
         raise ValueError("Incomplete departure board")
-    displayed, count = display_times(table, today)
+    displayed, count, duplicates = display_times(table, today)
     if count != len(items):
         raise ValueError("Inconsistent departure counts")
     if not items:
@@ -179,6 +181,8 @@ def parse(page, now, skipped=None):
             key, start = departure_key(event, today, zone)
             if not isinstance(item, dict) or item.get("@type") != "ListItem" or "position" not in item:
                 raise ValueError("Malformed list item")
+            if key in duplicates:
+                raise ValueError("Duplicate displayed departure")
             rows.append(departure(event, key, start, now, displayed))
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             if skipped is None:
@@ -186,7 +190,7 @@ def parse(page, now, skipped=None):
             name = event.get("name") if isinstance(event, dict) else None
             skipped.append(f"{name or 'Unnamed'} (event {index}, {exc})")
         # A cancellation must not disappear behind a scheduled copy of the same event.
-        if key is not None:
+        if key is not None and key not in duplicates:
             if key in seen:
                 raise ValueError("Duplicate departure event")
             seen.add(key)

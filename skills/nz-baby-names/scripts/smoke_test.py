@@ -35,7 +35,7 @@ def fixtures():
 
 if __name__ == "__main__":
     fixtures()
-    print("[PASS] distinct spellings, multiple words and damaged name")
+    print("[PASS] fixture distinct spellings, multiple words and damaged name")
     result = cli.lookup(["--json"])
     if "error" in result:
         error = result["error"]
@@ -45,4 +45,4 @@ if __name__ == "__main__":
     meta = result["meta"]
     assert {r["sex"] for r in result["results"]} == {"M", "F"}
     assert all(r["year"] == meta["registration_year"] for r in result["results"])
-    print("[PASS]", meta["latest_data"], meta["returned"], "file rows skipped", meta["skipped_count"])
+    print("[PASS] live", meta["latest_data"], meta["returned"], "file rows skipped", meta["skipped_count"])
