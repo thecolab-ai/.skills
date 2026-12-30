@@ -8,8 +8,10 @@
 - Authentication: none
 - Last verified: 2026-12-27
 
-The list and grid repeat performances. Read the list only and cross-check
-the visible weekday and date against the full schedule date. Use Pacific/Auckland.
+The list and grid repeat performances. Read performances from the list
+and compare its card count with the grid when grid cards are present.
+Cross-check the visible weekday and date against the full schedule date.
+Use Pacific/Auckland.
 On 14 March 2027 a New Plymouth performance displayed noon on the programme
 page and list, but had a 12:23 pm sort time. The fixture retains this case
 with substituted programme fields and trimmed structure. Never use a sort
