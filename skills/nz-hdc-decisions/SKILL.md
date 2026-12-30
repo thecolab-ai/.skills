@@ -66,4 +66,4 @@ avoid misleading or inappropriate contexts. Exclude the logo and check
 rights to linked material separately. See [terms](https://www.hdc.org.nz/terms-conditions/)
 and [source notes](references/source-notes.md).
 
-A complete first page with the selected filters and no listings exits 0. The total remains unknown.
+A first page with the selected filters and no list exits 0 as partial, with the total unknown. HDC gives no message, so it cannot confirm there are no matches. Say none were shown, not that none exist.

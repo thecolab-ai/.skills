@@ -172,6 +172,7 @@ def lookup(argv):
         skipped = []
         overlap = previous_size = 0
         next_page = blank_page = None
+        blank_search = False
         for number in range(start, start + BATCH):
             url = INDEX if args.mode == "open" else INDEX + "?" + urlencode(dict(params, page=number))
             urls.append(url)
@@ -192,6 +193,7 @@ def lookup(argv):
                     blank_page = next_page = number
                 elif not previous_size and (start > 1 or "search" not in params):
                     raise ValueError(f"Unconfirmed empty archive page {number}")
+                blank_search = not previous_size
                 break
             if previous_size and previous_size < PAGE_SIZE:
                 raise ValueError("Short archive page before more entries")
@@ -218,7 +220,7 @@ def lookup(argv):
             raise ValueError("No verified match in partial listing. Skipped " + ", ".join(skipped))
         if terms and by_url and not rows:
             raise InputError("No matching title or project in the open listing")
-        complete = start == 1 and next_page is None and not overlap and not skipped
+        complete = start == 1 and next_page is None and not overlap and not skipped and not blank_search
         note = NOTE
         if terms:
             note += " Filtered by open title and project. Total counts matches only."
@@ -226,8 +228,9 @@ def lookup(argv):
             note += f" Partial results. Skipped {len(skipped)}: " + ", ".join(skipped)
         if blank_page is not None:
             note += f" Archive page {blank_page} was blank after a full page. Partial results, total unknown."
-        if not rows:
-            note += " None listed. Check the Authority for other consultations."
+        if blank_search:
+            note += (" No entries shown, unverified. The Authority serves the same blank table for no matches "
+                     "and for a list that failed to load. Total unknown. Check the Authority.")
         if args.mode == "open":
             expired = [r["title"] for r in rows if r["closing_date"] < today().isoformat()]
             if expired:

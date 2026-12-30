@@ -166,9 +166,10 @@ def parse(body, query, page, today, info):
             raise ValueError("Unverified HDC results panel")
         if page > 1:
             raise InputError("Page outside results")
-        info.update(filters=labels, returned=0, page=1, pages=1, paging_complete=True,
-                    next_page=None, partial=False, skipped=0, skipped_cards=[], skipped_titles=[], total=None,
-                    notice="None listed. Decision coverage unknown. " + NOTICE)
+        info.update(filters=labels, returned=0, page=1, pages=None, paging_complete=False,
+                    next_page=None, partial=True, skipped=0, skipped_cards=[], skipped_titles=[], total=None,
+                    notice="No decisions shown, unverified. HDC omits the list both for no matches and when it "
+                           "fails to load. Try fewer filters or check HDC. " + NOTICE)
         return result_envelope([], info)
     if (not 1 <= len(cards) <= 12 or len(cards) < body.count('class="o-tile__heading"')
             or len(cards) != body.count('class="o-tile o-tile--column t-border-hover"')):
@@ -250,7 +251,7 @@ def main(argv):
     else:
         meta = result["meta"]
         print(f"{OWNER} | {meta['source_url']} | retrieved {meta['retrieved_at']}")
-        print(f"Page {meta['page']} of {meta['pages']} | {meta['returned']} of {meta['total'] or 'unknown'}")
+        print(f"Page {meta['page']} of {meta['pages'] or 'unknown'} | {meta['returned']} of {meta['total'] or 'unknown'}")
         if meta["skipped"]:
             print(f"Partial results. Skipped {meta['skipped']} unreadable or duplicate cards at positions {meta['skipped_cards']}")
             print(*meta["skipped_titles"], sep=" | ")

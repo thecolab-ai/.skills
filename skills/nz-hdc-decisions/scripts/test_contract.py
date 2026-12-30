@@ -136,10 +136,11 @@ def check_empty():
         for flags in ([], ["--json"]):
             with redirect_stdout(io.StringIO()) as out:
                 assert cli.main([*args, *flags]) == 0, out.getvalue()
-            assert "None listed" in out.getvalue()
+            assert "unverified" in out.getvalue() and "None listed" not in out.getvalue()
             if flags:
                 data = json.loads(out.getvalue())
                 assert data["results"] == [] and data["meta"]["total"] is None
+                assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
                 assert data["meta"]["source_url"] and data["meta"]["retrieved_at"]
         for url in (cli.URL, final.replace(cli.PATH.rstrip("/"), "/decisions"),
                     final.replace("filter-occupations=midwife&", ""), final + "&filter-year=2001",

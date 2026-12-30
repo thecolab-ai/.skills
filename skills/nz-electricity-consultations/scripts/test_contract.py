@@ -164,10 +164,11 @@ def check_empty():
         with patch.object(cli.nzfetch, "fetch_bytes", return_value=(archive.encode(), "text/html", url)), \
                 redirect_stdout(io.StringIO()) as out:
             assert cli.main(["past", "--search", "zzqxxvzz", *flags]) == 0
-        assert "None listed" in out.getvalue()
+        assert "unverified" in out.getvalue() and "None listed" not in out.getvalue()
         if flags:
             data = json.loads(out.getvalue())
             assert data["results"] == [] and data["meta"]["source_url"] and data["meta"]["retrieved_at"]
+            assert data["meta"]["total"] is None and not data["meta"]["paging_complete"]
     changed = page.replace("<h5>Open", "<h5>Changed")
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(changed.encode(), "text/html", cli.INDEX)):
         assert cli.lookup(["open"])["error"]["code"] == 6

@@ -54,7 +54,9 @@ macrons and punctuation. The Authority still decides how to match it.
 Use --year for one closing year listed by the Authority. A proposal's
 title can refer to a different year. Keep the same year and keyword
 and retain --literal if used when continuing with --page and next_page_to_check.
-The archive keyword search can return a blank first page for no matches.
+The archive keyword search returns the same blank first page for no matches
+and for a list that failed to load. That exits 0 with total null and
+paging_complete false. Say no entries were shown, not that there are none.
 A blank first page of an unfiltered archive or a blank requested starting
 page beyond page 1 exits 6. A blank page after a full page leaves the
 result partial and the total unknown. Total is known only when the lookup
