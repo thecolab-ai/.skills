@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 OWNER = "Carparks.nz"
@@ -110,6 +111,8 @@ def park_card(ident, body):
     title = text(heading)
     require(title and "\ufffd" not in title and href == "/car-park/" + ident, "Missing title or mismatched park link")
     lines = [text(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.S)]
+    if len(lines) > 1 and re.fullmatch(r"or from \$[0-9]+(?:\.[0-9]{2})? an hour", lines[1]):
+        del lines[1]
     require(len(lines) in (2, 3), "Unexpected park details")
     price = re.fullmatch(r"\$([0-9]+(?:\.[0-9]{2})?) a (week|month)", lines[0])
     require(price, "Unknown park price or period")
@@ -132,9 +135,12 @@ def same_request(url, final):
 
 def parse(page):
     require("</html>" in page.lower(), "Truncated directory")
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?-->|<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     require(not re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=""", page, re.I), "Unexpected listing pagination")
-    footer = int(single(r"(\d+) car parks listed across \d+ centres?", page))
+    footer_counts = re.findall(r"(\d+) car parks listed across \d+ centres?", page)
+    require(len(footer_counts) <= 1, "Ambiguous footer park count")
+    footer = int(footer_counts[0]) if footer_counts else None
     if 'class="finder-list"' in page:
         count = int(single(r"<strong>(\d+) car parks?</strong>", page))
         grid = single(r'<div class="finder-list">(.*?)<h2[^>]*>Car parks by suburb</h2>', page)
@@ -147,6 +153,7 @@ def parse(page):
                 "Park link outside a card")
         parse_card = park_card
     else:
+        require(footer is not None, "Missing footer count for the older list view")
         count = int(single(r">(\d+) found</p>", page))
         grid = single(r'<div id="spaceGrid"[^>]*>(.*?)<h2[^>]*>Car parks by suburb</h2>', page)
         cards = [fragment.split('"', 1) for fragment in grid.split('data-href="/car-park/')[1:]]
@@ -154,7 +161,7 @@ def parse(page):
         parse_card = listing
     require(len(cards) == count, "Incomplete list view or changed count")
     if not count:
-        require(not footer and re.fullmatch(r"\s*</div>\s*(?:<p>Other information</p>\s*)?", grid)
+        require(footer == 0 and re.fullmatch(r"\s*</div>\s*(?:<p>Other information</p>\s*)?", grid)
                 and not re.search(r"/car-park/|unable to load|unavailable|failed to load|maintenance", page, re.I),
                 "Conflicting empty directory")
         return [], footer, []
@@ -208,7 +215,7 @@ def read(argv):
         incomplete = sum(bool(r["extra_amenities"]) for r in candidates)
         if incomplete:
             notice += f" Partial amenities on {incomplete} ads. Amenity filters match visible tags only and may miss ads."
-        if footer != total:
+        if footer is not None and footer != total:
             notice += f" Footer reports {footer} parks, differing from the {total} ads found."
         if not total:
             notice += " No ads listed. Availability unknown."

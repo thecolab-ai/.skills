@@ -10,11 +10,12 @@
 
 One read-only GET of the public list view. Check the advertised count against
 all cards, distinct paths and detail links before local filtering. The
-footer gives a separate park total which can disagree with the ad count.
-Neither source explains that discrepancy. One listing can combine several
+older layout also displays a footer total which can disagree with the ad count.
+The current list omits the footer total. One listing can combine several
 spaces, including future start dates. Current cards show available counts without totals. Private listings appear
-without any advertised number available. Metered or hourly parking is
-outside this feed. No publication or update dates on the cards.
+without any advertised number available. Some cards also advertise an hourly
+offer, which is outside the skill's weekly and monthly rent coverage.
+No publication or update dates on the cards.
 
 Only visible amenity tags are matched. The extra count in a “+N more”
 badge says nothing about which other facilities apply. No hidden data,

@@ -3,7 +3,7 @@
   "name": "nz-commercial-web",
   "description": "Read-only public commercial websites and market surfaces.",
   "default": false,
-  "skill_count": 500,
+  "skill_count": 499,
   "skills": [
     "abel-tasman-wilsons",
     "adelaide-central-market",
@@ -360,7 +360,6 @@
     "nz-go-rentals",
     "nz-golden-bay-air",
     "nz-green-gadgets",
-    "nz-gvi-electric",
     "nz-haka-house",
     "nz-hard-to-find-books",
     "nz-healthpoint",

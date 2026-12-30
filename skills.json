@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-27",
-  "skill_count": 1815,
+  "skill_count": 1813,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -27357,31 +27357,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-architect-register",
-      "description": "Check New Zealand architect registration by name or registration number in the NZRAB public register. Returns the listed status and record link, plus initial registration on a number lookup. Excludes firms, building practitioners and contact details.",
-      "path": "skills/nz-architect-register",
-      "category": "government",
-      "source_owner": "New Zealand Registered Architects Board",
-      "source_type": "official",
-      "source_url": "https://www.nzrab.nz/Search/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.nzrab.nz"
-      ],
-      "last_verified": "2026-12-27",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-art-and-object",
       "description": "Search Art+Object’s New Zealand auction archive by year or title. Read a sale page for lot numbers, artists, titles and separately labelled NZ dollar estimates or prices realised. No bidding or valuation.",
       "path": "skills/nz-art-and-object",
@@ -33976,31 +33951,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "shop.greengadgets.co.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-gvi-electric",
-      "description": "Search GVI Electric’s New Zealand vehicle listings by keyword, dealer fuel label, sale or arriving badge. Returns advertised NZ dollar prices, savings, on-road cost wording, kilometres, vehicle specifications and listing links. No range estimates, finance, battery checks or stock confirmation.",
-      "path": "skills/nz-gvi-electric",
-      "category": "shopping",
-      "source_owner": "GVI Electric",
-      "source_type": "commercial",
-      "source_url": "https://www.gvielectric.kiwi/vehicles",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.gvielectric.kiwi"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

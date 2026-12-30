@@ -45,7 +45,7 @@ differ in price, terms, start date or amenities. Owner advertisements
 omit counts. Even explicit availability counts can include future spaces.
 Never infer current vacancy, a complete fee or an hourly offer.
 
-The total counts ads before filtering. The footer's separate park count
+The total counts ads before filtering. A separate footer count, when present,
 may differ. Keep separate ads at one address. When `partial_amenities`
 is positive, some matching location and period cards have unnamed additional
 tags. Amenity-filtered results may then be incomplete. Missing tags are

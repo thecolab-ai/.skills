@@ -86,6 +86,13 @@ if __name__ == "__main__":
     assert check(page=zero)["results"] == []
     check(6, page=zero.replace("</div>", '<a href="/car-park/4">Queen</a></div>'))
     first, second = check(page=cards)["results"]
+    updated = cards.replace("1 car parks listed across 1 centre", "")
+    updated = updated.replace(
+        "<p>3 available", "<p>or from $3 an hour</p><p>3 available", 1)
+    current = check(page=updated)
+    assert current["meta"]["footer_parks"] is None and current["results"] == [first, second]
+    check(6, page=updated.replace("<div", "<p>Car park listings are temporarily unavailable.</p><div", 1))
+    check(6, page=zero.replace("0 car parks listed across 1 centre", ""))
     assert first["advertised_available"] == 3 and first["advertised_spaces"] is None
     assert second["owner_ad"] and second["period"] == "monthly" and second["rent_nzd"] == "390"
     assert check(page=cards.replace("Queen", "Que\ufffden"))["meta"]["skipped"] == ["5"]
