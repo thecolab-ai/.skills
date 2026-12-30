@@ -117,6 +117,8 @@ def parse(xml, query=None, number=None, unnumbered=False):
             or any(tag.get("rel") in ("next", "prev", "previous") for tag in root.iter())):
         raise ValueError("Unexpected or paginated podcast feed")
     items = channel.findall("item")
+    if not items:
+        raise ValueError("Podcast feed contains no verifiable episode list")
     episodes, numbers, skipped = [], set(), []
     audio = set()
     for pos, item in enumerate(items, 1):
@@ -137,29 +139,8 @@ def parse(xml, query=None, number=None, unnumbered=False):
         if episode is not None:
             numbers.add(episode)
         episodes.append(record)
-    if items:
-        if not skipped:
-            check_numbers(numbers)
-    else:
-        # RSS 2.0 permits zero items but still requires a channel description.
-        field(channel, "description")
-        # Acast also includes an XHTML script sibling of the channel. Never execute it.
-        siblings = [node.tag for node in root if node is not channel]
-        fields = {"ttl", "keywords", "subtitle", "showId", "showUrl", "signature", "settings",
-                  "network", "importedFeed", "new-feed-url", "title", "link", "copyright",
-                  "description", "language", "image", "lastBuildDate",
-                  "category", "pubDate", "author", "summary", "explicit", "owner", "type", "generator"}
-        self_links = [tag.get("href") for tag in channel.findall("{http://www.w3.org/2005/Atom}link")
-                      if tag.get("rel") == "self"]
-        if (root.get("version") != "2.0" or siblings not in ([], ["{http://www.w3.org/1999/xhtml}script"])
-                or field(channel, "generator") != "acast.com" or self_links != [SOURCE]
-                or any(tag.tag.split("}")[-1] not in fields for tag in channel)
-                or any(tag.tag.split("}")[-1] in {"item", "entry", "enclosure", "error"} for tag in channel.iter())
-                or (root.text or "").strip() or any((node.tail or "").strip() for node in root)
-                or (channel.text or "").strip()
-                or any((tag.tail or "").strip() for tag in channel)
-                or re.search("unavailable|unable to load|maintenance", " ".join(channel.itertext()), re.I)):
-            raise ValueError("Unrecognised content in empty feed")
+    if not skipped:
+        check_numbers(numbers)
     episodes.sort(key=lambda r: datetime.fromisoformat(r["published"]), reverse=True)
     rows = [r for r in episodes if matches_number(r, number, unnumbered) and (not query or r["matched_fields"])]
     meta = provenance(SOURCE, OWNER, latest_data=episodes[0]["published"] if episodes else None,
@@ -175,8 +156,6 @@ def parse(xml, query=None, number=None, unnumbered=False):
             return error_envelope(6, message + meta["warning"], meta)
     if episodes and not rows:
         raise InputError("No matching item in this feed. Check the episode label or topic.")
-    if not episodes:
-        meta["warning"] += " No episodes listed."
     return result_envelope(rows, meta)
 
 

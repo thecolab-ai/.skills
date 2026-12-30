@@ -54,3 +54,5 @@ The feed credits © 2025 Thomas Rillstone at verification. Report the
 current feed credit. No open licence found. Link to the public metadata
 and audio. Do not fetch or reproduce recordings. [Transcripts](https://historyaotearoa.com/transcripts/)
 require a separate request outside this skill. See [source notes](references/source-notes.md).
+
+A feed without episode items exits 6 because the publisher supplies no zero count.

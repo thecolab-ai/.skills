@@ -2,6 +2,7 @@
 """Offline RSS, filtering and failure checks."""
 import io
 import json
+import re
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -102,20 +103,11 @@ assert cli.plain("Hawke’s Bāy 2026–27") == cli.plain("Hawke's Bay 2026-27")
 assert not cli.plain(" ’ ")
 
 def check_empty_results():
-    empty = (ROOT / "tests/fixtures/channel.xml").read_text()
-    with patch.object(cli.nzfetch, "fetch_bytes") as fetch:
-        fetch.return_value = (empty.encode(), "application/rss+xml", cli.SOURCE + "/")
-        assert cli.lookup([])["meta"]["feed_total"] == 0
-        fetch.return_value = (empty.encode(), "application/rss+xml", cli.SOURCE.rsplit("/", 1)[0])
-        assert cli.lookup([])["error"]["code"] == 6
-    for flags in (["--json"], []):
-        with patch.object(cli.nzfetch, "fetch_bytes", side_effect=[(empty.encode(), "application/rss+xml", cli.SOURCE)]), redirect_stdout(io.StringIO()) as out:
-            assert cli.main(["--episode", "1", *flags]) == 0
-        if flags:
-            data = json.loads(out.getvalue())
-            assert data["results"] == []
-            assert data["meta"]["source_url"] and data["meta"]["retrieved_at"]
-        assert "No episodes listed" in out.getvalue()
+    # Remove the episode nodes from the populated feed, leaving the channel intact.
+    empty = re.sub(r"<item>.*?</item>", "", XML, flags=re.S)
+    invoke(6, empty)
+    channel = (ROOT / "tests/fixtures/channel.xml").read_text()
+    invoke(6, channel)
 
     for bad in (XML.replace("<item>", "<entry>").replace("</item>", "</entry>"),
                 empty.replace("description", "summary"), empty.replace('rel="self"', 'rel="other"'),

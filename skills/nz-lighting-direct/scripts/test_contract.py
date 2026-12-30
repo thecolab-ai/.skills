@@ -68,7 +68,10 @@ def check_empty():
     run(6, ["sample"], PAGE.replace("</html>", "<a rel = next>Next</a></html>"))
     mixed = re.sub(r"(<ul[^>]*>).*?</ul>", r"\1</ul>", PAGE, count=1, flags=re.S)
     data = run(0, ["sample"], mixed)
-    assert data["results"] and "None listed for Click & Collect" in data["meta"]["note"]
+    assert data["results"] and "Click & Collect" in data["meta"]["note"]
+    assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
+    assert data["meta"]["total"] is None
+    run(6, ["sample", "--store", "North"], mixed)
     run(6, ["sample"], empty.replace("</ul>", "Unavailable</ul>"))
     run(6, ["sample"], PAGE.replace("<li ", "<card "))
 

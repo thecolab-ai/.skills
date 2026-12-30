@@ -22,7 +22,7 @@ feed_total counts all items including skips. returned counts readable matches. M
 items and unnumbered omissions may be undetectable. Fixture trims two
 entries and substitutes descriptions, credit and media IDs.
 
-[RSS 2.0](https://www.rssboard.org/rss-specification#hrelementsOfLtitemgt) permits zero items.
-The channel fixture trims the live metadata and omits the 206 items. An empty
-feed must still identify the Acast generator, self link and channel description. Exit 2 invalid input or no match in a populated feed, 4 blocked or throttled, 5 unavailable,
+The channel fixture trims the live metadata and omits the 206 episode items.
+The channel metadata does not independently confirm that the feed is empty.
+A feed without items exits 6. Exit 2 invalid input or no match in a populated feed, 4 blocked or throttled, 5 unavailable,
 6 incomplete or unexpected feed. Failures return empty results and error.

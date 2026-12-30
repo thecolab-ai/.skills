@@ -57,4 +57,4 @@ Retain all proprietary notices. Other uses require written permission.
 The site requests external links to its homepage as internal paths can
 change. MIT covers the code only. See [source notes](references/source-notes.md).
 
-An empty showroom group is named in the note. Other groups still return their rows. If both lists are empty the command exits 6 because the hidden search message does not verify a showroom count.
+A blank showroom group makes the result partial with an unknown total. Name that group and report the verified rows. If no showroom can be verified for the request, the command exits 6.

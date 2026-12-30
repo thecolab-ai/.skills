@@ -144,11 +144,11 @@ def parse(page, path):
     elif collect_only is None and (flags or delivery):
         note += " Could not verify collection restrictions."
     if empty:
-        note += " None listed for " + ", ".join(empty) + ". Stock unknown."
+        note += " Blank showroom group: " + ", ".join(empty) + ". Stock and total unknown."
     sku_value = clean(sku[0]) if len(sku) == 1 else ""
     return rows, dict(product=clean(title), sku=sku_value if sku_value and "\ufffd" not in sku_value else None,
-                      variant_id=variant, collect_only=collect_only, total=total, partial=bool(skipped), skipped=skipped,
-                      skipped_count=len(skipped), paging_complete=True, updated_at=None, note=note)
+                      variant_id=variant, collect_only=collect_only, total=None if empty else total, partial=bool(skipped or empty), skipped=skipped,
+                      skipped_count=len(skipped), paging_complete=not empty, updated_at=None, note=note)
 
 
 def lookup(argv):
@@ -198,7 +198,8 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(m["product"], "• SKU", m["sku"] or "unknown", "• variant", m["variant_id"])
-        print(m["returned"], "of", m["total"], "showrooms on one page.", m["note"])
+        total = m["total"] if m["total"] is not None else "unknown"
+        print(m["returned"], "of", total, "showrooms on one page.", m["note"])
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], *m["skipped"])
         for r in data["results"]:
