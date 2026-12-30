@@ -63,12 +63,6 @@ def day(value):
 
 def catalogue(page, today, skipped):
     page = re.sub(r"<!--.*?-->|<script\b.*?</script>", "", page, flags=re.I | re.S)
-    if (page.count("gb-query-loop-wrapper") == 1 and "gb-query-loop-item" not in page
-            and "home_opera_title" not in page and "gb-headline-card-date" not in page
-            and not re.search("unavailable|unable to load|maintenance|temporarily offline|server error",
-                              re.sub("<[^>]+>", " ", page), re.I)
-            and re.search(r'<div class="gb-grid-wrapper [^"]*gb-query-loop-wrapper">\s*</div>', page)):
-        return {}
     cards = re.split(r'<div class="[^"]*\bgb-query-loop-item\b[^"]*">', page)[1:]
     rows = {}
     seen = set()
@@ -218,10 +212,7 @@ def lookup(argv):
         index = catalogue(read(url), today, skipped)
         warning = "Update date unknown. Includes past listings. Confirm any changes on the production page."
         info = {}
-        if not index:
-            results = []
-            warning += " No productions listed. Performance dates unknown."
-        elif args.command == "list":
+        if args.command == "list":
             results = list(index.values())
             warning += " Advertised ranges can omit performances. Check show for dates outside these ranges."
         else:

@@ -18,5 +18,5 @@ Require title, ISBN, price and both store labels. Format and publication date
 can be absent. Reject ambiguous fields. Keep publication precision as displayed. The source does not
 state an update cadence. Fixtures use trimmed markup with synthetic book data.
 
-Only the two empty responsive grids with intact tabs can return zero covers.
-The page may be incomplete. Book availability remains unknown.
+If both responsive grids have no verifiable covers, the command exits 6.
+Book availability remains unknown.

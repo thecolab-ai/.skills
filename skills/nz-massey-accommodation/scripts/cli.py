@@ -242,18 +242,22 @@ def parse(page, url):
     if not total:
         if re.search(r"\b(?:unavailable|maintenance|try again|service error)\b", page, re.I):
             raise ValueError("Comparison unavailable")
-        note = "No halls listed. Check current prices with the university. " + (note or "")
+        if not dates and not options:
+            raise ValueError("Blank hall comparison and no verified campus terms or payment options")
+        skipped.append("Hall comparison")
+        note = "Hall comparison is blank. The number of halls and current costs are unknown."
     if int(year) < current:
         note = f"Past fee year {year}. Current costs unknown. " + (note or "")
-    return results, dict(latest_data=year, total=total, verified=len(results), partial=bool(skipped),
-                         skipped=skipped, skipped_count=len(skipped), paging_complete=True,
+    return results, dict(latest_data=year, total=total or None, verified=len(results), partial=bool(skipped),
+                         skipped=skipped, skipped_count=len(skipped), paging_complete=bool(total),
                          cost_note=note, campus_terms=dates or None, payment_options=options,
                          timezone="Pacific/Auckland", currency="NZD assumed")
 
 
 def render(meta, results):
     print(OWNER, meta["source_url"], "retrieved", meta["retrieved_at"])
-    print(meta["latest_data"], "NZD assumed, full year", meta["returned"], "of", meta["total"], "options")
+    total = meta["total"] if meta["total"] is not None else "unknown"
+    print(meta["latest_data"], "NZD assumed, full year", meta["returned"], "of", total, "options")
     if meta["cost_note"]:
         print(meta["cost_note"])
     for item in results:
@@ -286,7 +290,7 @@ def main(argv=None):
         url = ROOT + CAMPUSES[args.campus] + "/"
         rows, info = parse(fetch_text(url, **HTTP), url)
         results = [r for r in rows if hall_matches(args.hall, r["hall"])]
-        if rows and not results:
+        if args.hall is not None and not results:
             if info["partial"]:
                 raise ValueError("No verified match in incomplete comparison. Check " + ", ".join(info["skipped"]))
             raise InputError("No match in the campus comparison. Omit --hall to list names.")

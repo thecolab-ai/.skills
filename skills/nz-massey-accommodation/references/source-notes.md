@@ -22,3 +22,7 @@ private rentals. The fixture retains reduced table markup and sample facts,
 omitting residence descriptions, images and application links.
 
 Massey’s robots.txt excludes /search/. This lookup reads the accommodation page directly.
+
+A comparison with row headings alone cannot establish a hall count. Keep
+verified campus terms or payment options in a partial campus result.
+Exit 6 if looking up a hall or no section can be verified.

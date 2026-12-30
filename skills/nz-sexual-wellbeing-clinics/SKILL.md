@@ -59,4 +59,4 @@ python3 scripts/cli.py --clinic "Lower Hutt" --json
   guidance. See the [disclaimer](https://sexualwellbeing.org.nz/disclaimer/)
   and [source notes](references/source-notes.md).
 
-A verified empty directory or holiday hours section succeeds. Blank regular hours are unverified: any holiday hours are kept and marked partial, otherwise the command exits 6. Report which section lists no hours. Availability remains unknown.
+A directory with a published zero count succeeds. Blank regular or holiday hours make the schedule partial with an unknown total. Report which section is blank. If no hours can be verified, the command exits 6.

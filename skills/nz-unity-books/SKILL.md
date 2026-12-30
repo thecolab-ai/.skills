@@ -61,5 +61,5 @@ See `references/source-notes.md` for parsing limits. Omit `--json` for text.
 `scripts/provenance.py` builds the JSON envelope. `scripts/test_contract.py`
 checks the offline contract and `scripts/smoke_test.py` checks fixtures and two live pages.
 
-Only the two empty responsive grids with intact tabs can return zero covers.
-The page may be incomplete. Book availability remains unknown.
+If both responsive grids have no verifiable covers, the command exits 6.
+Book availability remains unknown.

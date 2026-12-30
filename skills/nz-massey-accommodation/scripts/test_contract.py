@@ -103,7 +103,10 @@ if __name__ == "__main__":
     table, rest = SAMPLE.split("</table>", 1)
     empty = re.sub(r"(</th>|</td>).*?</tr>", r"\1</tr>", table) + "</table>" + rest
     data = invoke(empty)
-    assert data["results"] == [] and "No halls listed" in data["meta"]["cost_note"]
+    assert data["results"] == [] and data["meta"]["total"] is None
+    assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
+    assert "Hall comparison" in data["meta"]["skipped"]
+    invoke(empty.replace("Occupancydates", "Otherdates").replace("Paymentoptions", "Otheroptions"), 6)
     assert data["meta"]["campus_terms"] and data["meta"]["payment_options"]
     invoke(empty.replace("</html>", "Service unavailable</html>"), 6)
     invoke(table.replace("<th> McHardy Hall </th><th> Egmont Court </th>", "") + "</table>" + rest, 6)

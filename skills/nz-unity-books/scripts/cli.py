@@ -102,15 +102,6 @@ def covers(main, skipped=None):
     grid = CoverGrid()
     grid.feed(main)
     grid.close()
-    if not grid.cards and not grid.depth:
-        visible = re.sub(r"<!--.*?-->|<script\b[^>]*>.*?</script>", "", main, flags=re.I | re.S)
-        # Both responsive versions of the cover grid must be present and empty.
-        if (re.search(r">What&#x27;s New</button>.*?>Top Sellers</button>\s*</div>\s*"
-                      r'<div class="mt-8 hidden grid-cols-3 [^>]+>\s*</div>\s*'
-                      r'<div class="mt-5 grid grid-cols-2 [^>]+>\s*</div>', visible, re.S)
-                and not re.search(r"unavailable|unable to load|service outage|maintenance|something went wrong|"
-                                  r"failed to load|/products/|gid://shopify/Product/", visible, re.I)):
-            return []
     books = grid.verified(skipped if skipped is not None else [])
     if grid.depth or not books:
         raise ValueError("missing or truncated cover grid")
@@ -210,9 +201,6 @@ def lookup(argv):
                     stock_updated_at=None, price_updated_at=None)
         if args.command == "covers":
             info.update(partial=bool(skipped), skipped_count=len(skipped), skipped=skipped)
-        if not rows:
-            info["partial"] = True
-            info["note"] = "None listed in the homepage cover grid. Covers may be missing. Book availability unknown."
         return result_envelope(rows, info)
     except InputError as exc:
         return error_envelope(2, str(exc), meta())

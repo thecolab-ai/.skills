@@ -59,4 +59,4 @@ Use factual details with links. See [source notes](references/source-notes.md).
 
 NZ Opera’s robots.txt excludes /search/ but allows the listings and production pages.
 
-A single empty production grid returns a warning that performance dates are unknown. Missing or incomplete grids exit 6. A missed slug on a populated index exits 2.
+Blank, missing or incomplete production grids exit 6. Performance dates remain unknown. A missed slug on a populated index exits 2.

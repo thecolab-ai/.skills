@@ -58,8 +58,9 @@ Some residences have a separate profile or share a column.
   Preserve restrictions in `payment_options`, including domestic-only
   weekly payments. A missing note or list is unknown.
 - The pages are unpaged. Report `total` comparison columns, `verified`
-  and `returned` counts. An intact comparison with only row headings
-  returns no halls and retains the campus terms. Mention `partial` and name the `skipped` items.
+  and `returned` counts. A blank comparison makes the total unknown.
+  Return verified campus terms or payment options as partial results.
+  A hall lookup or a page with no verified sections exits 6.
   Exit 2 means invalid input or no match, 4 blocked or rate limited,
   5 unavailable and 6 unverifiable data.
 

@@ -107,6 +107,7 @@ def alerts(page):
 
 # Clinics publish regular hours, so a blank section is unverified rather than "none".
 BLANK_HOURS = "Open hours (blank section)"
+BLANK_HOLIDAY = "Holiday hours (blank section)"
 
 
 def valid_hours(value):
@@ -170,8 +171,7 @@ def schedule(page, selected):
                     or re.search("unavailable|unable to load", block, re.I)):
                 raise ValueError("Incomplete " + section)
             empty_sections.append(section)
-            if section == "Open hours":
-                skipped.append(BLANK_HOURS)
+            skipped.append(BLANK_HOURS if section == "Open hours" else BLANK_HOLIDAY)
         if prefix.count('class="o-clinic__appointment-times ') != 1:
             raise ValueError("Missing or changed " + section)
         for pos, part in enumerate(parts, 1):
@@ -216,18 +216,19 @@ def lookup(argv):
             meta = provenance(url, OWNER, licence=RIGHTS)
             rows, errors, details, empty_sections = schedule(fetch(url), matches[0])
             details["alerts"] = site_alerts + [a for a in details["alerts"] if a not in site_alerts]
-            total = len(rows) + sum(e not in ("address", "accessibility", BLANK_HOURS) for e in errors)
+            total = len(rows) + sum(e not in ("address", "accessibility", BLANK_HOURS, BLANK_HOLIDAY) for e in errors)
             skipped.extend(errors)
         meta = provenance(url, OWNER, licence=RIGHTS)
         meta.update(directory=INDEX, updated_date=None, timezone="Pacific/Auckland", notice=NOTICE,
-                    total=total, returned=len(rows), paging_complete=True, partial=bool(skipped),
+                    total=None if empty_sections else total, returned=len(rows),
+                    paging_complete=not empty_sections, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, **details)
         if not rows and (total or skipped):
             return error_envelope(6, "No readable clinic results", meta)
         if not total:
             meta["notice"] = "No clinics listed. Availability unknown. " + NOTICE
         elif empty_sections:
-            meta["notice"] = "No entries listed for " + ", ".join(empty_sections) + ". Availability unknown. " + NOTICE
+            meta["notice"] = "Blank schedule for " + ", ".join(empty_sections) + ". Availability unknown. " + NOTICE
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)
@@ -256,7 +257,8 @@ def main(argv):
             print("Accessibility", m["accessibility"])
         if "title" in m and not m["holiday_section"]:
             print("Holiday hours section unlisted")
-        print(m["returned"], "of", m["total"], "entries, one page")
+        total = m["total"] if m["total"] is not None else "unknown"
+        print(m["returned"], "of", total, "entries, one page")
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], *m["skipped"])
         for row in data["results"]:

@@ -91,9 +91,7 @@ def check_empty():
                 b'<div class="mt-8 hidden grid-cols-3 items-center justify-between gap-x-4 gap-y-10 xl:grid"></div>'
                 b'<div class="mt-5 grid grid-cols-2 items-center justify-between gap-x-4 gap-y-10 xl:hidden"></div>'
                 b"</main></html>")
-    empty = run(["covers"], [(stripped, "text/html", url)], 0)
-    assert empty["results"] == [] and "unknown" in empty["meta"]["note"]
-    assert empty["meta"]["partial"]
+    run(["covers"], [(stripped, "text/html", url)], 6)
     for bad in (stripped.replace(b"<main>", b"<!--<main>").replace(b"</main>", b"</main>-->"),
                 stripped.replace(b"</main>", b"<a href='/products/sample-example'>Book</a></main>"),
                 stripped.replace(b"</main>", b"Unable to load</main>"), b"",

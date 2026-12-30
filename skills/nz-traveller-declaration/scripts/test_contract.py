@@ -88,7 +88,9 @@ if __name__ == "__main__":
     with patch.object(cli, "fetch", return_value=mixed):
         code, data = invoke("cruise")
         assert code == 0 and len(data["results"]) == 1
-        assert "No guidance listed for How to start a declaration" in data["meta"]["scope"]
+        assert data["meta"]["skipped"] == ["How to start a declaration"]
+        assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
+        assert data["meta"]["total"] is None
     url = cli.URL + cli.PAGES["cruise"]
     with patch.object(cli.nzfetch, "fetch_bytes") as fetch:
         hidden = re.sub(r"<!--.*?-->", "", blank, flags=re.S)
@@ -97,7 +99,8 @@ if __name__ == "__main__":
         assert invoke("cruise")[0] == 6
         fetch.return_value = (blank.encode(), "text/html", url)
         code, result = invoke("cruise")
-        assert code == 0 and not result["results"] and "No guidance listed" in result["meta"]["scope"]
+        assert code == 6 and not result["results"]
+        assert "How to start a declaration" in result["error"]["message"]
         fetch.return_value = (blank.replace("content__body", "other").encode(), "text/html", url)
         assert invoke("cruise")[0] == 6
         fetch.return_value = (SAMPLE.encode(), "text/html", url.rstrip("/"))

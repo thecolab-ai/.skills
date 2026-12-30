@@ -92,7 +92,7 @@ def panels(content, skipped):
     return rows
 
 
-def parse(page, topic, empty, skipped):
+def parse(page, topic, skipped):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     if page.count("</html>") != 1 or NEXT_LINK.search(page) or re.search(r'pagination|\ufffd', page, re.I):
         raise ValueError("Incomplete or paginated NZTD page")
@@ -122,10 +122,6 @@ def parse(page, topic, empty, skipped):
             skipped.append(title or keys[i])
             continue
         content = page[headers[i].end():headers[i+1].start()]
-        if (title and 'class="content__body"' in content and not plain(content)
-                and not re.search(r"<(?!/?div\b|!--)", content, re.I)):
-            empty.append(title)
-            continue
         try:
             if check is None:
                 rows.extend(panels(content, skipped))
@@ -133,7 +129,7 @@ def parse(page, topic, empty, skipped):
                 rows.append(section(title, content, check))
         except ValueError:
             skipped.append(title or keys[i])
-    if not rows and skipped:
+    if not rows:
         raise ValueError("No verifiable guidance. Skipped " + ", ".join(skipped))
     return rows, updated
 
@@ -155,8 +151,8 @@ def main(argv=None):
         args = parser.parse_args(argv)
         url += PAGES[args.topic]
         page = fetch(url)
-        empty, skipped = [], []
-        rows, updated = parse(page, args.topic, empty, skipped)
+        skipped = []
+        rows, updated = parse(page, args.topic, skipped)
     except InputError as exc:
         code, message, retry = 2, str(exc), None
     except nzfetch.FetchError as exc:
@@ -166,11 +162,8 @@ def main(argv=None):
         code, message, retry = 6, f"NZTD format error: {exc}", None
     else:
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=updated)
-        meta.update(topic=args.topic, total=len(rows), paging_complete=True, partial=True, scope=SCOPE)
-        if not rows:
-            meta["scope"] = "No guidance listed in these sections. Requirements unknown. " + SCOPE
-        elif empty:
-            meta["scope"] = "No guidance listed for " + ", ".join(empty) + ". " + SCOPE
+        meta.update(topic=args.topic, returned=len(rows), total=None if skipped else len(rows),
+                    paging_complete=not skipped, partial=True, scope=SCOPE)
         meta.update(skipped=skipped, skipped_count=len(skipped))
         if skipped:
             meta["scope"] = (f"Skipped {len(skipped)}: " + ", ".join(skipped)

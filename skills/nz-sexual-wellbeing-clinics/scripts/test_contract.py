@@ -26,15 +26,17 @@ def tests():
     mixed = regular + "Holiday hours" + re.sub(item, "", holiday)
     data = sample(*args, page=mixed)
     assert [r["day"] for r in data["results"]] == ["Tuesday", "Third Friday of each month"]
-    assert "No entries listed for Holiday hours" in data["meta"]["notice"]
+    assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
+    assert data["meta"]["total"] is None and data["meta"]["skipped"] == [cli.BLANK_HOLIDAY]
+    assert "Holiday hours" in data["meta"]["notice"]
     assert data["meta"]["alerts"] and data["meta"]["holiday_section"]
     empty = sample(*args, page=re.sub(item, "", CLINIC))
     assert empty["error"]["code"] == 6 and not empty["results"]
-    assert empty["meta"]["partial"] and empty["meta"]["skipped"] == [cli.BLANK_HOURS]
+    assert empty["meta"]["partial"] and empty["meta"]["skipped"] == [cli.BLANK_HOURS, cli.BLANK_HOLIDAY]
     no_regular = sample(*args, page=re.sub(item, "", regular) + "Holiday hours" + holiday)
     assert no_regular["results"] and {r["section"] for r in no_regular["results"]} == {"Holiday hours"}
     assert no_regular["meta"]["partial"] and no_regular["meta"]["skipped"] == [cli.BLANK_HOURS]
-    assert no_regular["meta"]["total"] == no_regular["meta"]["returned"]
+    assert no_regular["meta"]["total"] is None and not no_regular["meta"]["paging_complete"]
     assert sample(*args, page=re.sub(item, "Unable to load", CLINIC))["error"]["code"] == 6
     assert sample(*args, redirect=lambda url: url.rstrip("/"))["results"]
     assert sample(redirect=lambda url: cli.HOST)["error"]["code"] == 6

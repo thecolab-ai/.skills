@@ -92,8 +92,7 @@ def main():
     wrapper = '<div class="gb-grid-wrapper gb-grid-wrapper-0bbf6e8d gb-query-loop-wrapper">'
     empty = wrapper + "</div></html>"
     for args in (("list",), ("show", "la-traviata")):
-        data = invoke(0, *args, index=empty)
-        assert data["results"] == [] and "No productions listed" in data["meta"]["warning"]
+        invoke(6, *args, index=empty)
     invoke(6, "list", index=wrapper + "</div><p>Service unavailable</p></html>")
     invoke(6, "list", index=wrapper + "</div><p>Under maintenance</p></html>")
     invoke(6, "list", index=wrapper + "</div>" + empty)
