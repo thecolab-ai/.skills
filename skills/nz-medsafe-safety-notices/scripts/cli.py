@@ -121,11 +121,13 @@ def parse(page, today):
         body = wrapper[1].strip()
     if re.search(r"</?tbody\b", body, re.I):
         raise ValueError("Incomplete or unexpected notice group")
-    outside = page[:table.start()] + page[table.end():] if body else page
+    if not body:
+        raise ValueError("No verifiable notices in the recent index")
+    outside = page[:table.start()] + page[table.end():]
     outage = (r"\b(?:unavailable|unable to load|try again|failed to load|service error|server error)\b"
               r"|\b(?:under|scheduled|planned|site|system|website)\s+maintenance\b"
               r"|(?:^|>)\s*maintenance\s*(?:<|$)")
-    if re.search(outage, outside, re.I) or (not body and re.search(r"\bmaintenance\b", page, re.I)):
+    if re.search(outage, outside, re.I):
         raise ValueError("Recent index unavailable")
     prefix, *blocks = re.split(r"(?=<tr\b)", body)
     if prefix or body.count("</tr>") > len(blocks):
@@ -181,9 +183,7 @@ def lookup(argv):
                     timezone="Pacific/Auckland", archive=ARCHIVE, note=NOTE, total=len(rows) + len(skipped),
                     returned=len(selected), partial=bool(skipped), skipped_count=len(skipped),
                     skipped=skipped, paging_complete=True)
-        if not rows and not skipped:
-            meta["note"] += " None listed. Check Medsafe for other notices. Safety unknown."
-        elif not selected:
+        if not selected:
             if skipped:
                 return error_envelope(6, "No verified match in incomplete safety index", meta)
             raise Invalid("No matching recent communication. Archive and notice bodies excluded")

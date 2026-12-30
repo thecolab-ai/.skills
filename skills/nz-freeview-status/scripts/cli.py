@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page  # noqa: E402
 import nzfetch  # noqa: E402
 
 URL = "https://freeviewnz.tv/network-status/"
@@ -78,6 +79,11 @@ def parse(page):
     if ("<title>Network Status | Freeview</title>" not in page or "</html>" not in page
             or re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=|\bpagination\b|load more""", page, re.I)):
         raise ValueError("unexpected or incomplete status page")
+    main = empty_page.read(page)
+    for line in main.lines(certain=True, skip=lambda node: node.tag == "button" or "rich-text" in node.classes()):
+        if (empty_page.FAILURE.search(line) or empty_page.PENDING.search(line)
+                or line.casefold() == "maintenance"):
+            raise ValueError("Freeview network status page reports a loading problem")
     block, = re.findall(r'(<div class="js block-template-network-tabs">.*?)</main>', page, re.S)
     # This fragment otherwise uses balanced elements. Normalize HTML void tags and spaces.
     block = re.sub(r"<(hr|br)\s*>", r"<\1/>", block.replace("&nbsp;", " "))
@@ -100,8 +106,7 @@ def parse(page):
             rows.append(dict(service=name, label=state, notices=notices(body)))
         except ValueError as exc:
             skipped.append(f"{name}: {exc}")
-    if not rows or (not any(row["notices"] for row in rows)
-                    and re.search(r"unavailable|unable to load|maintenance|failed to load", block, re.I)):
+    if not rows:
         raise ValueError("no verified service panels")
     return rows, skipped
 

@@ -44,7 +44,7 @@ python3 scripts/cli.py --start 2027-06 --weeks 33 --json
   Flag past dates. No cutoff hour is supplied. Include the number matched,
   source and UTC retrieval time. Dates may change.
 - All commands accept `--json`. A missing combination or error means
-  deadlines are unknown. An intact empty month returns no starts. For other
+  deadlines are unknown. A month without verifiable rows exits 6. For other
   months, report verified rows with the partial calendar notice. Include
   the count and names of skipped rows. Conflicting deadlines are unknown.
   A lookup without a verified match on a damaged calendar exits 6.

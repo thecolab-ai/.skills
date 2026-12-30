@@ -88,11 +88,10 @@ def checks():
 
 def check_empty_listing():
     empty = PAGE.split("<li>")[0] + "</ul></article></html>"
-    assert run("grey", page=empty)["results"] == []
-    run("grey", "--page", "2", page=empty, code=2)
+    run("grey", page=empty, code=6)
+    run("grey", "--page", "2", page=empty, code=6)
     run("grey", page=empty.replace("</html>", "<a rel='next'></a></html>"), code=6)
-    with patch.object(cli, "fetch_text", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main(["grey"]) == 0 and "No alerts listed" in out.getvalue()
+    run("grey", page=PAGE.replace("<h1", "<p>Unable to load alerts</p><h1", 1), code=6)
     run("grey", page=empty.replace("</ul>", "unavailable</ul>"), code=6)
     run("grey", page=PAGE.replace("<li>", "<other>"), code=6)
 

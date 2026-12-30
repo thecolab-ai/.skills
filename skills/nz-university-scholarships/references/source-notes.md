@@ -23,4 +23,4 @@ dates carry warnings on the affected award. Input
 errors and unknown names in a complete directory exit 2, refusals 4 and network failures 5.
 Isolate malformed or duplicate entries. An unmatched name with skipped entries exits 6.
 
-An intact empty directory returns no awards. Missing or unreadable directories exit 6. Scholarship availability remains unknown.
+A bare empty directory or other unreadable listing exits 6. Scholarship availability remains unknown.

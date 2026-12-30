@@ -25,10 +25,7 @@ def main():
         return 0 if skip else 1
     skipped = []
     rows = cli.parse(page, empty=[], skipped=skipped)
-    if not rows:
-        assert not skipped
-        print("[PASS] live calendar with no listed starts")
-        return
+    assert rows, "No verified calendar rows"
     assert max(r["end"] for r in rows) >= datetime.now(cli.NZ).date().isoformat()
     print("[PASS] live calendar", len(rows), rows[0]["start"], rows[-1]["start"])
     return 0

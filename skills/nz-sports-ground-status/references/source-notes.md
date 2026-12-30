@@ -28,7 +28,7 @@ Marlborough robots.txt asks for seven seconds between requests, Selwyn excludes 
 The 26 December 2026 ArcGIS queries with `where=1=0` returned empty ID and
 feature lists, with unique ID metadata but no field definitions. Both replies
 must agree for an empty result. The older fixture with field definitions
-also requires a valid status domain and inspection column. An intact HTML table with the expected guidance, headers and empty body reports no listed grounds.
+also requires a valid status domain and inspection column. A header-only HTML table cannot establish ground coverage and exits 6.
 
 If one name is damaged or missing, keep matches on the readable name,
 flag partial coverage and list the affected IDs in the conditions. A miss

@@ -57,4 +57,4 @@ No open licence was found. Report facts with attribution and links.
 Its [disclaimer](https://www.universitiesnz.ac.nz/disclaimer) gives no
 guarantee of accuracy. See [source notes](references/source-notes.md).
 
-An intact empty directory returns no awards. Missing or unreadable directories exit 6. Scholarship availability remains unknown.
+A bare empty directory or other unreadable listing exits 6. Scholarship availability remains unknown.

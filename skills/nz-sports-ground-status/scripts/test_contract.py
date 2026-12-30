@@ -40,14 +40,8 @@ def check_empty_listing():
     for council in ("selwyn", "marlborough"):
         page = (fixtures / (council + ".html")).read_text()
         blank = page.split("<tbody>")[0] + "<tbody></tbody>" + page.split("</tbody>")[1]
-        with patch.object(cli, "fetch_text", return_value=blank):
-            for flags in ([], ["--json"]):
-                with redirect_stdout(StringIO()) as out:
-                    assert cli.main([council, *flags]) == 0 and "No grounds listed" in out.getvalue()
-                    if flags:
-                        assert json.loads(out.getvalue())["results"] == []
-        for bad in (page + '<link rel = "nofollow NEXT" href="?p=2">',
-                    blank.replace("</table>", "</table><p>Unable to load results</p>"),
+        for bad in (blank, page + '<link rel = "nofollow NEXT" href="?p=2">',
+                    page.replace("</table>", "</table><p>Unable to load results</p>"),
                     blank.replace("</tbody>", "unavailable</tbody>"), page.replace("<tr>", "<other>")):
             with patch.object(cli, "fetch_text", return_value=bad):
                 assert cli.lookup([council])["error"]["code"] == 6

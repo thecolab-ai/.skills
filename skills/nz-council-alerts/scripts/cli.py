@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 
@@ -88,6 +89,7 @@ def notice(card, url):
 
 def parse(page, url, heading, skipped):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+    empty_page.no_failure(re.sub(r"<li\b[^>]*>.*?</li>", "", page, flags=re.S))
     section = page[page.rfind("<h1"):]
     if not section.rstrip().endswith("</html>"):
         raise ValueError("Incomplete page")
@@ -95,10 +97,6 @@ def parse(page, url, heading, skipped):
             or "</article>" not in section or clean(section.split("</h1>", 1)[0]) != heading):
         raise ValueError("Changed index or pagination")
     listing = section.split("</article>", 1)[0]
-    if re.fullmatch(r"<h1\b[^>]*>[^<]+</h1>\s*<ul\b[^>]*>\s*</ul>\s*", listing):
-        if re.search(r"[?&](?:item|page)=|unavailable|unable to load|maintenance", section, re.I):
-            raise ValueError("Unverified alerts index")
-        return []
     cards = re.findall(r'<li\b[^>]*>(.*?)</li>', listing, re.S)
     if (not cards or len(cards) != listing.count("</li>") or len(cards) != len(re.findall(r"<li\b", listing))
             or any(listing.count(marker) != sum(card.count(marker) for card in cards)
@@ -161,14 +159,14 @@ def lookup(argv):
         subset = matches[start:start + SIZE]
         if not subset and skipped:
             raise ValueError("No verified entries on this page of the partial index")
-        if not subset and (rows or args.page > 1):
+        if not subset:
             raise InputError(f"No entries on this page ({len(matches)} matches among {len(rows)} notices). "
                              "Check search text or page. Current conditions unknown.")
         more = start + SIZE < len(matches)
         meta.update(indexed=len(rows), matched=len(matches), returned=len(subset), page=args.page,
                     next_page=args.page + 1 if more else None, paging_complete=not more,
                     latest_data=max((r["listed_at"][:10] for r in matches), default=None), timezone="Pacific/Auckland",
-                    warning=WARNING if rows else "No alerts listed. " + WARNING)
+                    warning=WARNING)
         return result_envelope(subset, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)

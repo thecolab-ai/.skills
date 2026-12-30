@@ -12,6 +12,7 @@ import unicodedata
 from urllib.parse import parse_qsl, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -102,7 +103,9 @@ def damaged(markup):
 def table(page, council):
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     require(page.count("</html>") == 1 and not NEXT_PAGE.search(page))
-    block, = re.findall(r"<table\b[^>]*>.*?</table>", page, re.S)
+    match, = re.finditer(r"<table\b[^>]*>.*?</table>", page, re.S)
+    block = match[0]
+    empty_page.no_failure(page[:match.start()] + page[match.end():])
     require(page.count("<table") == page.count("</table>") == 1)
     rows = re.findall(r"<tr\b[^>]*>.*?</tr>", block, re.S)
     require(len(rows) >= 1 and len(rows) == block.count("<tr") == block.count("</tr>"))
@@ -118,11 +121,6 @@ def table(page, council):
                 "This page will not be updated during weekends and public holidays.")
         require(note in clean(page))
     require(rows[0].count("<th") == len(headers) and "<td" not in rows[0])
-    if len(rows) == 1:
-        require(re.fullmatch(r"<table\b[^>]*>\s*<thead>\s*" + re.escape(rows[0])
-                             + r"\s*</thead>\s*<tbody>\s*</tbody>\s*</table>", block))
-        require(not re.search(r"unavailable|failed to load|unable to load|maintenance|[?&]page=", page, re.I))
-        return [], [], note
     records, skipped = [], []
     for i, row in enumerate(rows[1:], 1):
         cells = [clean(c) for c in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)]

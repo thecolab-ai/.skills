@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -52,12 +53,13 @@ def record(values, month):
 
 
 def parse(page, empty=None, skipped=None):
+    empty_page.no_failure(page)
     page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     tables = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
     wrappers = re.findall(r"<t(?:able|head|body|foot)\b[^>]*>", page)
     if ("</html>" not in page or "does not include Micro-credentials" not in page
             or any(WITHDRAWN.search(html.unescape(tag)) for tag in wrappers)
-            or re.search(r"""rel\s*=\s*['"]?next\b""", page, re.I)
+            or re.search(r"""rel\s*=\s*['"]?next\b|[?&]page=""", page, re.I)
             or not tables or len(tables) != page.count("<table") or len(tables) != page.count("</table>")):
         raise ValueError("Missing or incomplete calendar or changed exclusions")
     rows = {}
@@ -155,19 +157,13 @@ def run(argv):
         meta.update(first_start=rows[0]["start"] if rows else None, last_start=meta.get("latest_data"),
                     listed=len(rows) + len(skipped), skipped=skipped, skipped_count=len(skipped),
                     partial=bool(empty or skipped),
-                    returned=len(matches), total=len(matches), paging_complete=True,
+                    returned=len(matches), total=len(matches), paging_complete=not empty,
                     today_nz=today, timezone="Pacific/Auckland", notice=NOTICE)
         if empty:
-            meta["notice"] += " No starts listed for " + ", ".join(empty) + ". Deadlines unknown."
+            meta["notice"] += " No verified rows for " + ", ".join(empty) + ". Deadlines unknown."
         if skipped:
             meta["notice"] += f" Skipped {len(skipped)} rows with unverified or repeated dates. " + ", ".join(skipped)
-        if empty and re.search(r"service unavailable|unable to load|down for maintenance|[?&]page=", page, re.I):
-            raise ValueError("Unverified calendar")
-        if requested_month in empty and not skipped:
-            return result_envelope([], meta)
-        if not rows and not skipped:
-            raise Invalid("Month outside the listed calendar")
-        if not matches and skipped:
+        if not matches and (skipped or requested_month in empty or not rows):
             return error_envelope(6, "Cannot verify requested deadlines. " + meta["notice"], meta)
         if max(row["end"] for row in rows) < today:
             meta["notice"] += " Old calendar. All listed courses have ended."

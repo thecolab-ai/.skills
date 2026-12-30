@@ -12,6 +12,7 @@ import unicodedata
 from urllib.parse import urljoin, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import empty_page
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -128,6 +129,7 @@ def details(heading, body, today):
 
 
 def parse(body, level, today, skipped=None):
+    empty_page.no_failure(body)
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     if skipped is None:
         skipped = []
@@ -140,9 +142,7 @@ def parse(body, level, today, skipped=None):
         raise ValueError("Unexpected scholarship directory")
     content = articles[0].split("<h2>Scholarships</h2>")[1]
     if not content.strip():
-        if re.search(r"service unavailable|unable to load|down for maintenance", body, re.I):
-            raise ValueError("Directory unavailable")
-        return []
+        raise ValueError("No verifiable awards in the directory")
     chunks = re.split(r'<h3[^>]*>(.*?)</h3>', content, flags=re.S)
     if (clean(chunks[0]) or len(chunks) // 2 != content.count("<h3")
             or any(clean(h) for h in re.findall(r'<h[12456][^>]*>(.*?)</h[12456]>', content, re.S))):

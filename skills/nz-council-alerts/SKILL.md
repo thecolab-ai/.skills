@@ -73,4 +73,4 @@ gives a nonzero exit. Never infer no incidents from an error.
 
 See [source notes](references/source-notes.md) for parsing and failure checks.
 
-An intact empty list returns no alerts. Missing or unreadable lists exit 6. Current conditions remain unknown.
+A bare empty list or other unreadable index exits 6. Current conditions remain unknown.

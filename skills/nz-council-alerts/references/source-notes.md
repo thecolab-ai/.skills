@@ -18,4 +18,4 @@ Exit 2 for invalid arguments, no matching entries on intact populated pages or o
 blocked or limited requests, 5 for other fetch failures and 6 for unverifiable
 content. A failure says nothing about local service availability.
 
-An intact empty list returns no alerts. Missing or unreadable lists exit 6. Current conditions remain unknown.
+A bare empty list or other unreadable index exits 6. Current conditions remain unknown.

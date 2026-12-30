@@ -92,9 +92,12 @@ def check_empty_listing():
         assert len(report["results"]) == 4 and all(r["notices"] == [] for r in report["results"])
         with redirect_stdout(io.StringIO()) as out:
             assert cli.main([]) == 0 and "no notices listed" in out.getvalue()
-    for extra in ("Unable to load", "<a rel=next>Next</a>"):
-        with patch.object(cli, "fetch", return_value=empty.replace("</main>", extra + "</main>")):
-            assert cli.run([])["error"]["code"] == 6
+    for listing in (empty, page):
+        for extra in ("Unable to load", "<p>Under maintenance</p>", "<a rel=next>Next</a>"):
+            with patch.object(cli, "fetch", return_value=listing.replace("</main>", extra + "</main>")):
+                assert cli.run([])["error"]["code"] == 6
+    with patch.object(cli, "fetch", return_value=page.replace("UHF&nbsp;example", "UHF temporarily unavailable")):
+        assert cli.run(["--service", "uhf"])["results"][0]["notices"] == ["UHF temporarily unavailable"]
     with patch.object(cli, "fetch", return_value=page.replace("rich-text", "changed")):
         assert cli.run([])["error"]["code"] == 6
 

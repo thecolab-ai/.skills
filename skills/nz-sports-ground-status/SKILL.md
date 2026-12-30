@@ -76,4 +76,4 @@ See [source notes](references/source-notes.md).
 
 Marlborough robots.txt asks for seven seconds between requests, Selwyn excludes query strings, Whangārei leaves the status page accessible and ArcGIS returned HTTP 403 for robots.txt.
 
-An empty Whangārei layer requires both queries to agree. An intact council table with the expected headings, guidance and an empty body exits 0. Conditions remain unknown.
+An empty Whangārei layer requires both queries to agree. A header-only council table is unverified and exits 6. Conditions remain unknown.

@@ -32,19 +32,17 @@ def invoke(code, body=BODY, args=ARGS, error=None, year=2027, final=cli.URL):
 def check():
     fixture()
     empty = re.sub(r"<tr><td>\d.*?</tr>", "", BODY)
-    assert invoke(0, empty)["results"] == []
-    invoke(2, empty, ["--start", "2027-04"])
-    with (patch.object(cli.nzfetch, "fetch_bytes", return_value=(empty.encode(), "text/html", cli.URL)),
-          redirect_stdout(io.StringIO()) as out):
-        assert cli.main(ARGS) == 0 and "No starts listed" in out.getvalue()
+    assert invoke(6, empty)["results"] == []
+    invoke(6, empty, ["--start", "2027-04"])
     invoke(6, empty.replace("</html>", "<a rel='next'></a></html>"))
     invoke(6, BODY.replace("</html>", '<a rel="next"></a></html>'))
     mixed = re.sub(r"<tr><td>08 Feb.*?</tr>", "", BODY)
-    assert invoke(0, mixed, ["--start", "2027-02"])["results"] == []
+    assert invoke(6, mixed, ["--start", "2027-02"])["results"] == []
     result = invoke(0, mixed)
     assert len(result["results"]) == 2 and result["meta"]["partial"]
     assert "February 2027" in result["meta"]["notice"]
     invoke(6, mixed.replace("</tbody>", "Unable to load</tbody>"))
+    invoke(6, BODY.replace("<table", "<p>Calendar unavailable</p><table", 1))
     invoke(6, final=cli.URL + "maintenance")
     invoke(0, final=cli.URL.rstrip("/"))
     invoke(6, empty.replace("</tbody>", "Unable to load</tbody>"))

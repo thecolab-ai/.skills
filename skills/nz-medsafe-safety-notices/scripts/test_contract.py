@@ -117,7 +117,7 @@ def check_empty():
     empty = PAGE.split("</thead>")[0] + "</thead></table>" + PAGE.split("</table>", 1)[1]
     for content in ("", "<tbody></tbody>"):
         data = sample(page=empty.replace("</table>", content + "</table>"))
-        assert data["results"] == [] and "None listed" in data["meta"]["note"]
+        assert data["results"] == [] and data["error"]["code"] == 6
     assert sample(page=empty.replace("</html>", "Service unavailable</html>"))["error"]["code"] == 6
     detached = empty.replace("</table>", "</table><table><tr><td>Lost</td></tr></table>")
     assert sample(page=detached)["error"]["code"] == 6

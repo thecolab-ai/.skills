@@ -92,9 +92,8 @@ def check_context_and_partial():
 def check_empty_listing():
     empty = BODY.split("</h2>")[0] + "</h2></article>" + BODY.split("</article>")[1]
     invoke(6, empty.replace("</article>", "<h3>Maintenance</h3><p>Try later</p></article>"))
-    assert invoke(0, empty)["results"] == []
-    with patch.object(cli, "read_source", return_value=empty), redirect_stdout(io.StringIO()) as out:
-        assert cli.main(ARGS) == 0 and "No scholarships listed" in out.getvalue()
+    assert invoke(6, empty)["results"] == []
+    invoke(6, BODY.replace("</article>", "</article><p>Directory unavailable</p>"))
     for bad in (BODY.replace("h3>", "div>"), empty.replace("</article>", "unavailable</article>"),
                 empty.replace("</html>", "<a rel='next'></a></html>")):
         invoke(6, bad)
