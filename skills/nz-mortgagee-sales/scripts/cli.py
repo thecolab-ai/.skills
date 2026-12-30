@@ -137,6 +137,8 @@ def cards(page, kind, now):
     if (len(result) + len(skipped) != page.count(f'class="{kind}-card"')
             or remaining.split() != ["</div>"] * (1 if kind == "current" else 2)):
         raise ValueError("Duplicate or incomplete listing section.")
+    if not result and not skipped:
+        raise ValueError(f"Unconfirmed empty {kind} listing grid.")
     return result, skipped
 
 
@@ -176,8 +178,6 @@ def run(argv):
         meta.update(section="Current Listings" if kind == "current" else "Sold selection",
                     query=term, section_total=len(rows) + len(skipped), total=len(matches), returned=len(matches),
                     paging_complete=True, page_updated=None, time_zone_assumed="Pacific/Auckland", note=note)
-        if not rows:
-            meta["note"] += " No properties listed in this section. Sale and availability unknown."
         return result_envelope(matches, meta)
     except nzfetch.UnexpectedReply as exc:
         return error_envelope(6, str(exc), meta)

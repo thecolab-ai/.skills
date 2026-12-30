@@ -12,9 +12,11 @@ One GET lists all open consultations above a separate archive. Only the
 archive responds to search and page (one-based). There is no total.
 The keyword input does not echo the search. Check that the final URL
 retains the requested keyword and page.
-Load more still links to page 2 on later and empty pages. Check for an
-empty data-listing table in the full document instead. Report partial
-results at the three-request bound or if starting after page 1. Reject
+Load more still links to page 2 on later and empty pages. A short page
+followed by a blank table confirms the end. A blank table after a full
+page leaves the result partial. The keyword filter serves an empty
+archive table for a no-match query without an explicit notice. Report
+partial results at the three-request bound or if starting after page 1. Reject
 conflicting rows, within-page duplicates, pages with no new links,
 short intermediate pages and mismatched title and button links.
 

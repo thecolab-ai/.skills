@@ -60,7 +60,7 @@ def check_fixtures():
     run(past, [end.replace("<table", '<div role="alert">There was an error loading results.</div><table')], 6)
     run(past, [first.replace("</tbody>", "<div>Unknown listing</div></tbody>")], code=6)
     data = run(past + ["--search", "A & B"], [first, second, end])
-    assert data["meta"]["total"] == 2 and data["meta"]["paging_complete"]
+    assert data["meta"]["total"] is None and not data["meta"]["paging_complete"]
     assert data["meta"]["source_pages"][1].endswith("search=a+%26+b&page=2")
     assert data["results"][0]["closing_date"] == "2026-12-08"
     data = run(past, [first, second, second.replace("roadmap-other", "third")])
@@ -72,7 +72,7 @@ def check_fixtures():
     by_year = past + ["--search", "roadmap", "--year", "2026"]
     dated = first.replace("<tbody", years + "<tbody")
     last = end.replace("<table", years + "<table")
-    info = run(by_year, [dated, last])["meta"]
+    info = run(by_year, [dated, last], size=2)["meta"]
     assert info["total"] == 1 and info["source_pages"][1].endswith("?search=roadmap&year=2026&page=2")
     run(by_year, [dated.replace("December 2026", "December 2025")], code=6)
     run(by_year, [end], code=6)
@@ -99,11 +99,22 @@ def check_fixtures():
     assert data["meta"]["next_page_to_check"] == 7 and len(data["results"]) == 4
     run(past, [four, four], 6, size=2)
     run(past, [four, five.replace("30 June", "29 June")], 6, size=2)
+    # Replay loss of page 2 after a full five-row page.
+    full = end.replace("</tbody>", "".join(
+        first.split('<tbody data-listing="">')[1].split("</tbody>")[0]
+        .replace("roadmap-update", f"roadmap-update-{n}") for n in range(5)
+    ) + "</tbody>")
+    blank = run(past, [full, end], size=5)
+    info = blank["meta"]
+    assert info["returned"] == 5 and info["total"] is None and not info["paging_complete"]
+    assert info["next_page_to_check"] == 2 and "page 2" in info["note"]
+    trailing = run(past, [first, end], size=5)
+    assert trailing["meta"]["total"] == 1 and trailing["meta"]["paging_complete"]
     run(past, [first, second], 6, size=5)
     run(past, [first, first], 6)
-    assert run(past, [end])["results"] == []
+    run(past, [end], code=6)
     run(past + ["--search", "A & B"], [end], code=6, final=cli.INDEX)
-    run(past, ["<h3>Temporarily unavailable capacity</h3>" + end])
+    run(past + ["--search", "A & B"], ["<h3>Temporarily unavailable capacity</h3>" + end])
     run(past, ['<p role="alert">Search service unavailable</p>' + end], code=6)
     run(past, [end.replace("<tbody", "Unable to load<tbody")], code=6)
     run(past, [first, end.replace("data-next-page", "changed")], code=6)
@@ -113,7 +124,7 @@ def check_fixtures():
     run(past, [end], code=6, final=cli.BASE + "/other/?page=1")
     run(past + ["--search", "A & B"], [end], final=cli.INDEX + "?page=1&search=a%20%26%20b")
     run(code=6, final=cli.BASE)
-    run(past + ["--page", "2"], [end], 2)
+    run(past + ["--page", "2"], [end], 6)
     run(past, [first.replace("Closed:", "Open:"), end], 6)
     run(past, [first.replace("2026", "2027"), end], 6)
     run(past, [first.replace("</tr>", "")], 6)
@@ -143,19 +154,11 @@ def check_fixtures():
 
 def check_empty():
     page = FIX.read_text()
-    empty = page.split("<h5>Open")[0] + page[page.index("<h2>Past"):]
+    # Remove the open cards and their wrapper while keeping the populated archive.
+    empty = page.split("</h2>", 1)[0] + "</h2>\n" + page[page.index("<h2>Past"):]
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(empty.encode(), "text/html", cli.INDEX)):
         assert cli.lookup(["open"])["error"]["code"] == 6
     archive = FIX.with_name("empty.html").read_text()
-    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(archive.encode(), "text/html", cli.INDEX)):
-        data = cli.lookup(["open"])
-        assert "error" not in data and data["results"] == []
-        with redirect_stdout(io.StringIO()) as out:
-            assert cli.main(["open"]) == 0 and "None listed" in out.getvalue()
-    for extra in ("<a rel='next'>Next</a>", "Unavailable"):
-        bad = archive.replace("Open consultations</h2>", "Open consultations</h2>" + extra)
-        with patch.object(cli.nzfetch, "fetch_bytes", return_value=(bad.encode(), "text/html", cli.INDEX)):
-            assert cli.lookup(["open"])["error"]["code"] == 6
     url = cli.INDEX + "?search=zzqxxvzz&page=1"
     for flags in (["--json"], []):
         with patch.object(cli.nzfetch, "fetch_bytes", return_value=(archive.encode(), "text/html", url)), \

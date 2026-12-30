@@ -87,9 +87,6 @@ def parse(page, mode, number, year=None):
         lead, *pieces = re.split(r"<h5\b[^>]*>Open</h5>", section)
         if "/consultation/" in lead or "<h3" in lead or any(part.count("<h3") > 1 for part in pieces):
             raise ValueError("Cannot separate open cards")
-        if (not pieces and re.fullmatch(r"\s*<h2\b[^>]*", section) and 'data-listing=""' in after
-                and not re.search(r"""\srel\s*=\s*(?:["'][^"'<>]*\s|["']?)next(?=[\s"'/>])|unavailable|unable to load|maintenance|failed to load|access denied""", before, re.I)):
-            return [], []
         if "data-load-more" in section or not pieces:
             raise ValueError("Cannot verify open listings")
     else:
@@ -174,7 +171,7 @@ def lookup(argv):
         by_url = {}
         skipped = []
         overlap = previous_size = 0
-        next_page = None
+        next_page = blank_page = None
         for number in range(start, start + BATCH):
             url = INDEX if args.mode == "open" else INDEX + "?" + urlencode(dict(params, page=number))
             urls.append(url)
@@ -191,8 +188,10 @@ def lookup(argv):
             # Paging depends on source rows, including unparseable cards.
             size = len(batch) + len(rejected)
             if not size:
-                if not by_url and not skipped and start > 1:
-                    raise InputError("No past listings found. Check keyword and page.")
+                if previous_size == PAGE_SIZE:
+                    blank_page = next_page = number
+                elif not previous_size and (start > 1 or "search" not in params):
+                    raise ValueError(f"Unconfirmed empty archive page {number}")
                 break
             if previous_size and previous_size < PAGE_SIZE:
                 raise ValueError("Short archive page before more entries")
@@ -225,6 +224,8 @@ def lookup(argv):
             note += " Filtered by open title and project. Total counts matches only."
         if skipped:
             note += f" Partial results. Skipped {len(skipped)}: " + ", ".join(skipped)
+        if blank_page is not None:
+            note += f" Archive page {blank_page} was blank after a full page. Partial results, total unknown."
         if not rows:
             note += " None listed. Check the Authority for other consultations."
         if args.mode == "open":

@@ -43,4 +43,4 @@ python3 skills/nz-mortgagee-sales/scripts/cli.py sold Hillcrest --json
 
 See [source notes](references/source-notes.md) for what is checked.
 
-A verified empty listing exits 0. No properties listed in this section. Sale and availability unknown.
+A blank current or sold grid exits 6 because the publisher gives no verified zero signal.

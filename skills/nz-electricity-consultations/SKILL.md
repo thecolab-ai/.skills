@@ -38,8 +38,7 @@ python3 scripts/cli.py past --page 4
 ```
 
 Read the [Electricity Authority listing](https://www.ea.govt.nz/projects/consultations/).
-Open reads all visible open cards. Adjacent open and past headings above the archive
-can confirm no open cards. A missing section exits 6.
+Open reads all visible open cards. A blank or missing open section exits 6.
 Past-due cards carry a warning. Open --search matches all words locally
 across the project and title. Total then counts matching cards only.
 An unmatched open filter exits 2. Report skipped_count and skipped
@@ -55,8 +54,11 @@ macrons and punctuation. The Authority still decides how to match it.
 Use --year for one closing year listed by the Authority. A proposal's
 title can refer to a different year. Keep the same year and keyword
 and retain --literal if used when continuing with --page and next_page_to_check.
-A verified empty first page exits 0. Pages past the end exit 2. Total is unknown unless the lookup
-starts at page 1 and reaches the end without overlap. When pages share
+The archive keyword search can return a blank first page for no matches.
+A blank first page of an unfiltered archive or a blank requested starting
+page beyond page 1 exits 6. A blank page after a full page leaves the
+result partial and the total unknown. Total is known only when the lookup
+starts at page 1 and reaches the end without overlap or skipped entries. When pages share
 an identical entry, it appears once and overlap_count records how many
 duplicates were removed. Report the partial warning even if the last page
 was reached. The archive can skip entries and shift between calls.

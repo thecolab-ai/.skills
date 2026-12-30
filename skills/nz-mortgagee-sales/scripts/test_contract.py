@@ -67,8 +67,7 @@ def check_empty_listing():
     for section, args in (("current", ["listed"]), ("sold", ["sold", "sample"])):
         blank = re.sub("<a .*?</a>", "", FIX[section], flags=re.S)
         check(blank.replace("<h2>", "<!--<h2>").replace("</h2>", "</h2>-->"), 6, args)
-        doc = check(blank, 0, args)
-        assert not doc["results"] and "No properties listed" in doc["meta"]["note"]
+        check(blank, 6, args)
         for marker in ("Temporarily unavailable", "<link rel=next>", "Unable to load"):
             check(blank.replace("</html>", marker + "</html>"), 6, args)
     for target, code in ((cli.URL + "/", 0), (cli.URL + "/other", 6)):

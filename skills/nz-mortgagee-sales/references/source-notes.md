@@ -27,4 +27,4 @@ section. An isolated card with unknown terms or missing data is skipped
 when other matching cards can still be verified.
 The fixtures retain only trimmed markup with sample values substituted.
 
-A verified empty listing exits 0. No properties listed in this section. Sale and availability unknown.
+A blank current or sold grid exits 6 because the publisher gives no verified zero signal.
