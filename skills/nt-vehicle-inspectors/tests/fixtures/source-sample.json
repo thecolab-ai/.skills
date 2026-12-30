@@ -1,0 +1,5 @@
+{
+  "modified": "2023-12-19 15:37:21",
+  "generated": "23 December 2026 23:21:33",
+  "table": "<table><thead><tr><th>Business name</th><th>Vehicle category</th><th>Location</th><th>Phone</th></tr></thead><tbody><tr><td>Example A &amp; B</td><td>A; C; D; E; ;F; V</td><td>Test Street</td><td>0000 000 000</td></tr><tr><td>Example Workshop</td><td>A; B, C, E; V</td><td>Test Road</td><td>0000 000 000</td></tr><tr><td>Example Trailers</td><td>G</td><td>Test Lane</td><td>0000 000 000</td></tr></tbody></table>"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "FeatureCollection",
+  "crs": {"type": "name", "properties": {"name": "EPSG:4326"}},
+  "features": [
+    {"type":"Feature","id":1,
+     "properties":{"OBJECTID":1,"AREA_NAME":"Monday","DOMESTIC_W":"Monday","RECYCLING":"Alternate Mondays Week 1","GREEN_WAST":"Alternate Mondays Week 2","COUNCIL_NA":"City of Mitcham",
+      "COMMERICAL":"Not Applicable","HARD_RUBBI":"Example note","HARD_RUBBISH_LINK":"https://www.mitchamcouncil.sa.gov.au/our-services/example"},
+     "geometry":{"type":"Polygon","coordinates":[[[138.60,-35],[138.61,-35],[138.61,-34.99],[138.60,-34.99],[138.60,-35]]]}},
+    {"type":"Feature","id":6,
+     "properties":{"OBJECTID":6,"AREA_NAME":"Tuesday","DOMESTIC_W":"Tuesday","RECYCLING":"Alternate Tuesdays Week 1","GREEN_WAST":"Alternate Tuesdays Week 2","COUNCIL_NA":"City of Mitcham",
+      "COMMERICAL":"Not Applicable","HARD_RUBBI":"Example note","HARD_RUBBISH_LINK":"https://www.mitchamcouncil.sa.gov.au/our-services/example"},
+     "geometry":{"type":"Polygon","coordinates":[[[138.61,-35],[138.62,-35],[138.62,-34.99],[138.61,-34.99],[138.61,-35]]]}}
+  ]
+}

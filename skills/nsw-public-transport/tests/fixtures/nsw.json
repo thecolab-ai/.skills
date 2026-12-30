@@ -1,0 +1,451 @@
+{
+  "stop_times": [
+    {
+      "trip_id": "0289-007-101-002:1000",
+      "arrival_time": "04:41:21",
+      "departure_time": "04:42:06",
+      "stop_id": "2067142",
+      "stop_sequence": "13",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "35271.97",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "0289-007-101-002:1000",
+      "arrival_time": "05:25:27",
+      "departure_time": "05:25:27",
+      "stop_id": "2200513",
+      "stop_sequence": "31",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "65898.37",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "0289-007-102-002:1000",
+      "arrival_time": "04:51:21",
+      "departure_time": "04:52:06",
+      "stop_id": "2067142",
+      "stop_sequence": "13",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "35271.97",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "0289-007-102-002:1000",
+      "arrival_time": "05:35:27",
+      "departure_time": "05:35:27",
+      "stop_id": "2200513",
+      "stop_sequence": "31",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "65898.37",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "ML0530-WD-IN.211226.15.0600",
+      "arrival_time": "06:00:00",
+      "departure_time": "06:00:00",
+      "stop_id": "20951",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.00",
+      "timepoint": "1",
+      "stop_note": "FGate"
+    },
+    {
+      "trip_id": "ML0530-WD-IN.211226.15.0600",
+      "arrival_time": "06:22:00",
+      "departure_time": "06:22:00",
+      "stop_id": "2000216",
+      "stop_sequence": "2",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "11218.82",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "ML0550-WD-IN.211226.15.0620",
+      "arrival_time": "06:20:00",
+      "departure_time": "06:20:00",
+      "stop_id": "20951",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.00",
+      "timepoint": "1",
+      "stop_note": "FGate"
+    },
+    {
+      "trip_id": "ML0550-WD-IN.211226.15.0620",
+      "arrival_time": "06:42:00",
+      "departure_time": "06:42:00",
+      "stop_id": "2000216",
+      "stop_sequence": "2",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "11218.82",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "N430.1542.130.48.D.10.93740715",
+      "arrival_time": "04:33:01",
+      "departure_time": "04:33:01",
+      "stop_id": "229351",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "1",
+      "shape_dist_traveled": "0.00",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "N430.1542.130.48.D.10.93740715",
+      "arrival_time": "06:00:30",
+      "departure_time": "06:00:30",
+      "stop_id": "2250793",
+      "stop_sequence": "22",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "84681.39",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "N412.1542.130.16.D.10.93737544",
+      "arrival_time": "05:24:01",
+      "departure_time": "05:24:01",
+      "stop_id": "229351",
+      "stop_sequence": "1",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "1",
+      "shape_dist_traveled": "0.00",
+      "timepoint": "1",
+      "stop_note": ""
+    },
+    {
+      "trip_id": "N412.1542.130.16.D.10.93737544",
+      "arrival_time": "08:12:00",
+      "departure_time": "08:12:00",
+      "stop_id": "2000322",
+      "stop_sequence": "51",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "165575.30",
+      "timepoint": "1",
+      "stop_note": ""
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "3-M1-sj2-1",
+      "service_id": "TA+cw300+11",
+      "trip_id": "0289-007-101-002:1000",
+      "shape_id": "3-M1-sj2-1.5.R",
+      "trip_headsign": "Bankstown",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Tallawong to Bankstown",
+      "trip_note": "",
+      "bikes_allowed": ""
+    },
+    {
+      "route_id": "3-M1-sj2-1",
+      "service_id": "TA+cw300+11",
+      "trip_id": "0289-007-102-002:1000",
+      "shape_id": "3-M1-sj2-1.5.R",
+      "trip_headsign": "Bankstown",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Tallawong to Bankstown",
+      "trip_note": "",
+      "bikes_allowed": ""
+    },
+    {
+      "route_id": "9-F1-sj2-1",
+      "service_id": "TA+am#1+44",
+      "trip_id": "ML0530-WD-IN.211226.15.0600",
+      "shape_id": "9-F1-sj2-1.3.R",
+      "trip_headsign": "Circular Quay",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Manly to Circular Quay",
+      "trip_note": "",
+      "bikes_allowed": ""
+    },
+    {
+      "route_id": "9-F1-sj2-1",
+      "service_id": "TA+am#1+44",
+      "trip_id": "ML0550-WD-IN.211226.15.0620",
+      "shape_id": "9-F1-sj2-1.3.R",
+      "trip_headsign": "Circular Quay",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Manly to Circular Quay",
+      "trip_note": "",
+      "bikes_allowed": ""
+    },
+    {
+      "route_id": "2-CCN-sj2-1",
+      "service_id": "TA+ky600+7",
+      "trip_id": "N430.1542.130.48.D.10.93740715",
+      "shape_id": "2-CCN-sj2-1.11.R",
+      "trip_headsign": "Gosford",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Newcastle to Central via Strathfield or Gordon",
+      "trip_note": "",
+      "bikes_allowed": ""
+    },
+    {
+      "route_id": "2-CCN-sj2-1",
+      "service_id": "TA+yx600+7",
+      "trip_id": "N412.1542.130.16.D.10.93737544",
+      "shape_id": "2-CCN-sj2-1.49.R",
+      "trip_headsign": "Central Via Strathfield",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "route_direction": "Newcastle to Central via Strathfield or Gordon",
+      "trip_note": "",
+      "bikes_allowed": ""
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "2-CCN-sj2-1",
+      "agency_id": "X0000",
+      "route_short_name": "CCN",
+      "route_long_name": "Central Coast and Newcastle Line",
+      "route_desc": "Intercity Trains Network",
+      "route_type": "2",
+      "route_color": "D11F2F",
+      "route_text_color": "FFFFFF",
+      "exact_times": "1"
+    },
+    {
+      "route_id": "3-M1-sj2-1",
+      "agency_id": "SMNW",
+      "route_short_name": "M1",
+      "route_long_name": "M1 Metro North West and Bankstown Line",
+      "route_desc": "Sydney Metro Network",
+      "route_type": "401",
+      "route_color": "168388",
+      "route_text_color": "FFFFFF",
+      "exact_times": "0"
+    },
+    {
+      "route_id": "9-F1-sj2-1",
+      "agency_id": "SF",
+      "route_short_name": "F1",
+      "route_long_name": "F1 Manly",
+      "route_desc": "Sydney Ferries Network",
+      "route_type": "4",
+      "route_color": "00774B",
+      "route_text_color": "FFFFFF",
+      "exact_times": "1"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "TA+ky600+7",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261223",
+      "end_date": "20270121"
+    },
+    {
+      "service_id": "TA+yx600+7",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261223",
+      "end_date": "20270121"
+    },
+    {
+      "service_id": "TA+cw300+11",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261223",
+      "end_date": "20270323"
+    },
+    {
+      "service_id": "TA+am#1+44",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261223",
+      "end_date": "20270323"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "229351",
+      "stop_code": "229351",
+      "stop_name": "Newcastle Interchange, Platform 1",
+      "stop_lat": "-32.92404661",
+      "stop_lon": "151.75893270",
+      "location_type": "",
+      "parent_station": "229310",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": "1"
+    },
+    {
+      "stop_id": "2200513",
+      "stop_code": "2200513",
+      "stop_name": "Bankstown Station, Platform 3",
+      "stop_lat": "-33.91766650",
+      "stop_lon": "151.03606121",
+      "location_type": "",
+      "parent_station": "220010",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": ""
+    },
+    {
+      "stop_id": "2000322",
+      "stop_code": "2000322",
+      "stop_name": "Central Station, Platform 2",
+      "stop_lat": "-33.88322379",
+      "stop_lon": "151.20563440",
+      "location_type": "",
+      "parent_station": "200060",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 1",
+      "platform_code": "2"
+    },
+    {
+      "stop_id": "2067142",
+      "stop_code": "2067142",
+      "stop_name": "Chatswood Station, Platform 2",
+      "stop_lat": "-33.79746909",
+      "stop_lon": "151.18098813",
+      "location_type": "",
+      "parent_station": "206710",
+      "wheelchair_boarding": "1",
+      "level_id": "",
+      "platform_code": "2"
+    },
+    {
+      "stop_id": "2000216",
+      "stop_code": "2000216",
+      "stop_name": "Circular Quay, Wharf 3, Side A",
+      "stop_lat": "-33.86074724",
+      "stop_lon": "151.21160412",
+      "location_type": "",
+      "parent_station": "200020",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": "3A"
+    },
+    {
+      "stop_id": "2250793",
+      "stop_code": "2250793",
+      "stop_name": "Gosford Station, Platform 3",
+      "stop_lat": "-33.42362851",
+      "stop_lon": "151.34149364",
+      "location_type": "",
+      "parent_station": "225040",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": "3"
+    },
+    {
+      "stop_id": "20951",
+      "stop_code": "20951",
+      "stop_name": "Manly, Wharf 1",
+      "stop_lat": "-33.80045862",
+      "stop_lon": "151.28379931",
+      "location_type": "",
+      "parent_station": "209573",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": "1"
+    }
+  ],
+  "agency": [
+    {
+      "agency_id": "X0000",
+      "agency_name": "NSW Trains",
+      "agency_timezone": "Australia/Sydney"
+    },
+    {
+      "agency_id": "SMNW",
+      "agency_name": "Sydney Metro",
+      "agency_timezone": "Australia/Sydney"
+    },
+    {
+      "agency_id": "SF",
+      "agency_name": "Sydney Ferries",
+      "agency_timezone": "Australia/Sydney"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "TA+ky600+7",
+      "date": "20261230",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "TA+ky600+7",
+      "date": "20261231",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "TA+ky600+7",
+      "date": "20270106",
+      "exception_type": "2"
+    }
+  ],
+  "notes": [
+    {
+      "note_id": "FGate",
+      "note_text": "Manly Ferry gates close two minutes before scheduled departure times."
+    }
+  ]
+}

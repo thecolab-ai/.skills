@@ -1,0 +1,81 @@
+{
+  "fixture": "NT Government wholesale alcohol supply Q1-Q2 2026, CC Attribution. Trimmed to two regions and period note.",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "rows": [
+    {
+      "A1": "Region",
+      "B1": "Quarter Ending",
+      "C1": "Cask Wine PAC",
+      "D1": "Bottled Wine PAC",
+      "E1": "Fortified Wine PAC",
+      "F1": "Cider PAC",
+      "G1": "Standard Spirits PAC",
+      "H1": "Mixed Spirits PAC",
+      "I1": "Full-Strength Beer PAC",
+      "J1": "Mid-Strength Beer PAC",
+      "K1": "Low-Strength Beer PAC",
+      "L1": "Total PAC"
+    },
+    {
+      "A2": "Alice Springs",
+      "B2": "46112",
+      "C2": "672",
+      "D2": "6576",
+      "E2": "200",
+      "F2": "1200",
+      "G2": "17468",
+      "H2": "7359",
+      "I2": "17098",
+      "J2": "10863",
+      "K2": "231",
+      "L2": "61667"
+    },
+    {
+      "A3": "Alice Springs",
+      "B3": "46203",
+      "C3": "520",
+      "D3": "8424",
+      "E3": "223",
+      "F3": "1333",
+      "G3": "18025",
+      "H3": "8278",
+      "I3": "19473",
+      "J3": "12325",
+      "K3": "253",
+      "L3": "68854"
+    },
+    {
+      "A4": "Darwin",
+      "B4": "46112",
+      "C4": "7104",
+      "D4": "31145",
+      "E4": "382",
+      "F4": "3824",
+      "G4": "38006",
+      "H4": "16269",
+      "I4": "46950",
+      "J4": "30385",
+      "K4": "1017",
+      "L4": "175082"
+    },
+    {
+      "A5": "Darwin",
+      "B5": "46203",
+      "C5": "7831",
+      "D5": "39300",
+      "E5": "574",
+      "F5": "4728",
+      "G5": "45518",
+      "H5": "20267",
+      "I5": "54615",
+      "J5": "36685",
+      "K5": "1085",
+      "L5": "210603"
+    }
+  ],
+  "note": {
+    "B9": "4. The figures presented in this report represent wholesale supply in litres of pure alcohol content (PAC) to retailers from 1/01/2026 to 30/06/2026."
+  }
+}

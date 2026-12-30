@@ -1,0 +1,74 @@
+[
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Prickly pear",
+    "payload_fields_attributes_botanicalname": "Opuntia spp. other than O. aurantiaca, O. elata, O. ficus-indica, O. microdasys, O. monacantha, O. stricta, O. streptacantha and O. tomentosa",
+    "secondarycommonnames": "Common pest pear,Spiny pest pear,Tiger pear,Drooping tree pear,Velvety tree pear,Westwood pear",
+    "payload_fields_attributes_weedtype": "Succulent",
+    "payload_fields_attributes_leafform": "Cladode",
+    "payload_fields_attributes_leafarrangement": "Alternate",
+    "flowercolour": "Multi-coloured",
+    "foliagecolor": "Green,Grey",
+    "payload_fields_attributes_floweringtime": "Normally Spring"
+  },
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Prickly pear",
+    "payload_fields_attributes_botanicalname": "Opuntia elata",
+    "secondarycommonnames": "Riverina pear,Orange tuna",
+    "payload_fields_attributes_weedtype": "Succulent",
+    "payload_fields_attributes_leafform": "Cladode",
+    "payload_fields_attributes_leafarrangement": "Alternate",
+    "flowercolour": "Orange",
+    "foliagecolor": "Green",
+    "payload_fields_attributes_floweringtime": "Mid Spring"
+  },
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Lantana",
+    "payload_fields_attributes_botanicalname": "Lantana camara",
+    "secondarycommonnames": "Lantana,Common lantana,Curse of India,Kamara lantana",
+    "payload_fields_attributes_weedtype": "Shrub",
+    "payload_fields_attributes_leafform": "Simple",
+    "payload_fields_attributes_leafarrangement": "Opposite",
+    "flowercolour": "White,Red,Yellow,Pink,Orange,Multi-coloured",
+    "foliagecolor": "Green",
+    "payload_fields_attributes_floweringtime": "Year round"
+  },
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Water hyacinth",
+    "payload_fields_attributes_botanicalname": "Eichhornia crassipes",
+    "secondarycommonnames": "Lilac devil,Nile lily,Pickerelweed,Water orchid",
+    "payload_fields_attributes_weedtype": "Aquatic",
+    "payload_fields_attributes_leafform": "Simple",
+    "payload_fields_attributes_leafarrangement": "Basal",
+    "flowercolour": "Purple",
+    "foliagecolor": "Green",
+    "payload_fields_attributes_floweringtime": "Summer - Winter"
+  },
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Alligator weed",
+    "payload_fields_attributes_botanicalname": "Alternanthera philoxeroides",
+    "secondarycommonnames": "Alligator weed,Alligatorweed,Mukuna-menna,Pannankarni",
+    "payload_fields_attributes_weedtype": "Aquatic",
+    "payload_fields_attributes_leafform": "Simple",
+    "payload_fields_attributes_leafarrangement": "Opposite",
+    "flowercolour": "White",
+    "foliagecolor": "Green",
+    "payload_fields_attributes_floweringtime": "Late Spring-early Autumn"
+  },
+  {
+    "payload_fields_type": "weed",
+    "payload_fields_attributes_primarycommonname": "Slash Pine",
+    "payload_fields_attributes_botanicalname": "Pinus elliottii",
+    "secondarycommonnames": "Slash pine,Florida pine,Long-leaf pitch pine,Pine,Plantation pine,Yellow pine",
+    "payload_fields_attributes_weedtype": "Tree",
+    "payload_fields_attributes_leafform": "Needle-reduced",
+    "payload_fields_attributes_leafarrangement": "Whorled",
+    "flowercolour": null,
+    "foliagecolor": "Green",
+    "payload_fields_attributes_floweringtime": null
+  }
+]

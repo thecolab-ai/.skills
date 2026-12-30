@@ -1,0 +1,29 @@
+{
+  "credit": "© State of New South Wales through WaterNSW",
+  "sample": {
+    "water_sources": {
+      "water_sources_id": 11982,
+      "water_source_name": "Murrumbidgee Regulated River",
+      "resources": [
+        {
+          "reach_id": "400000151",
+          "reach_name": "Gundagai To Wagga",
+          "flow_rate": 10152.7,
+          "date": "2026-12-23"
+        },
+        {
+          "reach_id": "400000152",
+          "reach_name": "Wagga To Berembed",
+          "flow_rate": 8525.3,
+          "date": "2026-12-23"
+        },
+        {
+          "reach_id": "400000610",
+          "reach_name": "Balranald To Murray",
+          "flow_rate": 1363,
+          "date": "2026-12-23"
+        }
+      ]
+    }
+  }
+}

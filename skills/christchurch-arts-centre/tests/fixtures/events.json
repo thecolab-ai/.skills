@@ -1,0 +1,23 @@
+[
+  {
+    "ID": 2152, "title": "City Night Market", "link": "/whats-on/city-night-market",
+    "priceType": "Free", "location": "Market Square",
+    "dateDescription": "Every Friday, with extra nights added for summer",
+    "dateType": "Individual dates", "recurringDates": [],
+    "dates": ["20270108", "20270115", "20270122", "20270123", "20270129", "20270130", "20270131"],
+    "categories": [{"ID": 11, "title": "Market"}, {"ID": 13, "title": "Performances"}]
+  },
+  {
+    "ID": 2300, "title": "Great Hall Lunchtime Concert Series 2027",
+    "link": "/whats-on/great-hall-lunchtime-concerts-2027", "priceType": "No price",
+    "location": "Great Hall", "dateDescription": "Specific Mondays", "dateType": "Between dates",
+    "recurringDates": [], "dates": [], "startDate": "20270222", "endDate": "20271206",
+    "categories": [{"ID": 13, "title": "Performances"}]
+  },
+  {
+    "ID": 1404, "title": "The Seekers Mākete", "link": "/whats-on/the-seekers-makete",
+    "priceType": "Free", "location": "Market Square", "dateDescription": "Every Saturday 10am - 3pm",
+    "dateType": "Recurring", "recurringDates": ["Saturday"], "dates": [],
+    "categories": [{"ID": 11, "title": "Market"}]
+  }
+]

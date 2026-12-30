@@ -1,0 +1,59 @@
+[
+  {
+    "A": "TSN",
+    "B": "Suburb",
+    "C": "Interchange Type",
+    "D": "SITE_ID",
+    "E": "Location",
+    "F": "Type",
+    "G": "Total Lockers at Location",
+    "H": "Total Spaces at Shed",
+    "I": "Bike Rack Spaces ",
+    "J": "Vertical Hanging Spaces ",
+    "K": "Multi-tier Bike Parking Spaces",
+    "L": "Latitude",
+    "M": "Longitude"
+  },
+  {
+    "A": "214810",
+    "B": "Blacktown",
+    "C": "Train",
+    "D": "174",
+    "E": "Blacktown Station  (Main St), Blacktown",
+    "F": "Bike Shed",
+    "H": "32",
+    "I": "16",
+    "J": "16",
+    "L": "-33.768674546173997",
+    "M": "150.90661678709699"
+  },
+  {
+    "B": "St Mary's",
+    "C": "Metro",
+    "F": "Bike Shed",
+    "L": "TBA",
+    "M": "TBA"
+  },
+  {
+    "A": "214810",
+    "B": "Blacktown",
+    "C": "Train",
+    "D": "15",
+    "E": "Blacktown Station (Main St)",
+    "F": "Bike Locker",
+    "G": "4",
+    "L": "-33.768661000000002",
+    "M": "150.90669399999999"
+  },
+  {
+    "A": "214810",
+    "B": "Blacktown",
+    "C": "Train",
+    "D": "14",
+    "E": "Blacktown Station (Boys Ave)",
+    "F": "Bike Locker",
+    "G": "12",
+    "L": "-33.768037999999997",
+    "M": "150.908264"
+  }
+]

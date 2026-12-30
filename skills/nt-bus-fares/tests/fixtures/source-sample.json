@@ -1,0 +1,14 @@
+{
+  "modified": "2026-12-10 14:11:13",
+  "heading": "Bus fares return 25 January 2027",
+  "sections": [
+    ["Before 25 January 2027", "<p>Example.</p>"],
+    ["New fare", "<p>$1 for 3 hours of travel. You may transfer between buses.</p>"],
+    ["Who is still eligible for free travel", "<p>Example free for:</p><ul><li>school students</li><li>children under 5</li></ul>"],
+    ["Who pays $1", "<p>These passengers pay $1 for 3 hours:</p><ul><li>an adult</li></ul>"],
+    ["Paying your fare", "<h3>Accepted payment methods</h3><ul><li>a SmartCard.</li></ul>"],
+    ["How to tap on and off", "<p>Example: same device required.</p><h3>If you forget to tap off</h3><p>Example trip ends after 3 hours. No extra fee.</p>"],
+    ["Group travel", "<p>Additional Traveller</p>"],
+    ["Compliance", "<p>Example exception for free travel.</p>"]
+  ]
+}

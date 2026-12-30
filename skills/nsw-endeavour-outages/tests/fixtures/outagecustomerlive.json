@@ -1,0 +1,35 @@
+[
+  {
+    "incident_id": "INC 1122145931",
+    "outage_type": "UNPLANNED",
+    "incident_status": "REPAIR CONTROL ROOM",
+    "cityname": "MCGRATHS HILL",
+    "postcode": "2756",
+    "cause": "None",
+    "customers_affected": 4,
+    "updated_at": "2026-12-23 10:50",
+    "n": 4
+  },
+  {
+    "incident_id": "INC 1122145995",
+    "outage_type": "UNPLANNED",
+    "incident_status": "MADE SAFE",
+    "cityname": "EBENEZER",
+    "postcode": "2756",
+    "cause": "Adverse weather",
+    "customers_affected": 73,
+    "updated_at": "2026-12-23 10:50",
+    "n": 70
+  },
+  {
+    "incident_id": "INC 1122145995",
+    "outage_type": "UNPLANNED",
+    "incident_status": "MADE SAFE",
+    "cityname": "SACKVILLE",
+    "postcode": "2756",
+    "cause": "Adverse weather",
+    "customers_affected": 73,
+    "updated_at": "2026-12-23 10:50",
+    "n": 3
+  }
+]

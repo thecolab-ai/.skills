@@ -1,0 +1,83 @@
+{
+  "credit": "© State of New South Wales through WaterNSW",
+  "month": {
+    "water_sources": [
+      {
+        "water_source_id": 11904,
+        "water_source_name": "New South Wales Murray Regulated River",
+        "resources": [
+          {
+            "market_type": "Allocation",
+            "category_type": "Allocation",
+            "resources": [
+              {
+                "id": 473378,
+                "date": "2026-11-01",
+                "average_price": 30075.76,
+                "volume": 9781.6,
+                "volume_unit": "ML",
+                "valid_trades": 45,
+                "zero_dollar_trades": 15,
+                "zero_dollar_volume": 17302.4,
+                "trading_zone": "11 – Below Barmah Choke"
+              },
+              {
+                "id": 473384,
+                "date": "2026-11-01",
+                "average_price": 16914.93,
+                "volume": 8669.36,
+                "volume_unit": "ML",
+                "valid_trades": 101,
+                "zero_dollar_trades": 59,
+                "zero_dollar_volume": 13658.09,
+                "trading_zone": "10 – Above Barmah Choke"
+              }
+            ]
+          },
+          {
+            "market_type": "Entitlement",
+            "category_type": "Regulated River (High Security)",
+            "resources": [
+              {
+                "id": 473397,
+                "date": "2026-11-01",
+                "average_price": 942892.72,
+                "shares": 261,
+                "valid_trades": 4,
+                "zero_dollar_trades": null,
+                "zero_dollar_volume": null,
+                "trading_zone": "11 – Below Barmah Choke"
+              },
+              {
+                "id": 473406,
+                "date": "2026-11-01",
+                "average_price": 600000,
+                "shares": 50,
+                "valid_trades": 1,
+                "zero_dollar_trades": null,
+                "zero_dollar_volume": null,
+                "trading_zone": "10 – Above Barmah Choke"
+              }
+            ]
+          },
+          {
+            "market_type": "Entitlement",
+            "category_type": "Regulated River (General Security)",
+            "resources": [
+              {
+                "id": 473399,
+                "date": "2026-11-01",
+                "average_price": 240000,
+                "shares": 1108,
+                "valid_trades": 1,
+                "zero_dollar_trades": null,
+                "zero_dollar_volume": null,
+                "trading_zone": "11 – Below Barmah Choke"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

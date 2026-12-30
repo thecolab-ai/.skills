@@ -1,0 +1,6 @@
+{
+  "features": [
+    {"attributes": {"WeekNo": 1, "Day": "Tuesday", "Collection": "Tuesday Week 1", "URL": "https://newcastle.nsw.gov.au/sites/default/files/2026-12/area-1-standard_tue.png"}},
+    {"attributes": {"WeekNo": 2, "Day": "Friday", "Collection": "Friday Week 2", "URL": "https://newcastle.nsw.gov.au/sites/default/files/2026-12/area-2-standard_fri.png"}}
+  ]
+}

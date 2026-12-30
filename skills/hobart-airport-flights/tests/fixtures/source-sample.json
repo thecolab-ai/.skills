@@ -1,0 +1,40 @@
+{
+  "arrivals": [
+    {
+      "airline": "Example",
+      "airline_code": "ZZ",
+      "flight_number": "ZZ1",
+      "carousel": "1",
+      "codeshare_airlines": [
+        "XX"
+      ],
+      "codeshare_flights": [
+        "XX1"
+      ],
+      "gate": "8",
+      "status": "",
+      "from": "Example",
+      "estimated_time": "2026-12-24T11:20:00+11:00",
+      "scheduled_time": "2026-12-24T11:10:00+11:00"
+    }
+  ],
+  "departures": [
+    {
+      "airline": "Example",
+      "airline_code": "ZZ",
+      "flight_number": "ZZ2",
+      "codeshare_airlines": [
+        "XX"
+      ],
+      "codeshare_flights": [
+        "XX2"
+      ],
+      "gate": "",
+      "status": "Cancelled",
+      "to": "Example",
+      "estimated_time": "2026-12-24T11:20:00+11:00",
+      "scheduled_time": "2026-12-24T11:10:00+11:00"
+    }
+  ],
+  "last_refresh": "2026-12-23T21:46:00+11:00"
+}

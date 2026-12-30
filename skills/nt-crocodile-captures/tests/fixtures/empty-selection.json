@@ -1,0 +1,38 @@
+{
+  "fixture": "All January 2024 freshwater records plus one Litchfield record. Selected fields from Daily capture rows 1, 271, 4927 with resequenced IDs.",
+  "source_url": "https://data.nt.gov.au/dataset/nt-crocodile-capture-zones-and-daily-count",
+  "export_date": "2026-12-26",
+  "credit": "Supplied by the Department of Environment, Parks and Water Security. Copyright Northern Territory Government.",
+  "licence": "CC BY 4.0",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "rows": [
+    {
+      "A": "OBJECTID",
+      "B": "DATE_CAPTURED",
+      "C": "SCIENTIFIC_NAME",
+      "D": "COMMON_NAME",
+      "E": "CAPTURE_METHOD",
+      "K": "REGION",
+      "L": "ZONE_NAME"
+    },
+    {
+      "A": "1",
+      "B": "36491",
+      "C": "C. johnstoni",
+      "D": "Freshwater Crocodile",
+      "E": "Trap",
+      "K": "Other/Unknown",
+      "L": "Litchfield"
+    },
+    {
+      "A": "2",
+      "B": "45302",
+      "C": "C. johnstoni",
+      "D": "Freshwater Crocodile",
+      "E": "Trap",
+      "K": "Darwin",
+      "L": "Management Zone"
+    }
+  ]
+}

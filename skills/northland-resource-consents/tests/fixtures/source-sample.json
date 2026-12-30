@@ -1,0 +1,122 @@
+{
+  "layers": {
+    "layers": [
+      {
+        "id": 0,
+        "serviceItemId": "51ce8cc70b454bd6bf3c6a1c1197842e",
+        "geometryType": "esriGeometryPoint",
+        "name": "Resource Consents (Point)",
+        "objectIdField": "OBJECTID",
+        "fields": [
+          {
+            "name": "OBJECTID"
+          },
+          {
+            "name": "IRISID"
+          },
+          {
+            "name": "ActivityType"
+          },
+          {
+            "name": "ActivitySubType"
+          },
+          {
+            "name": "CurrentStatus"
+          }
+        ],
+        "editingInfo": {
+          "dataLastEditDate": 1760000000000
+        }
+      },
+      {
+        "id": 1,
+        "serviceItemId": "51ce8cc70b454bd6bf3c6a1c1197842e",
+        "geometryType": "esriGeometryPolyline",
+        "name": "Resource Consents (Line)",
+        "objectIdField": "OBJECTID",
+        "fields": [
+          {
+            "name": "OBJECTID"
+          },
+          {
+            "name": "IRISID"
+          },
+          {
+            "name": "ActivityType"
+          },
+          {
+            "name": "ActivitySubType"
+          },
+          {
+            "name": "CurrentStatus"
+          }
+        ],
+        "editingInfo": {
+          "dataLastEditDate": 1760000000001
+        }
+      },
+      {
+        "id": 2,
+        "serviceItemId": "51ce8cc70b454bd6bf3c6a1c1197842e",
+        "geometryType": "esriGeometryPolygon",
+        "name": "Resource Consents (Polygon)",
+        "objectIdField": "OBJECTID",
+        "fields": [
+          {
+            "name": "OBJECTID"
+          },
+          {
+            "name": "IRISID"
+          },
+          {
+            "name": "ActivityType"
+          },
+          {
+            "name": "ActivitySubType"
+          },
+          {
+            "name": "CurrentStatus"
+          }
+        ],
+        "editingInfo": {
+          "dataLastEditDate": 1760000000002
+        }
+      }
+    ]
+  },
+  "index": {
+    "objectIdFieldName": "OBJECTID",
+    "objectIds": [
+      9
+    ]
+  },
+  "page": {
+    "type": "FeatureCollection",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "EPSG:4326"
+      }
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 9,
+        "properties": {
+          "OBJECTID": 9,
+          "IRISID": "TEST.123",
+          "ActivityType": "Sample",
+          "ActivitySubType": null,
+          "CurrentStatus": "Expired"
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            174.32,
+            -35.727
+          ]
+        }
+      }
+    ]
+  }
+}

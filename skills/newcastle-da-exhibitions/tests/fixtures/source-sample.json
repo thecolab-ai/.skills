@@ -1,0 +1,30 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 44354,
+        "application_file_id": "DA2026/00000",
+        "application_type": "Development Application",
+        "application_desc": "Example public proposal",
+        "on_notification_calc": "Yes",
+        "notification_start_date": 1779667200000,
+        "notification_finish_date": 1780963200000,
+        "primary_prop_address": "Example Street  Test Suburb NSW 2300",
+        "sync_date": 1780062331000
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 46380,
+        "application_file_id": "DA2026/00006",
+        "application_type": "Development Application",
+        "application_desc": "Example public proposal",
+        "on_notification_calc": "Yes",
+        "notification_start_date": 1796774400000,
+        "notification_finish_date": 1799884800000,
+        "primary_prop_address": "Example Street  Test Suburb NSW 2300",
+        "sync_date": 1798084200000
+      }
+    }
+  ]
+}

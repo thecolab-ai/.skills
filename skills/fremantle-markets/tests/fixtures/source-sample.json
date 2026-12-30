@@ -1,0 +1,6 @@
+{
+  "description": "Invented market examples in the directory layout observed 2026-12-23",
+  "traders": [["Test Foods", "Yard", "Y15A"], ["Example Fruit", "Yard", "Y15A"], ["Sample", "Hall", "4, 5 &amp; 7"]],
+  "regular": ["Friday and Saturday", "Yard - 7am to 2pm", "Hall - 9am to 2pm"],
+  "holiday": ["Test Holiday - CLOSED", "Details coming soon"]
+}

@@ -1,0 +1,11 @@
+{
+  "data": [],
+  "meta": {
+    "count": 0
+  },
+  "links": {
+    "self": {
+      "href": "https://www.service.nsw.gov.au/jsonapi/node/store?fields%5Bnode--store%5D=title%2Cpath%2Cfield_store_status_text&filter%5Bstatus%5D%5Bvalue%5D=1&filter%5Btitle%5D%5Bcondition%5D%5Bpath%5D=title&filter%5Btitle%5D%5Bcondition%5D%5Boperator%5D=CONTAINS&filter%5Btitle%5D%5Bcondition%5D%5Bvalue%5D=Zzxqnoexistingcentre&page%5Blimit%5D=50&page%5Boffset%5D=0&sort=title"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "hits": [
+    {
+      "title": "Testville",
+      "url": "/screening-location/EX/screening-clinics/testville/",
+      "metaData": {
+        "type": {
+          "stringValue": "location"
+        },
+        "locationType": {
+          "stringValue": "Screening Clinic"
+        },
+        "locationTypeDisplayName": {
+          "stringValue": "Screening Clinic"
+        },
+        "address": {
+          "stringValue": "<p>Example site<br>1 Test Road</p>"
+        },
+        "locationNote": {
+          "stringValue": ""
+        },
+        "bookingNote": {
+          "stringValue": ""
+        },
+        "openingHours": {
+          "stringValue": "<strong>Example hours</strong><br><table><tr><td>Friday</td><td>9am-1pm</td><td>Selected dates</td></tr></table><br><p>May vary</p>"
+        },
+        "wheelChairAccessible": {
+          "booleanValue": true
+        }
+      }
+    },
+    {
+      "title": "Testville",
+      "url": "/screening-location/EX/mobile-vans/testville/",
+      "metaData": {
+        "type": {
+          "stringValue": "location"
+        },
+        "locationType": {
+          "stringValue": "Mobile Van"
+        },
+        "locationTypeDisplayName": {
+          "stringValue": "Mobile Van"
+        },
+        "address": {
+          "stringValue": "<p>Example site<br>2 Test Road</p>"
+        },
+        "locationNote": {
+          "stringValue": "Planned for March 2028"
+        },
+        "bookingNote": {
+          "stringValue": "Call first"
+        },
+        "openingHours": {
+          "stringValue": "<strong>Example hours</strong><br><table><tr><td>Friday</td><td>9am-1pm</td><td>Selected dates</td></tr></table><br><p>May vary</p>"
+        },
+        "wheelChairAccessible": {
+          "booleanValue": false
+        }
+      }
+    }
+  ],
+  "errorMessage": "",
+  "pageNumber": 0,
+  "pageSize": 0,
+  "defaultResults": {
+    "booleanValue": true
+  },
+  "totalMatching": 2
+}

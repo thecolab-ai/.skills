@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 14598,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              153.048431928573,
+              -27.4932593707896
+            ],
+            [
+              153.048428678884,
+              -27.4932593719199
+            ],
+            [
+              153.048428676951,
+              -27.4932549518327
+            ],
+            [
+              153.048431928573,
+              -27.4932593707896
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 14598,
+        "LGA_CODE": 1000,
+        "CAT_DESC": "Development constraints",
+        "OVL_CAT": "DEV",
+        "OVL2_DESC": "Creek/waterway flood planning area 5",
+        "OVL2_CAT": "FHA_CK5",
+        "DESCRIPTION": "5"
+      }
+    }
+  ]
+}

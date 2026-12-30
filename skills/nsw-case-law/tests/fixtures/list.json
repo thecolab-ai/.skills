@@ -1,0 +1,13 @@
+{
+  "number": 0, "totalElements": 3, "totalPages": 1, "size": 50,
+  "sort": [{"direction": "DESC", "property": "decisionDate"}],
+  "searchableDecisions": [
+    {"id":"1a2a13076d6aec4c5dc24f16", "mnc":"[2026] NSWSC 1746", "title":"Example corporate matter",
+     "courtDisplayName":"Supreme Court", "decisionDate":1797987600000, "mncYear":2026, "amendment":false,
+     "decisionDateText":"23 December 2026", "publicationStatus":"PUBLISHED", "lastPublishedDate":1798001453918, "restricted":false},
+    {"publicationStatus":"RESTRICTED", "restricted":true, "title":"OMIT"},
+    {"id":"1a2a05b5ef0f4b1c3d8f88fa", "mnc":"[2026] NSWIRComm 1144", "title":"Example determination",
+     "courtDisplayName":"Industrial Relations Commission", "decisionDate":1797987600000, "mncYear":2026, "amendment":true,
+     "decisionDateText":"23 December 2026", "publicationStatus":"PUBLISHED", "lastPublishedDate":1797998712155, "restricted":false}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "note": "Trimmed ArcGIS point attributes with synthetic outage details.",
+  "layer": {
+    "serviceItemId": "73c65b5d60e24bf392914fe206264dde",
+    "dateFieldsTimeReference": {"timeZone": "UTC"},
+    "editingInfo": {"dataLastEditDate": 1798027200000}
+  },
+  "ids": {"objectIdFieldName": "OBJECTID", "objectIds": [101,102]},
+  "features": [
+    {"attributes": {
+      "OBJECTID": 101, "no_impacted_parcels": 6, "request_id": "100001", "outage_status": "PLANNED",
+      "suburbs_impacted": "SAMPLE BAY", "streets_impacted": "Example St", "proposed_streets_affected": "EXAMPLE ST",
+      "actual_water_off": null, "actual_water_on": null, "planned_water_off": 1798056000000,
+      "planned_water_on": 1798063200000, "estimated_shutdown_duration": 0
+    }},
+    {"attributes": {
+      "OBJECTID": 102, "no_impacted_parcels": null, "request_id": "100002", "outage_status": "WATER_ON",
+      "suburbs_impacted": null, "streets_impacted": null, "proposed_streets_affected": null,
+      "actual_water_off": null, "actual_water_on": null, "planned_water_off": null,
+      "planned_water_on": null, "estimated_shutdown_duration": null
+    }}
+  ]
+}

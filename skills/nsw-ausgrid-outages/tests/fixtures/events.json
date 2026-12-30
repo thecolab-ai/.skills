@@ -1,0 +1,45 @@
+[
+  {
+    "EventId": 1,
+    "OutageDisplayType": "U",
+    "PowerStatus": "InProgress",
+    "Area": [
+      "Sample",
+      "Test"
+    ],
+    "WhenUpdated": "2026-12-23T09:30:00Z",
+    "StartDateTime": "2026-12-23T07:00:00Z",
+    "EstRestTime": "2026-12-23T08:30:00Z",
+    "ActualRestoreTime": null,
+    "DelayInHours": 0,
+    "AffectedCustomers": 4
+  },
+  {
+    "EventId": 2,
+    "OutageDisplayType": "U",
+    "PowerStatus": "Restored",
+    "Area": [
+      "Second"
+    ],
+    "WhenUpdated": "2026-12-23T09:30:00Z",
+    "StartDateTime": "2026-12-23T07:00:00Z",
+    "EstRestTime": "2026-12-23T08:30:00Z",
+    "ActualRestoreTime": "2026-12-23T08:15:00Z",
+    "DelayInHours": 0,
+    "AffectedCustomers": 10
+  },
+  {
+    "EventId": 3,
+    "OutageDisplayType": "P",
+    "PowerStatus": "Planned",
+    "Area": [
+      "Third"
+    ],
+    "WhenUpdated": "2026-12-23T09:30:00Z",
+    "StartDateTime": "2027-01-05T21:00:00Z",
+    "EstRestTime": "2027-01-06T04:30:00Z",
+    "ActualRestoreTime": null,
+    "DelayInHours": 0,
+    "AffectedCustomers": 42
+  }
+]

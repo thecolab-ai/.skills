@@ -1,0 +1,11 @@
+{
+  "fixture": "Synthetic report in the observed HTML structure",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "legend": "<div class='lift_key'>Open: 1 | Closed: 1 | Busy: 0 | On Hold: 0 | On Standby: 0</div>",
+  "header": "<tr><td colspan='2'>North Hill<td>Opens</td><td>Closes</td></tr>",
+  "rows": [
+    "<tr><td><img class='lift_image' alt='Closed' title='closed'></td><td>Upper Chair, training only</td><td>8:00AM</td><td>3:00PM</td></tr>",
+    "<tr><td><img class='lift_image' alt='Open' title='Open'></td><td>Lower Tow</td><td>9:00AM</td><td>4:00PM</td></tr>"
+  ]
+}

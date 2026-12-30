@@ -1,0 +1,8 @@
+{
+  "fixture": "Trimmed timetable structure with synthetic entries and presentation times",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "row": "<tr style=\"height: 132px;\"><td><p><strong>9 - 9.15am</strong></p><p><a href=\"https://taronga.org.au/dubbo-zoo/map\">Map ref 22A</a></p></td><td>Example feed<br /><em>Mon &amp; Fri only</em></td></tr>",
+  "show": "<h3 id=\"imagecardgrid-example\">Seals for the Wild</h3><p><strong>10am daily</strong><br/><em>Additional holiday show</em><br/><br />Example</p>"
+}

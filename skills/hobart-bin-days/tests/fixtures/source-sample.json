@@ -1,0 +1,40 @@
+[
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 12,
+          "Collection_Day": "Friday",
+          "Next_Collection_Date": 1798156800000,
+          "Forward_Collection_Date": 1798761600000
+        }
+      }
+    ]
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 17,
+          "Collection_Day": "Friday",
+          "Next_Collection_Date": 1798761600000,
+          "Forward_Collection_Date": 1799971200000,
+          "Collection_Week": 1
+        }
+      }
+    ]
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 17,
+          "Collection_Day": "Friday",
+          "Next_Collection_Date": 1798156800000,
+          "Forward_Collection_Date": 1799366400000,
+          "Collection_Week": 2
+        }
+      }
+    ]
+  }
+]

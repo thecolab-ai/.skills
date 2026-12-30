@@ -1,0 +1,7 @@
+{
+  "title": "Sample &amp; Show",
+  "venue": "Sample Hall",
+  "dates": "21 Dec 2026 - 03 Jan 2027",
+  "path": "event/example",
+  "pager": "<ul class=\"pagination pager__items\"><li class=\"pager__item is-active current\"><span>Current page</span> 2</li><li class=\"pager__item pager__item--previous\"><a href=\"?page=0\" title=\"Go to previous page\">Previous</a></li><li class=\"pager__item pager__item--next\"><a href=\"?page=2\" title=\"Go to next page\" rel=\"next\">Next</a></li><li class=\"pager__item pager__item--last\"><a href=\"?page=3\" title=\"Go to last page\">Last</a></li></ul>"
+}

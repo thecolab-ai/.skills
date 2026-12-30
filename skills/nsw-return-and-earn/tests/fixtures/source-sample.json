@@ -1,0 +1,15 @@
+{
+  "title": "PCYC Albury",
+  "address": "Cnr Keene St & Andrews St, Albury, NSW, 2640",
+  "slug": "pcyc-albury",
+  "type": {"title": "Machine"},
+  "features": [{"title": "Self Service"}, {"title": "Cash refund voucher*"}],
+  "redemptionPartner": "Woolworths",
+  "isTemporarilyClosed": null,
+  "additionalContent": null,
+  "content": [],
+  "specialTradingHours": null,
+  "timetable": {
+    "saturday": {"closeTime": "10:00 pm", "hasSecondPeriod": null, "isOpen": true, "openTime": "7:00 am", "secondPeriod": null}
+  }
+}

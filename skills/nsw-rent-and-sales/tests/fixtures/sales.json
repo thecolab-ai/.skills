@@ -1,0 +1,203 @@
+[
+  {
+    "A": "Table 3. Sale prices statistics by NSW Local Government Area"
+  },
+  {
+    "A": "Reporting period: April to June 2026"
+  },
+  {
+    "A": "(s): 30 or fewer properties sold; (-): 10 or fewer properties sold"
+  },
+  {
+    "A": "Greater Metropolitan Region (GMR)",
+    "B": "Greater Sydney",
+    "C": "Rings",
+    "D": "Local Government Area (LGA)",
+    "E": "DwellingType",
+    "F": "First Quartile Sales Price\n$'000s",
+    "G": "Median Sales Price\n$'000s",
+    "H": "Third Quartile Sales Price\n'000s",
+    "I": "Mean Sales Price\n$'000s",
+    "J": "Sales\nNo."
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "Total",
+    "F": "718",
+    "G": "951",
+    "H": "1400",
+    "I": "1196",
+    "J": "31,185"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "Non Strata",
+    "F": "785",
+    "G": "1100",
+    "H": "1600",
+    "I": "1345",
+    "J": "19,421"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "Strata",
+    "F": "653",
+    "G": "820",
+    "H": "1088",
+    "I": "949",
+    "J": "11,764"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "Total",
+    "F": "581",
+    "G": "680",
+    "H": "794",
+    "I": "691",
+    "J": "274"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "Non Strata",
+    "F": "635",
+    "G": "715",
+    "H": "835",
+    "I": "741",
+    "J": "219"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "Strata",
+    "F": "383",
+    "G": "475",
+    "H": "562",
+    "I": "493",
+    "J": "55"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "Total",
+    "F": "518",
+    "G": "650",
+    "H": "750",
+    "I": "651",
+    "J": "158"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "Non Strata",
+    "F": "574",
+    "G": "670",
+    "H": "763",
+    "I": "678",
+    "J": "135"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "Strata",
+    "F": "380",
+    "G": "473",
+    "H": "568",
+    "I": "496",
+    "J": "s"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Balranald",
+    "E": "Total",
+    "F": "-",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Balranald",
+    "E": "Non Strata",
+    "F": "-",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "Total",
+    "F": "825",
+    "G": "988",
+    "H": "1275",
+    "I": "1107",
+    "J": "804"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "Non Strata",
+    "F": "900",
+    "G": "1070",
+    "H": "1385",
+    "I": "1197",
+    "J": "541"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "Strata",
+    "F": "700",
+    "G": "800",
+    "H": "1045",
+    "I": "921",
+    "J": "263"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Inner Ring",
+    "D": "Total",
+    "E": "Total",
+    "F": "910",
+    "G": "1378",
+    "H": "2200",
+    "I": "1806",
+    "J": "3,606"
+  }
+]

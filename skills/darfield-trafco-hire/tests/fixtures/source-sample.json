@@ -1,0 +1,73 @@
+[
+  [
+    "Construction Equipment",
+    [
+      "Product",
+      "Min",
+      "Half Day",
+      "Full Day",
+      "Notes"
+    ],
+    [
+      [
+        "Concrete Mixer",
+        null,
+        "$40",
+        "$55",
+        null
+      ],
+      [
+        "Tip Truck",
+        null,
+        "$90",
+        "$120",
+        "+ 45c / km"
+      ]
+    ]
+  ],
+  [
+    "Site Equipment",
+    [
+      "Product",
+      "Min",
+      "Half Day",
+      "Full Day",
+      "Notes"
+    ],
+    [
+      [
+        "Portaloo",
+        null,
+        null,
+        null,
+        "$180 / month - incl. 1 clean"
+      ]
+    ]
+  ],
+  [
+    "Scaffold",
+    [
+      "Hire period",
+      "Price"
+    ],
+    [
+      [
+        "Weekly",
+        "$107"
+      ]
+    ]
+  ],
+  [
+    "Landscape Supplies",
+    [
+      "Product",
+      "Price"
+    ],
+    [
+      [
+        "Garden Compost",
+        "$32 / 0.3m³ · $90 / m³"
+      ]
+    ]
+  ]
+]

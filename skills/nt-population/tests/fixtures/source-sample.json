@@ -1,0 +1,36 @@
+{
+  "fixture": "NT Health service regions 2025, selected source rows",
+  "source_url": "https://data.nt.gov.au/dataset/nt-government-regions-1986-2025",
+  "licence": "Creative Commons Attribution",
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "rows": [
+    [
+      "Year",
+      "Status",
+      "Sex",
+      "Age Group",
+      "Aboriginal status",
+      "Region",
+      "Population"
+    ],
+    [
+      "2025",
+      "Preliminary",
+      "Female",
+      "0-",
+      "Aboriginal",
+      "Barkly",
+      "276"
+    ],
+    [
+      "2025",
+      "Preliminary",
+      "Female",
+      "0-",
+      "Aboriginal",
+      "Big Rivers",
+      "529"
+    ]
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "PageSize": 3,
+  "PageNumber": 1,
+  "TotalPages": 3,
+  "TotalCount": 7,
+  "Application": [
+    {
+      "PlanningPortalApplicationNumber": "CDC-396117",
+      "DateLastUpdated": "2026-12-01T20:50:44.177",
+      "LodgementDate": "2026-12-01T14:48:00.663",
+      "ApplicationStatus": "Under Assessment",
+      "ApplicationType": "Complying Development Certificate Application",
+      "CDCAcceptedDisplay": "CDC Accepted",
+      "Council": {
+        "CouncilName": "Penrith City Council"
+      },
+      "Location": [
+        {
+          "Suburb": "EMU PLAINS"
+        }
+      ]
+    },
+    {
+      "PlanningPortalApplicationNumber": "CDC-396121",
+      "DateLastUpdated": "2026-12-01T20:50:45.060",
+      "LodgementDate": "2026-12-01T14:46:31.783",
+      "ApplicationStatus": "Under Assessment",
+      "ApplicationType": "Complying Development Certificate Application",
+      "CDCAcceptedDisplay": "CDC Accepted",
+      "Council": {
+        "CouncilName": "Penrith City Council"
+      },
+      "Location": [
+        {
+          "Suburb": "EMU PLAINS"
+        }
+      ]
+    },
+    {
+      "PlanningPortalApplicationNumber": "CDC-396348",
+      "DateLastUpdated": "2026-12-01T20:51:01.017",
+      "LodgementDate": "2026-12-01T09:08:38.563",
+      "DeterminationDate": "2026-12-01",
+      "CostOfDevelopment": 11500.0,
+      "NumberOfNewDwellings": 0,
+      "NumberOfStoreys": 0,
+      "NumberOfPreExistDwellings": 0,
+      "NumberOfDemolitionDwellings": 0,
+      "ApplicationStatus": "Approved",
+      "ApplicationType": "Complying Development Certificate Application",
+      "CDCAcceptedDisplay": "CDC Accepted",
+      "BuildingCodeClass": [
+        {
+          "BuildingCodeClass": "Class 1a"
+        }
+      ],
+      "DevelopmentType": [
+        {
+          "DevelopmentType": "Demolition"
+        }
+      ],
+      "Council": {
+        "CouncilName": "Penrith City Council"
+      },
+      "Location": [
+        {
+          "Suburb": "EMU PLAINS"
+        }
+      ]
+    }
+  ]
+}

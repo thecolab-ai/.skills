@@ -1,0 +1,19 @@
+{
+  "courtId": null,
+  "searchableDecisions": [],
+  "number": 0,
+  "totalElements": 0,
+  "totalPages": 0,
+  "size": 50,
+  "sort": [
+    {
+      "direction": "DESC",
+      "property": "decisionDate",
+      "ignoreCase": false,
+      "nullHandling": "NATIVE",
+      "ascending": false
+    }
+  ],
+  "query": null,
+  "loadTime": 0
+}

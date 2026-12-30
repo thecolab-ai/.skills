@@ -1,0 +1,31 @@
+{
+  "total_count": 5,
+  "results": [
+    {
+      "locationofgrasscutting": "BEENLEIGH ROAD PARK (NO. 1251)",
+      "park_name": "BEENLEIGH ROAD PARK (NO. 1251)",
+      "park_number": "D1917",
+      "suburb": "RUNCORN",
+      "dateofcut": "2026-12-21",
+      "nextcutdate": "2026-12-23",
+      "partialcut": "Not able to service",
+      "percentserviced": 0,
+      "scheduledstartdate": "2026-12-28",
+      "scheduledenddate": "2027-01-10",
+      "uploaded_to_open_data_at": "2026-12-23T10:09:28.775000+00:00"
+    },
+    {
+      "locationofgrasscutting": "BEENLEIGH ROAD PARK (NO. 1251)",
+      "park_name": "BEENLEIGH ROAD PARK (NO. 1251)",
+      "park_number": "D1917",
+      "suburb": "RUNCORN",
+      "dateofcut": "2026-12-09",
+      "nextcutdate": "2026-12-23",
+      "partialcut": "Full cut",
+      "percentserviced": 100,
+      "scheduledstartdate": "2026-12-28",
+      "scheduledenddate": "2027-01-10",
+      "uploaded_to_open_data_at": "2026-12-23T10:09:28.775000+00:00"
+    }
+  ]
+}

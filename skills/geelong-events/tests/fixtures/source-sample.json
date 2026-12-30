@@ -1,0 +1,7 @@
+{
+  "search": "<html><input name=\"search_api_fulltext\" value=\"festival\">{cards}{links}</html>",
+  "card": "<div class=\"views-row event-item\"><div><span><div class=\"event-node item\"><a href=\"/whats-happening/events/sample-{number}\"></a><div><div><div class=\"text-set3-star-command-blue\"><span>Example festival</span></div><div class=\"text-sm font-normal text-set3-black\">On Saturdays</div>{venue}</div></div></div></span></div></div>",
+  "venue": "<div class=\"event-location flex\"><svg></svg> Example Hall</div>",
+  "event": "<html><h1>Example festival</h1><h2>Where</h2>Example Hall<h2> When</h2>31 December 2026, 8:00 PM - 1 January 2027, 1:00 AM<h2> Cost</h2><span>Page last updated: </span> 1 day ago</div></html>",
+  "sessions": "<ul><li>2 January 2027, 9:00 AM</li><li x-cloak x-show=\"showAllDates\">9 January 2027, 9:00 AM</li></ul><button><span>+</span><span>-</span><span>{action} more dates (1)</span><span>Show fewer dates</span></button>"
+}

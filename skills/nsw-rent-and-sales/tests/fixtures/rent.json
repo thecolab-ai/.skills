@@ -1,0 +1,203 @@
+[
+  {
+    "A": "Table 1. Weekly rents statistics by NSW Local Government Area"
+  },
+  {
+    "A": "Reporting period: July to September 2026"
+  },
+  {
+    "A": "1. (s): 30 or fewer bonds lodged;  (-): 10 or fewer bonds lodged"
+  },
+  {
+    "A": "Greater Metropolitan Region (GMR)",
+    "B": "Greater Sydney",
+    "C": "Rings",
+    "D": "Local Government Area (LGA)",
+    "E": "Dwelling Types",
+    "F": "Number of Bedrooms",
+    "G": "First Quartile Weekly Rent for New Bonds\n$",
+    "H": "Median Weekly Rent for New Bonds\n$",
+    "I": "Third Quartile Weekly Rent for New Bonds\n$",
+    "J": "New Bonds Lodged\nNo."
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "Total",
+    "F": "Total",
+    "G": "580",
+    "H": "730",
+    "I": "900",
+    "J": "78,496"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "Total",
+    "F": "Bedsitter",
+    "G": "450",
+    "H": "530",
+    "I": "625",
+    "J": "897"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Total",
+    "E": "House",
+    "F": "3 Bedrooms",
+    "G": "570",
+    "H": "670",
+    "I": "800",
+    "J": "12,824"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "Total",
+    "F": "Total",
+    "G": "420",
+    "H": "500",
+    "I": "580",
+    "J": "617"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "Total",
+    "F": "Bedsitter",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Albury",
+    "E": "House",
+    "F": "3 Bedrooms",
+    "G": "491",
+    "H": "530",
+    "I": "569",
+    "J": "218"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "Total",
+    "F": "Total",
+    "G": "380",
+    "H": "460",
+    "I": "530",
+    "J": "373"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "Total",
+    "F": "Bedsitter",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Armidale Regional",
+    "E": "House",
+    "F": "3 Bedrooms",
+    "G": "450",
+    "H": "493",
+    "I": "533",
+    "J": "108"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Balranald",
+    "E": "Total",
+    "F": "Total",
+    "G": "250",
+    "H": "350",
+    "I": "405",
+    "J": "s"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Balranald",
+    "E": "House",
+    "F": "3 Bedrooms",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "Total",
+    "F": "Total",
+    "G": "500",
+    "H": "670",
+    "I": "780",
+    "J": "2,009"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "Total",
+    "F": "Bedsitter",
+    "G": "-",
+    "H": "-",
+    "I": "-",
+    "J": "-"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Total",
+    "D": "Newcastle",
+    "E": "House",
+    "F": "3 Bedrooms",
+    "G": "680",
+    "H": "740",
+    "I": "810",
+    "J": "524"
+  },
+  {
+    "A": "Total",
+    "B": "Total",
+    "C": "Inner Ring",
+    "D": "Total",
+    "E": "Total",
+    "F": "Total",
+    "G": "730",
+    "H": "890",
+    "I": "1125",
+    "J": "19,902"
+  }
+]

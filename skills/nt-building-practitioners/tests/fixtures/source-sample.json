@@ -1,0 +1,19 @@
+{
+  "header": "<html><p>Records Found: 2</p><table class=\"table_ochre\"><thead><tr><th>Name</th><th>Contact Number</th><th>Address</th><th>Category</th><th>Status</th></tr></thead><tbody>",
+  "row": "<tr><td><a href=\"result.jsp?id=101\">Example Pty Ltd </a></td><td></td><td><br/></td><td>Example category</td><td>ACTIVE</td></tr>",
+  "footer": "</tbody></table></html>",
+  "detail": [
+    ["Name of Individual or Company", "Example Pty Ltd"],
+    ["Registration Number", "123456CU"],
+    ["Category", "Example category"],
+    ["Scope of Works", ""],
+    ["Status", "ACTIVE"],
+    ["Independent Review Engineer", "N/A"],
+    ["Postal Address", ""],
+    ["Telephone Number", ""],
+    ["Mobile Number", ""],
+    ["Active Registration Periods", "16/05/2025 - 16/05/2027 <br/> 16/05/2027 - 27/06/2030 <br/>"],
+    ["Conditions or Endorsements", "See linked registration"],
+    ["Related Company or Individual", ""]
+  ]
+}

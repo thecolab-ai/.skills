@@ -1,0 +1,6 @@
+{
+  "opening": "<html><input id=\"query\" name=\"query\" type=\"search\" value=\"water\"><div id=\"search-results\"><h2>Displaying 1-1 of 1 results</h2><ul class=\"cards profiles ls-n borders-0 c-links nsw-wysiwyg-content\">",
+  "opportunity": "<li><h3>Example &amp; works</h3><p><b>Closes:</b> 19-Jan-2027 15:00</p><p class=\"subcat\">Category A</p><p class=\"subcat\">Category B</p><ul class=\"pills\"><li>EXAMPLE-1</li></ul><div><dl><dt>Opportunity type</dt><dd>Request for tender &#x28;RFT&#x29;</dd><dt>Agency</dt><dd>Sample Office</dd></dl><a class=\"nsw-button nsw-button--primary\" href=\"/prcOpportunity/00000000-0000-0000-0000000000000000\">See details</a></div></li>",
+  "scheme": "<li><h3>Example scheme</h3><p><b>Closes:</b> 1-Jan-2099 23:59</p><p class=\"subcat\">Category C</p><ul class=\"pills\"><li>EXAMPLE-2</li></ul><div><dl><dt>Type</dt><dd>Schemes</dd><dt>Agency</dt><dd>Sample Office</dd></dl><a href=\"/scheme/00000000-0000-0000-0000000000000001\">See details</a></div></li>",
+  "closing": "</ul><nav aria-label=\"Bottom pagination\"><ul class=\"nsw-pagination\"></nav></div></html>"
+}

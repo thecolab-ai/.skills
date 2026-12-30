@@ -1,0 +1,31 @@
+[
+  {
+    "id": 101, "name": "Sample cut", "type": "variable", "parent": 0,
+    "is_password_protected": false, "permalink": "https://wellhung.nz/product/example/",
+    "variations": [{"id": 201}, {"id": 202}]
+  },
+  {
+    "id": 102, "name": "Sample pack", "type": "simple", "parent": 0,
+    "permalink": "https://wellhung.nz/product/example-pack/", "variations": [],
+    "prices": {"price": "1200", "price_range": null, "currency_code": "NZD", "currency_minor_unit": 2},
+    "price_html": "<span>&#036;12.00</span> <small>incl GST</small> / pack",
+    "is_password_protected": false, "is_in_stock": false, "is_purchasable": true,
+    "on_sale": false, "is_on_backorder": false
+  },
+  {
+    "id": 201, "name": "Sample cut", "type": "variation", "parent": 101, "variation": "Size: Half",
+    "permalink": "https://wellhung.nz/product/example/?attribute_size=Half",
+    "prices": {"price": "905", "price_range": null, "currency_code": "NZD", "currency_minor_unit": 2},
+    "price_html": "<span>&#036;9.05</span> <small>incl GST</small> / each",
+    "is_password_protected": false, "is_in_stock": true, "is_purchasable": true,
+    "on_sale": false, "is_on_backorder": true
+  },
+  {
+    "id": 202, "name": "Sample cut", "type": "variation", "parent": 101, "variation": "Size: Whole",
+    "permalink": "https://wellhung.nz/product/example/?attribute_size=Whole",
+    "prices": {"price": "1899", "price_range": null, "currency_code": "NZD", "currency_minor_unit": 2},
+    "price_html": "<span>&#036;18.99</span> <small>incl GST</small> / each",
+    "is_password_protected": false, "is_in_stock": true, "is_purchasable": true,
+    "on_sale": false, "is_on_backorder": false
+  }
+]

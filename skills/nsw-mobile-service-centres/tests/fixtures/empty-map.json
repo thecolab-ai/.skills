@@ -1,0 +1,21 @@
+{
+  "jsonapi": {
+    "version": "1.1",
+    "meta": {
+      "links": {
+        "self": {
+          "href": "https://jsonapi.org/format/1.1/"
+        }
+      }
+    }
+  },
+  "data": [],
+  "meta": {
+    "count": 0
+  },
+  "links": {
+    "self": {
+      "href": "https://www.service.nsw.gov.au/jsonapi/snsw_location/mobile_store?fields%5Bsnsw_location--mobile_store%5D=title&filter%5Bstatus%5D%5Bvalue%5D=1&filter%5Btitle%5D=ZZZNoSuchTownZZZ&page%5Blimit%5D=1"
+    }
+  }
+}

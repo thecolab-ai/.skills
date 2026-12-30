@@ -1,0 +1,10 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {"wkid": 4326, "latestWkid": 4326},
+  "features": [
+    {"attributes": {"OBJECTID": 43, "system_name": "Mangonui: Boat Ramp", "category": "Boat Ramp", "asset_sub_type": "Boat Ramp", "location": "Western side", "fndc_ward": "Te Hiku", "status": "In service", "data_status": "Public"},
+     "geometry": {"x": 173.53563970231698, "y": -34.98874380193143}},
+    {"attributes": {"OBJECTID": 73, "system_name": "Mangonui (Mill Bay) Boat Ramp", "category": "Boat Ramp", "asset_sub_type": "Boat Ramp", "location": "Doubtless Bay boat ramps", "fndc_ward": "Te Hiku", "status": "In service", "data_status": "Public"},
+     "geometry": {"x": 173.52757060010177, "y": -34.98741614289938}}
+  ]
+}

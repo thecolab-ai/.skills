@@ -1,0 +1,24 @@
+[
+  {
+    "botanical_name": "Atriplex paludosa",
+    "common_name": "Marsh Saltbush",
+    "category_plant_type": "Shrub",
+    "height_m": "1-1.5",
+    "width_m": "1-2",
+    "zone": ["Lower Rear Dune Communities", "Coastal areas"],
+    "characteristics": ["Wetland plants", "Salt tolerant"],
+    "nursery": ["Sample – Nursery"],
+    "nursery_special_order": ["Sample Nursery"]
+  },
+  {
+    "botanical_name": "Acacia suaveolens",
+    "common_name": "Sweet Wattle",
+    "category_plant_type": "Shrub",
+    "height_m": "1-3",
+    "width_m": "1-2",
+    "zone": ["Lower Rear Dune Communities", "Central Bellarine Hills"],
+    "characteristics": ["Bird attracting", "Insect attracting", "Wildflowers", "Shade tolerant"],
+    "nursery": ["Sample Nursery"],
+    "nursery_special_order": null
+  }
+]

@@ -1,0 +1,92 @@
+{
+  "zones": [
+    {
+      "A": "Social housing applicant households on the NSW Housing Register \nby Allocation Zone as at 30 November 2026"
+    },
+    {
+      "A": "AZ",
+      "B": "Allocation Zone",
+      "C": "Priority",
+      "D": "General",
+      "E": "TOTAL"
+    },
+    {
+      "A": "NN10",
+      "B": "Tea Gardens",
+      "C": "<5",
+      "D": "22",
+      "E": "NP"
+    },
+    {
+      "A": "NN14",
+      "B": "Denman",
+      "D": "17",
+      "E": "17"
+    },
+    {
+      "A": "NN7",
+      "B": "Newcastle",
+      "C": "252",
+      "D": "2209",
+      "E": "2461"
+    },
+    {
+      "A": "S38",
+      "B": "Coolah",
+      "C": "<5",
+      "E": "NP"
+    },
+    {
+      "A": "NSW",
+      "C": "14459",
+      "D": "59329",
+      "E": "73788"
+    },
+    {
+      "A": "NOTES: \nCount excludes SUSPENDED applications\nCell sizes for less than 5 are suppressed as per Privacy and Confidentiality policy\nNP = not provided"
+    },
+    {
+      "A": "Data Source: HOMES/EDW as at 30 November 2026."
+    }
+  ],
+  "medians": [
+    {
+      "A": "Median waiting time by\u00a0DCJ\u00a0district (rolling 12 months)"
+    },
+    {
+      "A": "Median time - priority applicants",
+      "B": "as at 30 September 2026"
+    },
+    {
+      "A": "Northern District",
+      "B": "4.9000000000000004"
+    },
+    {
+      "A": "Southern and Western District",
+      "B": "4.7"
+    },
+    {
+      "A": "NSW",
+      "B": "4.5999999999999996"
+    },
+    {
+      "A": "Median time - general applicants",
+      "B": "as at 30 September 2026"
+    },
+    {
+      "A": "Northern District",
+      "B": "14.9"
+    },
+    {
+      "A": "Southern and Western District",
+      "B": "23.7"
+    },
+    {
+      "A": "NSW",
+      "B": "15.6"
+    },
+    {
+      "A": "Data Source: HOMES/EDW as at 30 September 2026."
+    }
+  ]
+}

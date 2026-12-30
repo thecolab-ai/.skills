@@ -1,0 +1,28 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 2,
+        "CollectionZone_Ref": "9",
+        "CollectionDay_Garbage": "Friday",
+        "CollectionDay_Recycling": "Friday - Blue Zone",
+        "CollectionDay_GreenWaste": "Friday - Week 2",
+        "Generalwaste_Frequency": 7,
+        "GreenWaste_Frequency": 14,
+        "Recycle_Frequency": 14
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 6,
+        "CollectionZone_Ref": "4",
+        "CollectionDay_Garbage": "Tuesday",
+        "CollectionDay_Recycling": "Tuesday - Green Zone",
+        "CollectionDay_GreenWaste": "Tuesday - Week 1",
+        "Generalwaste_Frequency": 7,
+        "GreenWaste_Frequency": 14,
+        "Recycle_Frequency": 14
+      }
+    }
+  ]
+}

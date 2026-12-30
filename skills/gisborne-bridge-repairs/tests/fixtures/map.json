@@ -1,0 +1,58 @@
+{
+  "objectIdFieldName": "objectid",
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "objectid": 514,
+        "owner_road_name": "WHAREKOPAE ROAD",
+        "site_name": "RERE FALLS",
+        "phase": "5 - Construction",
+        "phase_category": "Construction",
+        "estimated_completion_date": null,
+        "last_edited_date": 1794185889013,
+        "event": "Gabrielle"
+      },
+      "geometry": {
+        "x": 177.60981720983784,
+        "y": -38.536954749341035
+      }
+    },
+    {
+      "attributes": {
+        "objectid": 535,
+        "owner_road_name": "TAUMATA ROAD",
+        "site_name": "CULVERT 89",
+        "phase": "5 - Construction",
+        "phase_category": "Construction",
+        "estimated_completion_date": -2206396800000,
+        "last_edited_date": 1794185889013,
+        "event": "Gabrielle"
+      },
+      "geometry": {
+        "x": 177.51631818782494,
+        "y": -38.59537504030775
+      }
+    },
+    {
+      "attributes": {
+        "objectid": 565,
+        "owner_road_name": "MATA ROAD (UPPER)",
+        "site_name": "MATA (HUIARUA)",
+        "phase": "5 - Construction",
+        "phase_category": "Destroyed Bridges",
+        "estimated_completion_date": 1806537600000,
+        "last_edited_date": 1794270640417,
+        "event": "Gabrielle"
+      },
+      "geometry": {
+        "x": 178.05419918768322,
+        "y": -38.0821334703097
+      }
+    }
+  ]
+}

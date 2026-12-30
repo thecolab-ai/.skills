@@ -1,0 +1,47 @@
+{
+  "dataset_id": "grants-recipients",
+  "fields": [
+    {
+      "name": "index"
+    },
+    {
+      "name": "group"
+    },
+    {
+      "name": "grant"
+    },
+    {
+      "name": "grant_round"
+    },
+    {
+      "name": "organisation_recipient"
+    },
+    {
+      "name": "project"
+    },
+    {
+      "name": "amount_approved"
+    },
+    {
+      "name": "abn"
+    },
+    {
+      "name": "grant_list"
+    }
+  ],
+  "metas": {
+    "default": {
+      "publisher": "Brisbane City Council",
+      "license": "CC BY 4.0",
+      "attributions": [
+        "\u00a9 Brisbane City Council 2026"
+      ],
+      "records_count": 2
+    },
+    "custom": {
+      "last-updated-custom": "2026-09-24",
+      "data-temporal-coverage-to-custom": "2025-06-30",
+      "update-due-custom": "2026-11-24"
+    }
+  }
+}

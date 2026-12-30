@@ -1,0 +1,12 @@
+{
+  "source": "https://aqwest.com.au/your-water/fees-and-charges",
+  "note": "Trimmed table structure. Prices, band boundaries and sizes are synthetic.",
+  "start": "<html><head></head><body><h1 id=\"title\">Fees and charges</h1><main id=\"main\"><article><h2>Aqwest Fees and Charges 2026/2027</h2>",
+  "table": "<div style=\"opacity:0;transform:translateY(100px)\"><div style=\"overflow-x:auto\"><table class=\"VQdivG_main\" cellPadding=\"0\" cellSpacing=\"0\"><thead><tr><th>Description</th><th>Charge - GST free</th></tr></thead><tbody>",
+  "sections": [
+    ["Consumption charges", "<tr><td>Consumption - residential (0-10KL)</td><td>$0.10 per KL</td></tr><tr><td>Consumption - residential (over 10KL)</td><td>$0.20 per KL</td></tr><tr><td>Consumption - non-residential</td><td>$0.30 per KL</td></tr>"],
+    ["Supply charges", "<tr><td>Supply charge - residential</td><td>$22.00</td></tr><tr><td>Supply charge - vacant land</td><td>$23.00</td></tr><tr><td>Supply charge - non-residential - 55mm</td><td> $1,020.30 </td></tr>"],
+    ["Fire service supply charges", "<tr><td>Supply charge - fire service - 55mm</td><td>$87.99 </td></tr>"]
+  ],
+  "end": "<h2>New water service connection</h2></article></main></body></html>"
+}

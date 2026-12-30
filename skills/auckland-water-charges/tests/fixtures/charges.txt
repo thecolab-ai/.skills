@@ -1,0 +1,19 @@
+(2025\2262026)Tj
+(Residential)Tj
+(Water services and wastewater charges and IGC)Tj
+BT
+/TT0 1 Tf
+(W)Tj
+(astewater)Tj
+(Customers who have water meters:)Tj
+/T1_0 1 Tf
+[(Fi)10 (xed charge per meter: $123.45 per year, including GST)]TJ
+(Volumetric charge: $5.55 per 1000 litres, including GST)Tj
+(Residential wastewater volume is calculated at 80 per cent* of the incoming water volume, as measured by the water meter. Example estimate: 80 per cent discharged.)Tj
+(* Apartments, charged at 90 per cent, are among the exceptions.)Tj
+(Customers who do not have a metered water supply but are connected to the wastewater network:)Tj
+(Fixed charge: $1,100.10 per dwelling each year, including GST)Tj
+(Water services)Tj
+(Volumetric charges, per 1000 litres: $2.20, including GST)Tj
+ET
+(Water services and wastewater charges)Tj

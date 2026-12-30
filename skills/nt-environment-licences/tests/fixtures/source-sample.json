@@ -1,0 +1,12 @@
+{
+  "fixture": "Trimmed DBF fields, representative coordinates and synthetic organisation names",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "columns": {"OBJECTID": 38, "STATUS": 20, "ACTIVITY": 100, "LICNO": 20, "LICENSEE": 100, "LICDOCSURL": 254, "LATITUDE": 31, "LONGITUDE": 31},
+  "values": [
+    ["51", "Current", "Listed Waste Processing Facility", "EPL305", "Example company", "https://ntepa.nt.gov.au/example", "-12.426082", "130.889171"],
+    ["52", "Historical", "Landfill", "EPL305", "Example company", "", "-12.438001", "130.874252"],
+    ["120", "Current", "Listed Waste Processing Facility", "426", "Sample operator", "", "-10.541099", "110.199201"]
+  ]
+}

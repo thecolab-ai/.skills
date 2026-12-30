@@ -1,0 +1,16 @@
+{
+  "fixture": "Trimmed cell layout and column labels. Example figures and notes are synthetic.",
+  "implemented": true,
+  "contains_personal_data": false,
+  "contains_live_credentials": false,
+  "rows": [
+    {"A1": "Average Enrolments and Suspensions by Region Semester 1 2026 1,2"},
+    {"C3": "Semester 1 2026"},
+    {"B4": "Region", "C4": "Average Enrolment", "D4": "Number of Students Suspended", "E4": "Proportion of Students Suspended"},
+    {"B5": "Darwin Region", "C5": "100", "D5": "3", "E5": "3E-2"},
+    {"B6": "Top End Region", "C6": "200", "D6": "4", "E6": "0.02"},
+    {"B12": "NT Total", "C12": "NT Average Enrolment", "D12": "Number of Individual Students Suspended", "E12": "Individual Students Suspended as a proportion of NT Average Enrolement"},
+    {"C13": "300", "D13": "6", "E13": "0.02"},
+    {"B15": "NT Government schools only, as at 21/07/2026. A student is only counted once in the total."}
+  ]
+}

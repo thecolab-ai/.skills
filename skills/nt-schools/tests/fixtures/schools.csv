@@ -1,0 +1,4 @@
+Name,Physical Address,Postal Address,Region,URI,Email,Telephone Number,Fax Number,Sector,Is FAFT School,Is Pre School,Is Primary School,Is Middle School,Is Senior School,Principal,NTG Remote Definition
+Alpha School,"1 Test St, Sample, 0820, NT",,Darwin,,,,,Government,No,Yes,Yes,No,No,,Urban
+Example School,"N/a, Test, NT",,Barkly,,,,,Government,Yes,Yes,Yes,Yes,Yes,,Remote Category 3
+Zed Pre School,"2 Test Road, Sample, 0820, NT",,n/a,,,,,,No,No,No,No,No,,n/a
