@@ -97,10 +97,13 @@ def parse(markup, skipped=None):
             r"""\brel\s*=\s*['"]?next\b|[?&]page=""", markup, re.I):
         raise ValueError("Incomplete or paginated NZSO page")
     _, tail = markup.split('id="performance-schedule-list"')
-    listing, _ = tail.split('id="performance-schedule-grid"')
+    listing, grid = tail.split('id="performance-schedule-grid"')
     parts = listing.split('class="performance-list-item ')[1:]
     if not parts:
         raise ValueError("No verifiable NZSO performance cards")
+    grid_count = grid.count('class="performance-grid-item ')
+    if grid_count and grid_count != len(parts):
+        raise ValueError("NZSO schedule list and grid disagree")
     if listing.count('<div class="performance-list-card">') > len(parts) or listing.count("data-sort-schedule=") > len(parts):
         raise ValueError("Missing or incomplete list cards")
     rows = []

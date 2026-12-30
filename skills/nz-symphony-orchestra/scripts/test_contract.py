@@ -97,6 +97,10 @@ def check_empty():
     invoke(6, empty, "--city", "Wellington")
     invoke(6, SAMPLE.replace('id="performance-schedule-list"', 'id="performance-schedule-list" aria-busy="true"'),
            "--city", "Wellington")
+    grid_card = '<div class="performance-grid-item w-dyn-item"></div>'
+    paired = SAMPLE.replace('id="performance-schedule-grid">', 'id="performance-schedule-grid">' + grid_card)
+    invoke(0, paired, "--query", "example")
+    invoke(6, paired.replace(grid_card, grid_card * 2), "--query", "example")
     with patch.object(cli.nzfetch, "fetch_bytes", return_value=(SAMPLE.encode(), "text/html", cli.URL + "/archive")):
         assert cli.lookup(["--query", "example"])["error"]["code"] == 6
     for bad in (SAMPLE.replace("performance-list-card", "event"),
