@@ -1,0 +1,40 @@
+{
+  "success": true,
+  "message": "",
+  "responseData": {
+    "weekdays": [
+      {
+        "date": "27 Dec 2026"
+      },
+      {
+        "date": "28 Dec 2026"
+      },
+      {
+        "date": "29 Dec 2026"
+      },
+      {
+        "date": "30 Dec 2026"
+      },
+      {
+        "date": "31 Dec 2026"
+      },
+      {
+        "date": "01 Jan 2027"
+      },
+      {
+        "date": "02 Jan 2027"
+      },
+      {
+        "date": "03 Jan 2027"
+      }
+    ],
+    "clubs": [
+      {
+        "crmClubCode": "10",
+        "clubName": "Lambton Quay"
+      }
+    ],
+    "collapseTimes": [],
+    "cards": []
+  }
+}

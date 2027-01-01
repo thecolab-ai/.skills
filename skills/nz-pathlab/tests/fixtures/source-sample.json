@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Pathlab 2nd Ave",
+    "address_line_1": "Cnr 2nd Ave &, Devonport Road",
+    "address_line_2": "CBD",
+    "city": "Tauranga ",
+    "state": null,
+    "postal_code": "3110",
+    "country": "New Zealand",
+    "description": "Christmas closure dates- 25-28 December 26, 1-4 January 27",
+    "id": "loc_example0",
+    "custom_fields": [
+      {
+        "name": "Open Hours",
+        "value": "7.30am - 6.00pm Mon - Fri\n8.00am - 11.45am Saturday"
+      }
+    ]
+  },
+  {
+    "name": "Pathlab Greerton",
+    "address_line_1": "10 Mitchell Street",
+    "address_line_2": "Greerton",
+    "city": null,
+    "state": null,
+    "postal_code": "3112",
+    "country": "New Zealand",
+    "description": "Christmas closure dates- 25-28 December 26, 1-4 January 27",
+    "id": "loc_example7",
+    "custom_fields": [
+      {
+        "name": "Open Hours",
+        "value": "8.00am - 4.30pm Mon - Fri"
+      }
+    ]
+  },
+  {
+    "name": "Pathlab Otūmoetai",
+    "address_line_1": "506 Otumoetai Road",
+    "address_line_2": "Otumoetai",
+    "city": "Tauranga ",
+    "state": null,
+    "postal_code": "3112",
+    "country": "New Zealand",
+    "description": "CLOSED TODAY Wednesday 23rd December 2026. We apologise for the inconvenience.\n\nChristmas closure dates- 25-28 December 26, 1-4 January 27\n\n\n",
+    "id": "loc_example21",
+    "custom_fields": [
+      {
+        "name": "Open Hours",
+        "value": "8.00am - 4.30pm Mon - Fri\nClosed 12pm - 12.30pm for lunch"
+      }
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+{"products":[{"id":11,"title":"Test DK","handle":"test-dk","body_html":"<p>Fibre Content: Wool<br>Ball Size: 50g | Approx. 100m</p>",
+"options":[{"name":"Colour","values":["101 Red","102 Blue"]}],"variants":[
+{"id":21,"product_id":11,"title":"101 Red","option1":"101 Red","price":"11.00","available":true,"updated_at":"2025-01-10T12:00:00+13:00"},
+{"id":22,"product_id":11,"title":"102 Blue","option1":"102 Blue","price":"10.00","available":false,"updated_at":"2025-01-10T12:00:00+13:00"}]}]}

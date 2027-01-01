@@ -1,0 +1,7 @@
+{
+  "rows": [
+    ["Society Name","Licence Number","Club Type","Venue Type","Venue No","Venue Name","Venue Physical Address","Territorial Authority","Count of EGM","Count of Jackpot"],
+    ["Example Trust",123,"Non-Club","Tavern",70001,"Example A","1 Sample Road_x000D_\nSampletown","Sample District",0,1],
+    ["Example Society","GM00001","Club - RSA","Non-Commercial: RSA Club",70002,"Example B","2 Sample Road","Sample District",8,1]
+  ]
+}

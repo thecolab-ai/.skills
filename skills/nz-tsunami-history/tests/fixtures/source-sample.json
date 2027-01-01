@@ -1,0 +1,7 @@
+{
+  "fixture": "Trimmed columns and synthetic records",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "text": "id,trigger_event_id,date_from,date_to,date_specificity,date_certainty,year_comment,month_comment,day_comment,placename,validity,is_tsunami_observed,is_tsunami_observed_certainty,max_effective_peak-trough_lower,max_effective_peak-trough_upper,max_effective_peak-trough_certainty,obs_max_peak-trough_lower,obs_max_peak-trough_upper,obs_max_peak-trough_certainty,obs_extent_inundation_lower,obs_extent_inundation_upper,obs_extent_inundation_certainty,obs_extent_inundation_comment,obs_height_max_inundation_lower,obs_height_max_inundation_upper,obs_height_max_inundation_certainty,obs_height_max_inundation_comment,obs_height_max_at-inundation_lower,obs_height_max_at-inundation_upper,obs_height_max_at-inundation_certainty,obs_height_max_at-inundation_comment\r\n1001,301,1/1/1799,1/1/1801,y,2,range uncertain,,,Test Bay,1,,,,,,,,,,,,,,,,,,,,\r\n1002,401,9/06/2002,10/06/2002,d,1,,,,Test Bay,0,FALSE,1,0,0,1,,,,,,,,,,,,\"0, NOT OBSERVED\",\"0, NOT OBSERVED\",1,\r\n1003,401,1/6/2002,,m,2,,,,\"Dummy, Inlet\",3,TRUE,2,,,,0.3,,2,100,,2,rough estimate,2,3-3.5,2,,1,1,1,\r\n"
+}

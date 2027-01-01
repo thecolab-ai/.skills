@@ -1,0 +1,43 @@
+[
+  {
+    "B1": "Housing lending",
+    "C1": "Housing lending",
+    "D1": "Housing lending",
+    "E1": "Business lending",
+    "B2": "A1. Yield on residential mortgage loans (Total)",
+    "C2": "A2. Yield on residential mortgage loans (Floating)",
+    "D2": "A3. Yield on residential mortgage loans (Fixed)",
+    "E2": "B1. Yield on total business loans",
+    "A3": "Notes",
+    "B3": "Yes",
+    "C3": "Yes",
+    "D3": "Yes",
+    "E3": "Yes",
+    "A4": "Unit",
+    "B4": "%pa",
+    "C4": "%pa",
+    "D4": "%pa",
+    "E4": "%pa",
+    "A5": "Series Id",
+    "B5": "INRY.MAA145",
+    "C5": "INRY.MAA1451",
+    "D5": "INRY.MAA1452",
+    "E5": "INRY.MAA1463",
+    "A6": "42766",
+    "B6": "4.76",
+    "C6": "5.09",
+    "D6": "4.67",
+    "E6": "4.54",
+    "A123": "46326",
+    "B123": "4.83",
+    "C123": "5.0199999999999996",
+    "D123": "4.8",
+    "E123": "5.4"
+  },
+  {
+    "B1": "Reserve Bank of New Zealand",
+    "B2": "Yields on bank loans - B6",
+    "A4": "Published Date",
+    "B4": "46363"
+  }
+]

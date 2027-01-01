@@ -1,0 +1,42 @@
+{
+  "Data": {
+    "Items": [
+      {
+        "ID": 18027,
+        "Title": "Proposal to fund additional strengths of lisdexamfetamine for ADHD",
+        "Link": "/news-and-resources/consultations-and-decisions/proposal-to-fund-additional-strengths-of-lisdexamfetamine-for-adhd",
+        "PublishDate": "03 December 2026",
+        "LastUpdatedDate": "03 December 2026",
+        "Abstract": null,
+        "Image": null,
+        "Subjects": [
+          {
+            "Title": "Medicines",
+            "Icon": "tabletAndCapsule"
+          }
+        ],
+        "ClosesOnDateTime": "Closed",
+        "Type": "Consultation"
+      },
+      {
+        "ID": 18010,
+        "Title": "Call for funding applications for medicines for rare disorders",
+        "Link": "/news-and-resources/consultations-and-decisions/2026-11-call-for-funding-applications-for-medicines-for-rare-disorders",
+        "PublishDate": "11 November 2026",
+        "LastUpdatedDate": "11 November 2026",
+        "Abstract": null,
+        "Image": null,
+        "Subjects": [
+          {
+            "Title": "Medicines",
+            "Icon": "tabletAndCapsule"
+          }
+        ],
+        "ClosesOnDateTime": "Closes 16 Apr",
+        "Type": "Consultation"
+      }
+    ],
+    "Total": 2,
+    "Pages": 1
+  }
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "serviceItemId": "a9f4b73982b549358b96acba81df8380",
+    "objectIdField": "FID2",
+    "editingInfo": {
+      "lastEditDate": 1783391592252,
+      "schemaLastEditDate": 1747519791151,
+      "dataLastEditDate": 1783391592252
+    },
+    "fields": [
+      {
+        "name": "Playground"
+      },
+      {
+        "name": "Address"
+      },
+      {
+        "name": "Year_photograph_taken"
+      },
+      {
+        "name": "Play_equipment"
+      },
+      {
+        "name": "Shade__midday__summer_"
+      },
+      {
+        "name": "PG_shade_cat"
+      },
+      {
+        "name": "Supervisor_shade_cat"
+      },
+      {
+        "name": "Junior"
+      },
+      {
+        "name": "Parking"
+      },
+      {
+        "name": "Month_photograph_taken"
+      },
+      {
+        "name": "Surface"
+      },
+      {
+        "name": "Public_toilets"
+      },
+      {
+        "name": "Drinking_fountain"
+      },
+      {
+        "name": "Picnic_table"
+      },
+      {
+        "name": "Seating"
+      },
+      {
+        "name": "Other_amenities"
+      },
+      {
+        "name": "Accessible_equipment"
+      },
+      {
+        "name": "FID2"
+      }
+    ]
+  },
+  {
+    "objectIdFieldName": "FID2",
+    "objectIds": [
+      759,
+      769
+    ]
+  },
+  {
+    "objectIdFieldName": "FID2",
+    "features": [
+      {
+        "attributes": {
+          "FID2": 759,
+          "Playground": "Braeburn Street Playground",
+          "Address": "85 Larnach Road, Vauxhall, Dunedin 9013",
+          "Year_photograph_taken": 2020,
+          "PG_shade_cat": "2 Some",
+          "Supervisor_shade_cat": "3 Good or excellent",
+          "Shade__midday__summer_": null,
+          "Play_equipment": null,
+          "Junior": "infant swing,",
+          "Parking": "on street parking"
+        }
+      },
+      {
+        "attributes": {
+          "FID2": 769,
+          "Playground": "Harcourt Street Playground",
+          "Address": "3 Harcourt Street, Belleknowes, Dunedin 9011 (opposite)",
+          "Year_photograph_taken": 2019,
+          "PG_shade_cat": "1 Poor or none",
+          "Supervisor_shade_cat": "1 Poor or none",
+          "Shade__midday__summer_": null,
+          "Play_equipment": null,
+          "Junior": "infant swing,",
+          "Parking": "on street parking"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "features": [
+    {"attributes": {
+      "TA_code": "001", "TA_name": "Far North District", "REGION": "Northland Region",
+      "dataset_year": 2026, "total_delay_hours": 100.25, "delay_per_km_sec": 4.5, "rank_del_km": 2
+    }},
+    {"attributes": {
+      "TA_code": "021", "TA_name": "Taupo District", "REGION": "Waikato Region",
+      "dataset_year": 2026, "total_delay_hours": 0, "delay_per_km_sec": 0, "rank_del_km": 3
+    }},
+    {"attributes": {
+      "TA_code": "026", "TA_name": "Kawerau District", "REGION": "Bay of Plenty Region",
+      "dataset_year": 2026, "total_delay_hours": null, "delay_per_km_sec": null, "rank_del_km": null
+    }}
+  ]
+}

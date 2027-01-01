@@ -1,0 +1,33 @@
+[
+  {
+    "B1": "Costs of bank deposits",
+    "C1": "Costs of bank deposits",
+    "D1": "Costs of bank deposits",
+    "B2": "A1. Cost of total deposits",
+    "C2": "A2. Cost of savings (call) accounts",
+    "D2": "A3. Cost of term deposits",
+    "A3": "Notes",
+    "A4": "Unit",
+    "B4": "%pa",
+    "C4": "%pa",
+    "D4": "%pa",
+    "A5": "Series Id",
+    "B5": "INRY.MAB11",
+    "C5": "INRY.MAB113",
+    "D5": "INRY.MAB114",
+    "A6": "42766",
+    "B6": "2.11",
+    "C6": "1.26",
+    "D6": "3.29",
+    "A123": "46326",
+    "B123": "2.42",
+    "C123": "1.44",
+    "D123": "3.64"
+  },
+  {
+    "B1": "Reserve Bank of New Zealand",
+    "B2": "Costs of bank deposits - B7",
+    "A4": "Published Date",
+    "B4": "46363"
+  }
+]

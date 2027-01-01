@@ -1,0 +1,17 @@
+{
+  "id": 1001, "name": "Sample Shoes", "package": false,
+  "options": [
+    {
+      "id": 41, "productId": 1001, "name": " Size 7",
+      "isDefaultOption": false, "priceOnApplication": false,
+      "price": 65.990, "listPrice": 100.000, "specialPrice": 65.990, "salePrice": 100.000,
+      "stockStatusText": "<span class=\"in-stock stock-levels\"><i class=\"fa fa-check\"></i><span>In Stock – Ships from Our Network</span></span>"
+    },
+    {
+      "id": 42, "productId": 1001, "name": " Size 9",
+      "isDefaultOption": false, "priceOnApplication": false,
+      "price": 99.990, "listPrice": 99.990, "specialPrice": 0.000, "salePrice": 99.990,
+      "stockStatusText": "<span>Out of Stock</span>"
+    }
+  ]
+}

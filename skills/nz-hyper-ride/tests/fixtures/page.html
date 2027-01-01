@@ -1,0 +1,11 @@
+<html>
+<link rel="canonical" href="https://www.hyperride.co.nz/product/1001/sample" />
+<meta itemprop="priceCurrency" content="NZD" />
+<span class="price">{{selectedOption.price | currency}}</span>
+<div v-if="selectedOption.specialPrice > 0 && selectedOption.listPrice > selectedOption.specialPrice" id="wasPricing">
+<span class="number line-through">{{selectedOption.salePrice | currency}}</span>
+</div>
+<option v-for="(item, index) in product.options" :value="item">{{ item.name }}</option>
+<div v-html="stockStatusText" class="stock-status-area"></div>
+<script>var productData = SAMPLE;</script>
+</html>

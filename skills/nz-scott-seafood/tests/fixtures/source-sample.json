@@ -1,0 +1,12 @@
+{
+  "products": [{
+    "title": "Fresh Snapper Fillets",
+    "handle": "fresh-snapper-fillets-500g-pack",
+    "options": [{"values": ["250G - 300G", "1KG - 1.1KG", "5KG (BULK DISCOUNT)"]}],
+    "variants": [
+      {"id": 45245009461422, "title": "250G - 300G", "option1": "250G - 300G", "available": true, "price": "13.99", "updated_at": "2026-12-24T01:35:33+13:00"},
+      {"id": 45669105959086, "title": "1KG - 1.1KG", "option1": "1KG - 1.1KG", "available": true, "price": "47.99", "updated_at": "2026-12-24T01:35:33+13:00"},
+      {"id": 45245009494190, "title": "5KG (BULK DISCOUNT)", "option1": "5KG (BULK DISCOUNT)", "available": true, "price": "239.99", "updated_at": "2026-12-24T01:35:33+13:00"}
+    ]
+  }]
+}

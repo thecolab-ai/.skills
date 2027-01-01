@@ -1,0 +1,34 @@
+{
+  "totalResults": 2,
+  "pageNumber": 1,
+  "pageSize": 500,
+  "categoriesDisplay": null,
+  "results": [
+    {
+      "id": 22196,
+      "title": "1080 Imports from January 2023 to June 2026",
+      "description": "Request for 1080 imports from January 2023 until June 2026",
+      "imageLink": null,
+      "imageAlt": null,
+      "publishDate": "10 Dec 2026",
+      "url": "/media/xvfchvmn/1080-imports-from-january-2023-to-june-2026.pdf",
+      "isExternalLink": true,
+      "docType": "pdf",
+      "docSize": 895502,
+      "docSizeDisplay": "875 KB"
+    },
+    {
+      "id": 22195,
+      "title": "Customs selection of consignments for inspection",
+      "description": "Request for information about why an importer's consignments were selected for inspection by Customs.",
+      "imageLink": null,
+      "imageAlt": null,
+      "publishDate": "10 Dec 2026",
+      "url": "/media/r2gb0xm1/oia-26-383-response-proactive-release.pdf",
+      "isExternalLink": true,
+      "docType": "pdf",
+      "docSize": 696971,
+      "docSizeDisplay": "681 KB"
+    }
+  ]
+}

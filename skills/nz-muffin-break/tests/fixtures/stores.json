@@ -1,0 +1,4 @@
+[
+  {"id": 1, "locname": "Muffin Break Sample", "lat": -37.75, "lng": 175.24, "address": "Sample Mall", "address2": "Tāone 3200", "phone": "", "web": "https://muffinbreak.co.nz/stores/muffin-break-sample/"},
+  {"id": 2, "locname": "Muffin Break Example", "lat": "-36.72", "lng": "174.70", "address": "1 Sample Road", "address2": "Example Town", "phone": "(00) 000 0000", "web": "https://muffinbreak.co.nz/stores/muffin-break-example/"}
+]

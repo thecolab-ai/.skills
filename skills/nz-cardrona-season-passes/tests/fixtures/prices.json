@@ -1,0 +1,398 @@
+[
+ {
+  "__typename": "SectionPricingBreakdown",
+  "title": "Which Season Pass is right for me?",
+  "columnItems": [
+   {
+    "lineItems": [
+     {
+      "price": "",
+      "offer": "Best for"
+     },
+     {
+      "price": "",
+      "offer": "Mountains"
+     },
+     {
+      "price": "",
+      "offer": "Season included"
+     },
+     {
+      "price": "",
+      "offer": "Blackout dates"
+     },
+     {
+      "price": "",
+      "offer": "Payment plan"
+     },
+     {
+      "price": "",
+      "offer": "Drop 2 price"
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:57:27.580Z"
+    }
+   },
+   {
+    "title": "Unlimited Pass",
+    "ctaText": "Book now",
+    "lineItems": [
+     {
+      "price": "Access both mountains all winter",
+      "offer": ""
+     },
+     {
+      "price": "Cardrona & Treble Cone",
+      "offer": ""
+     },
+     {
+      "price": "Winter 27",
+      "offer": ""
+     },
+     {
+      "price": "None",
+      "offer": ""
+     },
+     {
+      "price": "$100 deposit + four instalments",
+      "offer": ""
+     },
+     {
+      "price": "Save $310",
+      "offer": "$1,579"
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:57:20.262Z"
+    }
+   },
+   {
+    "title": "Saver Pass",
+    "ctaText": "Book now",
+    "lineItems": [
+     {
+      "price": "Save by avoiding peak dates",
+      "offer": ""
+     },
+     {
+      "price": "Cardrona only",
+      "offer": ""
+     },
+     {
+      "price": "Winter 27",
+      "offer": ""
+     },
+     {
+      "price": "5 - 16 July, 27",
+      "offer": ""
+     },
+     {
+      "price": "$100 deposit + four instalments",
+      "offer": ""
+     },
+     {
+      "price": "Save $120",
+      "offer": "$1,119"
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:57:13.339Z"
+    }
+   }
+  ]
+ },
+ {
+  "__typename": "SectionPricingBreakdown",
+  "title": "Pricing Breakdown",
+  "tabs": {
+   "firstTabText": "Unlimited",
+   "secondTabText": "Saver"
+  },
+  "columnItems": [
+   {
+    "title": "Age groups",
+    "lineItems": [
+     {
+      "price": "Adult:",
+      "offer": "18 - 64 years"
+     },
+     {
+      "price": "Child:",
+      "offer": "6 - 17 years"
+     },
+     {
+      "price": "Student:",
+      "offer": "NZ / AUS Full-time"
+     },
+     {
+      "price": "Senior:",
+      "offer": "65 - 74 years"
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-10-07T21:20:58.717Z"
+    }
+   },
+   {
+    "title": "Drop One",
+    "tabValue": "unlimited",
+    "ctaText": "Sold Out",
+    "subtitle": "Sold out!",
+    "lineItems": [
+     {
+      "price": "$1,429",
+      "offer": ""
+     },
+     {
+      "price": "$399",
+      "offer": ""
+     },
+     {
+      "price": " N/A",
+      "offer": ""
+     },
+     {
+      "price": "$799",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:39:48.285Z"
+    }
+   },
+   {
+    "title": "Drop Two",
+    "tabValue": "unlimited",
+    "ctaText": "Book Now",
+    "subtitle": "Ends 31 March",
+    "lineItems": [
+     {
+      "price": "$1,579",
+      "offer": ""
+     },
+     {
+      "price": "$439",
+      "offer": ""
+     },
+     {
+      "price": "$879",
+      "offer": ""
+     },
+     {
+      "price": "$879",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-23T00:34:50.620Z"
+    }
+   },
+   {
+    "title": "Drop Three",
+    "tabValue": "unlimited",
+    "ctaText": "Coming soon",
+    "lineItems": [
+     {
+      "price": "$1,629",
+      "offer": ""
+     },
+     {
+      "price": "$475",
+      "offer": ""
+     },
+     {
+      "price": "$939",
+      "offer": ""
+     },
+     {
+      "price": "$939",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:39:27.101Z"
+    }
+   },
+   {
+    "title": "Drop Four",
+    "tabValue": "unlimited",
+    "ctaText": "Not yet available",
+    "lineItems": [
+     {
+      "price": "$1,889",
+      "offer": ""
+     },
+     {
+      "price": "$649",
+      "offer": ""
+     },
+     {
+      "price": "$1,209",
+      "offer": ""
+     },
+     {
+      "price": "$1,209",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-10-07T21:20:08.912Z"
+    }
+   },
+   {
+    "title": "Drop One",
+    "tabValue": "saver",
+    "ctaText": "Sold Out",
+    "subtitle": "Sold out! ",
+    "lineItems": [
+     {
+      "price": "$1,029",
+      "offer": ""
+     },
+     {
+      "price": "$319",
+      "offer": ""
+     },
+     {
+      "price": "N/A",
+      "offer": ""
+     },
+     {
+      "price": "$689",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:39:16.262Z"
+    }
+   },
+   {
+    "title": "Drop Two",
+    "tabValue": "saver",
+    "ctaText": "Book Now",
+    "subtitle": "Ends 31 March",
+    "lineItems": [
+     {
+      "price": "$1,119",
+      "offer": ""
+     },
+     {
+      "price": "$349",
+      "offer": ""
+     },
+     {
+      "price": "N/A",
+      "offer": ""
+     },
+     {
+      "price": "$719",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-23T00:35:04.479Z"
+    }
+   },
+   {
+    "title": "Drop Three",
+    "tabValue": "saver",
+    "ctaText": "Coming soon",
+    "lineItems": [
+     {
+      "price": "$1,149",
+      "offer": ""
+     },
+     {
+      "price": "$369",
+      "offer": ""
+     },
+     {
+      "price": "NA",
+      "offer": ""
+     },
+     {
+      "price": "$739",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-12-22T20:39:02.478Z"
+    }
+   },
+   {
+    "title": "Drop Four",
+    "tabValue": "saver",
+    "ctaText": "Not Available",
+    "lineItems": [
+     {
+      "price": "N/A",
+      "offer": ""
+     },
+     {
+      "price": "N/A",
+      "offer": ""
+     },
+     {
+      "price": "N/A",
+      "offer": ""
+     },
+     {
+      "price": "N/A",
+      "offer": ""
+     }
+    ],
+    "sys": {
+     "updatedAt": "2026-10-07T22:24:38.469Z"
+    }
+   }
+  ]
+ },
+ {
+  "__typename": "SectionFaq",
+  "accordion": [
+   {
+    "title": "What are the season dates for Winter 2027?",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   },
+   {
+    "title": "What are the blackout dates for Winter 2027?",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   },
+   {
+    "title": "When will student season passes go on sale?",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   },
+   {
+    "title": "When are Saver Season Passes available to purchase until? ",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   },
+   {
+    "title": "When do I need to turn 65 to be eligible for a Senior Season Pass?",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   },
+   {
+    "title": "Do adults over 75 need a lift pass?",
+    "description": {
+     "nodeType": "text",
+     "value": "Sample response"
+    }
+   }
+  ]
+ }
+]

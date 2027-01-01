@@ -1,0 +1,9 @@
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c></row>
+<row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3"><v>2001</v></c><c r="D3" t="s"><v>1</v></c><c r="E3"><v>2002</v></c></row>
+<row r="4"><c r="B4" t="s"><v>2</v></c><c r="C4" t="s"><v>3</v></c><c r="E4" t="s"><v>2</v></c><c r="F4" t="s"><v>3</v></c></row>
+<row r="7"><c r="A7" t="s"><v>4</v></c><c r="B7"><v>161790</v></c><c r="C7"><v>70</v></c><c r="D7" t="s"><v>7</v></c><c r="E7"><v>300</v></c><c r="F7"><v>2.5</v></c></row>
+<row r="8"><c r="A8" t="s"><v>5</v></c><c r="B8"><v>10</v></c><c r="C8"><v>0.23</v></c><c r="D8" t="s"><v>8</v></c><c r="E8"><v>70</v></c><c r="F8"><v>1.45</v></c></row>
+<row r="9"><c r="A9" t="s"><v>6</v></c><c r="B9"><v>161800</v></c><c r="C9"><v>70.23</v></c><c r="D9" t="s"><v>9</v></c><c r="E9"><v>5</v></c><c r="F9"><v>0.25</v></c></row>
+<row r="10"><c r="D10" t="s"><v>6</v></c><c r="E10"><v>375</v></c><c r="F10"><v>4.2</v></c></row>
+</sheetData></worksheet>

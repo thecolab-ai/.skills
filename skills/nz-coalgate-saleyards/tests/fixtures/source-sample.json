@@ -1,0 +1,40 @@
+{
+  "links": [
+    "<a href=\"/files/Post_Sales_Report_17_December_2026.pdf\">Post Sales Report</a>",
+    "<a href=\"/files/Post_Sales_Report_10_December_2026.pdf\">10 December 2026</a>"
+  ],
+  "lines": [
+    "Post Sales Report",
+    "Thursday 17 December 2026",
+    "Prime Lambs",
+    "Large $250 - $390",
+    "Medium $215 - $240",
+    "Small $170 - $215",
+    "Prime Ewes",
+    "Large $300 - $370",
+    "Medium $230 - $300",
+    "Small $140 - $230",
+    "Store Lambs",
+    "Large $140 - $165",
+    "Medium $110 - $120",
+    "Small $70 - $100",
+    "Prime & Store Cattle"
+  ],
+  "large_lamb_blocks": [
+    "\r\n/F1 12 Tf\r\n1 0 0 1 231.89 579.58 Tm\r\n0 G\r\n[(Large)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 258.53 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 267.89 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 303.89 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 339.91 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 375.91 579.58 Tm\r\n0 G\r\n[($)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 382.03 579.58 Tm\r\n0 G\r\n[(2)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 388.15 579.58 Tm\r\n0 G\r\n 0.036 Tc[(50)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 400.27 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 403.03 579.58 Tm\r\n0 G\r\n[(-)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 406.75 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 409.39 579.58 Tm\r\n0 G\r\n 0.036 Tc[($3)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 421.63 579.58 Tm\r\n0 G\r\n[(9)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 427.63 579.58 Tm\r\n0 G\r\n[(0)] TJ\r\n",
+    "\r\n/F1 12 Tf\r\n1 0 0 1 433.63 579.58 Tm\r\n0 G\r\n[( )] TJ\r\n"
+  ]
+}

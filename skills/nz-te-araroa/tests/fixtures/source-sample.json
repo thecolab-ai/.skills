@@ -1,0 +1,53 @@
+{
+  "rows": [
+    {
+      "alertId": 142,
+      "title": "Pakiri Beach - Tara Iti Nesting",
+      "status": "Notice",
+      "alertType": "Notice",
+      "regionName": "Auckland",
+      "fromKm": 492,
+      "toKm": null,
+      "showStartDate": "2023-10-26 11:00:00",
+      "showEndDate": "2027-08-30 12:00:00",
+      "lastEdited": "2026-09-10T07:29:16+12:00"
+    },
+    {
+      "alertId": 253,
+      "title": "Round the Mountain Detour",
+      "status": "Notice",
+      "alertType": "Notice",
+      "regionName": "Whanganui",
+      "fromKm": 1152.8,
+      "toKm": 1174,
+      "showStartDate": "2025-11-15 11:00:00",
+      "showEndDate": "2027-07-30 12:00:00",
+      "lastEdited": "2026-09-10T15:05:21+12:00"
+    },
+    {
+      "alertId": 254,
+      "title": "Mangatepopo Track - Open",
+      "status": "Notice",
+      "alertType": "Closed track",
+      "regionName": "Whanganui",
+      "fromKm": 1159,
+      "toKm": 1166.4,
+      "showStartDate": "2025-11-16 11:00:00",
+      "showEndDate": "2027-06-29 12:00:00",
+      "lastEdited": "2026-12-23T17:19:53+13:00"
+    },
+    {
+      "alertId": 303,
+      "title": "Pukaki Flats - Temporary Diversion",
+      "status": "Partial closure",
+      "alertType": "Closed track",
+      "regionName": "Canterbury",
+      "fromKm": 2486,
+      "toKm": 2488,
+      "showStartDate": "2026-09-09 12:00:00",
+      "showEndDate": "2026-12-30 11:00:00",
+      "lastEdited": "2026-12-22T13:37:40+13:00"
+    }
+  ],
+  "excerpt": "<p>Meridian contractors have begun clearing wilding pines alongside Section 2 of the Alps 2 Ocean Cycle Trail.</p>"
+}

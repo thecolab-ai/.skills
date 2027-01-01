@@ -1,0 +1,16 @@
+{
+  "index": "<table class=\"table table-hover market-report-table\"><tr><td class=\"\"><small>Report</small></td><td class=\"\"><small>Date</small></td></tr><tr><td><a class=\"download-link\" href=\"https://admin.mylivestock.co.nz//media/marketReports/Waikato/Market Report Frankton 21 & 22 December 2026.pdf\">Frankton Cattle, Sheep & Pig Sale <img src=\"/images/icons-download.png\"></a></td><td>21st & 22nd December 2026</td></tr></table></html><!-- NORMAL WEB SOCKETS -->",
+  "first": [
+    ["H2", "SHEEP"], ["H2", "PRICE PER HEAD"], ["P", "Ewes"], ["P", "100 - 120"],
+    ["H2", "PIGS"], ["H2", "PRICE PER HEAD"], ["P", "Porkers"], ["P", "105"],
+    ["H1", "Frankton Sheep & Pig Sale - 22"], ["H1", "December 2026"], ["H1", "nd"],
+    ["H1", "Frankton Cattle Sale - 21"], ["H1", "December 2026"], ["H1", "st"],
+    ["H2", "TYPE"], ["H2", "AVE WEIGHT"], ["H2", "$ PER KILO"], ["H2", "PRICE PER HEAD"],
+    ["H2", "WEANER BULLS"], ["P", "Angus x"], ["P", "100 - 110"], ["P", "4.40 - 4.50"], ["P", "440 - 495"]
+  ],
+  "second": [
+    ["H2", "TYPE"], ["H2", "AVE WEIGHT"], ["H2", "$ PER KILO"], ["H2", "PRICE PER HEAD"],
+    ["H3", "WEANER BULLS ctd"], ["H4", "Friesian"], ["P", "102"], ["H4", "4.00"], ["H4", "408"],
+    ["H1", "Frankton Cattle Sale - 21"], ["H1", "December 2026"], ["H1", "st"]
+  ]
+}

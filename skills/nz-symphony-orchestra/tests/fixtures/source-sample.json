@@ -1,0 +1,3 @@
+{
+  "html": "<!-- Last Published: Tue Dec 22 2026 12:31:22 GMT+0000 (Coordinated Universal Time) -->\n<div id=\"performance-schedule-list\">\n<div class=\"performance-list-item w-dyn-item\"><div class=\"performance-list-card\">\n<a href=\"/events/example\" class=\"performance-list-card-image-wrapper\"></a>\n<div class=\"performance-list-card-header\"><p class=\"body1-2\">Sun, 14 Mar, 12:00pm</p>\n<h3 data-sort-name=\"\">Example</h3></div>\n<p data-filter-event-type=\"\">Concert</p><p data-text-trim=\"\" class=\"body1-1\">New Plymouth - Ngāmotu</p>\n<div data-sort-schedule=\"\">2027-03-14 12:23 pm</div>\n</div></div></div>\n<div id=\"performance-schedule-grid\"></div></html>"
+}

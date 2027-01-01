@@ -1,0 +1,24 @@
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<channel>
+<title>History of Aotearoa New Zealand</title>
+<link>https://historyaotearoa.com</link>
+<copyright>Copyright 2025</copyright>
+<item>
+<title>My Birb of the Year 2026</title>
+<description>Example update</description>
+<pubDate>Sat, 05 Sep 2026 12:00:00 GMT</pubDate>
+<itunes:duration>24:29</itunes:duration>
+<itunes:episodeType>full</itunes:episodeType>
+<enclosure type="audio/mpeg" url="https://sphinx.acast.com/p/open/s/646b293a1848550012cb049c/e/example/media.mp3" />
+</item>
+<item>
+<title>1 – The Land Time Forgot</title>
+<description>Example Tōtaranui</description>
+<pubDate>Wed, 02 Jan 2019 10:17:00 GMT</pubDate>
+<itunes:episode>1</itunes:episode>
+<itunes:duration>13:21</itunes:duration>
+<itunes:episodeType>full</itunes:episodeType>
+<enclosure type="audio/mpeg" url="https://sphinx.acast.com/p/open/s/646b293a1848550012cb049c/e/first/media.mp3" />
+</item>
+</channel>
+</rss>

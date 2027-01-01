@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "headers": {"X-WP-Total": 7, "X-WP-TotalPages": 2, "Last-Modified": "Mon, 14 Dec 2026 10:20:00 GMT"},
+  "body": [
+    {
+      "id": 101, "name": "Sample salt &#038; pepper set", "sku": "A/123",
+      "permalink": "https://www.chefscomplements.co.nz/buy-kitchenware-nz/sample-mill/",
+      "is_password_protected": false, "has_options": false, "on_sale": true,
+      "prices": {"price": "12000", "currency_code": "NZD", "currency_minor_unit": 2},
+      "price_html": "<del><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#036;</span>120.00</span></del>&nbsp;<ins><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#036;</span>95.00</span></ins>",
+      "is_in_stock": true, "is_on_backorder": true,
+      "stock_availability": {"text": "Available on back-order", "class": "available-on-backorder"}
+    },
+    {
+      "id": 102, "name": "Sample apron", "sku": "",
+      "permalink": "https://www.chefscomplements.co.nz/buy-kitchenware-nz/sample-apron/",
+      "is_password_protected": false, "has_options": true, "on_sale": false,
+      "prices": {"currency_code": "NZD", "currency_minor_unit": 2},
+      "price_html": "<span>&#036;10.00</span> <span aria-hidden=\"true\">&ndash;</span> <span>&#036;20.00</span><span class=\"screen-reader-text\">Price range: &#036;10.00 through &#036;20.00</span>",
+      "is_in_stock": false, "is_on_backorder": false,
+      "stock_availability": {"text": "Out of stock", "class": "out-of-stock"}
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "events": [
+    {
+      "id": 14579,
+      "status": "publish",
+      "modified_utc": "2026-12-16 22:23:52",
+      "url": "https://athletics.org.nz/event/2027-north-island-colgate-games/",
+      "title": "2027 North Island Colgate Games",
+      "all_day": false,
+      "start_date": "2027-01-08 08:00:00",
+      "end_date": "2027-01-10 17:00:00",
+      "utc_start_date": "2027-01-07 19:00:00",
+      "utc_end_date": "2027-01-10 04:00:00",
+      "timezone": "Pacific/Auckland",
+      "hide_from_listings": false,
+      "categories": [
+        {
+          "name": "Junior"
+        }
+      ],
+      "venue": []
+    },
+    {
+      "id": 15659,
+      "status": "publish",
+      "modified_utc": "2026-12-14 22:33:06",
+      "url": "https://athletics.org.nz/event/2027-international-track-meet-summer-circuit/",
+      "title": "2027 International Track Meet | Rebel Bakehouse Summer Circuit",
+      "all_day": true,
+      "start_date": "2027-02-21 00:00:00",
+      "end_date": "2027-02-21 23:59:59",
+      "utc_start_date": "2027-02-20 11:00:00",
+      "utc_end_date": "2027-02-21 10:59:59",
+      "timezone": "Pacific/Auckland",
+      "hide_from_listings": false,
+      "categories": [
+        {
+          "name": "Competitions"
+        },
+        {
+          "name": "Senior"
+        },
+        {
+          "name": "Para"
+        }
+      ],
+      "venue": {
+        "venue": "Ngā Puna Wai Sports Hub",
+        "city": "Christchurch"
+      }
+    }
+  ],
+  "rest_url": "https://athletics.org.nz/wp-json/tribe/events/v1/events/?page=1&per_page=25&start_date=2027-01-01 00:00:00&end_date=2027-02-28 23:59:59&status=publish",
+  "total": 2,
+  "total_pages": 1
+}

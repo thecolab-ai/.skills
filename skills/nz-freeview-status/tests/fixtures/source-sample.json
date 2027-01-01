@@ -1,0 +1,4 @@
+{
+  "tab": "<button class=\"tablink green\" id=\"KEYBtn\" onclick=\"openTab('KEY')\"> <div class=\"tab-title\"><span>SERVICE</span></div> <div class=\"tab-status\">STATE</div> </button>",
+  "panel": "<div id=\"KEY\" class=\"tab-content\"> <button class=\"tablink green js mobile-tab-trigger\" onclick=\"openTab('KEY')\"> <div class=\"tab-title\"> <span> SERVICE </span> </div> <div class=\"tab-status\"> <span> STATE </span><i></i> </div> </button> <div class=\"rich-text\">"
+}

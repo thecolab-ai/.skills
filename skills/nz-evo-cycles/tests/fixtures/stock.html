@@ -1,0 +1,15 @@
+<script type="application/ld+json">{"@graph":[{"@type":"Product","url":"sample-bike","name":"Sample Bike","productID":123}]}</script>
+<div class="stock-holding" v-if="selected?.id == '125'">
+<div class="row border-bottom m-0"><div class="col-8"><p class="m-0">Logistics Centre</p></div>
+<div class="col-4"><p class="m-0 text-center"><span class="text-success fa fa-check"></span></p></div></div>
+<div class="row border-bottom m-0"><div class="col-8"><p class="m-0">Example</p></div>
+<div class="col-4"><p class="m-0 text-center"><span class=" text-danger fa fa-times"></span></p></div></div>
+</div>
+<div class="stock-holding" v-if="selected?.id == '124'">
+<div class="row border-bottom m-0"><div class="col-8"><p class="m-0">Logistics Centre</p></div>
+<div class="col-4"><p class="m-0 text-center"><span class=" text-danger fa fa-times"></span></p></div></div>
+<div class="row border-bottom m-0"><div class="col-8"><a href="/showrooms/example" class="m-0 text-black">Example</a></div>
+<div class="col-4"><p class="m-0 text-center"><span class="text-warning">Low Stock</span></p></div></div>
+</div>
+<p id="avalibility-text" class="selected-variant">Sample warehouse notice.</p>
+<script>var sample = {variations: [{"id":124,"name":"Sample S"},{"id":125,"name":"Sample M"}]};</script></html>

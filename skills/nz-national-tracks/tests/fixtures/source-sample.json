@@ -1,0 +1,152 @@
+{
+  "layer": {
+    "serviceItemId": "c67fa9a4ccae429faae8461bb5f5866e",
+    "geometryType": "esriGeometryPolyline",
+    "objectIdField": "OBJECTID",
+    "name": "Tracks",
+    "editingInfo": {
+      "lastEditDate": 1796150248484,
+      "schemaLastEditDate": 1796150248484,
+      "dataLastEditDate": 1796150248484
+    },
+    "fields": [
+      {
+        "name": "Walk",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Short Walk",
+              "code": 2
+            }
+          ]
+        }
+      },
+      {
+        "name": "Bike",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Unknown",
+              "code": 99
+            }
+          ]
+        }
+      },
+      {
+        "name": "OffRoadVehicle",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Unknown",
+              "code": 99
+            }
+          ]
+        }
+      },
+      {
+        "name": "MobilityAccess",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Suitable for Mobility Access",
+              "code": "Yes"
+            }
+          ]
+        }
+      },
+      {
+        "name": "Horse",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Unknown",
+              "code": 99
+            }
+          ]
+        }
+      },
+      {
+        "name": "DogAccess",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Dogs NOT Allowed",
+              "code": "Prohibited"
+            }
+          ]
+        }
+      },
+      {
+        "name": "Status",
+        "domain": {
+          "type": "codedValue",
+          "codedValues": [
+            {
+              "name": "Open",
+              "code": "Open"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "geo": {
+    "type": "FeatureCollection",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "EPSG:4326"
+      }
+    },
+    "features": [
+      {
+        "type": "Feature",
+        "id": 20711,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              167.92661166601,
+              -44.6716780675187
+            ],
+            [
+              167.926401576116,
+              -44.6716237122773
+            ],
+            [
+              167.926329946252,
+              -44.6715754693627
+            ]
+          ]
+        },
+        "properties": {
+          "OBJECTID": 20711,
+          "Name": "Milford Foreshore Walk",
+          "MainTrail": null,
+          "Locality": null,
+          "Walk": 2,
+          "Bike": 99,
+          "Horse": 99,
+          "MobilityAccess": "Yes",
+          "OffRoadVehicle": 99,
+          "DogAccess": "Prohibited",
+          "Status": "Open",
+          "DataSupplier": "DOC Tracks",
+          "LocalAuthority": "Southland District",
+          "ConditionsOfUse": null,
+          "DateModified": 1796150187524,
+          "WebLink": null,
+          "DogWebLink": null,
+          "Description": null,
+          "ManagedBy": "Department of Conservation"
+        }
+      }
+    ]
+  }
+}

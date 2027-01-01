@@ -1,0 +1,129 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          172.66563,
+          -43.58965
+        ]
+      },
+      "properties": {
+        "publicid": "3468805",
+        "origintime": "2011-02-22T08:38:32.098Z",
+        "eventtype": "earthquake",
+        "modificationtime": "2013-08-14T15:57:00.000Z",
+        "depth": 5,
+        "depthtype": "operator assigned",
+        "magnitude": 4.007,
+        "magnitudetype": "ML",
+        "evaluationmethod": "GROPE",
+        "evaluationstatus": "reviewed",
+        "evaluationmode": "manual",
+        "earthmodel": "nz1dr",
+        "usedphasecount": 18,
+        "usedstationcount": 12,
+        "minimumdistance": 0.034,
+        "azimuthalgap": 130,
+        "magnitudeuncertainty": 0.268,
+        "originerror": 0.21826,
+        "magnitudestationcount": 29
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          172.67848,
+          -43.58213
+        ]
+      },
+      "properties": {
+        "publicid": "3468575",
+        "origintime": "2011-02-21T23:51:42.320Z",
+        "eventtype": "earthquake",
+        "modificationtime": "2013-08-14T15:56:00.000Z",
+        "depth": 5.4143,
+        "depthtype": "",
+        "magnitude": 6.2,
+        "magnitudetype": "Mw",
+        "evaluationmethod": "GROPE",
+        "evaluationstatus": "reviewed",
+        "evaluationmode": "manual",
+        "earthmodel": "nz1dr",
+        "usedphasecount": 40,
+        "usedstationcount": 36,
+        "minimumdistance": 0.022,
+        "azimuthalgap": 72,
+        "magnitudeuncertainty": 0,
+        "originerror": 0.26147,
+        "magnitudestationcount": 0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          178.37,
+          -25.702
+        ]
+      },
+      "properties": {
+        "publicid": "3479429",
+        "origintime": "2011-02-21T11:13:07.210Z",
+        "eventtype": "other",
+        "modificationtime": "2012-07-26T16:13:00.000Z",
+        "depth": 626,
+        "depthtype": "operator assigned",
+        "magnitude": 4.9,
+        "magnitudetype": "Mb",
+        "evaluationmethod": "GROPE",
+        "evaluationstatus": "reviewed",
+        "evaluationmode": "",
+        "earthmodel": "nz1dr",
+        "usedphasecount": 10,
+        "usedstationcount": 8,
+        "minimumdistance": 12.617,
+        "azimuthalgap": 345,
+        "magnitudeuncertainty": 0,
+        "originerror": 0.75642,
+        "magnitudestationcount": 0
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          178.339,
+          -25.886
+        ]
+      },
+      "properties": {
+        "publicid": "3705686",
+        "origintime": "2011-02-21T11:02:49.600Z",
+        "eventtype": "other",
+        "modificationtime": "2012-07-26T16:17:00.000Z",
+        "depth": 601,
+        "depthtype": "operator assigned",
+        "magnitude": 5.1,
+        "magnitudetype": "Mb",
+        "evaluationmethod": "GROPE",
+        "evaluationstatus": "reviewed",
+        "evaluationmode": "",
+        "earthmodel": "nz1dr",
+        "usedphasecount": 11,
+        "usedstationcount": 11,
+        "minimumdistance": 10.161,
+        "azimuthalgap": 337,
+        "magnitudeuncertainty": 0,
+        "originerror": 0.20388,
+        "magnitudestationcount": 0
+      }
+    }
+  ]
+}

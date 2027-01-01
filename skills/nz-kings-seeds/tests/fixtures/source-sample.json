@@ -1,0 +1,256 @@
+{
+  "collections": [
+    {
+      "handle": "beans",
+      "title": "Bean Seeds (Phaseolus vulgaris & others)",
+      "updated_at": "2026-12-24T01:08:18+13:00"
+    },
+    {
+      "handle": "carrot",
+      "title": "Carrot Seeds (Daucus carota)",
+      "updated_at": "2026-12-24T01:08:18+13:00"
+    },
+    {
+      "handle": "collard",
+      "title": "Collard",
+      "updated_at": "2026-12-22T01:07:06+13:00"
+    },
+    {
+      "handle": "spring-onion",
+      "title": "Spring Onion Seeds (Allium fistulosum)",
+      "updated_at": "2026-12-24T01:08:19+13:00"
+    },
+    {
+      "handle": "tomatoes",
+      "title": "Tomato Seeds (Solanum lycopersicum)",
+      "updated_at": "2026-12-24T01:08:18+13:00"
+    }
+  ],
+  "products": [
+    {
+      "id": 8269520929076,
+      "handle": "carrot-amsterdam-sprint",
+      "title": "Carrot Amsterdam Sprint",
+      "variants": [
+        {
+          "id": 45066932748596,
+          "product_id": 8269520929076,
+          "sku": "V8095.pkt",
+          "title": "1000 seeds",
+          "price": "4.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269551239476,
+      "handle": "organic-carrot-berlicum",
+      "title": "Organic Carrot Berlicum",
+      "variants": [
+        {
+          "id": 45067062083892,
+          "product_id": 8269551239476,
+          "sku": "O6014.pkt",
+          "title": "1000 seeds",
+          "price": "4.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8390354403636,
+      "handle": "carrot-black-nebula",
+      "title": "Carrot Black Nebula",
+      "variants": [
+        {
+          "id": 45570799632692,
+          "product_id": 8390354403636,
+          "sku": "V8359.pkt",
+          "title": "500 seeds",
+          "price": "6.00",
+          "available": false,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269520961844,
+      "handle": "carrot-kuroda-improved",
+      "title": "Carrot Kuroda Improved",
+      "variants": [
+        {
+          "id": 45066932912436,
+          "product_id": 8269520961844,
+          "sku": "V8096.pkt",
+          "title": "2000 seeds",
+          "price": "5.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8911736996148,
+      "handle": "carrot-nutri-orange",
+      "title": "Carrot Nutri-Orange F1",
+      "variants": [
+        {
+          "id": 47471563571508,
+          "product_id": 8911736996148,
+          "sku": "V8387.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8911699542324,
+      "handle": "carrot-nutri-purple-f1",
+      "title": "Carrot Nutri-Purple F1",
+      "variants": [
+        {
+          "id": 47471460450612,
+          "product_id": 8911699542324,
+          "sku": "V8385.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8911726477620,
+      "handle": "carrot-nutri-red-f1",
+      "title": "Carrot Nutri-Red F1",
+      "variants": [
+        {
+          "id": 47471550464308,
+          "product_id": 8911726477620,
+          "sku": "V8386.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8911581905204,
+      "handle": "carrot-nutri-white-f1",
+      "title": "Carrot Nutri-White F1",
+      "variants": [
+        {
+          "id": 47471285731636,
+          "product_id": 8911581905204,
+          "sku": "V8383.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8911690826036,
+      "handle": "carrot-nutri-yellow-f1",
+      "title": "Carrot Nutri-Yellow F1",
+      "variants": [
+        {
+          "id": 47471440789812,
+          "product_id": 8911690826036,
+          "sku": "V8384.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269520994612,
+      "handle": "carrot-paris-market",
+      "title": "Carrot Paris Market",
+      "variants": [
+        {
+          "id": 45066933076276,
+          "product_id": 8269520994612,
+          "sku": "V8097.pkt",
+          "title": "2000 seeds",
+          "price": "4.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269521092916,
+      "handle": "carrot-rainbow-blend-f1",
+      "title": "Carrot Rainbow Blend F1",
+      "variants": [
+        {
+          "id": 45066933436724,
+          "product_id": 8269521092916,
+          "sku": "V8099.pkt",
+          "title": "350 seeds",
+          "price": "6.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269521125684,
+      "handle": "carrot-scarlet-nantes",
+      "title": "Carrot Scarlet Nantes",
+      "variants": [
+        {
+          "id": 45066933535028,
+          "product_id": 8269521125684,
+          "sku": "V8100.pkt",
+          "title": "2000 seeds",
+          "price": "4.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269521158452,
+      "handle": "carrot-touchon",
+      "title": "Carrot Touchon",
+      "variants": [
+        {
+          "id": 45066933698868,
+          "product_id": 8269521158452,
+          "sku": "V8101.pkt",
+          "title": "1000 seeds",
+          "price": "4.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    },
+    {
+      "id": 8269551272244,
+      "handle": "organic-carrot-tendersweet",
+      "title": "Organic Carrot Tendersweet",
+      "variants": [
+        {
+          "id": 45067062247732,
+          "product_id": 8269551272244,
+          "sku": "O6015.pkt",
+          "title": "1000 seeds",
+          "price": "5.00",
+          "available": true,
+          "updated_at": "2026-12-24T01:19:58+13:00"
+        }
+      ]
+    }
+  ],
+  "count_html": "<span class=\"boost-pfs-filter-total-product\">14 Products</span>"
+}

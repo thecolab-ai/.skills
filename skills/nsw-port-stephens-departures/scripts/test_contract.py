@@ -53,6 +53,19 @@ def main():
     assert data["meta"]["paging_complete"] and data["meta"]["matched"] == 1
     assert data["results"][0]["departure"] == "2026-01-31T11:30:00+11:00"
     assert invoke("--match", "island", "--day", "tomorrow")["meta"]["selected_date"] == "2026-02-01"
+    # The source can repeat a time and its event. Neither copy establishes
+    # which sailing or label is current. The other dated departure is verified.
+    table, script = PAGE.split('id="json-ld-departures">')
+    listing = json.loads(script.removesuffix("</script>"))
+    listing["itemListElement"].append(dict(listing["itemListElement"][0], position=3))
+    listing["numberOfItems"] += 1
+    duplicate = (table.replace("11:30 am", "11:30 am<br>11:30 am (sold out)")
+                 + 'id="json-ld-departures">' + json.dumps(listing) + "</script>")
+    partial = invoke(page=duplicate)
+    assert partial["results"] == invoke()["results"][1:]
+    assert partial["meta"]["skipped_count"] == 2 and not partial["meta"]["paging_complete"]
+    assert all("Duplicate displayed departure" in entry for entry in partial["meta"]["skipped"])
+    invoke("--day", "today", page=duplicate, expected=6)
     empty = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", PAGE, flags=re.S)
     empty = re.sub(r'"numberOfItems": 2, .*?</script>', '"numberOfItems": 0, "itemListElement": []}</script>', empty)
     zero = invoke(page=empty)
@@ -70,6 +83,9 @@ def main():
     mixed_board = PAGE.replace("<table>", f"<p>{cli.OUTAGE_NOTICE}</p><table>", 1)
     invoke(page=mixed_board, expected=6)
     for notice in (
+            f'<p aria-hidden="true">{cli.OUTAGE_NOTICE}</p>',
+            '<style>#board-status {display: block !important}</style>'
+            f'<p id="board-status" style="display:none">{cli.OUTAGE_NOTICE}</p>',
             "<p>Live departure\ninformation is temporarily unavailable.</p>",
             "<p>Live dep<em>ar<strong>ture</strong></em> information is temporarily unavailable.</p>",
             "<p>LIVE&nbsp;DEPARTURE INFORMATION IS TEMPORARILY UNAVAIL&#65;BLE.</p>",

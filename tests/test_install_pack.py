@@ -18,7 +18,8 @@ class InstallPackTests(unittest.TestCase):
             cwd=ROOT,
             text=True,
             capture_output=True,
-            timeout=15,
+            # The full public-data pack copies over a thousand skill folders.
+            timeout=60 if args[0] == "nz-public-data" else 15,
             check=False,
         )
 

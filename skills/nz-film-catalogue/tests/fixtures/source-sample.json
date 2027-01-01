@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"title": "A Fine Weekend", "format": "Short", "productionYear": "1998", "genre": "Drama",
+     "region": "New Zealand", "availableToWatch": false, "url": "https://www.nzfilm.co.nz/films/fine-weekend"}
+  ],
+  "meta": {"pagination": {"total": 181, "count": 1, "per_page": 20, "current_page": 10,
+    "total_pages": 10, "links": {"previous": "https://www.nzfilm.co.nz/api/search/films?q=love&pg=9"}}}
+}

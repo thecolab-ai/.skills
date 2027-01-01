@@ -530,8 +530,9 @@ class Page:
             self._memo[key] = not self._hides(node, certain) and (node.parent is None or self.displayed(node.parent, certain))
         return self._memo[key]
 
-    def lines(self, node: Node | None = None, *, certain: bool = False, skip=None) -> list[str]:
-        """The displayed text under *node*, split where a browser starts a new line or box, without what *skip* picks."""
+    def lines(self, node: Node | None = None, *, certain: bool = False, skip=None,
+              include_hidden: bool = False) -> list[str]:
+        """Return text split at block boundaries. Include hidden DOM text when visibility cannot safely be assumed."""
         found, words = [], []
 
         def cut() -> None:
@@ -549,13 +550,13 @@ class Page:
                 words.append(item)
             elif skip and skip(item):
                 cut()
-            elif self.displayed(item, certain):
+            elif (item.tag not in NOT_TEXT if include_hidden else self.displayed(item, certain)):
                 block = item.tag in BLOCK
                 if block:
                     cut()
                     stack.append(None)
                 # Text directly in a closed <details> belongs to no element of its own.
-                shut = not certain and item.tag == "details" and "open" not in item.attrs
+                shut = not (certain or include_hidden) and item.tag == "details" and "open" not in item.attrs
                 stack.extend(child for child in reversed(item.children) if not (shut and isinstance(child, str)))
         cut()
         return found

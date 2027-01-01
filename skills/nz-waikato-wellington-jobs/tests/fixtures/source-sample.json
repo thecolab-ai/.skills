@@ -1,0 +1,34 @@
+{
+  "listing": {
+    "Offset": 0,
+    "Limit": 25,
+    "TotalJobsCount": 2,
+    "SiteNumber": "CX_1",
+    "requisitionList": [
+      {
+        "Id": "1234",
+        "Title": "Pūkenga | Lecturer",
+        "PrimaryLocation": "Kelburn, Wellington, New Zealand",
+        "PostedDate": "2026-12-17",
+        "PostingEndDate": null
+      },
+      {
+        "Id": "4567",
+        "Title": "Music Fellow",
+        "PrimaryLocation": "Kelburn, Wellington, New Zealand",
+        "PostedDate": "2026-12-08",
+        "PostingEndDate": null
+      }
+    ]
+  },
+  "detail": {
+    "Id": "4567",
+    "Title": "Music Fellow",
+    "PrimaryLocation": "Kelburn, Wellington, New Zealand",
+    "ExternalPostedStartDate": "2026-12-08T04:14:39+00:00",
+    "ExternalPostedEndDate": "2027-02-15T10:55:00+00:00",
+    "JobSchedule": "Full time",
+    "RequisitionType": "Professional - Fixed term",
+    "WorkplaceType": "On-site"
+  }
+}

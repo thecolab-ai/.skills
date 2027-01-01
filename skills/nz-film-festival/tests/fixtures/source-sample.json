@@ -1,0 +1,6 @@
+{
+  "header": "<h1 class=\"article-title\">Searching the festival archive for <em class=\"query\">Love</em> returned 1 result</h1>",
+  "card": "<article class=\"card film-card js-film-card archive-card\"><h3 class=\"title js-title\"><a href=\"/2017/archive-1/kiki-love-to-love/\" itemprop=\"url\"><span itemprop=\"name\">Kiki, Love to Love</span></a></h3><h4 class=\"title-extra\" itemprop=\"alternateTitle\">Kiki, el amor se hace</h4><span itemprop=\"director\">Example</span></article>",
+  "show": "<h4>Screened as part of <a href=\"/2017/\">2017</a></h4><header class=\"article-header js-article-header film-info\"><h1><span itemprop=\"name\">Kiki, Love to Love</span><span class=\"year\" itemprop=\"copyrightYear\">2016</span></h1><a class=\"director\" itemprop=\"director\">Example</a></header><section class=\"screening-meta\"><div class=\"film-geo\">Spain &bull; In Spanish with English subtitles</div><span itemprop=\"duration\" content=\"PT102M\">102 minutes</span></section>",
+  "movie": {"@type": "Movie", "name": "Kiki, Love to Love", "url": "https://www.nziff.co.nz/2017/archive-1/kiki-love-to-love/", "@id": "https://www.nziff.co.nz/2017/archive-1/kiki-love-to-love/", "dateModified": "2023-09-19"}
+}

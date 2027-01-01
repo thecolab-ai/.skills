@@ -1,0 +1,36 @@
+[
+  {
+    "B1": "Savings accounts",
+    "C1": "Savings accounts",
+    "D1": "Savings accounts",
+    "E1": "Cash PIE",
+    "B2": "Including bonus",
+    "C2": "Excluding bonus",
+    "D2": "Unconditional",
+    "A4": "Unit",
+    "B4": "%pa",
+    "C4": "%pa",
+    "D4": "%pa",
+    "E4": "%pa",
+    "A5": "Series Id",
+    "B5": "INRD.MAD21",
+    "C5": "INRD.MAD22",
+    "D5": "INRD.MAD23",
+    "E5": "INRD.MAD3",
+    "A6": "42766",
+    "B6": "2.4",
+    "C6": "0.41",
+    "D6": "1.18",
+    "E6": "1.31",
+    "A124": "46356",
+    "B124": "2.11",
+    "C124": "0.54",
+    "D124": "1.27",
+    "E124": "1.36"
+  },
+  {
+    "B2": "New interest bearing call savings account interest rates - B25",
+    "A4": "Published Date",
+    "B4": "46363"
+  }
+]

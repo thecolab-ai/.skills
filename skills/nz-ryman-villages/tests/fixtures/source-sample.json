@@ -1,0 +1,44 @@
+{
+  "options": "<label for=\"option_townhouse\">Townhouse</label>\n<label for=\"option_apartment\">Apartment</label>\n<label for=\"option_assistedliving\">Assisted Living</label>\n<label for=\"option_resthome\">Rest Home</label>\n<label for=\"option_hospital\">Hospital</label>\n<label for=\"option_dementia\">Dementia</label>\n<label for=\"option_respite\">Respite</label>\n<label for=\"option_palliativecare\">Palliative Care</label>",
+  "records": [
+    {
+      "hidden": false,
+      "village_name": "Karaka",
+      "village_address": "250 Hingaia Road, Karaka, Auckland",
+      "region_name": "Auckland",
+      "living_options": [
+        "apartment",
+        "hospital",
+        "dementia",
+        "townhouse",
+        "assistedliving",
+        "resthome",
+        "respite",
+        "palliativecare"
+      ],
+      "label": {
+        "name": "Planned Village"
+      }
+    },
+    {
+      "hidden": false,
+      "village_name": "Bert Sutcliffe",
+      "village_address": "2 Rangatira Rd, Birkenhead, Auckland 0626",
+      "region_name": "Auckland",
+      "living_options": [
+        "apartment",
+        "hospital",
+        "dementia",
+        "assistedliving",
+        "resthome",
+        "respite",
+        "palliativecare"
+      ],
+      "label": null
+    }
+  ],
+  "cards": [
+    "<div class=\"card\" data-location=\"auckland\" data-living-options=\"apartment,hospital,dementia,townhouse,assistedliving,resthome,respite,palliativecare\"> <div class=\"card__label\" style=\"background-color:#FCF8F3\"> Planned Village </div> <div class=\"card__content\"> <div class=\"card__intro\">Auckland</div> <h3><a class=\"card__link\" href=\"https://www.rymanhealthcare.co.nz/retirement-villages/auckland/karaka\">Karaka</a></h3> <div class=\"card__info\"> <div class=\"card__info-row\"> <svg width=\"16\" height=\"16\"><use xlink:href=\"#location-marker-icon\"></use></svg> 250 Hingaia Road, Karaka, Auckland </div></div></div></div>",
+    "<div class=\"card\" data-location=\"auckland\" data-living-options=\"apartment,hospital,dementia,assistedliving,resthome,respite,palliativecare\"> <div class=\"card__content\"> <div class=\"card__intro\">Auckland</div> <h3><a class=\"card__link\" href=\"https://www.rymanhealthcare.co.nz/retirement-villages/auckland/bert-sutcliffe\">Bert Sutcliffe</a></h3> <div class=\"card__info\"> <div class=\"card__info-row\"> <svg width=\"16\" height=\"16\"><use xlink:href=\"#location-marker-icon\"></use></svg> 2 Rangatira Rd, Birkenhead, Auckland 0626 </div></div></div></div>"
+  ]
+}

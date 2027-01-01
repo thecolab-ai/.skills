@@ -1,0 +1,11 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <ttl>60</ttl>
+    <generator>acast.com</generator>
+    <title>History of Aotearoa New Zealand</title>
+    <link>https://historyaotearoa.com</link>
+    <atom:link href="https://feeds.acast.com/public/shows/646b293a1848550012cb049c" rel="self" type="application/rss+xml" />
+    <copyright>© 2025 Thomas Rillstone</copyright>
+    <description>In this “unashamedly homegrown” podcast we tell the story of our islands</description>
+  </channel>
+</rss>

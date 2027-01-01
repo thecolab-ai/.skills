@@ -1,0 +1,12 @@
+{
+  "submitted": "Friday, December 11, 2026 12:14 PM",
+  "weekEnding": "Week 50 ending Sunday December 13th 2026",
+  "top10": [{"rank": 1, "artist": "Example", "track": "Sample"}],
+  "hitPicks": {
+    "ninetyFiveB": {"artist": "A", "track": "One | Two"},
+    "radioActive": {"artist": "B", "track": "Three"},
+    "radioControl": {"artist": "C", "track": "Four"},
+    "radioOne": {"artist": "D", "track": "Five"},
+    "rdu": {"artist": "E", "track": "Six"}
+  }
+}
