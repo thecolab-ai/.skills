@@ -27,9 +27,7 @@
 - GBIF stalled on every request sent with `nzfetch`'s full browser headers. The short set, `browser_headers=False`, works.
 - Some specimens are filed oddly because GBIF could not match the museum's name. Neither museum has a record under tuatara (*Sphenodon*).
 
-For a tied scientific name, the skill checks exact common names and then looks for exact species matches with specimens in the selected museums. Multiple scientific keys can be included for the same binomial in one family.
-
-Common names must carry GBIF's English (`eng`) or Māori (`mri`) tag. If exact names span genera, the selected collections must narrow the candidates to one genus. For an empty genus search, a word in a longer name must end the name before any parenthetical explanation, as in “Tree wētā” or “Mōhua (Yellowhead)”. Several such species must share a known order. Conflicting readings give an ambiguity error with scientific names to try.
+`scripts/gbif.py` is the same file in each of this set of GBIF skills.
 
 ## Terms and robots
 

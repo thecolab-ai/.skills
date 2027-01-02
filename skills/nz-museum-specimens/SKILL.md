@@ -45,7 +45,7 @@ The first three take `--museum tepapa|auckland|both`, `--limit` (20 by default, 
 
 - `meta.museums` holds the total matching at each museum. Quote those totals, not the number of rows returned. More rows come with `--offset` set to `next_offset`.
 - **None listed does not mean none held.** The museums have only put part of their collections on GBIF. Te Papa publishes plants, molluscs and arthropods here, so its birds, fish and mammals are missing. Run `collections` to see what is covered. The counts there are not the size of a museum's collection.
-- **Check how the name was read.** `meta.name` shows the taxon matched. An English or Māori common name can fit several species. If a genus has no specimens, the search also checks the last word of longer names. Check all names when the match says `part of a common name`. Give a more specific name if ambiguity remains. An old name is followed to its accepted one, given in `accepted_name`.
+- **Check how the name was read.** `meta.name` shows the taxon matched. If GBIF reports an ambiguous scientific name, give a more specific name. A common name must match exactly and can fit several species. An old name is followed to its accepted one, given in `accepted_name`.
 - GBIF returns each museum’s records separately. Check the dates before calling a specimen the newest. `collected` is the date as published. A date of 1 January on an old specimen may stand for the year alone.
 - `type_status` can hold several values. It is empty when the specimen is not listed as a type.
 - `museum_page` is the museum's own page. `record_changed` is when the museum changed the record, and `indexed` is when GBIF last read it.
@@ -55,7 +55,7 @@ Collectors' names, coordinates and collection places are left out on purpose. Th
 
 ## Errors
 
-Exit 2 is an ambiguous or unknown name, type status or option, 4 blocked or rate limited, 5 a network failure and 6 a changed reply.
+Exit 2 is an unknown name, type status or option, 4 blocked or rate limited, 5 a network failure and 6 a changed reply.
 
 ## Terms
 

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import heapq
 import html
 import re
 import unicodedata
 from datetime import datetime
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import urlencode
 
 from provenance import add_spatial_arguments
@@ -96,22 +97,47 @@ def search(args: argparse.Namespace, src: Source, modes: list[str]) -> tuple[lis
     extra: dict[str, Any] = {f"field_jurisdiction[{NEW_ZEALAND}]": NEW_ZEALAND, "sort_by": "latest" if by_report else "incident"}
     if args.status:
         extra[f"field_status[{STATUSES[args.status]}]"] = STATUSES[args.status]
+    query = " ".join(args.words)
     if words:
-        # TAIC indexes older reports without macrons. Preserve punctuation in the query.
-        extra["search_api_fulltext"] = unicodedata.normalize("NFD", " ".join(args.words)).replace("\u0304", "")
+        extra["search_api_fulltext"] = query
     for name, bound in zip(("min", "max"), spans["incident_date"]):
         if bound:
             extra[f"field_date[{name}]"] = bound
 
+    decomposed = unicodedata.normalize("NFD", query)
+    has_macron = "\u0304" in decomposed
     rows, skipped, text_only, unmapped, more = [], [], 0, 0, False
-    for record in register(src, "investigation", modes, extra):
-        try:
-            row = inquiry(record)
-            if row["mode"] not in modes:
-                raise ValueError(f"it is a {row['mode']} record")
-        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
-            skipped.append(f"{label(record)}: {exc!r}")
-            continue
+
+    def records(params: dict) -> Iterator[dict]:
+        for record in register(src, "investigation", modes, params):
+            try:
+                row = inquiry(record)
+                if row["mode"] not in modes:
+                    raise ValueError(f"it is a {row['mode']} record")
+            except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+                issue = f"{label(record)}: {exc!r}"
+                if not has_macron or not record.get("field_incident_id") or issue not in skipped:
+                    skipped.append(issue)
+                continue
+            yield row
+
+    matches = records(extra)
+    # TAIC indexes both spellings. Merge the two paged searches before filtering or limiting.
+    if has_macron:
+        plain_query = unicodedata.normalize("NFC", decomposed.replace("\u0304", ""))
+        alternate = records({**extra, "search_api_fulltext": plain_query})
+
+        def date_key(row: dict) -> str:
+            return (row["published_date"] or row["interim_report_date"] or "") if by_report else row["incident_date"]
+
+        matches = heapq.merge(matches, alternate, key=date_key, reverse=True)
+
+    seen = set()
+    for row in matches:
+        if has_macron:
+            if row["number"] in seen:
+                continue
+            seen.add(row["number"])
         # The register ignores a report-date filter, so dates and status are checked here.
         published = row["published_date"] or row["interim_report_date"]
         low, _ = spans["published"]

@@ -114,30 +114,25 @@ def common_name_rows(text):
             return
 
 
-def taxon(text, kingdoms=(), base=None, more=""):
-    """GBIF's keys for a scientific or common name in the dataset."""
+def taxon(text, kingdoms=(), only=None, more=""):
+    """GBIF's keys for a scientific or common name. ``only`` holds the species keys that count."""
     match = {}
     for kingdom in ("", *kingdoms):
         match = get("species/match", [("name", text), ("strict", "true"), *([("kingdom", kingdom)] if kingdom else [])])
         if match.get("matchType") != "NONE" or "multiple" not in (match.get("note") or "").casefold():
             break
-    scientific = None
     kind = match.get("matchType")
     if kind == "EXACT" or (kind == "HIGHERRANK" and plain(match.get("canonicalName") or "") == plain(text)):
         key = match.get("acceptedUsageKey") or match["usageKey"]
         accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
-        scientific = [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
-                             **({"accepted_name": accepted} if accepted else {})}
-        # A species facet omits higher ranks. Count the whole taxon, including descendants.
-        if base is None or " " in plain(text) or search([*base, ("taxonKey", key)])[1]:
-            return scientific
-    only = values(base, "speciesKey") if base is not None else None
+        return [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
+                       **({"accepted_name": accepted} if accepted else {})}
     want, exact, loose = plain(text), {}, {}
     for row in common_name_rows(text):
         key = row.get("speciesKey")
         if not key or (only is not None and str(key) not in only):
             continue
-        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri")}
+        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
         if want in names:
             exact[key] = row["species"]
         elif only is not None and any(f" {want} " in f" {n} " for n in names):
@@ -145,8 +140,6 @@ def taxon(text, kingdoms=(), base=None, more=""):
     found = exact or loose
     if found:
         return list(found), {"asked": text, "read_as": "common name" if exact else "part of a common name", "names": sorted(set(found.values()))}
-    if scientific:
-        return scientific
     near = get("species/match", [("name", text)])
     if near.get("matchType") == "FUZZY":
         more = f" Did you mean {near['scientificName']}?" + more

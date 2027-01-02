@@ -37,13 +37,9 @@ def specimen(record, museum):
     }
 
 
-def selected(museum):
-    return list(MUSEUMS) if museum == "both" else [{"tepapa": "Te Papa", "auckland": "Auckland Museum"}[museum]]
-
-
 def answer(args, params, extra):
     """Ask each museum separately, so that one museum's many records do not hide the other's."""
-    chosen = selected(args.museum)
+    chosen = list(MUSEUMS) if args.museum == "both" else [{"tepapa": "Te Papa", "auckland": "Auckland Museum"}[args.museum]]
     results, museums, skipped, warnings, failure = [], [], [], [], None
     for museum in chosen:
         try:
@@ -85,14 +81,14 @@ def answer(args, params, extra):
     return result_envelope(results, meta)
 
 
-def named(text, museum="both"):
-    keys, read = gbif.taxon(text, base(*selected(museum)))
+def named(text):
+    keys, read = gbif.taxon(text)
     return [("taxonKey", k) for k in keys], read
 
 
 def search(args):
     gbif.check_page(args)
-    params, read = named(args.name, args.museum)
+    params, read = named(args.name)
     return answer(args, params, {"name": read})
 
 
@@ -108,7 +104,7 @@ def types(args):
     kind = [k for k in kinds if gbif.plain(k) == gbif.plain(args.kind)]
     if not kind:
         raise gbif.InputError(f"No type status fits {args.kind!r}. Use one of: {'; '.join(kinds)}")
-    params, read = named(args.name, args.museum) if args.name else ([], None)
+    params, read = named(args.name) if args.name else ([], None)
     return answer(args, [("typeStatus", kind[0]), *params], {"type_status": kind[0], "name": read})
 
 
@@ -142,13 +138,13 @@ def build_parser():
     parser = gbif.Parser(description=__doc__, allow_abbrev=False)
     sub = parser.add_subparsers(dest="command", required=True, parser_class=gbif.Parser)
     item = sub.add_parser("search", help="specimens of a species, genus or family", allow_abbrev=False)
-    item.add_argument("name", help="scientific or common name")
+    item.add_argument("name", help="scientific name, or an exact common name")
     gbif.options(item, search)
     item = sub.add_parser("accession", help="the specimen with this catalogue number", allow_abbrev=False)
     item.add_argument("number")
     gbif.options(item, accession)
     item = sub.add_parser("types", help="type specimens", allow_abbrev=False)
-    item.add_argument("name", nargs="?", help="scientific or common name")
+    item.add_argument("name", nargs="?", help="scientific name, or an exact common name")
     item.add_argument("--kind", default="Holotype", help="Holotype (default), Paratype, Lectotype and so on")
     gbif.options(item, types)
     for item in sub.choices.values():

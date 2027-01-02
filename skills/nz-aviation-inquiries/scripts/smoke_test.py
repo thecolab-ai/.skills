@@ -15,10 +15,48 @@ def feed(records=RECORDS, size=4):
     return {(f"&page={n}" if n else FEED): json.dumps(p).encode() for n, p in enumerate(pages)}
 
 
-def check_fixture():
+def check_macrons():
+    # One shared hit, then different second pages. Each search ends independently.
+    marked, plain = "search_api_fulltext=Kaik%C5%8Dura", "search_api_fulltext=Kaikoura"
+    first, second, third, fourth = RECORDS[:4]
+    replies = {
+        marked: json.dumps([second]).encode(), marked + "&page=1": json.dumps([third]).encode(),
+        plain: json.dumps([first, second]).encode(), plain + "&page=1": json.dumps([fourth]).encode(),
+        "&page=2": b"[]",
+    }
+    expected = [cli.taic.label(r) for r in RECORDS[:4]]
+    for limit in (2, 3, 4):
+        code, data = ask("search", "Kaikōura", "--full-text", "--limit", str(limit), replies=replies)
+        assert code == 0 and [r["number"] for r in data["results"]] == expected[:limit]
+        meta = data["meta"]
+        assert meta["count"] == limit and meta["more_available"] == (limit < 4) and not meta["partial"]
+
+    code, data = ask("search", "Kaikōura", replies=replies)
+    assert code == 0 and not data["results"] and data["meta"]["report_text_only"] == 4
+    damaged = json.dumps([{**third, "field_status": []}]).encode()
+    for other in (b"[]", damaged):
+        code, data = ask("search", "Kaikōura", "--full-text",
+                         replies={**replies, marked + "&page=1": damaged, plain + "&page=1": other})
+        assert code == 0 and data["meta"]["partial"] and data["meta"]["skipped_count"] == 1
+
+    # The older incident has a newer final report than the other inquiry’s interim report.
+    interim, final = RECORDS[1], RECORDS[3]
+    code, data = ask("search", "Kaikōura", "--full-text", "--sort", "latest-report",
+                     replies={marked: json.dumps([interim]).encode(), plain: json.dumps([final]).encode(),
+                              "&page=1": b"[]"})
+    assert code == 0 and [r["number"] for r in data["results"]] == [cli.taic.label(final), cli.taic.label(interim)]
+
     seen = []
-    code, data = ask("search", "Whangārei", replies={FEED: b"[]"}, seen=seen)
-    assert code == 0 and not data["results"] and "search_api_fulltext=Whangarei" in seen[0]
+    code, data = ask("search", "Kaikoura", replies={FEED: b"[]"}, seen=seen)
+    assert code == 0 and len(seen) == 1 and plain in seen[0]
+    for failed in (marked, plain):
+        code, data = ask("search", "Kaikōura", "--full-text",
+                         replies={**replies, failed + "&page=1": cli.nzfetch.FetchError("timed out")})
+        assert code == 5 and not data["results"]
+
+
+def check_fixture():
+    check_macrons()
 
     code, data = ask("search", replies=feed())
     check_envelope(code, data)

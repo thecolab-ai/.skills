@@ -113,89 +113,27 @@ def common_name_rows(text):
             return
 
 
-def held_species(text, holdings):
-    # The same binomial can refer to unrelated taxa. Keep exact spellings
-    # represented in the collections, including duplicate keys within a family.
-    detail = get("species/match", [("name", text), ("strict", "true"), ("verbose", "true")])
-    candidates = {}
-    for row in detail.get("alternatives", []):
-        if row["matchType"] == "EXACT" and row["rank"] == "SPECIES" and plain(row["canonicalName"]) == plain(text):
-            candidates.setdefault(row.get("acceptedUsageKey") or row["usageKey"], row)
-    held = {k: r for k, r in candidates.items() if search([*holdings, ("taxonKey", k)])[1]}
-    families = {r.get("familyKey") for r in held.values()}
-    if len(held) == 1 or (len(families) == 1 and None not in families):
-        return list(held), {"asked": text, "read_as": "scientific name", "names": [r["scientificName"] for r in held.values()]}
-
-
-def ambiguous_common_name(text, names):
-    candidates = ", ".join(sorted(set(names.values())))
-    raise InputError(f"{text!r} is ambiguous. Use a scientific name. Candidates: {candidates}.")
-
-
-def taxon(text, holdings=None):
-    """GBIF's keys for a scientific or common name in the selected collections."""
+def taxon(text):
+    """GBIF's keys for a scientific or exact common name."""
     match = get("species/match", [("name", text), ("strict", "true")])
     kind = match.get("matchType")
-    ambiguous = kind == "NONE" and "multiple" in (match.get("note") or "").casefold()
-    scientific = None
+    if kind == "NONE" and "multiple" in (match.get("note") or "").casefold():
+        raise InputError(f"GBIF reports an ambiguous scientific name for {text!r}. Give a more specific name.")
     if kind == "EXACT" or (kind == "HIGHERRANK" and plain(match.get("canonicalName") or "") == plain(text)):
         key = match.get("acceptedUsageKey") or match["usageKey"]
         accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
-        scientific = [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
-                             **({"accepted_name": accepted} if accepted else {})}
-        # A single word can also be the name of an unrelated genus.
-        if holdings is None or " " in plain(text) or search([*holdings, ("taxonKey", key)])[1]:
-            return scientific
-    want, found, loose = plain(text), {}, {}
-    orders, descriptive = set(), set()
-    untagged = False
+        return [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
+                       **({"accepted_name": accepted} if accepted else {})}
+    want, found = plain(text), {}
     for row in common_name_rows(text):
         key = row.get("speciesKey")
         if not key:
             continue
-        for entry in row.get("vernacularNames", []):
-            name = entry["vernacularName"]
-            if entry.get("language") not in ("eng", "mri"):
-                if not entry.get("language") and plain(name) == want:
-                    untagged = True
-                continue
-            if plain(name) == want:
-                found[key] = row["species"]
-            elif scientific and want in plain(name).split():
-                loose[key] = row["species"]
-                orders.add(row.get("order"))
-                # "Tree wētā" and "Mōhua (Yellowhead)" identify the animal.
-                # A modifier alone, as in "moa tree", is insufficient.
-                if plain(name.partition("(")[0]).split()[-1:] == [want]:
-                    descriptive.add(key)
-    if found or loose:
-        names = found or loose
-        # A group such as wētā can span several families within one order.
-        mixed = len(loose) > 1 and (len(orders) != 1 or None in orders)
-        if not found and (mixed or descriptive != loose.keys()):
-            ambiguous_common_name(text, loose)
-        if found and holdings is not None and len({n.split()[0] for n in found.values()}) > 1:
-            # Several exact names can fit. Only the species in these collections count.
-            held = values([*holdings, *(("taxonKey", k) for k in found)], "speciesKey")
-            names = {k: n for k, n in found.items() if str(k) in held}
-            if not names and scientific:
-                return scientific
-            if len({n.split()[0] for n in names.values()}) != 1:
-                ambiguous_common_name(text, names or found)
-        elif scientific and not search([*holdings, *(("taxonKey", k) for k in names)])[1]:
-            return scientific  # Keep the original reading when both interpretations are empty.
-        return list(names), {"asked": text, "read_as": "common name" if found else "part of a common name",
-                             "names": sorted(set(names.values()))}
-    if untagged:
-        raise InputError(f"{text!r} is ambiguous. No English or Māori tag confirms the common name. Use a scientific name.")
-    if scientific:
-        return scientific
-    if ambiguous:
-        if holdings is not None and " " in want:
-            resolved = held_species(text, holdings)
-            if resolved:
-                return resolved
-        raise InputError(f"GBIF reports an ambiguous scientific name for {text!r}. Give a more specific name.")
+        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
+        if want in names:
+            found[key] = row["species"]
+    if found:
+        return list(found), {"asked": text, "read_as": "common name", "names": sorted(set(found.values()))}
     near = get("species/match", [("name", text)])
     more = f" Did you mean {near['scientificName']}?" if near.get("matchType") == "FUZZY" else ""
     raise InputError(f"GBIF does not know {text!r} as a scientific name, or as an exact common name.{more}")
