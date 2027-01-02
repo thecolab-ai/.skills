@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-27",
-  "skill_count": 1813,
+  "last_verified": "2026-12-30",
+  "skill_count": 1819,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -27632,6 +27632,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-aviation-notification-statistics",
+      "description": "Get the number of aviation accidents and incidents notified to New Zealand's Transport Accident Investigation Commission (TAIC) each financial year, with active inquiries and reports published, from its annual reports. Rail and maritime are available too. Covers 2016/17 to the newest report. Use for \"how many aviation incidents were notified to TAIC last year\", \"how many TAIC investigations are active\" or a year-by-year trend. Does not count every incident reported to the Civil Aviation Authority, and has no deaths, injuries, airlines or monthly figures.",
+      "path": "skills/nz-aviation-notification-statistics",
+      "category": "transport",
+      "source_owner": "Transport Accident Investigation Commission",
+      "source_type": "official",
+      "source_url": "https://taic.org.nz/publications?field_publication_type=6",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "taic.org.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-avo-tree",
       "description": "Check New Zealand avocado box prices from The Avo Tree. Find Hass, Reed and GEM box labels, one-off and subscription prices including GST, stock and season labels and the shop banner. No ordering or delivery quotes.",
       "path": "skills/nz-avo-tree",
@@ -29278,6 +29303,32 @@
         "chookmanor.co.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-christchurch-track-access",
+      "description": "Check whether a Christchurch or Banks Peninsula, New Zealand council walking track or mountain bike track is listed as open, partially open or closed, and the warning on it: Port Hills tracks, Rapaki, Bottle Lake Forest, Okuti, Crater Rim Walkway. Also gives dog rules, bike grade, distance, walking time and wheelchair access. Christchurch City Council records only, not live weather closures, DOC tracks elsewhere or Christchurch Adventure Park.",
+      "path": "skills/nz-christchurch-track-access",
+      "category": "recreation",
+      "source_owner": "Christchurch City Council",
+      "source_type": "official",
+      "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/HardSurface/FeatureServer/6",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "gis.ccc.govt.nz",
+        "www.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -32058,6 +32109,31 @@
         "thelevel.org.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-dss-flexible-funding",
+      "description": "Reads the current rules for disability flexible funding in New Zealand from Disability Support Services: which purchases need prior approval (equipment, overseas travel, therapies, items over the dollar limit), what each host support tier (1 to 4) means, what the funding can and cannot pay for, and the policy documents. Covers Individualised Funding (IF), Enhanced IF, Carer Support and hosted Enabling Good Lives budgets, and the separate Choice in Community Living rules. Use for 'can I use my IF funding for overseas travel' or 'what is tier 3 host support'. Does not decide approvals, tiers or eligibility, or give funding amounts for a person.",
+      "path": "skills/nz-dss-flexible-funding",
+      "category": "social-policy",
+      "source_owner": "Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.disabilitysupport.govt.nz/disabled-people/flexible-funding",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.disabilitysupport.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -35282,6 +35358,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-land-access-cases",
+      "description": "Find the Outdoor Access Commission's (Herenga ā Nuku) New Zealand casework near a place: overseas investment (OIO) consents with public access conditions, enquiries about stopping unformed legal 'paper' roads, and high country tenure reviews, with status and dates. Use for 'has the paper road here been looked at for stopping' or 'OIO access conditions near Wānaka'. A dated snapshot, not consent decisions, council road notices, tracks open to walk or legal advice.",
+      "path": "skills/nz-land-access-cases",
+      "category": "government",
+      "source_owner": "Herenga ā Nuku Aotearoa, the Outdoor Access Commission",
+      "source_type": "official",
+      "source_url": "https://maps.herengaanuku.govt.nz/maps/rest/services/Herenga_a_Nuku_Cases/MapServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "maps.herengaanuku.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-land-layers",
       "description": "Look up basic land facts at a New Zealand point: national soil drainage class, mapped land use in 1989 and 2020, and the nearest mapped river, each with its source, scale, date and licence. Use for is this land well drained, was it in forest in 1990, dairy or non-dairy grazing, which stream is closest. Not for slope or elevation (use nz-stac), detailed soil maps (S-map), land use capability, erosion class, titles or owners.",
       "path": "skills/nz-land-layers",
@@ -36482,6 +36583,31 @@
         "www.msd.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-msd-policy-changes",
+      "description": "What has changed in Work and Income (WINZ/MSD) policy: benefits, allowances, how income and assets are treated, residence rules, medical reviews, student support. Lists the official changes to MSD's public policy manual by date or topic, this week or back to 1999, with links to the changed pages. Use for \"what's new at Work and Income\" or \"has the rule on X changed\". Not for current rates (use winz-rates-nz), benefit numbers (use msd-benefits-nz), news coverage or service outages.",
+      "path": "skills/nz-msd-policy-changes",
+      "category": "social-policy",
+      "source_owner": "Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://map.workandincome.govt.nz/map/changes/map-changes.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "map.workandincome.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -41930,6 +42056,31 @@
         "docs.google.com"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-worksafe-gas-cylinders",
+      "description": "Look up New Zealand gas cylinder approvals in WorkSafe's records: a LAB number stamped on an LPG, scuba, CO2, oxygen or welding cylinder, special (SP) cylinders by serial number, approved LPG cylinder valves and regulators (CYF numbers), recognised or withdrawn cylinder inspection agencies, and which cylinder design standards (AS, ISO, DOT, BS EN) are approved or withdrawn. Use to check whether a cylinder is withdrawn, must not be filled, or can be imported. Does not cover UN cylinders (no record exists), whether one cylinder is in test, where to get it tested, gas prices or bottle swaps.",
+      "path": "skills/nz-worksafe-gas-cylinders",
+      "category": "government",
+      "source_owner": "WorkSafe New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.worksafe.govt.nz/tools-registers-resources/registers/records-of-cylinders-fittings-and-containers-for-gases-under-pressure/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.worksafe.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

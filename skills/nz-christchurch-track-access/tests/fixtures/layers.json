@@ -1,0 +1,653 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/HardSurface/FeatureServer/6": {
+   "key": "WalkingMountainBikeRouteID",
+   "fields": [
+    "Comment",
+    "Description",
+    "Difficulty",
+    "InternetURL",
+    "LastEditDate",
+    "MountainBikeClassification",
+    "RouteArea",
+    "RouteDistance",
+    "RouteDogRestriction",
+    "RouteLandOwnership",
+    "RouteName",
+    "RouteSegmentName",
+    "RouteServiceStatus",
+    "RouteSharedUse",
+    "RouteTraffic",
+    "RouteTravelTime",
+    "RouteWarning",
+    "TrackType",
+    "WalkingMountainBikeRouteID",
+    "WheelchairAccessible"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "Comment": "At the entrance to Castle Rock Reserve or near the Bridle Path, both on the Summit Road.",
+      "Description": "Best ridden downhill or make a technical climb challenge from the Bridle Path. The track is narrow in places and traverses through some rocky terrain flanked by silver tussock before a final traverse to end near the top of the Bridle Path.",
+      "Difficulty": null,
+      "InternetURL": null,
+      "LastEditDate": 1763445016000,
+      "MountainBikeClassification": "Grade 4, advanced. Steep, narrow, exposed, poor traction, difficult to avoid obstacles. Skilled riders only.",
+      "RouteArea": "Port Hills",
+      "RouteDistance": "1.5 km",
+      "RouteDogRestriction": "On Leash",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Castle Rock Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "No",
+      "RouteTraffic": "Mountain Bike",
+      "RouteTravelTime": null,
+      "RouteWarning": null,
+      "TrackType": null,
+      "WalkingMountainBikeRouteID": 1,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.707746,
+         -43.593464
+        ],
+        [
+         172.706491,
+         -43.593495
+        ],
+        [
+         172.704882,
+         -43.593364
+        ],
+        [
+         172.703196,
+         -43.592553
+        ],
+        [
+         172.701751,
+         -43.592048
+        ],
+        [
+         172.702955,
+         -43.592871
+        ],
+        [
+         172.70116,
+         -43.592385
+        ],
+        [
+         172.699632,
+         -43.590901
+        ],
+        [
+         172.69822,
+         -43.589471
+        ],
+        [
+         172.698104,
+         -43.589547
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": "From Sumnervale Reserve at the bottom or Evans Pass on the Summit Road.",
+      "Description": "The track is situated in tussock grassland and makes its way through the rocky bluffs in places. The track can be ridden in both directions. Descending riders should give way.",
+      "Difficulty": null,
+      "InternetURL": null,
+      "LastEditDate": 1763445016000,
+      "MountainBikeClassification": "Grade 4, advanced. Steep, narrow, exposed, poor traction, difficult to avoid obstacles. Skilled riders only.",
+      "RouteArea": "Port Hills",
+      "RouteDistance": "3 km",
+      "RouteDogRestriction": "On Leash",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Captain Thomas Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Mountain Bike",
+      "RouteTravelTime": null,
+      "RouteWarning": "Control speed, walkers present",
+      "TrackType": null,
+      "WalkingMountainBikeRouteID": 2,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.748016,
+         -43.594139
+        ],
+        [
+         172.744395,
+         -43.594993
+        ],
+        [
+         172.746483,
+         -43.592717
+        ],
+        [
+         172.747433,
+         -43.590032
+        ],
+        [
+         172.748392,
+         -43.586863
+        ],
+        [
+         172.749139,
+         -43.585218
+        ],
+        [
+         172.750071,
+         -43.588118
+        ],
+        [
+         172.751235,
+         -43.585867
+        ],
+        [
+         172.752748,
+         -43.584158
+        ],
+        [
+         172.752365,
+         -43.583407
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": null,
+      "Description": "From Okuti Valley Reserve, it's a steady uphill climb following a 4WD track through farmland to a saddle.  The track then takes a much gentler descent towards its end near the Hilltop Tavern. The track is well marked but open and exposed so make sure you only go when visibility is good. Due to lambing, the track is closed between July and November each year.",
+      "Difficulty": "Easy",
+      "InternetURL": "https://ccc.govt.nz/okuti-track/",
+      "LastEditDate": 1794174208000,
+      "MountainBikeClassification": null,
+      "RouteArea": "Banks Peninsula",
+      "RouteDistance": "7 km",
+      "RouteDogRestriction": "Prohibited",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Okuti Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Partially open",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Walk",
+      "RouteTravelTime": "2 hours",
+      "RouteWarning": "Okuti Track is currently closed due to storm damage except for the first 1.1km up Reserve Road.",
+      "TrackType": "One Way",
+      "WalkingMountainBikeRouteID": 115,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.833182,
+         -43.78515
+        ],
+        [
+         172.832378,
+         -43.781669
+        ],
+        [
+         172.836067,
+         -43.777785
+        ],
+        [
+         172.842097,
+         -43.777209
+        ],
+        [
+         172.847017,
+         -43.773428
+        ],
+        [
+         172.847276,
+         -43.768706
+        ],
+        [
+         172.854502,
+         -43.767026
+        ],
+        [
+         172.862576,
+         -43.758047
+        ],
+        [
+         172.865618,
+         -43.749292
+        ],
+        [
+         172.865531,
+         -43.748533
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": "Due to congestion caused by this track's popularity, we ask that you avoid parking on the narrow Rāpaki Road and opt for adjacent streets such as Vernon and Hillsborough Terraces. You can also park on Summit Road and ride the track downe and back up.",
+      "Description": "Ride up Rāpaki Road to meet the track. The track climbs gradually and two MTB cattle grids are crossed before exiting at another cattle grid near Summit Road. Alternatives to riding this busy track include the nearby Elevator and Full Monty Tracks.",
+      "Difficulty": null,
+      "InternetURL": null,
+      "LastEditDate": 1791836464000,
+      "MountainBikeClassification": "Grade 3, intermediate: Steep slopes, rougher sections and some narrow tracks. Some skill required.",
+      "RouteArea": "Port Hills",
+      "RouteDistance": "3.9 km",
+      "RouteDogRestriction": "On Leash",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Rāpaki Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Mountain Bike",
+      "RouteTravelTime": null,
+      "RouteWarning": "Give way to walkers",
+      "TrackType": null,
+      "WalkingMountainBikeRouteID": 121,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.673613,
+         -43.594503
+        ],
+        [
+         172.675771,
+         -43.587316
+        ],
+        [
+         172.674578,
+         -43.580599
+        ],
+        [
+         172.672943,
+         -43.578756
+        ],
+        [
+         172.670873,
+         -43.577001
+        ],
+        [
+         172.668266,
+         -43.575782
+        ],
+        [
+         172.665142,
+         -43.5737
+        ],
+        [
+         172.663759,
+         -43.571
+        ],
+        [
+         172.663811,
+         -43.565355
+        ],
+        [
+         172.664354,
+         -43.562542
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": "Due to congestion caused by this track's popularity, we ask that you avoid parking up the narrow Rāpaki Road and instead park in adjacent streets such as Vernon and Hillsborough Terraces.",
+      "Description": "The track starts at the end of Rāpaki Road near the Centaurus Road intersection. It gradually climbs, offering pleasant views into the valley below. In the mid-section it flattens, then climbs again at a good gradient to a car park on the Summit Rd. Take in the views of Lyttelton Harbour and the volcanic peaks and ridges of Banks Peninsula. A 10 minute walk up to the summit of Mt Vernon is well worthwhile. You can return the same way or create a longer loop walk by returning via Huntsbury Track.",
+      "Difficulty": "Easy",
+      "InternetURL": "https://ccc.govt.nz/rapaki-track/",
+      "LastEditDate": 1791836442000,
+      "MountainBikeClassification": null,
+      "RouteArea": "Port Hills",
+      "RouteDistance": "3.9 km",
+      "RouteDogRestriction": "On Leash",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Rāpaki Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Walk",
+      "RouteTravelTime": "1 hour",
+      "RouteWarning": null,
+      "TrackType": "One Way",
+      "WalkingMountainBikeRouteID": 134,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.673727,
+         -43.594265
+        ],
+        [
+         172.675748,
+         -43.586051
+        ],
+        [
+         172.674551,
+         -43.580436
+        ],
+        [
+         172.672881,
+         -43.578693
+        ],
+        [
+         172.670887,
+         -43.576966
+        ],
+        [
+         172.668302,
+         -43.575758
+        ],
+        [
+         172.665253,
+         -43.573714
+        ],
+        [
+         172.663892,
+         -43.571212
+        ],
+        [
+         172.66406,
+         -43.566534
+        ],
+        [
+         172.664311,
+         -43.562504
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": null,
+      "Description": "This lovely walk begins at the pedestrian bridge on the Ōtukaikino Track. Loop around riparian planting of Plantation Creek before returning to the bridge. This track is on private property so please respect farming operations.",
+      "Difficulty": "Easy",
+      "InternetURL": "https://www.isaacconservation.org.nz/",
+      "LastEditDate": 1791318350000,
+      "MountainBikeClassification": null,
+      "RouteArea": "Plains and Wetlands",
+      "RouteDistance": "1 km",
+      "RouteDogRestriction": "Prohibited",
+      "RouteLandOwnership": "Private",
+      "RouteName": "Isaac Loop Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "No",
+      "RouteTraffic": "Walk",
+      "RouteTravelTime": "20 minutes",
+      "RouteWarning": "Temporarily closed for lambing until late spring.",
+      "TrackType": "Loop",
+      "WalkingMountainBikeRouteID": 182,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.584111,
+         -43.453502
+        ],
+        [
+         172.583148,
+         -43.452912
+        ],
+        [
+         172.582295,
+         -43.452567
+        ],
+        [
+         172.580327,
+         -43.453262
+        ],
+        [
+         172.579494,
+         -43.453084
+        ],
+        [
+         172.578485,
+         -43.453333
+        ],
+        [
+         172.578749,
+         -43.452942
+        ],
+        [
+         172.580745,
+         -43.452554
+        ],
+        [
+         172.582613,
+         -43.452488
+        ],
+        [
+         172.582616,
+         -43.452493
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": null,
+      "Description": "A great walk through countryside, this track traverses between Templars Trail and the Isaac Loop Track which connects to the Ōtukaikino Track. Isaac Farm Track is on private land so please respect closures due to farming operations and lambing season (August to September).",
+      "Difficulty": "Easy",
+      "InternetURL": "https://www.isaacconservation.org.nz/",
+      "LastEditDate": 1791318344000,
+      "MountainBikeClassification": null,
+      "RouteArea": "Plains and Wetlands",
+      "RouteDistance": "4 km",
+      "RouteDogRestriction": "Prohibited",
+      "RouteLandOwnership": "Private",
+      "RouteName": "Isaac Farm Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "No",
+      "RouteTraffic": "Walk",
+      "RouteTravelTime": "1 hour 20 minutes",
+      "RouteWarning": "Temporarily closed for lambing until late spring.",
+      "TrackType": "One Way",
+      "WalkingMountainBikeRouteID": 183,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.547402,
+         -43.440731
+        ],
+        [
+         172.555096,
+         -43.446053
+        ],
+        [
+         172.568278,
+         -43.447996
+        ],
+        [
+         172.574651,
+         -43.448472
+        ],
+        [
+         172.575234,
+         -43.449592
+        ],
+        [
+         172.574701,
+         -43.449741
+        ],
+        [
+         172.57812,
+         -43.450549
+        ],
+        [
+         172.576936,
+         -43.451018
+        ],
+        [
+         172.580393,
+         -43.450558
+        ],
+        [
+         172.581949,
+         -43.451832
+        ],
+        [
+         172.582213,
+         -43.452113
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "Comment": "Access: Either from Bridle Path Road or Port Hills Road, Heathcote Valley",
+      "Description": "The track starts with a heart pumping uphill ride to the Summit Road before descending into Lyttelton. Descent is smooth and fast with scattered humps along the way.",
+      "Difficulty": null,
+      "InternetURL": "https://ccc.govt.nz/bridle-path-mtb-track/",
+      "LastEditDate": 1763445036000,
+      "MountainBikeClassification": "Grade 3, intermediate: Steep slopes, rougher sections and some narrow tracks. Some skill required.",
+      "RouteArea": "Port Hills",
+      "RouteDistance": "3 km",
+      "RouteDogRestriction": "On Leash",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Bridle Path",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Open",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Mountain Bike",
+      "RouteTravelTime": null,
+      "RouteWarning": null,
+      "TrackType": null,
+      "WalkingMountainBikeRouteID": 277,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": []
+     }
+    },
+    {
+     "attributes": {
+      "Comment": null,
+      "Description": "From Okuti Valley Reserve, it's a steady uphill climb following a 4WD track through farmland to a saddle.  The track then takes a much gentler descent towards its end near the Hilltop Tavern. The track is well marked but open and exposed so make sure you only go when visibility is good. Due to lambing, the track is closed between July and November each year.",
+      "Difficulty": null,
+      "InternetURL": "https://ccc.govt.nz/okuti-track/",
+      "LastEditDate": 1771809387000,
+      "MountainBikeClassification": "Grade 4, advanced. Steep, narrow, exposed, poor traction, difficult to avoid obstacles. Skilled riders only.",
+      "RouteArea": "Banks Peninsula",
+      "RouteDistance": "7 km",
+      "RouteDogRestriction": "Prohibited",
+      "RouteLandOwnership": "CCC",
+      "RouteName": "Okuti Track",
+      "RouteSegmentName": null,
+      "RouteServiceStatus": "Closed",
+      "RouteSharedUse": "Yes",
+      "RouteTraffic": "Mountain Bike",
+      "RouteTravelTime": "1 hour",
+      "RouteWarning": "Track closed due to storm damage.",
+      "TrackType": null,
+      "WalkingMountainBikeRouteID": 335,
+      "WheelchairAccessible": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.865444,
+         -43.748497
+        ],
+        [
+         172.861992,
+         -43.759386
+        ],
+        [
+         172.855996,
+         -43.76624
+        ],
+        [
+         172.848426,
+         -43.767359
+        ],
+        [
+         172.847404,
+         -43.772401
+        ],
+        [
+         172.84472,
+         -43.777215
+        ],
+        [
+         172.838484,
+         -43.778314
+        ],
+        [
+         172.833848,
+         -43.780458
+        ],
+        [
+         172.833963,
+         -43.784378
+        ],
+        [
+         172.833241,
+         -43.785189
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

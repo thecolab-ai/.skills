@@ -1,0 +1,141 @@
+{
+ "3": [
+  {
+   "attributes": {
+    "OBJECTID": 13885,
+    "ID": 2033,
+    "Case_Name": "Implementation OIO 201510011",
+    "Case_Type": "OIO implementation",
+    "Land_type": "Over private land",
+    "Access_Use": null,
+    "Destination": "To/along waterways",
+    "Case_Status": "Closed",
+    "Date__Opened": 1463702400000,
+    "Date__Closed": 1565740800000,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 175.242,
+    "y": -41.552
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 12685,
+    "ID": 19068,
+    "Case_Name": "Implementation OIO 202300548",
+    "Case_Type": "OIO implementation",
+    "Land_type": "Over farmland|Over forestry",
+    "Access_Use": null,
+    "Destination": null,
+    "Case_Status": "Active",
+    "Date__Opened": 1758585600000,
+    "Date__Closed": null,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 174.604,
+    "y": -39.325
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 13930,
+    "ID": 6620,
+    "Case_Name": "Implementation OIO 201310055",
+    "Case_Type": "OIO implementation",
+    "Land_type": "Over private land",
+    "Access_Use": null,
+    "Destination": "To/along waterways",
+    "Case_Status": "Closed",
+    "Date__Opened": 1647993600000,
+    "Date__Closed": null,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 175.982,
+    "y": -38.451
+   }
+  }
+ ],
+ "4": [
+  {
+   "attributes": {
+    "OBJECTID": 12323,
+    "ID": 19350,
+    "Case_Name": "Removed for confidentiality reasons",
+    "Case_Type": "Road stopping enquiry",
+    "Land_type": "Over ULR",
+    "Access_Use": null,
+    "Destination": null,
+    "Case_Status": "Closed",
+    "Date__Opened": 1778803200000,
+    "Date__Closed": 1780012800000,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 172.385,
+    "y": -43.593
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 12292,
+    "ID": 7080,
+    "Case_Name": "Removed for confidentiality reasons",
+    "Case_Type": "Road stopping enquiry",
+    "Land_type": "Over ULR",
+    "Access_Use": null,
+    "Destination": "To/along areas of scenic/recreational value|To adjoining public walking trails",
+    "Case_Status": "Closed",
+    "Date__Opened": 1685923200000,
+    "Date__Closed": 1780185600000,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 168.991,
+    "y": -44.689
+   }
+  }
+ ],
+ "5": [
+  {
+   "attributes": {
+    "OBJECTID": 11959,
+    "ID": 5999,
+    "Case_Name": "Dunstan Downs Tenure Review",
+    "Case_Type": "Tenure review",
+    "Land_type": "Crown Land",
+    "Access_Use": null,
+    "Destination": "To/along areas of scenic/recreational value",
+    "Case_Status": "Closed",
+    "Date__Opened": 1601251200000,
+    "Date__Closed": 1605744000000,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 169.762,
+    "y": -44.502
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 11844,
+    "ID": 62,
+    "Case_Name": "Dunstan Peaks Tenure Review",
+    "Case_Type": "Tenure review",
+    "Land_type": null,
+    "Access_Use": null,
+    "Destination": null,
+    "Case_Status": "Closed",
+    "Date__Opened": 1259107200000,
+    "Date__Closed": 1231977600000,
+    "Dataset__Updated": 1780444800000
+   },
+   "geometry": {
+    "x": 169.806,
+    "y": -44.626
+   }
+  }
+ ]
+}
