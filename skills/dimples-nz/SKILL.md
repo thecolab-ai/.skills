@@ -4,7 +4,9 @@ description: "Query Dimples NZ's public Shopify product search, product details,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Dimples"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

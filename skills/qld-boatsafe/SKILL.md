@@ -3,6 +3,8 @@ name: qld-boatsafe
 description: "Look up approved BoatSafe training providers for boat and jet ski licences in Queensland, Australia by area serviced, listed suburb, postcode, provider or boat and personal watercraft (PWC) flags. No prices, bookings or licence decisions."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Queensland Department of Transport and Main Roads"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/boatsafe-training-organisations"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

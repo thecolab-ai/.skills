@@ -4,6 +4,8 @@ description: "Find Greater Wellington Regional Council (GWRC) meetings and paper
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
   thecolab.category: "government"
   thecolab.source_owner: "Greater Wellington Regional Council"
   thecolab.source_type: "official"

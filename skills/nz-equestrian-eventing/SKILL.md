@@ -4,7 +4,9 @@ description: "Search New Zealand ESNZ eventing competition dates, venues, class 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Equestrian Sports New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Retrieve EECA’s New Zealand Warmer Kiwi Homes insulation and hea
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Energy Efficiency and Conservation Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Find Hobart Beach Watch pollution forecasts, dated weekly water sa
 license: MIT
 compatibility: "Requires Python 3.10+, system timezone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "hobart"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Derwent Estuary Program"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.derwentestuary.org.au/beach-watch/"
   thecolab.allowed_domains: "www.derwentestuary.org.au"
   thecolab.last_verified: "2026-12-27"

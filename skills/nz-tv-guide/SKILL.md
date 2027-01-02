@@ -4,7 +4,9 @@ description: "Query NZ TV guide and EPG for Sky NZ, Sky Sport, ESPN, Trackside, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Sky New Zealand and participating broadcasters"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

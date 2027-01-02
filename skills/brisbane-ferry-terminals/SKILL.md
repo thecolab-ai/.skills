@@ -4,6 +4,9 @@ description: "Look up Brisbane, Queensland, Australia ferry terminal inspections
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "transport"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/ferry-terminals"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au,translink.com.au,jp.translink.com.au"
   thecolab.last_verified: "2026-12-27"

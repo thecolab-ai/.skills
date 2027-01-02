@@ -3,6 +3,9 @@ name: melbourne-rail-works
 description: "Find planned train disruptions and replacement buses in Melbourne, Victoria, Australia by metropolitan line group. Reads Transport Victoria weekly service changes and forecast tables. Excludes real-time delays, regional lines and journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
   thecolab.category: "transport"
   thecolab.source_owner: "State of Victoria (Department of Transport and Planning)"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transport.vic.gov.au/plan-a-journey/planned-works"
   thecolab.allowed_domains: "transport.vic.gov.au"
   thecolab.last_verified: "2026-12-27"

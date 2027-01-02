@@ -3,7 +3,10 @@ name: brisbane-park-booking-sites
 description: "Find designated event and wedding sites in Brisbane City Council parks, Queensland, Australia by suburb, park or site. Check access, power, shade, toilets and marquee flags. Dataset capacity only. No bookings, availability, fees or permission decisions."
 license: MIT
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/park-designated-sites-for-bookings"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au,www.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

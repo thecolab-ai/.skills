@@ -4,6 +4,8 @@ description: "Find NSW Health’s listed yellow fever vaccination clinics in New
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "health"
   thecolab.source_owner: "NSW Health"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.nsw.gov.au/immunisation/Pages/yellow-fever-clinics.aspx"
   thecolab.allowed_domains: "www.health.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

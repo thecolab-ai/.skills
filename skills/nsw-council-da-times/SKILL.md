@@ -4,7 +4,9 @@ description: "Check average development application (DA) lodgement and assessmen
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "NSW Department of Planning, Housing and Infrastructure"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.planning.nsw.gov.au/the-planning-system/housing/faster-assessments-program/council-league-table"
   thecolab.allowed_domains: "www.planning.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

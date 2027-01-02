@@ -4,6 +4,8 @@ description: "Check Queensland, Australia Fair Trading fees for incorporated ass
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "government"
   thecolab.source_owner: "Queensland Office of Fair Trading"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qld.gov.au/community/fair-trading/associations-charities-and-non-for-profits/fair-trading-fees"
   thecolab.allowed_domains: "www.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

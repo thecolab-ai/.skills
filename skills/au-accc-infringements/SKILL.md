@@ -4,7 +4,9 @@ description: "Search Australian ACCC infringement notice entries for company nam
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Australian Competition and Consumer Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.accc.gov.au/public-registers/infringement-notices-register"
   thecolab.allowed_domains: "www.accc.gov.au"
   thecolab.last_verified: "2026-12-23"

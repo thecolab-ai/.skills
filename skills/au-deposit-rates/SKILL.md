@@ -3,7 +3,9 @@ name: au-deposit-rates
 description: "Australian average deposit interest rates paid to households, institutions or all depositors. Look up monthly historical or latest RBA F4.1 at-call, outstanding term and new term deposit rates. No advertised offers, individual banks or returns calculator."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/tables/csv/f4.1-data.csv"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

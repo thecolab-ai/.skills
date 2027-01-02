@@ -4,7 +4,10 @@ description: "Look up dog registration counts by breed and suburb in Brisbane, A
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "government"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/explore/dataset/current-animal-related-permits/"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

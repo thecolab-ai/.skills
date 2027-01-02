@@ -4,7 +4,10 @@ description: "Check City of Casey bin collection weekdays in Melbourne, Victoria
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "casey"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Casey"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.casey.vic.gov.au/explore/dataset/waste-collection-area/"
   thecolab.allowed_domains: "data.casey.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

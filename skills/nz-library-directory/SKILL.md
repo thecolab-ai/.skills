@@ -4,7 +4,9 @@ description: "Search Public Libraries of New Zealand’s national map by name, a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Public Libraries of New Zealand"
   thecolab.source_type: "community"
   thecolab.auth: "none"

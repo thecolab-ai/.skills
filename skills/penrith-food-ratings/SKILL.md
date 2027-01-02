@@ -4,7 +4,10 @@ description: "Look up Penrith City Council Scores on Doors food inspection ratin
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "penrith"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Penrith City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.penrithcity.nsw.gov.au/services/health-safety/food-safety/scores-on-doors"
   thecolab.allowed_domains: "www.penrithcity.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

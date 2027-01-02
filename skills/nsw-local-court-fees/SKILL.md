@@ -4,7 +4,9 @@ description: "Look up NSW Local Court fees in Australia for small claims, civil 
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Local Court of New South Wales"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://localcourt.nsw.gov.au/locations--lists-and-forms/forms-and-fees/fees.html"
   thecolab.allowed_domains: "localcourt.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

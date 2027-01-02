@@ -4,6 +4,8 @@ description: "Which NSW public school intake zones cover a point or small area i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "education"
   thecolab.source_owner: "NSW Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nsw.gov.au/data/dataset/nsw-education-school-intake-zones-catchment-areas-for-nsw-government-schools"
   thecolab.allowed_domains: "data.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

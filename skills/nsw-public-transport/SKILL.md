@@ -3,6 +3,8 @@ name: nsw-public-transport
 description: "Find New South Wales, Australia boarding stops and scheduled train, metro, light rail, ferry and bus departures in Sydney and regional NSW. Check published timetable notes by service date. No live predictions or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/dataset/d1f68d4f-b778-44df-9823-cf2fa922e47f/resource/67974f14-01bf-47b7-bfa5-c7f2f8a950ca/download/full_greater_sydney_gtfs_static_0.zip"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

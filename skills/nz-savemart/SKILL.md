@@ -4,7 +4,9 @@ description: "Find SaveMart recycled clothing stores in New Zealand by branch or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "SaveMart"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

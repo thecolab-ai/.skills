@@ -4,6 +4,8 @@ description: "Check Victoria, Australia political donation disclosure thresholds
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "government"
   thecolab.source_owner: "Victorian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vec.vic.gov.au/candidates-and-parties/political-donations/indexation"
   thecolab.allowed_domains: "www.vec.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

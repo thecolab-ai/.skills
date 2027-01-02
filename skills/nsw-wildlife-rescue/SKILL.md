@@ -4,7 +4,9 @@ description: "Find licensed wildlife rescue and rehabilitation groups in New Sou
 license: MIT
 compatibility: "Requires Python 3.10+, IANA time zone data for Australia/Sydney and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NSW Department of Climate Change, Energy, the Environment and Water"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.environment.nsw.gov.au/topics/animals-and-plants/native-animals/rehabilitating-native-animals/licensed-wildlife-rehabilitation-providers-in-nsw"
   thecolab.allowed_domains: "www.environment.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up New Zealand paid parental leave weekly maximum payments fo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Inland Revenue"
   thecolab.source_type: "official"
   thecolab.auth: "none"

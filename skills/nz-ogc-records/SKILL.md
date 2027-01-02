@@ -4,7 +4,9 @@ description: "Search NZ public OGC API Records and CKAN catalogues for datasets,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Auckland Council; Auckland Transport; NZ Transport Agency Waka Kotahi; Earth Sciences New Zealand (NIWA); data.govt.nz"
   thecolab.source_type: "official"
   thecolab.auth: "none"

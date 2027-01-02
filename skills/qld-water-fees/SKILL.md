@@ -3,7 +3,9 @@ name: qld-water-fees
 description: "Check Queensland, Australia water licence, allocation, seasonal assignment, bore driller, harvesting and quarry material fees by description or product ID. Excludes household water bills, totals, eligibility and applications."
 license: MIT
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Queensland Department of Local Government, Water and Volunteers"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/rdmw-fees-external-publishing"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

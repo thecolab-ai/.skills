@@ -4,7 +4,9 @@ description: "Count Australian species occurrence records by state or territory 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Atlas of Living Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://biocache-ws.ala.org.au/ws/occurrences/search"
   thecolab.allowed_domains: "biocache-ws.ala.org.au"
   thecolab.last_verified: "2026-12-23"

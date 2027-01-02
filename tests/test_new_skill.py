@@ -29,6 +29,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
                         sys.executable,
                         str(SCAFFOLD),
                         name,
+                        "--country", "nz", "--region", "national", "--category", "government",
                         "--variant",
                         variant,
                         "--path",
@@ -56,6 +57,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(validated.returncode, 1, validated.stdout + validated.stderr)
+                self.assertNotIn("commercial packs require", validated.stdout)
                 self.assertIn("thecolab.health=untested is a scaffold gate", validated.stdout)
                 self.assertIn(
                     "replace the unimplemented scaffold source fixture",
@@ -96,6 +98,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
                     sys.executable,
                     str(SCAFFOLD),
                     "existing-skill",
+                    "--country", "nz", "--region", "national", "--category", "government",
                     "--variant",
                     "public-api",
                     "--path",
@@ -128,6 +131,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
                     sys.executable,
                     str(SCAFFOLD),
                     "existing-skill",
+                    "--country", "nz", "--region", "national", "--category", "government",
                     "--variant",
                     "public-api",
                     "--path",

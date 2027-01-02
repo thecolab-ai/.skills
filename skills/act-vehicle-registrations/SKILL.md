@@ -4,6 +4,8 @@ description: "Look up ACT, Australia registered vehicle counts at the start of a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "transport"
   thecolab.source_owner: "Access Canberra, ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/Transport/Total-vehicles-registered-in-the-ACT/x4hp-vihn"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-23"

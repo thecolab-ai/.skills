@@ -4,7 +4,9 @@ description: "Find Western Australian clubs listed as approved for KidSport vouc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Department of Creative Industries, Tourism and Sport, Government of Western Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://kidsport.dlgsc.wa.gov.au/find-a-club/"
   thecolab.allowed_domains: "kidsport.dlgsc.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

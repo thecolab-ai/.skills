@@ -4,7 +4,9 @@ description: "Look up Australian Division 7A private company loan benchmark inte
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/tax-rates-and-codes/division-7a-benchmark-interest-rate"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-27"

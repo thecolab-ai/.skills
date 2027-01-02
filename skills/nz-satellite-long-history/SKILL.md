@@ -4,7 +4,9 @@ description: "Give up to 26 years of coarse satellite greenness (NDVI, EVI) or l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NASA"
   thecolab.source_type: "official"
   thecolab.auth: "none"

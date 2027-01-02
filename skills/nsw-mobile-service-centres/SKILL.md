@@ -4,6 +4,8 @@ description: "Find Service NSW Mobile Service Centre visit dates, hours, venues 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "Service NSW"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.service.nsw.gov.au/mobile-service-centres/all-mobile-service-centre-routes"
   thecolab.allowed_domains: "www.service.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

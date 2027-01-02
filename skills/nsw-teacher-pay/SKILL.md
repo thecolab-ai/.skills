@@ -4,7 +4,9 @@ description: "Look up New South Wales public school teacher salary steps in Aust
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "jobs"
   thecolab.source_owner: "NSW Department of Education"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://education.nsw.gov.au/teach-nsw/jobs-and-employment/salary-of-a-teacher"
   thecolab.allowed_domains: "education.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

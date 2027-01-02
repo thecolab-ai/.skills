@@ -4,7 +4,9 @@ description: "Read Australian annual Code 1 ambulance response times for each st
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Productivity Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.pc.gov.au/ongoing/report-on-government-services/health/ambulance-services/"
   thecolab.allowed_domains: "www.pc.gov.au, assets.pc.gov.au"
   thecolab.last_verified: "2026-12-27"

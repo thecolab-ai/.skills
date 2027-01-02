@@ -4,7 +4,9 @@ description: "Look up Sal's New Zealand pizza menu prices in NZD for a slice, a 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Sal's Authentic New York Pizza"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

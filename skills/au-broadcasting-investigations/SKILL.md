@@ -3,7 +3,9 @@ name: au-broadcasting-investigations
 description: "Look up Australian TV and radio investigation findings published by ACMA, by medium and year. Match programme, station or licensee, issue or report reference. Includes published findings and report links where listed. No complaint lodgement or interpretation."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Communications and Media Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.acma.gov.au/investigations-tv-broadcasters"
   thecolab.allowed_domains: "www.acma.gov.au"
   thecolab.last_verified: "2026-12-27"

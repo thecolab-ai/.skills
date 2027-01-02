@@ -4,7 +4,9 @@ description: "Check New Zealand Sounds Air flight frequencies and durations acro
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "wellington,marlborough,nelson"
+  thecolab.category: "transport"
   thecolab.source_owner: "Sounds Air"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

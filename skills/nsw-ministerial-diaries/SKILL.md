@@ -4,6 +4,8 @@ description: "Find NSW, Australia ministers’ diary disclosures by portfolio, y
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "The Cabinet Office, NSW Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.nsw.gov.au/departments-and-agencies/cabinet-office/access-to-information/ministers-diary-disclosures"
   thecolab.allowed_domains: "www.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

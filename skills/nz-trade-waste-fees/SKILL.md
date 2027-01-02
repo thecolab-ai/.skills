@@ -4,7 +4,9 @@ description: "Look up New Zealand trade waste consent, monitoring and discharge 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty,manawatu-whanganui"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Palmerston North, Tauranga and Ōtorohanga councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

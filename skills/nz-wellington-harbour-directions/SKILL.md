@@ -4,7 +4,9 @@ description: "Read the harbourmaster's directions Greater Wellington Regional Co
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "transport"
   thecolab.source_owner: "Greater Wellington Regional Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

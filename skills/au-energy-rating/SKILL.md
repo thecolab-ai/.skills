@@ -4,7 +4,9 @@ description: "Look up Australian and New Zealand Energy Rating labelled applianc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Australian Government Department of Climate Change, Energy, the Environment and Water"
   thecolab.source_type: "official"
   thecolab.auth: "none"

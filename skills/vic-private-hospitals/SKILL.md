@@ -4,6 +4,8 @@ description: "Find phone numbers, street addresses and postcodes in Victoria, Au
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "health"
   thecolab.source_owner: "Victorian Department of Health"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.vic.gov.au/private-health-service-establishments/private-hospitals"
   thecolab.allowed_domains: "www.health.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

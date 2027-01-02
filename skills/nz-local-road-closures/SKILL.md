@@ -4,6 +4,8 @@ description: "Check which local council roads are listed as closed, closed to tr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,otago,manawatu-whanganui,gisborne"
   thecolab.category: "transport"
   thecolab.source_owner: "Tararua, Gisborne and Waitaki district councils"
   thecolab.source_type: "official"

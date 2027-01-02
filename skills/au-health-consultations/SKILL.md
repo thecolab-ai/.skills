@@ -4,7 +4,9 @@ description: "Search open Australian Department of Health and Therapeutic Goods 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Department of Health, Disability and Ageing and Therapeutic Goods Administration"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://consultations.health.gov.au/consultation_finder/?st=open"
   thecolab.allowed_domains: "consultations.health.gov.au,consultations.tga.gov.au"
   thecolab.last_verified: "2026-12-23"

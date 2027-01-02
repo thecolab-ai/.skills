@@ -1,0 +1,49 @@
+{
+  "countries": {"nz": "New Zealand", "au": "Australia", "global": "Global"},
+  "coverage": ["nz", "au", "nz,au", "global"],
+  "categories": [
+    "transport", "travel-and-tourism", "government", "law-and-safety", "health",
+    "education", "community-and-support", "housing-and-property", "money-and-business",
+    "jobs", "energy-water-and-telecoms", "environment-and-weather", "farming",
+    "shopping-and-food", "events-arts-and-media", "sport-and-recreation", "tools"
+  ],
+  "state_names": {
+    "nsw": "New South Wales", "vic": "Victoria", "qld": "Queensland", "wa": "Western Australia",
+    "sa": "South Australia", "tas": "Tasmania", "act": "Australian Capital Territory", "nt": "Northern Territory"
+  },
+  "region_names": {
+    "hawkes-bay": "Hawke’s Bay", "bay-of-plenty": "Bay of Plenty", "manawatu-whanganui": "Manawatū-Whanganui"
+  },
+  "regions": {
+    "nz": {
+      "northland": ["kaipara", "far-north", "whangarei", "kerikeri"],
+      "auckland": ["auckland"],
+      "waikato": ["hamilton", "thames-coromandel", "taupo", "matamata", "waitomo"],
+      "bay-of-plenty": ["tauranga", "rotorua"],
+      "gisborne": ["gisborne"],
+      "hawkes-bay": ["hastings", "napier"],
+      "taranaki": ["new-plymouth", "stratford"],
+      "manawatu-whanganui": ["palmerston-north", "ruapehu", "whanganui"],
+      "wellington": ["wellington", "lower-hutt", "kapiti-coast", "porirua"],
+      "tasman": [],
+      "nelson": ["nelson"],
+      "marlborough": ["picton"],
+      "west-coast": ["westland", "franz-josef", "fox-glacier"],
+      "canterbury": ["christchurch", "waimakariri", "darfield", "akaroa", "temuka", "coalgate", "timaru", "kaikoura", "lincoln", "methven"],
+      "otago": ["dunedin", "queenstown", "queenstown-lakes", "wanaka", "lake-hawea", "cardrona"],
+      "southland": ["invercargill", "winton", "milford-sound"],
+      "chatham-islands": []
+    },
+    "au": {
+      "nsw": ["sydney", "newcastle", "gosford", "ballina", "coffs-harbour", "penrith", "port-stephens", "lord-howe-island", "thredbo", "perisher", "charlotte-pass"],
+      "vic": ["melbourne", "ballarat", "geelong", "avalon", "casey", "maribyrnong", "bendigo"],
+      "qld": ["brisbane", "gold-coast", "logan", "moreton-bay", "cairns", "townsville", "gladstone"],
+      "wa": ["perth", "fremantle", "karratha", "bunbury"],
+      "sa": ["adelaide", "mitcham"],
+      "tas": ["hobart", "launceston", "break-oday"],
+      "act": ["canberra"],
+      "nt": ["darwin", "alice-springs"]
+    },
+    "global": {}
+  }
+}

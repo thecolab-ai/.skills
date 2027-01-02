@@ -4,7 +4,9 @@ description: "Query official New Zealand Treasury fiscal forecast, appropriation
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "economics"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "New Zealand Treasury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

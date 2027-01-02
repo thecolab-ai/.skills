@@ -4,7 +4,10 @@ description: "Check Dunedin Ice Stadium's public ice skating hours, Friday Night
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Dunedin Ice Stadium"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Search open, forthcoming and archived New Zealand Ministry of Heal
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "New Zealand Ministry of Health"
   thecolab.source_type: "official"
   thecolab.auth: "none"

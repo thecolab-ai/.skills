@@ -4,6 +4,8 @@ description: "Check Nelson and Tasman GP enrolment notices, restrictions, practi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,tasman"
   thecolab.category: "health"
   thecolab.source_owner: "Nelson Bays Primary Health"
   thecolab.source_type: "community"

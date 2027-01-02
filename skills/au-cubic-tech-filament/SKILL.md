@@ -3,7 +3,9 @@ name: au-cubic-tech-filament
 description: "Check Australian Cubic Technology 3D printing filament prices and online availability by PLA, PETG, ABS or ASA collection, colour, spool label or SKU. No warehouse stock or printer compatibility."
 license: MIT
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Cubic Technology"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://cubictech.com.au/collections/pla-filament"
   thecolab.allowed_domains: "cubictech.com.au"
   thecolab.last_verified: "2026-12-23"

@@ -3,7 +3,9 @@ name: au-library-catalogues
 description: "Search Australian public library catalogues in Monash VIC and Campbelltown NSW for books and other titles by keyword or author. Read first-page formats, catalogue details and available copy counts. No branch stock, account access, reservations or renewals."
 license: MIT
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Monash Public Library Service and Campbelltown Library"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://monlib.spydus.com/cgi-bin/spydus.exe/MSGTRNGEN/OPAC/HOME"
   thecolab.allowed_domains: "monlib.spydus.com,campbelltown.spydus.com"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up New Zealand Modspace transportable tiny home prices includ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Site Scope Ltd t/a Modspace"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

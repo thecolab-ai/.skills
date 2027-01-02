@@ -4,7 +4,9 @@ description: "Look up Australian Bankwest credit cards by name for purchase, cas
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Bankwest"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://open-api.bankwest.com.au/bwpublic/cds-au/v1/banking/products"
   thecolab.allowed_domains: "open-api.bankwest.com.au, www.bankwest.com.au"
   thecolab.last_verified: "2026-12-27"

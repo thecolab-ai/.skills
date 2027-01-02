@@ -4,7 +4,10 @@ description: "Search ITM Stratford’s New Zealand online store by product name 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "taranaki"
+  thecolab.place: "stratford"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "ITM Stratford"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

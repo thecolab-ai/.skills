@@ -4,7 +4,9 @@ description: "Read Farmside rural wireless broadband prices in New Zealand. Comp
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Farmside"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

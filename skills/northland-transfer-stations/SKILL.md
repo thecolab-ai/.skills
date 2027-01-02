@@ -4,7 +4,9 @@ description: "Look up Northland Waste transfer station and recycling centre addr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Northland Waste"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

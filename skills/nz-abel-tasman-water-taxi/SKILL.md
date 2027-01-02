@@ -4,7 +4,9 @@ description: "Look up New Zealand Abel Tasman AquaTaxi summer and winter timetab
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "tasman"
+  thecolab.category: "transport"
   thecolab.source_owner: "Marahau Water Taxis Ltd (Abel Tasman AquaTaxi)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

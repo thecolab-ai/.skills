@@ -3,7 +3,10 @@ name: newcastle-bin-days
 description: "Find a Newcastle NSW, Australia household bin collection weekday, week number and calendar link for a street address or map point. Includes published holiday notices. No next-date calculation or service guarantee."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "newcastle"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Newcastle"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services-ap1.arcgis.com/CNeUPE1voVc22gNk/arcgis/rest/services/WasteCollectionDay_GDA2020/FeatureServer/0"
   thecolab.allowed_domains: "services-ap1.arcgis.com,newcastle.nsw.gov.au"
   thecolab.last_verified: "2026-12-26"

@@ -4,7 +4,9 @@ description: "New Zealand broadband and mobile numbers from the Commerce Commiss
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "How well New Zealand's Department of Internal Affairs (DIA) did ag
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Department of Internal Affairs"
   thecolab.source_type: "official"

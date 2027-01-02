@@ -4,7 +4,10 @@ description: "Look up Camera House film developing and scanning prices in Lower 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "lower-hutt"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Camera House NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

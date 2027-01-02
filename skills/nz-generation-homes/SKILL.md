@@ -4,7 +4,9 @@ description: "Find New Zealand Generation Homes house and land package links by 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Generation Homes"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

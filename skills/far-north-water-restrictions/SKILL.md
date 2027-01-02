@@ -4,7 +4,10 @@ description: "Look up water restriction levels and council rule text for Far Nor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Far North District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

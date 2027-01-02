@@ -4,7 +4,10 @@ description: "Search the Christchurch Arts Centre calendar in New Zealand for ev
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Te Matatiki Toi Ora The Arts Centre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

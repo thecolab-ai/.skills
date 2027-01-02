@@ -4,7 +4,9 @@ description: "Find New Zealand Four Square supermarkets by name, suburb, region 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Foodstuffs (N.Z.) Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

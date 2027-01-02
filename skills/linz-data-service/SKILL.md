@@ -4,7 +4,9 @@ description: "Get New Zealand land records from LINZ: the parcel, title numbers,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Toitū Te Whenua LINZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

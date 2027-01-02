@@ -3,6 +3,8 @@ name: nz-import-co2
 description: "Look up CO₂ 3PWLTP values for a make, model and year of manufacture in Fuelsaver’s reference file of vehicles imported into New Zealand. Covers NZ New, Japan and Other sheets, including test cycle, engine type code, tare and class. No VIN lookup, charges, fuel economy or compliance assessment."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ Transport Agency Waka Kotahi"
   thecolab.source_type: "official"

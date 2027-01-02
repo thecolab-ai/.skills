@@ -4,7 +4,9 @@ description: "Search New Zealand’s REA public register for real estate agents,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Real Estate Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

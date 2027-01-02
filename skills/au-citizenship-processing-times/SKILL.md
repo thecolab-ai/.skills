@@ -4,6 +4,8 @@ description: "Look up Australian citizenship processing time percentiles for con
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Government Department of Home Affairs"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://immi.homeaffairs.gov.au/citizenship/citizenship-processing-times/citizenship-processing-times"
   thecolab.allowed_domains: "immi.homeaffairs.gov.au"
   thecolab.last_verified: "2026-12-23"

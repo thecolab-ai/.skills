@@ -4,6 +4,8 @@ description: "Search the Australian Capital Territory (ACT) Register of Lobbyist
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "government"
   thecolab.source_owner: "ACT Legislative Assembly"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.parliament.act.gov.au/functions/tru/act-register-of-lobbyists/act-register-of-lobbyists-full-list"
   thecolab.allowed_domains: "www.parliament.act.gov.au"
   thecolab.last_verified: "2026-12-23"

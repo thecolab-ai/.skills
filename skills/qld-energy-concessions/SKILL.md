@@ -3,7 +3,9 @@ name: qld-energy-concessions
 description: "Look up daily electricity and reticulated natural gas rebates for residential home parks and multi-unit premises in Queensland, Australia, or the Home Energy Emergency Assistance cap and conditions. Excludes annual household rates, eligibility decisions and payment estimates."
 license: MIT
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Queensland Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qld.gov.au/community/cost-of-living-support/concessions/energy-concessions"
   thecolab.allowed_domains: "www.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Check Whanganui and Kāpiti Coast Airport (Paraparaumu) parking fe
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington,manawatu-whanganui"
   thecolab.category: "transport"
   thecolab.source_owner: "Whanganui Airport and Kāpiti Coast Airport"
   thecolab.source_type: "commercial"

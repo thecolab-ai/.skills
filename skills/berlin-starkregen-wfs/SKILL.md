@@ -4,7 +4,9 @@ description: "Read Berlin Starkregen flood model areas from the official Geoport
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://gdi.berlin.de/services/wfs/ua_srgk"
   thecolab.allowed_domains: "gdi.berlin.de"
   thecolab.last_verified: "2026-10-11"

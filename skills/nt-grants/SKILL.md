@@ -4,6 +4,8 @@ description: "Search Northern Territory Government GrantsNT funding opportunitie
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "government"
   thecolab.source_owner: "Northern Territory Government, GrantsNT"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://grantsnt.nt.gov.au/grants"
   thecolab.allowed_domains: "grantsnt.nt.gov.au"
   thecolab.last_verified: "2026-12-26"

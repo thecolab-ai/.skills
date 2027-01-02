@@ -4,7 +4,9 @@ description: "Fetch Victorian Default Offer (VDO) electricity tariffs for Victor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Essential Services Commission Victoria"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.esc.vic.gov.au/electricity-and-gas/prices-tariffs-and-benchmarks/victorian-default-offer"
   thecolab.allowed_domains: "www.esc.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

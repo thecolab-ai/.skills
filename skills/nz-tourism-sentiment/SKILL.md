@@ -4,7 +4,9 @@ description: "Find out what New Zealanders think of tourism, by the region they 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "economics"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

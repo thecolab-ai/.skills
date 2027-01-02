@@ -4,7 +4,9 @@ description: "Check New Zealand Land Information Memorandum (LIM) report fees by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui,wellington"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Upper Hutt City Council, Whangārei District Council and Horowhenua District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

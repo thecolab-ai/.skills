@@ -4,7 +4,9 @@ description: "Check Knit World NZ’s New Zealand Made yarn collection by title 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Knit World NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up New Zealand's National Tracks pilot by track name or map b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Herenga ā Nuku Aotearoa, Outdoor Access Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

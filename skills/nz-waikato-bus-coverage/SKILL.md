@@ -4,6 +4,8 @@ description: "Find which BUSIT buses go along a street or past an address in Ham
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
   thecolab.category: "transport"
   thecolab.source_owner: "Waikato Regional Council"
   thecolab.source_type: "official"

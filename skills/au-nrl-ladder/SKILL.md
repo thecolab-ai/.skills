@@ -4,7 +4,9 @@ description: "Check Australian NRL and NRLW ladder positions, wins, byes, compet
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "National Rugby League"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

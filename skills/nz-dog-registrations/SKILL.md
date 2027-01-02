@@ -4,6 +4,8 @@ description: "Look up registered dog counts by New Zealand council, year and bre
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Ministry for Cities, Environment, Regions and Transport"
   thecolab.source_type: "official"

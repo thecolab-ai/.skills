@@ -3,7 +3,9 @@ name: au-statewide-appliance-spares
 description: "Check a Statewide Appliance Spares Australia product URL for the part number, replaced part numbers, single-item price and availability label. Distinguishes AUD from NZD on New Zealand connections. No fit advice or delivery quotes."
 license: MIT
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Statewide Appliance Spares"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.statewideapp.com.au/"
   thecolab.allowed_domains: "www.statewideapp.com.au"
   thecolab.last_verified: "2026-12-23"

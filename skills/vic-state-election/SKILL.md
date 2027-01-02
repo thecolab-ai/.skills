@@ -4,6 +4,8 @@ description: "Look up Victoria's 2026 state election results in Australia by Leg
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "government"
   thecolab.source_owner: "Victorian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://vec.vic.gov.au/results/2026-results/district-election-page"
   thecolab.allowed_domains: "vec.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

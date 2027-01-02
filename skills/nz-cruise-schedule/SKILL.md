@@ -4,7 +4,9 @@ description: "Look up New Zealand Cruise Association 2026–27 scheduled port ca
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "New Zealand Cruise Association"
   thecolab.source_type: "community"
   thecolab.auth: "none"

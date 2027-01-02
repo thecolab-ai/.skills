@@ -4,6 +4,8 @@ description: "Look up Australia's maximum student contribution amounts for Commo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Australian Government Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.studyassist.gov.au/financial-and-study-support/commonwealth-supported-places/student-contribution-amounts"
   thecolab.allowed_domains: "www.studyassist.gov.au"
   thecolab.last_verified: "2026-12-27"

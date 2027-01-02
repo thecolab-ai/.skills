@@ -4,6 +4,9 @@ description: "Read Whangārei, New Zealand central city parking zone fees, time 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "whangarei"
   thecolab.category: "transport"
   thecolab.source_owner: "Whangarei District Council"
   thecolab.source_type: "official"

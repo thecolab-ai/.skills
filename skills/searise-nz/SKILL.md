@@ -4,7 +4,9 @@ description: "Query NZ SeaRise sea-level rise and vertical land movement project
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NZ SeaRise programme (Victoria University of Wellington, GNS Science, NIWA)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

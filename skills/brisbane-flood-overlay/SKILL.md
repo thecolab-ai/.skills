@@ -4,7 +4,10 @@ description: "Find Brisbane City Plan flood overlay codes at a point or in a sma
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services2.arcgis.com/dEKgZETqwmDAh1rP/arcgis/rest/services/Flood_overlay_Brisbane_River_flood_planning_area/FeatureServer/0"
   thecolab.allowed_domains: "services2.arcgis.com"
   thecolab.last_verified: "2026-12-27"

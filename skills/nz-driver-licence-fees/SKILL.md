@@ -3,6 +3,8 @@ name: nz-driver-licence-fees
 description: "Look up New Zealand driver licence fees listed by Work and Income for a new learner, restricted or full licence by class, Class 1 re-sits and test rescheduling. No renewals, eligibility decisions, booking or individual quotes."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Ministry of Social Development"
   thecolab.source_type: "official"

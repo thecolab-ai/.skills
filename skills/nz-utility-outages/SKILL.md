@@ -4,7 +4,9 @@ description: "Is the power or water off? Live and planned power outages from ten
 license: MIT
 compatibility: "Requires Python 3.10+ with system timezone data and network access for live data; standard library only"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "nz"
+  thecolab.region: "northland,auckland,waikato,gisborne,hawkes-bay,manawatu-whanganui,wellington,nelson,tasman,canterbury,otago"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Watercare, Vector, KiwiRail and NZ electricity networks"
   thecolab.source_type: "official"
   thecolab.auth: "none"

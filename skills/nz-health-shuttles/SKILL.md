@@ -4,6 +4,8 @@ description: "Find Hato Hone St John Waka Ora Health Shuttle locations and regio
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Hato Hone St John"
   thecolab.source_type: "community"

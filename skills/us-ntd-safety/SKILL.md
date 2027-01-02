@@ -4,6 +4,8 @@ description: "Query United States Federal Transit Administration National Transi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "global"
+  thecolab.region: "none"
   thecolab.category: "transport"
   thecolab.source_owner: "Federal Transit Administration"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://data.transportation.gov/"
   thecolab.allowed_domains: "data.transportation.gov"
   thecolab.last_verified: "2026-10-11"

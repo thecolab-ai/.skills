@@ -3,6 +3,9 @@ name: coromandel-boat-ramp-fees
 description: "Check which Thames-Coromandel, New Zealand council boat ramps require payment and look up day pass and annual permit prices for launch only or launch and trailer parking. Excludes private ramps, payments and space availability."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "thames-coromandel"
   thecolab.category: "transport"
   thecolab.source_owner: "Thames-Coromandel District Council"
   thecolab.source_type: "official"

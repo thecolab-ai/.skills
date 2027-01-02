@@ -3,6 +3,9 @@ name: brisbane-loading-zones
 description: "Find Brisbane City Council passenger pick-up and commercial loading zone signs in Queensland, Australia by street, suburb or map box. Returns posted restrictions, times and sign directions. No live vacancies or parking permission."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "transport"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/two-minute-passenger-loading-zones"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-27"

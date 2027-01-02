@@ -4,6 +4,8 @@ description: "Read Originair’s New Zealand weekly flight timetable by origin, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,west-coast,nelson,wellington,marlborough,manawatu-whanganui"
   thecolab.category: "transport"
   thecolab.source_owner: "Originair"
   thecolab.source_type: "commercial"

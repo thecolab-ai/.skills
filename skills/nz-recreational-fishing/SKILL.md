@@ -4,7 +4,9 @@ description: "Look up New Zealand recreational finfish rules by MPI sea fishing 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Ministry for Primary Industries"
   thecolab.source_type: "official"
   thecolab.auth: "none"

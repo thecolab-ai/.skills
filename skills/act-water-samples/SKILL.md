@@ -4,7 +4,10 @@ description: "Look up dated ACT recreational water test results in Canberra, Aus
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/d/h2te-g7yz"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-27"

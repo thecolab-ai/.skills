@@ -4,6 +4,8 @@ description: "Find out who is the Minister of anything in the New Zealand Govern
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "New Zealand Government"
   thecolab.source_type: "official"

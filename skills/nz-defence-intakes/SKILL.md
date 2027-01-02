@@ -4,7 +4,9 @@ description: "Look up New Zealand Defence Force Army, Navy and Air Force recruit
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "New Zealand Defence Force"
   thecolab.source_type: "official"
   thecolab.auth: "none"

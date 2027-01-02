@@ -4,7 +4,9 @@ description: "Check New Zealand Electricity Authority consultations and submissi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Electricity Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

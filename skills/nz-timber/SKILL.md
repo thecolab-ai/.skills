@@ -4,7 +4,9 @@ description: "Search NZ Timber in New Zealand for decking, plywood, fencing and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "NZ Timber"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

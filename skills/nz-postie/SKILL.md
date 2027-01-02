@@ -4,7 +4,9 @@ description: "Find Postie store hours in New Zealand by town, suburb, branch, st
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Postie"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

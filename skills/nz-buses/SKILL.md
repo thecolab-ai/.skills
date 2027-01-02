@@ -4,6 +4,8 @@ description: "Query Wellington-region Metlink bus data through a lightweight rea
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Metlink"
   thecolab.source_type: "official"

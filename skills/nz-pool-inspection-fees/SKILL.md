@@ -4,7 +4,9 @@ description: "Look up New Zealand residential pool barrier inspection, audit and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "northland,wellington,tasman"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Whangārei, Tasman and Kāpiti Coast district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

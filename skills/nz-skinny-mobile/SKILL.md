@@ -4,7 +4,9 @@ description: "Check Skinny New Zealand prepay mobile prices, data, reduced speed
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Skinny"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Check what’s on at Dunedin venues in Otago, New Zealand, includi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Dunedin Venues Management Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: au-international-students
 description: "Look up international student numbers in Australia and sector enrolments and commencements for matching months across years or full calendar years. National student visa data only. No visa grants, nationality or provider breakdowns."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "education"
   thecolab.source_owner: "Australian Government Department of Education"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.education.gov.au/international-education-data-and-research/international-student-monthly-summary-and-data-tables"
   thecolab.allowed_domains: "www.education.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,7 +3,9 @@ name: au-budget-revenue
 description: "Australian federal Budget Paper No. 1 receipts and revenue by financial year. Find GST, company tax, income tax, fuel excise and other published cash or accrual amounts and estimates. Includes published shares of GDP for major categories. Annual budget vintage only, no monthly outcomes or MYEFO."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Government Department of the Treasury"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://budget.gov.au/content/bp1/index.htm"
   thecolab.allowed_domains: "budget.gov.au"
   thecolab.last_verified: "2026-12-27"

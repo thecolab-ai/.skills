@@ -3,7 +3,10 @@ name: bunbury-water-charges
 description: "Look up current Aqwest water prices in Bunbury, Western Australia by charge type. Covers residential consumption bands, non-residential use, supply by meter size, vacant land and fire service charges. Excludes bill calculations and connection fees."
 license: MIT
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "bunbury"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Bunbury Water Corporation (Aqwest)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://aqwest.com.au/your-water/fees-and-charges"
   thecolab.allowed_domains: "aqwest.com.au"
   thecolab.last_verified: "2026-12-23"

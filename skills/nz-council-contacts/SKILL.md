@@ -4,6 +4,8 @@ description: "Look up public phone numbers, street and postal addresses, website
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Govt.nz (Public Service Commission)"
   thecolab.source_type: "official"

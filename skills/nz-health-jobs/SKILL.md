@@ -4,7 +4,9 @@ description: "Search Health New Zealand Te Whatu Ora careers vacancies by title,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Health New Zealand | Te Whatu Ora"
   thecolab.source_type: "official"
   thecolab.auth: "none"

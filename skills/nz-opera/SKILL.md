@@ -4,7 +4,9 @@ description: "Read New Zealand Opera (NZ Opera) shows, local dates, time labels,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Opera"
   thecolab.source_type: "official"
   thecolab.auth: "none"

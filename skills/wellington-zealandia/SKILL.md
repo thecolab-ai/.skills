@@ -4,7 +4,10 @@ description: "Read Zealandia Te Māra a Tāne visitor information for Wellington
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Karori Sanctuary Trust"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

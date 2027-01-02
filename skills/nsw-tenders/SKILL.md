@@ -4,7 +4,9 @@ description: "Search open New South Wales government tenders and other procureme
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "government"
   thecolab.source_owner: "NSW Treasury"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://buy.nsw.gov.au/opportunity/search/"
   thecolab.allowed_domains: "buy.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

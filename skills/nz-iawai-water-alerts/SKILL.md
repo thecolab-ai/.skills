@@ -4,7 +4,9 @@ description: "Check the New Zealand Smart Water alert level and headline display
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Smart Water (IAWAI)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

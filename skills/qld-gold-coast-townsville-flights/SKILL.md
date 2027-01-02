@@ -3,6 +3,8 @@ name: qld-gold-coast-townsville-flights
 description: "Check public Gold Coast and Townsville airport arrivals and departures in Queensland, Australia, by flight number or codeshare. Returns scheduled and estimated times, feed status, gate or baggage reclaim. No bookings or flight history."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Queensland Airports Limited"
   thecolab.source_type: "commercial"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://web-data.qldairports.com.au/gcal/data/QALFlights.xml"
   thecolab.allowed_domains: "web-data.qldairports.com.au"
   thecolab.last_verified: "2026-12-23"

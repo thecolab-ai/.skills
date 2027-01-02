@@ -4,7 +4,9 @@ description: "Check Valore Cellars online bottle shop pricing in Australia by dr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Ultimax Corporation Pty Ltd trading as Valore Cellars"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://valorecellars.com.au/wp-json/wc/store/v1/products"
   thecolab.allowed_domains: "valorecellars.com.au"
   thecolab.last_verified: "2026-12-23"

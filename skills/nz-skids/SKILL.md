@@ -4,7 +4,9 @@ description: "Find New Zealand sKids school holiday programmes and before or aft
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "sKids"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

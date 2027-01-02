@@ -4,7 +4,9 @@ description: "Look up Australia's latest monthly meat exports by destination are
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Department of Agriculture, Fisheries and Forestry"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.agriculture.gov.au/export/controlled-goods/meat/statistics"
   thecolab.allowed_domains: "www.agriculture.gov.au"
   thecolab.last_verified: "2026-12-23"

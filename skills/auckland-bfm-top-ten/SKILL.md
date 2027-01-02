@@ -4,7 +4,10 @@ description: "Check Auckland, New Zealand radio station 95bFM’s Top Ten, inclu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "95bFM"
   thecolab.source_type: "community"
   thecolab.auth: "none"

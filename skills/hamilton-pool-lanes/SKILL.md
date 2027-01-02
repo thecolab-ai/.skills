@@ -4,7 +4,10 @@ description: "Check Hamilton Pools lane availability in New Zealand by local dat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Hamilton City Council via Jonas Leisure"
   thecolab.source_type: "official"
   thecolab.auth: "none"

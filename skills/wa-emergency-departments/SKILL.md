@@ -3,6 +3,8 @@ name: wa-emergency-departments
 description: "Read Western Australia's metropolitan emergency department snapshot by hospital, including Perth triage category 4 average waiting minutes, patients waiting and total patients in ED. No personal wait estimates, triage or care recommendations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
   thecolab.category: "health"
   thecolab.source_owner: "WA Department of Health"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.wa.gov.au/Reports-and-publications/Emergency-Department-activity/Data?report=ed_activity_now"
   thecolab.allowed_domains: "www.health.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

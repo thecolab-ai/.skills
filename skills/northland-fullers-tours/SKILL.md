@@ -4,7 +4,10 @@ description: "Check Fullers Bay of Islands cruise and tour prices in Northland, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Fullers Bay of Islands"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

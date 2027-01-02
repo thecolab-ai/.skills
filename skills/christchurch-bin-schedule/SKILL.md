@@ -4,7 +4,10 @@ description: "Query Christchurch City Council kerbside collection schedules (rub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Christchurch City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

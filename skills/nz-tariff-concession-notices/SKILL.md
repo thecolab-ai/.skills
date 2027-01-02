@@ -4,7 +4,9 @@ description: "New Zealand Customs tariff concession notices: importers' applicat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "business"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "New Zealand Customs Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"

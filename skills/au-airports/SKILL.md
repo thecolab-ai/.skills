@@ -4,6 +4,8 @@ description: "Find Australian airports, airfields and heliports by code, name, s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "OurAirports"
   thecolab.source_type: "community"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://ourairports.com/countries/AU/"
   thecolab.allowed_domains: "ourairports.com"
   thecolab.last_verified: "2026-12-23"

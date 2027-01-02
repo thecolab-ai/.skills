@@ -4,6 +4,9 @@ description: "Check Island Direct Auckland to Waiheke and return ferry timetable
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Island Direct"
   thecolab.source_type: "commercial"

@@ -4,7 +4,10 @@ description: "Check Sydney, Australia seafood prices by pack size for prawns, oy
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "sydney"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Pearl Seafoods Pty Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://pearlseafoods.au/products.json"
   thecolab.allowed_domains: "pearlseafoods.au"
   thecolab.last_verified: "2026-12-23"

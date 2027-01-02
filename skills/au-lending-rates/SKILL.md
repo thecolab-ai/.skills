@@ -3,7 +3,9 @@ name: au-lending-rates
 description: "Australian monthly housing and business lending rates from the RBA. Compare new and outstanding loans for owner-occupiers, investors, principal-and-interest or interest-only loans and small, medium and large businesses. No bank quotes, repayments or forecasts."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/interest-rates/"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

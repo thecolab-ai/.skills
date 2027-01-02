@@ -3,6 +3,8 @@ name: nt-airport-parking
 description: "Look up published car park prices and free time bands at Darwin International Airport (DRW) and Alice Springs Airport (ASP) in the Northern Territory, Australia. Includes additional day charges, Darwin Stop & Go and published access notes. No bookings, quotes or cost calculations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Darwin International Airport and Alice Springs Airport"
   thecolab.source_type: "commercial"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.darwinairport.com.au/parking-and-transport"
   thecolab.allowed_domains: "www.darwinairport.com.au,www.alicespringsairport.com.au"
   thecolab.last_verified: "2026-12-27"

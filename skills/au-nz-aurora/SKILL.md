@@ -4,7 +4,9 @@ description: "Look up NOAA OVATION short-term aurora forecast grid values around
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "weather"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NOAA Space Weather Prediction Center"
   thecolab.source_type: "official"
   thecolab.auth: "none"

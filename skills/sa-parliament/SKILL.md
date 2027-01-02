@@ -4,6 +4,8 @@ description: "Search South Australian Parliament bills and motions by keyword, i
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Adelaide time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
   thecolab.category: "government"
   thecolab.source_owner: "Parliament of South Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.parliament.sa.gov.au/en/Legislation/SALT"
   thecolab.allowed_domains: "www.parliament.sa.gov.au,salt.parliament.sa.gov.au,prod-internet-salt-functionapp.azurewebsites.net"
   thecolab.last_verified: "2026-12-23"

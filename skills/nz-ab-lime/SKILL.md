@@ -4,6 +4,9 @@ description: "Look up AB Lime prices in Winton, Southland, New Zealand for agric
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.place: "winton"
   thecolab.category: "farming"
   thecolab.source_owner: "AB Lime Limited"
   thecolab.source_type: "commercial"

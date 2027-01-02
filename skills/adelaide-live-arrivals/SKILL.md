@@ -3,6 +3,9 @@ name: adelaide-live-arrivals
 description: "Read live Adelaide Metro arrival predictions by GTFS stop ID or route in South Australia, with feed and trip update times. Covers reported stops only. No departure confirmation, full schedule or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
   thecolab.category: "transport"
   thecolab.source_owner: "Adelaide Metro – Department for Infrastructure and Transport, South Australia"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://gtfs.adelaidemetro.com.au/v1/realtime/trip_updates/debug"
   thecolab.allowed_domains: "gtfs.adelaidemetro.com.au"
   thecolab.last_verified: "2026-12-23"

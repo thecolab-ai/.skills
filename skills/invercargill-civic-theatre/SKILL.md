@@ -4,7 +4,10 @@ description: "Look up performances by title, summary, category or date at the Ci
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.place: "invercargill"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Invercargill City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

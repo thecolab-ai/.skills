@@ -3,7 +3,9 @@ name: nsw-payroll-tax
 description: "Australian payroll tax in New South Wales. Look up Revenue NSW's published standard annual tax-free threshold and rate by financial year or monthly registration thresholds by month length. No liability, grouping or entitlement calculation."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Revenue NSW"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/payroll-tax/lodge-and-pay-returns/thresholds-and-rates"
   thecolab.allowed_domains: "www.revenue.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

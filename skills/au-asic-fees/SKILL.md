@@ -3,7 +3,9 @@ name: au-asic-fees
 description: "Australian ASIC fees for business name registration or renewal, company registration, annual review, name reservation, voluntary deregistration and late payment. Includes special purpose company annual reviews. No account balances, deadlines or advice."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Securities and Investments Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://download.asic.gov.au/asic-nga/data/fees-data-current.json"
   thecolab.allowed_domains: "download.asic.gov.au,www.asic.gov.au"
   thecolab.last_verified: "2026-12-27"

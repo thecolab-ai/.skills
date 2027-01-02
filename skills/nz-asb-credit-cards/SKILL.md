@@ -4,7 +4,9 @@ description: "Read ASB New Zealand personal Visa card purchase and cash advance 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "ASB Bank Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

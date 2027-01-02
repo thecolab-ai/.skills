@@ -4,7 +4,9 @@ description: "Use when a task needs source-derived New Zealand active-fault feat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "GNS Science"
   thecolab.source_type: "official"
   thecolab.auth: "none"

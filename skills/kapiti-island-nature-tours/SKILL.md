@@ -4,7 +4,9 @@ description: "Read starting prices from Kapiti Island Nature Tours in New Zealan
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Kapiti Island Nature Tours"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

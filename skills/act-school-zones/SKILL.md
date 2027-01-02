@@ -4,6 +4,9 @@ description: "Find Australian Capital Territory public school zones by Canberra 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "education"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/find-a-school-in-your-priority-enrolment-area"
   thecolab.allowed_domains: "www.act.gov.au,creativecommons.org"
   thecolab.last_verified: "2026-12-27"

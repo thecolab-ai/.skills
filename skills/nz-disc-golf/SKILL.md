@@ -4,7 +4,9 @@ description: "Find New Zealand Disc Golf (NZDG) sanctioned tournaments and leagu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "New Zealand Disc Golf"
   thecolab.source_type: "official"
   thecolab.auth: "none"

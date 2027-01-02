@@ -4,6 +4,8 @@ description: "Search Australian Treasury's freedom of information (FOI) disclosu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Treasury"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://treasury.gov.au/the-department/accountability-reporting/foi-disclosure-log"
   thecolab.allowed_domains: "treasury.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,10 @@ description: "Check New Zealand Beachcomber Cruises starting prices from Picton 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
+  thecolab.place: "picton"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Beachcomber Cruises"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

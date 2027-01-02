@@ -4,7 +4,10 @@ description: "Read New Zealand’s Tūroa snow report for Mt Ruapehu. Get the da
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "ruapehu"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Pure Tūroa"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

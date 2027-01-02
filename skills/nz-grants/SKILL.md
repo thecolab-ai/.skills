@@ -4,7 +4,9 @@ description: "Query New Zealand grant opportunities and grant-distribution histo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Department of Internal Affairs and participating funders"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

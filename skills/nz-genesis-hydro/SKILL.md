@@ -4,7 +4,9 @@ description: "Look up Genesis hydro lake levels, river and spill flows, hourly r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,hawkes-bay,canterbury,manawatu-whanganui"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Genesis Energy"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,6 +3,8 @@ name: nt-school-suspensions
 description: "Look up Northern Territory, Australia government school suspension figures by region for 2025 and semester 1 of 2026. Returns individual students suspended, average enrolments and published percentages where available. Excludes incident counts, individual schools and non-government schools."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "education"
   thecolab.source_owner: "Northern Territory Department of Education and Training"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/dataset/school-suspension-semester-1-2026-by-region"
   thecolab.allowed_domains: "data.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

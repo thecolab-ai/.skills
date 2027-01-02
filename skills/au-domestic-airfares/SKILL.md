@@ -4,6 +4,8 @@ description: "Look up the cheapest return airfare in Australian dollars that BIT
 license: MIT
 compatibility: "Requires Python 3.10+ and network access and Australian time zone data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Bureau of Infrastructure and Transport Research Economics"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.bitre.gov.au/resource/aviation/domestic-airfares"
   thecolab.allowed_domains: "www.bitre.gov.au"
   thecolab.last_verified: "2026-12-23"

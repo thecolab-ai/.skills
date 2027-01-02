@@ -3,7 +3,9 @@ name: au-press-council
 description: "Find the latest Australian Press Council adjudications or look up a decision number. Gives listed dates, publication names and original ruling links, including multiple documents for one number. No outcome inference or complaints submission."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Press Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://presscouncil.org.au/latest-adjudications"
   thecolab.allowed_domains: "presscouncil.org.au"
   thecolab.last_verified: "2026-12-27"

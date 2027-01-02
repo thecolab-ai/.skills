@@ -3,7 +3,9 @@ name: qld-victim-support
 description: "Find listed support services for victims of crime in Queensland, Australia by region, category, provider, audience or support type. Returns directory contacts and descriptions. No triage, recommendations, referrals or live availability."
 license: MIT
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Queensland Department of Youth Justice and Victim Support"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/list-of-victim-support-services"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

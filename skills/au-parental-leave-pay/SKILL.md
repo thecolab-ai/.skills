@@ -3,7 +3,9 @@ name: au-parental-leave-pay
 description: "Look up Australian Parental Leave Pay before tax per day and five-day week by leave financial year, maximum family days and partner reserved days by birth or adoption date. No personal estimates, claims, superannuation or eligibility decisions."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/how-much-parental-leave-pay-you-can-get?context=64479"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-23"

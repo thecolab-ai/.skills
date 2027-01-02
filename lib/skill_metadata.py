@@ -24,6 +24,8 @@ AGENT_SPEC_FIELDS = {
 }
 
 REQUIRED_THECOLAB_METADATA = (
+    "thecolab.country",
+    "thecolab.region",
     "thecolab.category",
     "thecolab.source_owner",
     "thecolab.source_type",
@@ -45,6 +47,9 @@ REQUIRED_THECOLAB_METADATA = (
 )
 
 PACKS = {
+    "au-public-data",
+    "au-commercial-web",
+    "global-public-data",
     "nz-public-data",
     "nz-commercial-web",
     "nz-personal-data",

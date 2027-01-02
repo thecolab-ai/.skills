@@ -4,6 +4,8 @@ description: "Search public Air New Zealand fare snapshots and timetable fallbac
 license: MIT
 compatibility: "Requires Python 3.10+, network access for live data, optional Playwright for the timetable fallback, and optional CloakBrowser for --browser"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Air New Zealand"
   thecolab.source_type: "commercial"

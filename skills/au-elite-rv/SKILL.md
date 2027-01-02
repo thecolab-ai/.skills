@@ -3,7 +3,9 @@ name: au-elite-rv
 description: "Check Elite RV’s Australian used motorhome and campervan asking prices, government charge wording, odometer kilometres, features and drivetrain by model, body type, dealer location or listing ID. No live stock guarantee, valuations or enquiries."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Elite RV"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.auto-trail.com.au/used-motorhomes/"
   thecolab.allowed_domains: "www.auto-trail.com.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,6 +3,9 @@ name: avalon-airport-parking
 description: "Check published drive-up, pre-book and Online Saver parking prices at Melbourne Avalon Airport (AVV), Victoria, Australia. Includes free periods and additional day rates. No bookings, quotes or cost calculations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "avalon"
   thecolab.category: "transport"
   thecolab.source_owner: "Avalon Airport Pty Ltd"
   thecolab.source_type: "commercial"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://avalonairport.com.au/parking/"
   thecolab.allowed_domains: "avalonairport.com.au"
   thecolab.last_verified: "2026-12-23"

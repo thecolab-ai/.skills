@@ -4,6 +4,8 @@ description: "Look up national undergraduate and postgraduate scholarships, fell
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Universities New Zealand – Te Pōkai Tara"
   thecolab.source_type: "official"

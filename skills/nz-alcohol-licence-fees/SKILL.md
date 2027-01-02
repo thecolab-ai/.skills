@@ -4,6 +4,8 @@ description: "Read New Zealand alcohol licence fees in Horowhenua, Palmerston No
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui"
   thecolab.category: "government"
   thecolab.source_owner: "Horowhenua and Whangārei district councils and Palmerston North City Council"
   thecolab.source_type: "official"

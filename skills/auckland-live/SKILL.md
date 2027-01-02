@@ -4,7 +4,10 @@ description: "Look up Auckland Live shows in New Zealand by URL name. Check adve
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Auckland Live"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

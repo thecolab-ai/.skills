@@ -3,6 +3,8 @@ name: nz-parking-rentals
 description: "Find weekly and monthly parking rentals advertised on Carparks.nz in New Zealand by listing location, price period or amenities. Returns advertised NZD rents, links and published space counts, including owner listings where counts are unknown. No hourly parking, bookings or live occupancy."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Carparks.nz"
   thecolab.source_type: "commercial"

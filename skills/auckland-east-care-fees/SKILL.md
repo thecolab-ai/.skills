@@ -4,6 +4,9 @@ description: "Check Auckland East Care Howick urgent care and ACC fees by age, C
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "health"
   thecolab.source_owner: "East Care Accident & Medical Clinic"
   thecolab.source_type: "commercial"

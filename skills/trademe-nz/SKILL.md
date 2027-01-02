@@ -4,7 +4,9 @@ description: "Search public Trade Me NZ listings and help a normal signed-in use
 license: MIT
 compatibility: "Requires Python 3.10+ and network access; seller workflows require the supported Codex browser control surface and a user-completed Trade Me website sign-in"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Trade Me"
   thecolab.source_type: "commercial"
   thecolab.auth: "mixed"

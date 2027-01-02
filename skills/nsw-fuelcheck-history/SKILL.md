@@ -4,7 +4,9 @@ description: "Read historical NSW FuelCheck service station price updates in Aus
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "NSW Fair Trading"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.nsw.gov.au/data/dataset/fuel-check"
   thecolab.allowed_domains: "www.data.nsw.gov.au,data.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

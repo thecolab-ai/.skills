@@ -4,7 +4,9 @@ description: "Look up international visitor spending in New Zealand by country o
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

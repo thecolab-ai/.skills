@@ -3,7 +3,9 @@ name: au-abc-radio
 description: "Read ABC Local Radio schedules in Australia by capital city and guide date. Includes station-local programme start and end times, listed presenters and programme links. No audio, national networks, regional stations or live airing confirmation."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Broadcasting Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abc.net.au/sydney/station-epg"
   thecolab.allowed_domains: "www.abc.net.au"
   thecolab.last_verified: "2026-12-23"

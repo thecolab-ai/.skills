@@ -4,6 +4,9 @@ description: "Look up the latest Coalgate Saleyards sheep prices in Canterbury, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "coalgate"
   thecolab.category: "farming"
   thecolab.source_owner: "Canterbury Central Sale Yards Ltd"
   thecolab.source_type: "commercial"

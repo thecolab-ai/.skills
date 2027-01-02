@@ -4,7 +4,9 @@ description: "Look up New Zealand DOC hunting ballot notices by area, including 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Department of Conservation"
   thecolab.source_type: "official"
   thecolab.auth: "none"

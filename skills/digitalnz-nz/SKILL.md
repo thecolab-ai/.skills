@@ -4,7 +4,9 @@ description: "Search New Zealand's historic newspapers (Papers Past), old photos
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "DigitalNZ, National Library of New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "{{DESCRIPTION}}"
 license: MIT
 compatibility: "Requires Python 3.10+ and user-supplied credentials"
 metadata:
-  thecolab.category: "{{CATEGORY}}"
+  thecolab.country: "{{COUNTRY}}"
+  thecolab.region: "{{REGION}}"
+{{PLACE}}  thecolab.category: "{{CATEGORY}}"
   thecolab.source_owner: "{{SOURCE_OWNER}}"
   thecolab.source_type: "{{SOURCE_TYPE}}"
   thecolab.auth: "{{AUTH}}"

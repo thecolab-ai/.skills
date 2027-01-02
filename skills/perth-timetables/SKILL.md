@@ -3,6 +3,9 @@ name: perth-timetables
 description: "Find Perth, Western Australia bus stops, train platforms and ferry jetties and read scheduled departures by stop and service day. Includes holiday timetable exceptions. No live predictions or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "perth"
   thecolab.category: "transport"
   thecolab.source_owner: "Western Australian Government"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.transperth.wa.gov.au/TimetablePDFs/GoogleTransit/Production/google_transit.zip"
   thecolab.allowed_domains: "www.transperth.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

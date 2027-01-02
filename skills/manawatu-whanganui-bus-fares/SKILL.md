@@ -4,6 +4,9 @@ description: "Compare the dated Connect bus fares and weekly caps for one to fou
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "whanganui"
   thecolab.category: "transport"
   thecolab.source_owner: "Horizons Regional Council"
   thecolab.source_type: "official"

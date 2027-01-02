@@ -4,7 +4,9 @@ description: "Report CarJam NZ vehicle lookup as access restricted. Use when a t
 license: MIT
 compatibility: "Requires Python 3.10+. Live vehicle retrieval is access restricted and does not use the network."
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "transport"
   thecolab.source_owner: "CarJam"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

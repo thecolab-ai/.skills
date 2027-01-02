@@ -4,7 +4,9 @@ description: "Find New Zealand Consistency Accountability Statements (CAS), Summ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Department of Internal Affairs, Ministry of Health and the Treasury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

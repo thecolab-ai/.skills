@@ -4,6 +4,9 @@ description: "Look up Timaru Metro bus fares in South Canterbury, New Zealand fo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "timaru"
   thecolab.category: "transport"
   thecolab.source_owner: "Metro Timaru"
   thecolab.source_type: "official"

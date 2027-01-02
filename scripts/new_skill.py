@@ -12,6 +12,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "lib"))
+from skill_metadata import PACKS
+from catalogue_labels import LABELS, CATEGORIES, check_labels, packs_for
+
 TEMPLATES_DIR = REPO_ROOT / "templates"
 ALLOWED_VARIANTS = (
     "public-api",
@@ -91,8 +95,11 @@ def scaffold_skill(
     description: str,
     source_owner: str,
     source_url: str,
+    country: str,
+    region: str,
+    place: str | None,
     category: str,
-    source_type: str,
+    source_type: str | None,
     pack: str | None,
     source_licence: str | None = None,
 ) -> None:
@@ -113,6 +120,12 @@ def scaffold_skill(
     if parsed_source.scheme not in {"http", "https"} or not parsed_source.hostname:
         raise ValueError("--source-url must be an absolute HTTP(S) URL")
 
+    defaults = variant_defaults(variant)
+    defaults["PACK"] = pack or packs_for(country, defaults["PACK"])[0]
+    if defaults["PACK"] not in PACKS:
+        raise ValueError("choose a supported --pack for this country")
+    check_labels(country, region, place, category, defaults["PACK"])
+
     target_dir = (REPO_ROOT / parent_path / name).resolve()
     if target_dir.exists():
         if not force:
@@ -130,10 +143,6 @@ def scaffold_skill(
     shutil.copytree(str(shared_dir), str(target_dir), dirs_exist_ok=True)
     shutil.copytree(str(source_dir), str(target_dir), dirs_exist_ok=True)
 
-    defaults = variant_defaults(variant)
-    if pack:
-        defaults["PACK"] = pack
-
     values = {
         "SKILL_NAME": name,
         "SKILL_TITLE": title_case(name),
@@ -145,8 +154,11 @@ def scaffold_skill(
         "PY_SOURCE_LICENCE": json.dumps(source_licence, ensure_ascii=False) if source_licence else "None",
         "SOURCE_LICENCE": source_licence or "Unknown; verify the source's reuse terms",
         "ALLOWED_DOMAINS": parsed_source.hostname.lower(),
+        "COUNTRY": country,
+        "REGION": region,
+        "PLACE": f'  thecolab.place: "{place}"\n' if place else "",
         "CATEGORY": category,
-        "SOURCE_TYPE": source_type,
+        "SOURCE_TYPE": source_type or ("commercial" if defaults["PACK"].endswith("-commercial-web") else "official"),
         "LAST_VERIFIED": date.today().isoformat(),
         **defaults,
     }
@@ -195,15 +207,17 @@ def main():
     parser.add_argument("--source-owner", required=True, help="agency, operator, project, or internal owner")
     parser.add_argument("--source-url", required=True, help="canonical absolute primary-source URL")
     parser.add_argument("--source-licence", help="source data reuse terms, only when verified (not the code licence)")
-    parser.add_argument("--category", default="public-data", help="catalogue category")
+    parser.add_argument("--country", required=True, choices=LABELS["coverage"])
+    parser.add_argument("--region", required=True, help="national, none for global, or comma-separated regions from spec/labels.json")
+    parser.add_argument("--place", help="single local slug from spec/labels.json")
+    parser.add_argument("--category", required=True, choices=CATEGORIES)
     parser.add_argument(
         "--source-type",
         choices=("official", "commercial", "community", "internal", "mixed"),
-        default="official",
     )
     parser.add_argument(
         "--pack",
-        choices=("nz-public-data", "nz-commercial-web", "nz-personal-data", "thecolab-internal", "artifact-tools", "paid-data-connectors"),
+        choices=sorted(PACKS),
         help="override the variant's default trust pack",
     )
     args = parser.parse_args()
@@ -222,6 +236,7 @@ def main():
             description=args.description,
             source_owner=args.source_owner,
             source_url=args.source_url,
+            country=args.country, region=args.region, place=args.place,
             category=args.category,
             source_type=args.source_type,
             pack=args.pack,

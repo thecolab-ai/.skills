@@ -3,7 +3,9 @@ name: nz-getaway-motorhomes
 description: "Find used campervans and motorhomes in Getaway’s New Zealand catalogue by sleeping berths, location, model or stock number. Check NZ dollar asking prices, kilometres and coming-soon titles. Excludes live availability, finance and rentals."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Getaway Motorhome Sales"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

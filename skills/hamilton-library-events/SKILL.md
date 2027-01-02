@@ -4,7 +4,10 @@ description: "Look up Hamilton City Libraries events in New Zealand this week, n
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Hamilton City Libraries"
   thecolab.source_type: "official"
   thecolab.auth: "none"

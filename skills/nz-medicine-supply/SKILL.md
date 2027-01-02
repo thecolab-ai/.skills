@@ -4,6 +4,8 @@ description: "Search New Zealand Pharmac medicine supply notices by title and ty
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Pharmac | Te Pātaka Whaioranga"
   thecolab.source_type: "official"

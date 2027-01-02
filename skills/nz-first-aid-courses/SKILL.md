@@ -4,6 +4,8 @@ description: "Find New Zealand Red Cross first aid courses by region, with dates
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "New Zealand Red Cross"
   thecolab.source_type: "community"

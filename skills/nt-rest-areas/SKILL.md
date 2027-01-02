@@ -4,6 +4,8 @@ description: "Find Northern Territory, Australia road rest stops on the Stuart, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nt.gov.au/driving/safety/road-rest-stops-in-nt"
   thecolab.allowed_domains: "nt.gov.au"
   thecolab.last_verified: "2026-12-26"

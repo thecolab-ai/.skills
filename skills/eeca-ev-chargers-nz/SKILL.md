@@ -4,6 +4,8 @@ description: "Query EECA New Zealand public EV charger dashboard CSVs and data.g
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Energy Efficiency and Conservation Authority"
   thecolab.source_type: "official"

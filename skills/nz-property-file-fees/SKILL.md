@@ -4,7 +4,9 @@ description: "Check New Zealand property file request fees, delivery conditions 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "tasman,canterbury,bay-of-plenty"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Tasman District Council, Mackenzie District Council and Tauranga City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

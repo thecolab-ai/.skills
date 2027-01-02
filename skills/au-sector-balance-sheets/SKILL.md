@@ -3,7 +3,9 @@ name: au-sector-balance-sheets
 description: "Look up quarterly Australian household net worth, assets, liabilities, dwelling stock and private non-financial company balance sheet figures in RBA Table E1. National totals only. Excludes personal wealth, company accounts and income ratios."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/tables/csv/e1-data.csv"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

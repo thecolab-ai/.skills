@@ -4,7 +4,9 @@ description: "Check quarterly NSW ambulance totals, incidents per 1,000 people, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-safety"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "health"
   thecolab.source_owner: "Bureau of Health Information"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.bhi.nsw.gov.au/downloadable-data"
   thecolab.allowed_domains: "www.bhi.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

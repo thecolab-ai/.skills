@@ -3,6 +3,8 @@ name: qld-translink-performance
 description: "Read monthly Queensland Translink passenger trips by mode in South East Queensland and the rest of the state, plus Citytrain, bus and tram punctuality and available reliability figures. No live running or forecasts."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Translink, Queensland Department of Transport and Main Roads"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/translink-monthly-performance-data"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

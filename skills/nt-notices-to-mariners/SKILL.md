@@ -4,6 +4,8 @@ description: "Find published Northern Territory notices to mariners for the Port
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nt.gov.au/marine/marine-safety/directions-and-notices/notice-to-mariners"
   thecolab.allowed_domains: "nt.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,6 +4,8 @@ description: "Find New Zealand local road closures, detours and restrictions by 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,tasman"
   thecolab.category: "transport"
   thecolab.source_owner: "Tasman District Council and Nelson City Council"
   thecolab.source_type: "official"

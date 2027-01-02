@@ -3,7 +3,10 @@ name: brisbane-bin-items
 description: "Look up Brisbane City Council household waste and recycling options in Queensland, Australia by item. Returns bin colours, drop-off or special handling labels, restrictions and source links. No collection dates, personal advice or address lookup."
 license: MIT
 metadata:
-  thecolab.category: "local-government"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/what-goes-in-my-bin"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

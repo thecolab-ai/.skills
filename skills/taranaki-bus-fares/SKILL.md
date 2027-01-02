@@ -4,6 +4,8 @@ description: "Look up New Zealand Te Pahi bus fares in Taranaki by zone count or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "taranaki"
   thecolab.category: "transport"
   thecolab.source_owner: "Taranaki Regional Council"
   thecolab.source_type: "official"

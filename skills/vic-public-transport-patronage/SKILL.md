@@ -3,6 +3,8 @@ name: vic-public-transport-patronage
 description: "Read monthly public transport patronage estimates for Victoria, Australia. Use for Melbourne train, bus and tram boardings, V/Line train and coach, and regional bus totals for a month or published history. Statewide mode counts exclude station detail and live passenger loads."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "transport"
   thecolab.source_owner: "Department of Transport and Planning, Victoria"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.vic.gov.au/dataset/monthly-public-transport-patronage-by-mode"
   thecolab.allowed_domains: "opendata.transport.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

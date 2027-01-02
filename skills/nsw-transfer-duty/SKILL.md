@@ -3,7 +3,9 @@ name: nsw-transfer-duty
 description: "Australian property stamp duty in New South Wales. Read published general transfer duty brackets and premium residential duty rates by financial year from 2019-20. No calculation, concessions, purchaser surcharge or eligibility assessment."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Revenue NSW"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.revenue.nsw.gov.au/taxes-duties-levies-royalties/transfer-duty/understanding-transfer-duty/calculate-transfer-duty"
   thecolab.allowed_domains: "www.revenue.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

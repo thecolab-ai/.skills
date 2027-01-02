@@ -4,6 +4,9 @@ description: "Look up Hahei’s Mautohe Cathedral Cove shuttle in the Coromandel
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "thames-coromandel"
   thecolab.category: "transport"
   thecolab.source_owner: "Cathedral Cove Park & Ride"
   thecolab.source_type: "commercial"

@@ -4,6 +4,8 @@ description: "Look up Pathlab New Zealand blood test collection centres by locat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty"
   thecolab.category: "health"
   thecolab.source_owner: "Pathlab"
   thecolab.source_type: "commercial"

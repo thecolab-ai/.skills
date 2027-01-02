@@ -4,7 +4,9 @@ description: "Search New Zealand foods for nutrients per 100 g and per published
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "The New Zealand Institute for Bioeconomy Science Limited and the Ministry of Health (New Zealand)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

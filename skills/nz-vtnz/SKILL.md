@@ -4,6 +4,8 @@ description: "Find VTNZ branches in New Zealand for car or motorcycle WoF, CoF i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Vehicle Testing New Zealand Limited"
   thecolab.source_type: "commercial"

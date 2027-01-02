@@ -4,7 +4,9 @@ description: "Look up Australian agricultural levies and export charges for prod
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Department of Agriculture, Fisheries and Forestry"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.agriculture.gov.au/agriculture-land/farm-food-drought/levies/rates/all-rates-tables"
   thecolab.allowed_domains: "www.agriculture.gov.au"
   thecolab.last_verified: "2026-12-27"

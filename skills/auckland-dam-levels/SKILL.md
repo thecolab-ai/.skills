@@ -4,7 +4,10 @@ description: "Check how full Auckland’s drinking water dams are, including tot
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Watercare Services Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"

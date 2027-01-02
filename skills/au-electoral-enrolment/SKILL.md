@@ -4,6 +4,8 @@ description: "Look up Australia’s monthly federal electoral enrolment by divis
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.aec.gov.au/Enrolling_to_vote/Enrolment_stats/gazetted/index.htm"
   thecolab.allowed_domains: "www.aec.gov.au"
   thecolab.last_verified: "2026-12-27"

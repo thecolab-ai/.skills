@@ -4,7 +4,9 @@ description: "New Zealand public (state/social) housing figures: how many people
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Ministry of Housing and Urban Development, Ministry of Social Development and Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

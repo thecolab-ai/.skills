@@ -4,6 +4,8 @@ description: "Find Australian perinatal mental health centres and endometriosis 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australian Government Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Perinatal_Mental_Health_Centres/FeatureServer/0"
   thecolab.allowed_domains: "services5.arcgis.com,www.arcgis.com"
   thecolab.last_verified: "2026-12-27"

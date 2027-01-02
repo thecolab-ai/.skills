@@ -3,7 +3,10 @@ name: melbourne-triple-r-schedule
 description: "Look up Melbourne, Australia station Triple R 102.7 FM by broadcast date for show titles, presenter credits, start and end times and episode or programme links. Includes after-midnight slots. No live playback or track lists."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Triple R Broadcasters Ltd"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rrr.org.au/explore/schedule"
   thecolab.allowed_domains: "www.rrr.org.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up men's Australian Football League scores on AFL Tables by s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "AFL Tables"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://afltables.com/afl/seas/season_idx.html"
   thecolab.allowed_domains: "afltables.com"
   thecolab.last_verified: "2026-12-23"

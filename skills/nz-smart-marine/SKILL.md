@@ -4,7 +4,9 @@ description: "Check Smart Marine New Zealand branch stock for every size or vari
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Smart Marine"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,6 +3,8 @@ name: au-medicine-shortages
 description: "Look up Australia's TGA medicine shortage reports by active ingredient, trade name or ARTG number. Find reported availability, expected supply impact dates, severity and discontinuations. No pharmacy stock or treatment advice."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Therapeutic Goods Administration"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://apps.tga.gov.au/PROD/MSI/Search/Index?shortagetype=All"
   thecolab.allowed_domains: "apps.tga.gov.au"
   thecolab.last_verified: "2026-12-23"

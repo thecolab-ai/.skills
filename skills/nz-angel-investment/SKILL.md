@@ -4,7 +4,9 @@ description: "Queries New Zealand angel and seed investment publication sources 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "New Zealand Growth Capital Partners and Angel Association NZ"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

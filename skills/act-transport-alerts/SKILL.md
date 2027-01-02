@@ -4,6 +4,9 @@ description: "Find Transport Canberra service alerts in the ACT, Australia. Look
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport Canberra"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.transport.act.gov.au/news/service-alerts-and-updates"
   thecolab.allowed_domains: "www.transport.act.gov.au"
   thecolab.last_verified: "2026-12-27"

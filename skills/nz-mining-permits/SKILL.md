@@ -4,7 +4,9 @@ description: "Find current New Zealand mining, exploration, prospecting, oil and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "New Zealand Petroleum & Minerals, Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

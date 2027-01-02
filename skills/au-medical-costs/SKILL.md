@@ -4,6 +4,8 @@ description: "Look up Australian Medical Costs Finder historical typical provide
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australian Government Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://medicalcostsfinder.health.gov.au/"
   thecolab.allowed_domains: "medicalcostsfinder.health.gov.au,www.health.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up what trees the council has recorded on a street, in a park
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,wellington"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Christchurch City Council and Wellington City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

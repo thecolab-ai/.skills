@@ -3,7 +3,9 @@ name: au-sbs-podcasts
 description: "Find featured SBS Australia podcast series by title, section, link path or displayed language and category, including multilingual news, language learning and First Nations shows. Return personal search citations to SBS. No episodes, streaming or archive search."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Special Broadcasting Service Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.sbs.com.au/audio/podcasts"
   thecolab.allowed_domains: "www.sbs.com.au"
   thecolab.last_verified: "2026-12-27"

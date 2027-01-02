@@ -3,7 +3,9 @@ name: au-bond-yields
 description: "Australian government bond yields from RBA F2 and F2.1 for academic research. Look up daily closing estimates or monthly averages for 2, 3, 5 and 10 years and indexed 10-year bonds. No bond prices, individual ISIN yields, forecasts or financial benchmarks."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/tables/csv/f2-data.csv"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

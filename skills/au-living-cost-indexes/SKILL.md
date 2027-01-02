@@ -3,7 +3,9 @@ name: au-living-cost-indexes
 description: "Australian living cost changes by household type and quarter. Read quarterly and annual ABS Selected Living Cost Indexes for employees, age pensioners, other government transfer recipients, self-funded retirees and the combined PBLCI. No CPI, dollar budget or personal cost estimates."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/selected-living-cost-indexes-australia/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

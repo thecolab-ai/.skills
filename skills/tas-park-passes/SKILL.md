@@ -4,7 +4,9 @@ description: "Tasmanian national park entry pass and Cradle Mountain shuttle pri
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Tasmania Parks and Wildlife Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://parks.tas.gov.au/explore-our-parks/know-before-you-go/park-passes-and-entry-fees"
   thecolab.allowed_domains: "parks.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

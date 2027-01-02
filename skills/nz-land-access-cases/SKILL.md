@@ -4,6 +4,8 @@ description: "Find the Outdoor Access Commission's (Herenga ā Nuku) New Zealand
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Herenga ā Nuku Aotearoa, the Outdoor Access Commission"
   thecolab.source_type: "official"

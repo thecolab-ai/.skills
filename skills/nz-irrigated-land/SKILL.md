@@ -4,7 +4,9 @@ description: "How many hectares of New Zealand farmland are irrigated, by region
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

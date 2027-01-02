@@ -4,7 +4,10 @@ description: "Check Gill Brothers Farm Produce online fruit and vegetable prices
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "lincoln"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Gill Brothers Farm Produce"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

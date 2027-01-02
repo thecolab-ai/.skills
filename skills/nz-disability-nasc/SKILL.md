@@ -4,6 +4,8 @@ description: "Look up New Zealand Disability Support Services NASC providers and
 license: MIT
 compatibility: "Requires Python 3.10+, IANA time zone data and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Ministry of Social Development, Disability Support Services"
   thecolab.source_type: "official"

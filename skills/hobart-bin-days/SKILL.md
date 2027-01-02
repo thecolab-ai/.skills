@@ -4,7 +4,10 @@ description: "Check City of Hobart bin collection dates in Tasmania, Australia b
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Hobart time zone and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "hobart"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Hobart"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/NHqdsnvwfSTg42I8/arcgis/rest/services/Waste_Collection_Service/FeatureServer"
   thecolab.allowed_domains: "services1.arcgis.com,www.hobartcity.com.au"
   thecolab.last_verified: "2026-12-23"

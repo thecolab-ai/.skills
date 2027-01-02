@@ -4,7 +4,9 @@ description: "Look up how much coal, gas, diesel, LPG, biomass or geothermal ene
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "energy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Energy Efficiency and Conservation Authority (EECA)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

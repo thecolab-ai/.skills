@@ -4,7 +4,9 @@ description: "Look up development applications lodged with councils across New S
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "NSW Department of Planning, Housing and Infrastructure"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://api.apps1.nsw.gov.au/eplanning/data/v0/OnlineDA"
   thecolab.allowed_domains: "api.apps1.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,10 @@ description: "Query Wellington City Council rubbish and recycling collection day
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Wellington City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

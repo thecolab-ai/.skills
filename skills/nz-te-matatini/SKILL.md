@@ -4,7 +4,9 @@ description: "Look up New Zealand national kapa haka festival results in Te Mata
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Te Matatini"
   thecolab.source_type: "official"
   thecolab.auth: "none"

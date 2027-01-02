@@ -4,7 +4,9 @@ description: "Search Western Australian government job adverts by keyword for ag
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Government of Western Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://search.jobs.wa.gov.au/jobs/search"
   thecolab.allowed_domains: "search.jobs.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

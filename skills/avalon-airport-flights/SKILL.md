@@ -4,6 +4,9 @@ description: "Check Avalon Airport (AVV) arrivals and departures near Geelong, V
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "avalon"
   thecolab.category: "transport"
   thecolab.source_owner: "Avalon Airport Pty Ltd"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://avalonairport.com.au/flights/flight-schedule/"
   thecolab.allowed_domains: "avalonairport.com.au"
   thecolab.last_verified: "2026-12-23"

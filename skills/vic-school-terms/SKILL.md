@@ -4,6 +4,8 @@ description: "Look up government school term start and finish dates by year in V
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "education"
   thecolab.source_owner: "State Government of Victoria"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vic.gov.au/school-term-dates-and-holidays-victoria"
   thecolab.allowed_domains: "www.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

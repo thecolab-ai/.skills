@@ -4,7 +4,9 @@ description: "Look up Australia's Administrative Review Tribunal (ART) processin
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Administrative Review Tribunal"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.art.gov.au/about-us/accountability-and-reporting/processing-times"
   thecolab.allowed_domains: "www.art.gov.au"
   thecolab.last_verified: "2026-12-27"

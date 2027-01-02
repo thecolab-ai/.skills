@@ -4,7 +4,9 @@ description: "Look up New Zealand Department of Conservation (DOC) places and wa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Department of Conservation"
   thecolab.source_type: "official"
   thecolab.auth: "none"

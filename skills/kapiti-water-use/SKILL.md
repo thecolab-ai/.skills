@@ -4,7 +4,10 @@ description: "Read Kāpiti Coast, New Zealand daily water use in litres by suppl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "kapiti-coast"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Kāpiti Coast District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

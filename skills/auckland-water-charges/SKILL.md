@@ -4,7 +4,10 @@ description: "Look up Watercare residential water and wastewater prices in Auckl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Watercare Services Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"

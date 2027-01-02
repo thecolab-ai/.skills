@@ -4,7 +4,9 @@ description: "Look up Creative New Zealand’s arts funding calendar by fund nam
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Creative New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

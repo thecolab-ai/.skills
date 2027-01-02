@@ -3,6 +3,9 @@ name: perth-service-updates
 description: "Search Perth, Western Australia Transperth service disruptions and planned changes for bus routes, rail lines and other listed services. Returns affected services, dates as printed and links. Excludes real-time departures and cannot confirm the year or current availability."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "perth"
   thecolab.category: "transport"
   thecolab.source_owner: "Transperth, Public Transport Authority of Western Australia"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.transperth.wa.gov.au/Service-Updates"
   thecolab.allowed_domains: "www.transperth.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

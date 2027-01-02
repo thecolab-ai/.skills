@@ -4,7 +4,9 @@ description: "Check a New Zealand Licensed Building Practitioner (LBP) by surnam
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

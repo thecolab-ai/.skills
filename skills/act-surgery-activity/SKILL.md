@@ -4,6 +4,8 @@ description: "Look up Australian Capital Territory public hospital elective surg
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "health"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/d/re73-d7cs"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-23"

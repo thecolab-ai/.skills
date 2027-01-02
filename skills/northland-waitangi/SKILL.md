@@ -4,7 +4,10 @@ description: "Read New Zealand Waitangi Treaty Grounds admission prices for NZ r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Waitangi Treaty Grounds"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

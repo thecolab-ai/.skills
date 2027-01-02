@@ -4,6 +4,8 @@ description: "Find New South Wales, Australia fixed and red-light speed camera l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://govmapbox-static.prod.cds.transport.nsw.gov.au/safer-roads-map/speed_cameras_data.csv"
   thecolab.allowed_domains: "govmapbox-static.prod.cds.transport.nsw.gov.au,www.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

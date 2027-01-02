@@ -4,7 +4,9 @@ description: "Search New Zealand Education Gazette teaching and early childhood 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Ministry of Education – Education Gazette"
   thecolab.source_type: "official"
   thecolab.auth: "none"

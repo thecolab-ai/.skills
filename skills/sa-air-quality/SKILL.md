@@ -4,7 +4,9 @@ description: "Look up South Australian EPA air quality measurements by station o
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Adelaide time zone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Environment Protection Authority South Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.epa.sa.gov.au/air_quality/rss"
   thecolab.allowed_domains: "www.epa.sa.gov.au,data.sa.gov.au,researchdata.edu.au,creativecommons.org"
   thecolab.last_verified: "2026-12-23"

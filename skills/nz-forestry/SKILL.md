@@ -4,6 +4,8 @@ description: "New Zealand forestry figures from official sources: how much pine 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "farming"
   thecolab.source_owner: "Ministry for Primary Industries"
   thecolab.source_type: "official"

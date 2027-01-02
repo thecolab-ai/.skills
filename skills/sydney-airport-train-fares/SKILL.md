@@ -3,6 +3,9 @@ name: sydney-airport-train-fares
 description: "Look up Australian Sydney Airport Link train fare examples between Domestic or International and the City or Kings Cross. Returns adult and child peak and off-peak gate pass, rail and total amounts, machine maxima or the inter-terminal train price. No fare calculation, weekly caps, eligibility checks or ticket sales."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "sydney"
   thecolab.category: "transport"
   thecolab.source_owner: "AirportLink Pty Ltd"
   thecolab.source_type: "commercial"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://airportlink.com.au/trip-information/price/"
   thecolab.allowed_domains: "airportlink.com.au"
   thecolab.last_verified: "2026-12-23"

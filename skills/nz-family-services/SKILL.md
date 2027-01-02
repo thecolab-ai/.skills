@@ -4,7 +4,9 @@ description: "Search New Zealand's Family Services Directory for food banks, bud
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Ministry of Social Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"

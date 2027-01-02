@@ -4,7 +4,9 @@ description: "Query NZ cinema locations, now-playing movies, and session times a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Participating New Zealand cinema operators"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

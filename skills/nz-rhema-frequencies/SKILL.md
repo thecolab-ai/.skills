@@ -4,7 +4,9 @@ description: "Look up Radio Rhema and Life FM radio frequencies in New Zealand b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Rhema Media"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

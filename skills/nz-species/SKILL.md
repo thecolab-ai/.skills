@@ -4,7 +4,9 @@ description: "Look up how threatened a New Zealand plant, animal or fungus is, h
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Department of Conservation (NZTCS) and GBIF"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

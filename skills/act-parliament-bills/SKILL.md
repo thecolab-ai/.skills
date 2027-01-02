@@ -4,6 +4,8 @@ description: "Search the Australian Capital Territory Legislative Assembly Bills
 license: MIT
 compatibility: "Requires Python 3.10+, Canberra time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "government"
   thecolab.source_owner: "ACT Legislative Assembly"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.parliament.act.gov.au/parliamentary-business/in-the-chamber/bills/bills_list"
   thecolab.allowed_domains: "www.parliament.act.gov.au"
   thecolab.last_verified: "2026-12-23"

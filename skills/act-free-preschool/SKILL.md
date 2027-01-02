@@ -4,6 +4,8 @@ description: "Find ACT Government partners for free three-year-old preschool in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "education"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.act.gov.au/education-and-training/early-childhood-and-preschool/free-three-year-old-preschool/partner-providers-for-free-3-year-old-preschool"
   thecolab.allowed_domains: "www.act.gov.au"
   thecolab.last_verified: "2026-12-27"

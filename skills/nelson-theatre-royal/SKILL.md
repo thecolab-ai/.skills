@@ -4,7 +4,10 @@ description: "Check the Theatre Royal Nelson programme in New Zealand for upcomi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "nelson"
+  thecolab.place: "nelson"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Theatre Royal Nelson"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

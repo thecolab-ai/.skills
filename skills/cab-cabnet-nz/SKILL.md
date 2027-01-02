@@ -4,7 +4,9 @@ description: "Use when Codex needs to discover Citizens Advice Bureau NZ public 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Citizens Advice Bureau New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

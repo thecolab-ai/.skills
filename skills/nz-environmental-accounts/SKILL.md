@@ -4,7 +4,9 @@ description: "Stats NZ's yearly environmental-economic accounts for New Zealand 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

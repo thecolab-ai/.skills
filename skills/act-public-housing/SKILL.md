@@ -4,7 +4,9 @@ description: "Check Canberra, Australia public housing and transfer waiting list
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "ACT Health and Community Services Directorate"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.act.gov.au/housing-planning-and-property/public-housing/waiting-lists-for-public-housing"
   thecolab.allowed_domains: "www.act.gov.au"
   thecolab.last_verified: "2026-12-23"

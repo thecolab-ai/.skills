@@ -4,7 +4,9 @@ description: "Look up a food product by barcode on Open Food Facts, and run a bo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Open Food Facts"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://world.openfoodfacts.org"
   thecolab.allowed_domains: "world.openfoodfacts.org"
   thecolab.last_verified: "2026-10-11"

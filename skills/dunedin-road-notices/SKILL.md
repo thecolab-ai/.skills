@@ -4,6 +4,9 @@ description: "Find Dunedin City Council notified road closures in New Zealand by
 license: MIT
 compatibility: "Requires Python 3.10+ with network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
   thecolab.category: "transport"
   thecolab.source_owner: "Dunedin City Council"
   thecolab.source_type: "official"

@@ -4,7 +4,9 @@ description: "New South Wales, Australia State Emergency Service (NSW SES) volun
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "NSW State Emergency Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ses.nsw.gov.au/zones-and-units"
   thecolab.allowed_domains: "www.ses.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

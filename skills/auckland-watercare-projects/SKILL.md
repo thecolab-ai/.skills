@@ -4,7 +4,10 @@ description: "Find Auckland water supply and wastewater projects by suburb or na
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Watercare Services Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"

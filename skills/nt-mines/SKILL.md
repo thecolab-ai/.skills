@@ -3,7 +3,9 @@ name: nt-mines
 description: "Find mine sites and feasibility projects in Australia's Northern Territory by name, primary commodity, reported status or map box. Returns approximate MODAT points, map sheets, mining methods, occurrence sizes and deposit models when recorded. Excludes tenements, production, approvals and real-time operation."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Northern Territory Geological Survey"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://geoscience.nt.gov.au/contents/prod/Downloads/Mineral_Deposits/MINESITES_kml.zip"
   thecolab.allowed_domains: "geoscience.nt.gov.au"
   thecolab.last_verified: "2026-12-27"

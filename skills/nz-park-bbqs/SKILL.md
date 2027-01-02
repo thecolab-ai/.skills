@@ -4,7 +4,9 @@ description: "Find public barbecues and picnic tables in Christchurch and Queens
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,otago"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Christchurch City Council and Queenstown Lakes District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

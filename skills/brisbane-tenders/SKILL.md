@@ -4,6 +4,9 @@ description: "Search Brisbane City Council closed tenders and awarded contracts 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "government"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.brisbane.qld.gov.au/business/council-tenders-and-market-led-proposals/current-tenders/closed-and-awarded-tenders"
   thecolab.allowed_domains: "www.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-27"

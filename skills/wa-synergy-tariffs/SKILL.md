@@ -4,7 +4,9 @@ description: "Look up Synergy electricity rates for Western Australian homes, in
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Synergy"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.synergy.net.au/Your-home/Energy-plans/Home-Plan-A1"
   thecolab.allowed_domains: "www.synergy.net.au"
   thecolab.last_verified: "2026-12-23"

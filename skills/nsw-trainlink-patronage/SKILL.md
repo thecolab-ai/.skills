@@ -3,6 +3,8 @@ name: nsw-trainlink-patronage
 description: "Look up estimated monthly trips on a regional NSW TrainLink train or coach in Australia by service number or route description. Preserves reported ranges. No live loading, schedules or bookings."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/api/3/action/package_show?id=nsw-trainlink-regional-train-and-coaches-statistics"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

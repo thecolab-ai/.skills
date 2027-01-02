@@ -4,6 +4,9 @@ description: "Look up scheduled cruise ship arrivals and departures at Brisbane 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "transport"
   thecolab.source_owner: "Port of Brisbane Pty Ltd"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.portbris.com.au/en/operations-and-trade/shipping-schedule"
   thecolab.allowed_domains: "www.portbris.com.au"
   thecolab.last_verified: "2026-12-23"

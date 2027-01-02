@@ -4,7 +4,9 @@ description: "Find New Zealand airborne LiDAR point-cloud collections on OpenTop
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "OpenTopography"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

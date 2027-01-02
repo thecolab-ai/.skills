@@ -3,6 +3,8 @@ name: nz-new-car-specs
 description: "Look up NZ Autocar new car prices by make and variant in New Zealand. Returns RRP, advertised offers, WLTP fuel consumption or electricity use, EV range, CO₂ and powertrain specs. No dealer stock, drive-away quotes or running costs."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ Autocar"
   thecolab.source_type: "commercial"

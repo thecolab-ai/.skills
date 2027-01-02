@@ -4,6 +4,8 @@ description: "Find New Zealand Hawke’s Bay Harbourmaster public notices, news 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
   thecolab.category: "transport"
   thecolab.source_owner: "Hawke’s Bay Regional Council"
   thecolab.source_type: "official"

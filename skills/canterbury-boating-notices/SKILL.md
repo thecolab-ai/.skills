@@ -4,7 +4,9 @@ description: "Look up New Zealand boating notices from the Canterbury Harbourmas
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "transport"
   thecolab.source_owner: "Environment Canterbury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

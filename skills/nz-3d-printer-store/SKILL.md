@@ -4,7 +4,9 @@ description: "Search 3D Printer Store in New Zealand for filament, resin, 3D pri
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "3D Printer Store"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

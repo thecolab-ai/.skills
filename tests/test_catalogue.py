@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -19,15 +20,40 @@ class CatalogueContractTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(self.catalogue["skill_count"], len(folders))
 
-    def test_pack_manifests_partition_the_catalogue(self) -> None:
-        selected: list[str] = []
-        for path in sorted((ROOT / "packs").glob("*.json")):
-            manifest = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(manifest["skill_count"], len(manifest["skills"]))
-            selected.extend(manifest["skills"])
-        names = [record["name"] for record in self.records]
-        self.assertEqual(sorted(selected), sorted(names))
-        self.assertEqual(len(selected), len(set(selected)))
+    def test_pack_membership_by_country_and_trust(self):
+        manifests = {p.stem: json.loads(p.read_text()) for p in (ROOT / "packs").glob("*.json")}
+        expected = {name: set() for name in manifests}
+        for record in self.records:
+            pack = record["pack"]
+            if pack.endswith(("-public-data", "-commercial-web")):
+                kind = pack.split("-", 1)[1]
+                for country in record["country"].split(","):
+                    expected[f"{country}-{kind}"].add(record["name"])
+                self.assertEqual(record["data_class"], "public")
+                self.assertFalse(record["writes"])
+                if kind == "commercial-web":
+                    self.assertIn(record["source_type"], {"commercial", "mixed"})
+            else:
+                expected[pack].add(record["name"])
+        for name, manifest in manifests.items():
+            self.assertEqual(manifest["skill_count"], len(expected[name]))
+            self.assertEqual(sorted(manifest["skills"]), sorted(expected[name]))
+
+    def test_browse_pages_are_bounded_and_cover_each_skill(self):
+        pages = ROOT / "docs/browse"
+        for page in pages.glob("*.md"):
+            self.assertLess(page.stat().st_size, 100_000, page)
+        qld = "\n".join(page.read_text().split("## Several regions")[0]
+                        for page in pages.glob("au-qld*.md"))
+        self.assertCountEqual(re.findall(r"^- \[([a-z0-9-]+)\]", qld, re.M),
+                              [r["name"] for r in self.records if r["region"] == "qld"])
+        self.assertIn("[au-lng-shipments]", qld)
+        self.assertIn("[brisbane-bin-days]", qld)
+        self.assertNotIn("[au-drakes]", qld)
+        for record in self.records:
+            self.assertIn("place", record)
+            for country in record["country"].split(","):
+                self.assertTrue((pages / f"{country}-{record['category']}.md").is_file())
 
     def test_default_public_pack_excludes_other_trust_classes_and_writes(self) -> None:
         public_manifest = json.loads((ROOT / "packs" / "nz-public-data.json").read_text(encoding="utf-8"))

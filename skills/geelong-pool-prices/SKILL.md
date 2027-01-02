@@ -4,7 +4,10 @@ description: "Check City of Greater Geelong, Victoria, Australia pool entry pric
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "geelong"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "City of Greater Geelong"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://app.geelongcity.vic.gov.au/leisurelink/visit/prices/article/item/8d49c6d6a254589.aspx"
   thecolab.allowed_domains: "app.geelongcity.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

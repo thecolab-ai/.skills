@@ -4,6 +4,8 @@ description: "Look up New Zealand Ministry of Education ECE funding per funded c
 license: MIT
 compatibility: "Requires Python 3.10+, IANA time zone data and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Ministry of Education"
   thecolab.source_type: "official"

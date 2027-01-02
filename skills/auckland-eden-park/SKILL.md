@@ -4,7 +4,10 @@ description: "Look up upcoming matches, concerts and special events at Eden Park
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Eden Park"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Search and query Wellington City Council and Greater Wellington Re
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Wellington City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

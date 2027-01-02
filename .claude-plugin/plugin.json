@@ -1,7 +1,7 @@
 {
   "name": "nz-skills",
   "version": "0.2.0",
-  "description": "Legacy aggregate of TheColab New Zealand skills. New installations should choose a trust-based pack from packs/.",
+  "description": "Legacy aggregate of TheColab skills for New Zealand, Australia and global sources. New installations should choose a trust-based pack from packs/.",
   "author": {
     "name": "thecolab.ai"
   },

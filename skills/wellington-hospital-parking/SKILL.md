@@ -4,6 +4,9 @@ description: "Check New Zealand visitor parking charges, free periods and parkin
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Health New Zealand | Te Whatu Ora"
   thecolab.source_type: "official"

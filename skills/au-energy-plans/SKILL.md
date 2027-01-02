@@ -4,7 +4,9 @@ description: "Look up current Australian electricity or gas plans for one energy
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic,qld,sa,tas,act"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Australian Energy Regulator (AER)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://cdr.energymadeeasy.gov.au/"
   thecolab.allowed_domains: "cdr.energymadeeasy.gov.au"
   thecolab.last_verified: "2026-12-27"

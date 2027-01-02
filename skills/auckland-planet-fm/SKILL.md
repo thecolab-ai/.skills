@@ -4,7 +4,10 @@ description: "Find Auckland, New Zealand community radio shows on Planet FM 104.
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Planet FM"
   thecolab.source_type: "community"
   thecolab.auth: "none"

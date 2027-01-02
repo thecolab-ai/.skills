@@ -4,6 +4,8 @@ description: "Search New Zealand regional development projects managed by Kānoa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "MBIE – Kānoa"
   thecolab.source_type: "official"

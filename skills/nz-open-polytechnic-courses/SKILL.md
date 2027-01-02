@@ -4,6 +4,8 @@ description: "Look up a New Zealand Open Polytechnic course by its public course
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Open Polytechnic of New Zealand"
   thecolab.source_type: "official"

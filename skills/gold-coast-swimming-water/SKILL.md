@@ -4,7 +4,10 @@ description: "Check the City of Gold Coast, Queensland, Australia water quality 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Gold Coast"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://admin.cogc.envirosys.net.au/esys/rest/dataview/findDataByDataViewName?name=WEB_Wet_Weather_Alerts_24hours"
   thecolab.allowed_domains: "admin.cogc.envirosys.net.au"
   thecolab.last_verified: "2026-12-23"

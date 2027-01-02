@@ -3,6 +3,8 @@ name: au-headspace-centres
 description: "Find headspace youth mental health services in Australia by centre name, suburb, postcode, outreach area or state. Returns public directory addresses and local centre links. Cannot confirm hours, referrals, vacancies or crisis support."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "headspace National Youth Mental Health Foundation Ltd"
   thecolab.source_type: "community"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://headspace.org.au/headspace-centres/"
   thecolab.allowed_domains: "headspace.org.au"
   thecolab.last_verified: "2026-12-27"

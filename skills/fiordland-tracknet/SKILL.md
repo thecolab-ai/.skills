@@ -4,6 +4,8 @@ description: "Look up Tracknet summer bus and Kepler shuttle departure times in 
 license: MIT
 compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "southland,otago"
   thecolab.category: "transport"
   thecolab.source_owner: "Tracknet Transport"
   thecolab.source_type: "commercial"

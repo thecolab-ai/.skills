@@ -4,7 +4,9 @@ description: "Search the assessed NZ and Auckland public-data source catalogue b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "TheColab"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

@@ -3,6 +3,9 @@ name: queenstown-parking-meters
 description: "Look up Queenstown parking meter locations, hourly tariffs, operating hours, maximum stays and public holiday flags in New Zealand by road, car park or map box. Council inventory only. No live spaces or parking permission decision."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "queenstown"
   thecolab.category: "transport"
   thecolab.source_owner: "Queenstown Lakes District Council"
   thecolab.source_type: "official"

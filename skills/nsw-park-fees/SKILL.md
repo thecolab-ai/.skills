@@ -4,7 +4,9 @@ description: "New South Wales, Australia motor vehicle entry fees from the NSW N
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "NSW National Parks and Wildlife Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.nationalparks.nsw.gov.au/passes-and-fees/fee-collecting-parks"
   thecolab.allowed_domains: "www.nationalparks.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

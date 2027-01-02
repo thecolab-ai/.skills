@@ -4,7 +4,9 @@ description: "Query FMA warnings/alerts and licensed provider pages for NZ crowd
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Financial Markets Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

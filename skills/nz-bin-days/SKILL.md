@@ -4,7 +4,9 @@ description: "Look up which council bins go out and when for a New Zealand addre
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "northland,waikato,bay-of-plenty,gisborne,hawkes-bay,manawatu-whanganui,wellington,canterbury,otago,southland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "New Zealand councils and Toitū Te Whenua LINZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

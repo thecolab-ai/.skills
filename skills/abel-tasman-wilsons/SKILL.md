@@ -4,7 +4,9 @@ description: "Look up Wilsons Abel Tasman water taxi times, one-way fares and be
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "nz"
+  thecolab.region: "tasman"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Wilsons Abel Tasman"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

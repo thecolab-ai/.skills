@@ -4,7 +4,10 @@ description: "Check posted opening, closing and last entry times for Dreamworld 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Dreamworld"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.dreamworld.com.au/park-information/park-calendar/"
   thecolab.allowed_domains: "www.dreamworld.com.au"
   thecolab.last_verified: "2026-12-27"

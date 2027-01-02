@@ -4,7 +4,9 @@ description: "Read New Zealand driveway vehicle crossing application, permit or 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,otago,manawatu-whanganui,wellington"
+  thecolab.category: "transport"
   thecolab.source_owner: "Waitaki, Mackenzie, Manawatū and Kāpiti Coast district councils and Palmerston North City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up competition dates, beaches, NZ series labels and postponem
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Surfing New Zealand"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

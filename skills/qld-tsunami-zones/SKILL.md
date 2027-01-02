@@ -4,7 +4,9 @@ description: "Look up dated Queensland, Australia tsunami evacuation map records
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergencies"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Queensland Fire Department"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/vkTwD8kHw2woKBqV/arcgis/rest/services/Tsunami_LGA_AEIP_Data_V2/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com,www.arcgis.com"
   thecolab.last_verified: "2026-12-23"

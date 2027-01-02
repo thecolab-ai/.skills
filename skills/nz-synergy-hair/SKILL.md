@@ -4,7 +4,9 @@ description: "For personal viewing, check Synergy Hair New Zealand sale listings
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Synergy Hair NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

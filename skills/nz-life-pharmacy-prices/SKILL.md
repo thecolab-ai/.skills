@@ -4,7 +4,9 @@ description: "Check a Life Pharmacy New Zealand product URL or handle for the di
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Life Pharmacy NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

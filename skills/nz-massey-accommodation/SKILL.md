@@ -3,6 +3,8 @@ name: nz-massey-accommodation
 description: "Check Massey University student accommodation in New Zealand. Look up full-year costs, catering, beds, walking times and contract dates in Palmerston North, Auckland or Wellington. No applications or vacancy information."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,manawatu-whanganui"
   thecolab.category: "education"
   thecolab.source_owner: "Massey University"
   thecolab.source_type: "official"

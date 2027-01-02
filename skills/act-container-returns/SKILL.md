@@ -3,7 +3,9 @@ name: act-container-returns
 description: "Find ACT Container Deposit Scheme return points for bottles and cans in Canberra, Australia. Read listed opening hours, holiday exceptions, donation or refund options and service notices by location. Does not verify current availability."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Exchange for Change"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://actcds.org.au/return-points/"
   thecolab.allowed_domains: "actcds.org.au"
   thecolab.last_verified: "2026-12-27"

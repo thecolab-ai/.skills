@@ -4,7 +4,9 @@ description: "Read New Zealand prescribed investor rates (PIR), income threshold
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Parliamentary Counsel Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"

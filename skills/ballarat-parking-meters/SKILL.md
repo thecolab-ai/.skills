@@ -4,7 +4,10 @@ description: "Find parking meter locations and payment labels in Ballarat, Victo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "local-government"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "ballarat"
+  thecolab.category: "transport"
   thecolab.source_owner: "City of Ballarat"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.ballarat.vic.gov.au/explore/dataset/realtime1/"
   thecolab.allowed_domains: "data.ballarat.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

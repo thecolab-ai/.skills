@@ -4,6 +4,8 @@ description: "Look up New Zealand Barrier Air cabin and checked bag allowances a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,waikato,northland,bay-of-plenty"
   thecolab.category: "transport"
   thecolab.source_owner: "Barrier Air"
   thecolab.source_type: "commercial"

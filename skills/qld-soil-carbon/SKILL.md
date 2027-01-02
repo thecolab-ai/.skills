@@ -4,7 +4,9 @@ description: "Find historical Queensland, Australia soil surface carbon observat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "farming"
   thecolab.source_owner: "State of Queensland"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/GeoscientificInformation/SoilsAndLandResource/MapServer/105"
   thecolab.allowed_domains: "spatial-gis.information.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

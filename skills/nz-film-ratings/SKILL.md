@@ -4,7 +4,9 @@ description: "Search New Zealand Classification Office film and game ratings by 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "Media and culture"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Classification Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"

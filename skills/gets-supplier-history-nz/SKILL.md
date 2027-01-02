@@ -4,6 +4,8 @@ description: "Why did a supplier name or NZBN change on an old New Zealand tende
 license: MIT
 compatibility: "Requires Python 3.10+ and two original local CSV files. No network access."
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"

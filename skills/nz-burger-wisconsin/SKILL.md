@@ -4,7 +4,9 @@ description: "Look up Burger Wisconsin New Zealand branch addresses, phone numbe
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Burger Wisconsin"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

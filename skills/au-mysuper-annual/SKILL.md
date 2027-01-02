@@ -3,7 +3,9 @@ name: au-mysuper-annual
 description: "Australian MySuper annual net returns and fees for APRA’s AUD 50,000 representative member. Search a super fund, product or lifecycle stage in the annual Comprehensive Product Performance Package. No rankings, personal estimates or advice."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Prudential Regulation Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.apra.gov.au/cppp-product-performance"
   thecolab.allowed_domains: "www.apra.gov.au"
   thecolab.last_verified: "2026-12-23"

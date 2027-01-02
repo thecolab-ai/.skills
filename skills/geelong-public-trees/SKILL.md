@@ -4,7 +4,10 @@ description: "Look up street and park tree records in Greater Geelong, Victoria,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "geelong"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Greater Geelong"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.geelongdataexchange.com.au/explore/dataset/plaprodplacestreepoints_prod/"
   thecolab.allowed_domains: "www.geelongdataexchange.com.au"
   thecolab.last_verified: "2026-12-27"

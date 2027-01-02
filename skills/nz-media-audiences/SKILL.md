@@ -4,7 +4,9 @@ description: "Look up how many New Zealanders watch TV, stream, listen to radio 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "NZ On Air"
   thecolab.source_type: "official"
   thecolab.auth: "none"

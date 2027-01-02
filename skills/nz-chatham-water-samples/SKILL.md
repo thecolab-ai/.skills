@@ -4,7 +4,9 @@ description: "Look up water quality test results for the Chatham Islands: newest
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "chatham-islands"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Environment Canterbury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Find New Zealand bird songs, calls and dawn chorus recordings from
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Department of Conservation (NZ)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

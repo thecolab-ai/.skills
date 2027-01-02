@@ -3,6 +3,8 @@ name: nz-traffic-delay
 description: "Look up daily traffic delay in New Zealand cities and districts from NZTA’s 2026 Evidence Pack. Returns daily network delay hours and average seconds of delay per kilometre by territorial authority or region. Published statistics only, no live congestion or route estimates."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ Transport Agency Waka Kotahi"
   thecolab.source_type: "official"

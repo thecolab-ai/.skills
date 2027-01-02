@@ -3,7 +3,9 @@ name: au-youth-allowance
 description: "Look up Australian Youth Allowance maximum fortnightly payments by age, children, partnership and living arrangements for students and apprentices or job seekers. Includes the separate higher student and apprentice rates. Excludes eligibility checks and personal estimates."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/how-much-youth-allowance-for-students-and-apprentices-you-can-get?context=43916"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-23"

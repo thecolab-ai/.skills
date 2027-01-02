@@ -4,7 +4,10 @@ description: "Read Kāpiti Coast District Council's dated New Zealand sports gro
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "kapiti-coast"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Kāpiti Coast District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,9 @@ description: "Check New Plymouth, New Zealand CBD car park and street parking ch
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "taranaki"
+  thecolab.place: "new-plymouth"
   thecolab.category: "transport"
   thecolab.source_owner: "New Plymouth District Council"
   thecolab.source_type: "official"

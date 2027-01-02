@@ -4,7 +4,9 @@ description: "Check CLM pool admission prices in Auckland and Northland, New Zea
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,northland"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Community Leisure Management (CLM)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

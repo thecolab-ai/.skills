@@ -4,7 +4,9 @@ description: "Query Raw Essentials NZ public catalogue, product-page, and store-
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Raw Essentials"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

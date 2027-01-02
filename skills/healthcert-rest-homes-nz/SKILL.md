@@ -4,7 +4,9 @@ description: "Query Ministry of Health certified aged-care rest-home provider da
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Ministry of Health"
   thecolab.source_type: "official"
   thecolab.auth: "none"

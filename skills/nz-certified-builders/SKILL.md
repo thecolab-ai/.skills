@@ -4,7 +4,9 @@ description: "Search New Zealand Certified Builders (NZCB) business profiles and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "New Zealand Certified Builders Association"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

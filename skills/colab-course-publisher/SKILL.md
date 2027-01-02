@@ -4,7 +4,9 @@ description: "Use when Codex needs to create, edit, publish, package, or validat
 license: MIT
 compatibility: "Requires Python 3.10+"
 metadata:
-  thecolab.category: "education"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "tools"
   thecolab.source_owner: "TheColabAI"
   thecolab.source_type: "internal"
   thecolab.auth: "none"

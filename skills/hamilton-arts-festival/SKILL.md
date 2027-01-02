@@ -4,7 +4,10 @@ description: "Look up Hamilton Arts Festival 2027 events in New Zealand by day, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Hamilton Arts Festival"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

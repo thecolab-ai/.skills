@@ -4,7 +4,10 @@ description: "Search the 21–31 January 2027 World Buskers Festival timetable i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "World Buskers Festival"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

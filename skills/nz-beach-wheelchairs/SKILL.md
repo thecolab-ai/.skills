@@ -4,7 +4,9 @@ description: "Check New Zealand beach wheelchair hire notices in Tauranga and Ho
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty,manawatu-whanganui"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Tauranga City Council and Horowhenua District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Search New Zealand's Ngā Taonga Sound & Vision archive for radio,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Ngā Taonga Sound & Vision"
   thecolab.source_type: "community"
   thecolab.auth: "none"

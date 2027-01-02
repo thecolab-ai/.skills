@@ -4,7 +4,9 @@ description: "Look up Foodland supermarket trading hours, addresses and phone nu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "sa,nsw"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Foodland SA"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.foodlandsa.com.au/stores/"
   thecolab.allowed_domains: "www.foodlandsa.com.au"
   thecolab.last_verified: "2026-12-23"

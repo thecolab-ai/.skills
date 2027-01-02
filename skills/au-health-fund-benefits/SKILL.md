@@ -3,6 +3,8 @@ name: au-health-fund-benefits
 description: "Check Australian private health insurance membership by fund and state, or industry benefits paid by state from APRA’s latest annual workbook. No individual fund payouts, policy entitlements, premiums or recommendations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australian Prudential Regulation Authority"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.apra.gov.au/news-and-publications/annual-private-health-insurance-statistics"
   thecolab.allowed_domains: "www.apra.gov.au"
   thecolab.last_verified: "2026-12-23"

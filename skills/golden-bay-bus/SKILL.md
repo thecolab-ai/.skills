@@ -4,6 +4,8 @@ description: "Read Go Bus Golden Bay scheduled stops, departure times, service d
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,tasman"
   thecolab.category: "transport"
   thecolab.source_owner: "Go Bus Golden Bay"
   thecolab.source_type: "commercial"

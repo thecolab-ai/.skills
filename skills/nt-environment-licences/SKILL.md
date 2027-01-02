@@ -3,7 +3,9 @@ name: nt-environment-licences
 description: "Search Northern Territory, Australia environmental licence maps by licence number, licensee, activity, mapped status or location. Returns EPA environment protection sites and waste discharge points, including historical records. No verification of legal standing or current discharge."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/dataset/environment-protection-licenced-sites"
   thecolab.allowed_domains: "data.nt.gov.au,ftp-dlrm.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

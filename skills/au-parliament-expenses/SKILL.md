@@ -4,6 +4,8 @@ description: "Look up Australian federal parliamentarians’ quarterly office ex
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Independent Parliamentary Expenses Authority"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/organization/ipea"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "Make short kinetic-type video reels (30 s to 3 min hype, explainer
 license: MIT
 compatibility: "Python 3.10+, ffmpeg/ffprobe; numpy for audio; playwright + Chromium for stills/render; optional faster-whisper; ElevenLabs voice needs ELEVENLABS_API_KEY"
 metadata:
-  thecolab.category: "artifact-and-workflow"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "tools"
   thecolab.source_owner: "TheColab"
   thecolab.source_type: "community"
   thecolab.auth: "mixed"

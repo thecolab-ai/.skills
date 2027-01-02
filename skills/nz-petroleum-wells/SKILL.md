@@ -4,7 +4,9 @@ description: "Look up New Zealand oil and gas wells and petroleum exploration re
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "New Zealand Petroleum & Minerals, Ministry of Business, Innovation and Employment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

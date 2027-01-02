@@ -4,7 +4,9 @@ description: "Check Urban Sales New Zealand furniture prices, product and packag
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Urban Sales"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

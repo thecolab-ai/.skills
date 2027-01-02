@@ -4,6 +4,8 @@ description: "Look up New Zealand GP and urgent care consultation fees listed by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
   thecolab.category: "health"
   thecolab.source_owner: "Marlborough Primary Health"
   thecolab.source_type: "community"

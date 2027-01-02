@@ -4,7 +4,10 @@ description: "Find Melbourne International Comedy Festival gift voucher shows in
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne time zone data and network access for live data"
 metadata:
-  thecolab.category: "Recreation"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Melbourne International Comedy Festival"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.comedyfestival.com.au/all-the-shows-to-choose-from/"
   thecolab.allowed_domains: "www.comedyfestival.com.au"
   thecolab.last_verified: "2026-12-23"

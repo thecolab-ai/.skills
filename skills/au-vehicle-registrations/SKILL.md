@@ -4,6 +4,8 @@ description: "Look up Australian motor vehicles on register at 31 January, natio
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Bureau of Infrastructure and Transport Research Economics"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.bitre.gov.au/roads-vehicles"
   thecolab.allowed_domains: "www.bitre.gov.au"
   thecolab.last_verified: "2026-12-23"

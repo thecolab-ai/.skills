@@ -3,6 +3,8 @@ name: qld-patient-travel
 description: "Look up Queensland, Australia Patient Travel Subsidy Scheme (PTSS) rates for private vehicles, commercial travel, paid accommodation and stays with friends or family. Includes distance basis and exclusions. No eligibility decisions, personal claims or calculations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "health"
   thecolab.source_owner: "Queensland Government"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qld.gov.au/health/services/travel/subsidies/ptss-subsidies"
   thecolab.allowed_domains: "www.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

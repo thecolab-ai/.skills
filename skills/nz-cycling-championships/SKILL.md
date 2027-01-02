@@ -3,7 +3,9 @@ name: nz-cycling-championships
 description: "Look up national cycling championships and series dates in New Zealand. Search road, track, MTB, BMX and other Cycling NZ listings including TBC dates and event links. Excludes results, club calendars and entries."
 license: MIT
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Cycling New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

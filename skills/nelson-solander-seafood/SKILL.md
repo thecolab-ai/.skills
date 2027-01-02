@@ -3,7 +3,10 @@ name: nelson-solander-seafood
 description: "Check Solander Gourmet Seafood online fish and shellfish prices in Nelson, New Zealand, including frozen fish, crustaceans, the weekly fresh selection, weekly specials, pack sizes and out-of-stock labels. No live inventory, cart or delivery quotes."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "nelson"
+  thecolab.place: "nelson"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Solander Gourmet Seafood"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

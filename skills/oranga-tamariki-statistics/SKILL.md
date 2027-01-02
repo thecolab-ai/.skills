@@ -4,7 +4,9 @@ description: "Get official Oranga Tamariki totals for New Zealand: reports of co
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data; the site sometimes blocks automated requests"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Oranga Tamariki — Ministry for Children"
   thecolab.source_type: "official"
   thecolab.auth: "none"

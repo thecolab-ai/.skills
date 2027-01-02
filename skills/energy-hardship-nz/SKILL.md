@@ -4,7 +4,9 @@ description: "Query New Zealand energy-hardship evidence from MBIE energy-hardsh
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "MBIE, Stats NZ, and Electricity Authority"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

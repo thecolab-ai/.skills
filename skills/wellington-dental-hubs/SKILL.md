@@ -4,6 +4,8 @@ description: "Find Bee Healthy children's dental hubs in Wellington, Lower Hutt,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
   thecolab.category: "health"
   thecolab.source_owner: "Health New Zealand | Te Whatu Ora"
   thecolab.source_type: "official"

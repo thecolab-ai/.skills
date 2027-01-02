@@ -4,7 +4,9 @@ description: "Find published New Zealand Health and Disability Commissioner (HDC
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Health and Disability Commissioner"
   thecolab.source_type: "official"
   thecolab.auth: "none"

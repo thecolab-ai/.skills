@@ -4,7 +4,9 @@ description: "Look up how many members a New Zealand trade union reported and wh
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Registrar of Unions, Companies Office, MBIE"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Read Wellington Region Emergency Management Office (WREMO) public 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergency"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Wellington Region Emergency Management Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -3,6 +3,8 @@ name: nz-plumbing-fees
 description: "Look up NZ plumber, gasfitter and drainlayer fees for registration, practising licence renewal, levies, exams, exemptions and self-certification. Published PGDB tables and conditions only. No personalised totals or eligibility decisions."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Plumbers, Gasfitters and Drainlayers Board"
   thecolab.source_type: "official"

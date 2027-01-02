@@ -4,7 +4,9 @@ description: "Look up Australian online job ads by four-digit ANZSCO occupation,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Jobs and Skills Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.jobsandskills.gov.au/data/internet-vacancy-index"
   thecolab.allowed_domains: "www.jobsandskills.gov.au"
   thecolab.last_verified: "2026-12-23"

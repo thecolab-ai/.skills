@@ -4,6 +4,8 @@ description: "Check New Zealand EVRoam charging stations for reported connector 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ Transport Agency Waka Kotahi"
   thecolab.source_type: "official"

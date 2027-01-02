@@ -4,6 +4,8 @@ description: "Read Northern Territory ferry fares for Mandorah, Tiwi Islands, Gr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Island Connections Northern Territory"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.islandconnections.com.au/darwin/ferry-information/mandorah-ferry-fares/"
   thecolab.allowed_domains: "www.islandconnections.com.au"
   thecolab.last_verified: "2026-12-26"

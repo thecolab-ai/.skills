@@ -4,7 +4,9 @@ description: "Query current and historical public Work and Income New Zealand be
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Work and Income"
   thecolab.source_type: "official"
   thecolab.auth: "none"

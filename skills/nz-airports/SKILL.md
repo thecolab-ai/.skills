@@ -4,6 +4,8 @@ description: "Look up today's flight arrivals and departures at Christchurch, We
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,canterbury,otago"
   thecolab.category: "transport"
   thecolab.source_owner: "Participating New Zealand airport operators"
   thecolab.source_type: "commercial"

@@ -4,6 +4,8 @@ description: "Check New South Wales, Australia 2027 state election pre-election 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "NSW Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://elections.nsw.gov.au/electoral-funding"
   thecolab.allowed_domains: "elections.nsw.gov.au,creativecommons.org"
   thecolab.last_verified: "2026-12-23"

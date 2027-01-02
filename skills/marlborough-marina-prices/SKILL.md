@@ -4,6 +4,8 @@ description: "Find New Zealand marina prices in the Marlborough Sounds for Picto
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
   thecolab.category: "transport"
   thecolab.source_owner: "Marlborough Marinas"
   thecolab.source_type: "commercial"

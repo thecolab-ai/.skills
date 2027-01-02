@@ -4,6 +4,8 @@ description: "Find Western Australian state road rest areas, stopping places, tr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
   thecolab.category: "transport"
   thecolab.source_owner: "Main Roads Western Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://catalogue.data.wa.gov.au/dataset/mrwa-road-stopping-places"
   thecolab.allowed_domains: "gisservices.mainroads.wa.gov.au,catalogue.data.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

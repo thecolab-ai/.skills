@@ -3,6 +3,8 @@ name: nsw-intercity-platforms
 description: "Look up NSW Intercity train platform records in Australia by station, platform, train set type and carriage count. Read the published alignment and cars on or off the platform. No live train identification or carriage advice."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/api/3/action/package_show?id=intercity-trains-short-platforms"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "Search Shoe Science New Zealand for running and walking shoes by m
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Shoe Science"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

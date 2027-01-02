@@ -4,7 +4,9 @@ description: "Find ACT Government jobs in Canberra, Australia by advertised titl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Australian Capital Territory"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.jobs.act.gov.au/opportunities/all"
   thecolab.allowed_domains: "www.jobs.act.gov.au"
   thecolab.last_verified: "2026-12-27"

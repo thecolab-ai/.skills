@@ -4,7 +4,9 @@ description: "Look up New Zealand council playgrounds by name or address in NZ P
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Cancer Society and University of Otago Research Collaboration"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Find Australian farmers’ markets near coordinates in the Austral
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Australian Farmers’ Markets Association"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://farmersmarkets.org.au/find-a-market/"
   thecolab.allowed_domains: "farmersmarkets.org.au"
   thecolab.last_verified: "2026-12-27"

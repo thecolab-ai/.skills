@@ -4,7 +4,10 @@ description: "Check New Zealand Hobbiton Movie Set tour prices in NZD, child and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "matamata"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Hobbiton Movie Set Tours"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

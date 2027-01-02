@@ -4,7 +4,10 @@ description: "Look up house sale counts and median sale prices in AUD for a metr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Department for Housing and Urban Development, South Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.sa.gov.au/data/dataset/metro-median-house-sales"
   thecolab.allowed_domains: "data.sa.gov.au"
   thecolab.last_verified: "2026-12-23"

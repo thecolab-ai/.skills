@@ -4,6 +4,8 @@ description: "Look up Victoria, Australia road safety camera fines by site, road
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "transport"
   thecolab.source_owner: "Cameras Save Lives"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vic.gov.au/fines-location"
   thecolab.allowed_domains: "www.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

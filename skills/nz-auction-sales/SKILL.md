@@ -4,7 +4,9 @@ description: "Find New Zealand homes AgentProp reports sold at auction, by subur
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "AgentProp"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

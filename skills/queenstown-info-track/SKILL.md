@@ -4,6 +4,9 @@ description: "Check Info & Track shuttle times and adult and child fares in New 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "queenstown-lakes"
   thecolab.category: "transport"
   thecolab.source_owner: "Info & Track (Nomad Adventures Limited)"
   thecolab.source_type: "commercial"

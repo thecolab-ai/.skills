@@ -4,6 +4,8 @@ description: "Look up staff numbers, contractor and consultant spending, average
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Public Service Commission Te Kawa Mataaho"
   thecolab.source_type: "official"

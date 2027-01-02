@@ -4,6 +4,8 @@ description: "Read Northland Regional Council resource consent application map r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
   thecolab.category: "government"
   thecolab.source_owner: "Northland Regional Council"
   thecolab.source_type: "official"

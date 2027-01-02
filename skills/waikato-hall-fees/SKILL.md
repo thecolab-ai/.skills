@@ -4,6 +4,9 @@ description: "Check University of Waikato Hamilton accommodation fees for 2027, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
   thecolab.category: "education"
   thecolab.source_owner: "University of Waikato"
   thecolab.source_type: "official"

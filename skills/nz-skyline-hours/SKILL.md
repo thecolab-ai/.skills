@@ -4,7 +4,9 @@ description: "Check today's published hours in New Zealand for the Skyline Queen
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "otago,bay-of-plenty"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Skyline Enterprises Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

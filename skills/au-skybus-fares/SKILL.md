@@ -3,6 +3,8 @@ name: au-skybus-fares
 description: "Look up Australian SkyBus airport bus fares for Melbourne, Avalon, Hobart and Launceston by express service, ticket and destination. Read one-way and return AUD prices including family, child and senior conditions. Excludes airport staff fares, availability, timetables and purchases."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic,tas"
   thecolab.category: "transport"
   thecolab.source_owner: "SkyBus"
   thecolab.source_type: "commercial"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.skybus.com.au/fares/"
   thecolab.allowed_domains: "www.skybus.com.au"
   thecolab.last_verified: "2026-12-27"

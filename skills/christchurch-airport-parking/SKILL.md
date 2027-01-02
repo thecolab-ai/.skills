@@ -3,6 +3,9 @@ name: christchurch-airport-parking
 description: "Look up Christchurch Airport (CHC) drive-up parking prices in New Zealand by car park and published length of stay, including extra-day charges. Excludes pre-booking quotes, availability and calculated totals."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
   thecolab.category: "transport"
   thecolab.source_owner: "Christchurch International Airport Limited"
   thecolab.source_type: "commercial"

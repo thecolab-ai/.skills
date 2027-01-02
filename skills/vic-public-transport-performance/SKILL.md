@@ -3,6 +3,8 @@ name: vic-public-transport-performance
 description: "Read Victoria, Australia monthly public transport performance by line or route. Find Melbourne train, V/Line, tram and bus punctuality, published reliability and train cancellation figures. No live service status or predictions."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "transport"
   thecolab.source_owner: "Victorian Department of Transport and Planning"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.vic.gov.au/dataset/public-transport-operational-performance"
   thecolab.allowed_domains: "opendata.transport.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

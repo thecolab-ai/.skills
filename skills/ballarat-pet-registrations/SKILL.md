@@ -4,7 +4,10 @@ description: "Look up annual cat and dog registration counts by suburb and year 
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne zone data and network access for live data"
 metadata:
-  thecolab.category: "local-government"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "ballarat"
+  thecolab.category: "government"
   thecolab.source_owner: "City of Ballarat"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.ballarat.vic.gov.au/explore/dataset/annual-animal-registrations-by-suburb/"
   thecolab.allowed_domains: "data.ballarat.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

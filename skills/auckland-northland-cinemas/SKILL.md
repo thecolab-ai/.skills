@@ -4,7 +4,9 @@ description: "Look up movie sessions by film or date in Auckland at Academy, Bri
 license: MIT
 compatibility: "Requires Python 3.10+ and network access"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,northland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Academy Cinemas, Bridgeway Cinemas, The Vic and Cathay Cinemas"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "List planned and unplanned power outages reported by Ausgrid in NS
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Ausgrid"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ausgrid.com.au/api/outages-map/outages/list?futureDayLimit=90"
   thecolab.allowed_domains: "www.ausgrid.com.au"
   thecolab.last_verified: "2026-12-27"

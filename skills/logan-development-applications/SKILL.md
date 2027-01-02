@@ -4,7 +4,10 @@ description: "Look up decided or undecided development applications in Logan Cit
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "logan"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Logan City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services5.arcgis.com/ZUCWDRj8F77Xo351/arcgis/rest/services/Logan_City_Undecided_Development_Applications/FeatureServer/0"
   thecolab.allowed_domains: "services5.arcgis.com"
   thecolab.last_verified: "2026-12-27"

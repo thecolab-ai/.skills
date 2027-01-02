@@ -3,6 +3,8 @@ name: nz-aa-licensing
 description: "Look up AA driver licensing agents, centres and mobile units in New Zealand by town or region. Returns addresses, published hours, mobile visit dates as listed and service notes including overseas conversion cutoffs. No bookings, open-now check or eligibility advice. Personal non-commercial use only."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "New Zealand Automobile Association"
   thecolab.source_type: "commercial"

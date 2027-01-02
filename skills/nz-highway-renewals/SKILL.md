@@ -4,6 +4,8 @@ description: "List the New Zealand state highway sections that NZTA plans to res
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ Transport Agency Waka Kotahi"
   thecolab.source_type: "official"

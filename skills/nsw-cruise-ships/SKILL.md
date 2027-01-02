@@ -4,6 +4,8 @@ description: "Look up scheduled cruise ship arrivals, departures, berths and por
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Port Authority of New South Wales"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.portauthoritynsw.com.au/cruise/sydney-harbour/sydney-harbour-cruise-schedule"
   thecolab.allowed_domains: "www.portauthoritynsw.com.au,webservices.portauthoritynsw.com.au"
   thecolab.last_verified: "2026-12-23"

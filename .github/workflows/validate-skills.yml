@@ -54,7 +54,7 @@ jobs:
       - name: Run static security checks
         run: python3 scripts/security_check.py
 
-      - name: Run bounded live probes for changed skills
+      - name: Run bounded live probes for changed skills (skip catalogue labels only)
         env:
           AT_API_KEY: ${{ secrets.AT_API_KEY }}
           METOCEAN_API_KEY: ${{ secrets.METOCEAN_API_KEY }}

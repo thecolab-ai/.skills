@@ -4,7 +4,9 @@ description: "Look up Australian milk production by state and month in the curre
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Dairy Australia"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.dairyaustralia.com.au/en/industry-reports/production-and-sales-statistics"
   thecolab.allowed_domains: "www.dairyaustralia.com.au, assets.dairyaustralia.com.au"
   thecolab.last_verified: "2026-12-23"

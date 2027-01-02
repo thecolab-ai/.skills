@@ -3,6 +3,9 @@ name: act-park-and-ride
 description: "Find Park and Ride car parks in Canberra, ACT, Australia by district, name or access street and check which entries carry a permit-required label. No live spaces, fees, permit decisions or applications."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport Canberra, ACT Government"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.transport.act.gov.au/travel-options/bus/park-and-ride"
   thecolab.allowed_domains: "www.transport.act.gov.au"
   thecolab.last_verified: "2026-12-23"

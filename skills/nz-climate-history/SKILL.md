@@ -4,7 +4,9 @@ description: "Observed weather history at New Zealand stations from NOAA, no key
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NOAA National Centers for Environmental Information"
   thecolab.source_type: "official"
   thecolab.auth: "none"

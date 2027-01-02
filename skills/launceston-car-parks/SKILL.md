@@ -4,6 +4,9 @@ description: "Look up Launceston, Tasmania, Australia council car park prices, f
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "launceston"
   thecolab.category: "transport"
   thecolab.source_owner: "City of Launceston"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.launceston.tas.gov.au/Roads-and-Parking/Parking/Parking-Locations-and-Fees"
   thecolab.allowed_domains: "www.launceston.tas.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,10 @@ description: "Look up Bike Glendhu mountain bike trails near Wānaka, New Zealan
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "wanaka"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Bike Glendhu"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

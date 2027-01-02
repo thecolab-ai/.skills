@@ -4,7 +4,9 @@ description: "Find New Zealand A&P shows and other Royal Agricultural Society ca
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Royal Agricultural Society of New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

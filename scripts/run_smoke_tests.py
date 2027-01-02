@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import io
 import json
 import os
 import re
@@ -221,21 +222,67 @@ def failure_kind(line: str) -> str | None:
     return match.group(1).lower() if match else None
 
 
+def without_catalogue_labels(blob: bytes) -> bytes:
+    """Preserve even whitespace outside the discovery fields of the metadata map."""
+    lines = blob.splitlines(keepends=True)
+    in_metadata = False
+    for i, line in enumerate(lines[1:], 1):
+        if line.rstrip(b"\r\n") == b"---":
+            break
+        if not line.startswith(b"  "):
+            in_metadata = line.rstrip() == b"metadata:"
+        elif in_metadata:
+            if re.match(rb"  thecolab\.(country|region|place|category):", line):
+                lines[i] = b""
+            else:
+                # A country change within a trust class is distribution only.
+                lines[i] = re.sub(
+                    rb'^(  thecolab\.pack: "?)(nz|au|global)-(?=public-data|commercial-web)',
+                    rb"\1", line,
+                )
+    return b"".join(lines)
+
+
 def changed_skills(base: str) -> list[str]:
-    completed = subprocess.run(
-        ["git", "diff", "--name-only", f"{base}...HEAD"],
-        cwd=REPO_ROOT,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    if completed.returncode != 0:
-        raise RuntimeError(completed.stderr.strip() or f"could not diff from {base}")
-    names = {
-        parts[1]
-        for line in completed.stdout.splitlines()
-        if (parts := Path(line).parts) and len(parts) >= 3 and parts[0] == "skills"
-    }
+    """Only exempt existing SKILL.md files whose other bytes match the merge base."""
+    def git(*args: str, data: bytes = b"") -> bytes:
+        result = subprocess.run(
+            ["git", *args], cwd=REPO_ROOT, input=data, capture_output=True,
+        )
+        if result.returncode:
+            raise RuntimeError(result.stderr.decode(errors="replace") or f"could not diff from {base}")
+        return result.stdout
+
+    raw = git("diff", "--raw", "--no-abbrev", "--no-renames", "-z", f"{base}...HEAD", "--", "skills/")
+    changes = iter(raw.rstrip(b"\0").split(b"\0"))
+    names = set()
+    documents = []
+    objects = []
+    for header, path in zip(changes, changes):
+        parts = path.decode(errors="surrogateescape").split("/")
+        if len(parts) < 3:
+            continue
+        old_mode, mode, old, new, status = header.split()
+        if parts[2:] == ["SKILL.md"] and status == b"M" and old_mode[1:] == mode == b"100644":
+            documents.append(parts[1])
+            objects.extend([old, new])
+        else:
+            names.add(parts[1])
+
+    # Batch both revisions in one process even for catalogue-wide edits.
+    if objects:
+        stream = io.BytesIO(git("cat-file", "--batch", data=b"\n".join(objects) + b"\n"))
+
+        def read_document() -> bytes:
+            _, kind, size = stream.readline().split()
+            blob = stream.read(int(size))
+            if kind != b"blob" or stream.read(1) != b"\n":
+                raise RuntimeError("invalid git object in skill diff")
+            return without_catalogue_labels(blob)
+
+        for name in documents:
+            if read_document() != read_document():
+                names.add(name)
     return sorted(names)
 
 

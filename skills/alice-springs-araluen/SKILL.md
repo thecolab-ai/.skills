@@ -3,7 +3,10 @@ name: alice-springs-araluen
 description: "Search Araluen Arts Centre listings in Alice Springs, Northern Territory, Australia. Read dates, times and price conditions for a film, exhibition or performance including school sessions. No bookings, seat availability or live opening status."
 license: MIT
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.place: "alice-springs"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Araluen Arts Centre"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://araluenartscentre.nt.gov.au/whats-on"
   thecolab.allowed_domains: "araluenartscentre.nt.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,7 +3,9 @@ name: au-health-safety-nets
 description: "Look up Australian Medicare Safety Net and PBS Safety Net thresholds by published calendar year, including gap versus out-of-pocket costs, benefit caps and before and after medicine charges. No individual eligibility, spending balance or claims."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/what-are-medicare-safety-nets-thresholds?context=22001"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-27"

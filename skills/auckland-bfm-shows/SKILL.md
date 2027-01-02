@@ -4,7 +4,10 @@ description: "Look up the weekly 95bFM radio schedule in Auckland, New Zealand b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "95bFM"
   thecolab.source_type: "community"
   thecolab.auth: "none"

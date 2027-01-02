@@ -4,7 +4,10 @@ description: "Look up City of Gold Coast dog exercise areas, no-dog zones and pl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "City of Gold Coast"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services-ap1.arcgis.com/lnVW0dLI3fvST2hd/arcgis/rest/services/Dog_Areas/FeatureServer/0"
   thecolab.allowed_domains: "services-ap1.arcgis.com,www.goldcoast.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

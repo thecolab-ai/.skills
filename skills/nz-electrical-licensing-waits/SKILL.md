@@ -4,7 +4,9 @@ description: "Look up how long the Electrical Workers Registration Board (EWRB) 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Electrical Workers Registration Board"
   thecolab.source_type: "official"
   thecolab.auth: "none"

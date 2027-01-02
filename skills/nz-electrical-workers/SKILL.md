@@ -4,7 +4,9 @@ description: "Check a New Zealand electrician or electrical worker in the EWRB p
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Electrical Workers Registration Board"
   thecolab.source_type: "official"
   thecolab.auth: "none"

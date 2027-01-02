@@ -4,7 +4,10 @@ description: "Check today's Gold Coast, Queensland, Australia ride maintenance s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Village Roadshow Theme Parks"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://movieworld.com.au/park-info/maintenance-schedule"
   thecolab.allowed_domains: "movieworld.com.au,seaworld.com.au,wetnwild.com.au"
   thecolab.last_verified: "2026-12-27"

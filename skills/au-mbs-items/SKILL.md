@@ -3,6 +3,8 @@ name: au-mbs-items
 description: "Look up Australia's Medicare Benefits Schedule (MBS) by item number for personal reference. Returns the description, group, linked note IDs, fixed schedule fee, published benefit amounts and update dates. Excludes derived fees, eligibility checks, claims and gap estimates."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www9.health.gov.au/mbs/fullDisplay.cfm?q=23"
   thecolab.allowed_domains: "www9.health.gov.au"
   thecolab.last_verified: "2026-12-27"

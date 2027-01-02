@@ -4,7 +4,10 @@ description: "List upcoming Queen Victoria Market events in Melbourne, Australia
 license: MIT
 compatibility: "Requires Python 3.10+, time zone data and network access for live data"
 metadata:
-  thecolab.category: "Recreation"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Queen Victoria Market"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://qvm.com.au/whats-on/"
   thecolab.allowed_domains: "qvm.com.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,10 @@ description: "Find NZ fruit varieties and season labels from Gisborne retailer T
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "gisborne"
+  thecolab.place: "gisborne"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Twisted Citrus"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

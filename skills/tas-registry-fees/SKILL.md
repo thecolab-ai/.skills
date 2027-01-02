@@ -4,6 +4,8 @@ description: "Look up Tasmania registry fees for birth, death, marriage and rela
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
   thecolab.category: "government"
   thecolab.source_owner: "Tasmanian Registry of Births, Deaths and Marriages"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.justice.tas.gov.au/bdm/fees"
   thecolab.allowed_domains: "www.justice.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

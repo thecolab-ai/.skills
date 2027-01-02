@@ -3,7 +3,9 @@ name: genesis-energy-nz
 description: "Get electricity use and usage costs from your Genesis Energy NZ account, with optional natural gas. Use for hourly readings and daily or period summaries."
 license: MIT
 metadata:
-  thecolab.category: "energy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Genesis Energy"
   thecolab.source_type: "commercial"
   thecolab.auth: "mixed"

@@ -4,7 +4,9 @@ description: "Check Medsafe's official recall database for New Zealand medicines
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "health"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Medsafe"
   thecolab.source_type: "official"
   thecolab.auth: "none"

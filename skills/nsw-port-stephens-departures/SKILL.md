@@ -4,6 +4,9 @@ description: "Look up NSW, Australia Port Stephens scheduled departures today an
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "port-stephens"
   thecolab.category: "transport"
   thecolab.source_owner: "Love Port Stephens"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://loveps.com.au/departures/"
   thecolab.allowed_domains: "loveps.com.au"
   thecolab.last_verified: "2026-12-27"

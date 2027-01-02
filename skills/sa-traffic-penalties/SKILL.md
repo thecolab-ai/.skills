@@ -4,6 +4,8 @@ description: "Look up South Australian traffic expiation fees, road train speedi
 license: MIT
 compatibility: "Requires Python 3.10+, IANA data for Australia/Adelaide and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
   thecolab.category: "transport"
   thecolab.source_owner: "Government of South Australia, My Licence"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://mylicence.sa.gov.au/roadrules/offences-and-penalties"
   thecolab.allowed_domains: "mylicence.sa.gov.au"
   thecolab.last_verified: "2026-12-23"

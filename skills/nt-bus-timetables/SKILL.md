@@ -3,6 +3,8 @@ name: nt-bus-timetables
 description: "Find Northern Territory, Australia public bus stops and scheduled departures by stop and service day for Darwin and Alice Springs. Uses official GTFS calendar exceptions and approximate time flags. No live predictions or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Northern Territory Department of Logistics and Infrastructure"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://dli.nt.gov.au/data-feeds/bus-gtfs/google-transit-darwin.zip"
   thecolab.allowed_domains: "dli.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

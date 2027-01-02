@@ -4,7 +4,9 @@ description: "Search public Bluesky posts and read public account feeds through 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergency"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Bluesky Social (public AppView)"
   thecolab.source_type: "community"
   thecolab.auth: "none"

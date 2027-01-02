@@ -4,7 +4,9 @@ description: "Look up FarmShop New Zealand catalogue prices, variant sizes, pack
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "FarmShop"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

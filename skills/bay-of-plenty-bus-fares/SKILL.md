@@ -4,6 +4,8 @@ description: "Look up Baybus Bee Card and cash fares in the Bay of Plenty, New Z
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty"
   thecolab.category: "transport"
   thecolab.source_owner: "Bay of Plenty Regional Council Toi Moana"
   thecolab.source_type: "official"

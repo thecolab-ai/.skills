@@ -4,6 +4,8 @@ description: "Search dated New Zealand council service alerts and public notices
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago,west-coast,wellington"
   thecolab.category: "government"
   thecolab.source_owner: "Central Otago, Grey and Masterton District Councils"
   thecolab.source_type: "official"

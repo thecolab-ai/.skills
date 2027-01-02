@@ -3,7 +3,9 @@ name: au-work-expense-rates
 description: "Australian work expense deduction rates by income year. Look up ATO cents per kilometre for work-related car travel or the working from home fixed rate in cents per work hour. Published rates only, no eligibility checks, reimbursements or deduction calculations."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/work-related-deductions/cars-transport-and-travel/motor-vehicle-and-car-expenses/expenses-for-a-car-you-own-or-lease/cents-per-kilometre-method"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-23"

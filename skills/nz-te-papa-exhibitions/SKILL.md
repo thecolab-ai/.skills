@@ -4,7 +4,10 @@ description: "Look up exhibitions at the Museum of New Zealand Te Papa Tongarewa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Museum of New Zealand Te Papa Tongarewa"
   thecolab.source_type: "official"
   thecolab.auth: "none"

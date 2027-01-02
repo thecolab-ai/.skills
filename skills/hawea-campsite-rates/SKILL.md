@@ -4,7 +4,10 @@ description: "Look up Lake Hāwea, New Zealand seasonal camping prices at The Ca
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "lake-hawea"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "The Camp, Lake Hawea Holiday Park"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

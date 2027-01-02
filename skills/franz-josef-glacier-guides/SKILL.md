@@ -4,7 +4,10 @@ description: "Look up New Zealand Franz Josef Glacier Guides day tour prices, va
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "west-coast"
+  thecolab.place: "franz-josef"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Franz Josef Glacier Guides"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

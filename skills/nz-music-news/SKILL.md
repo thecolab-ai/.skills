@@ -4,7 +4,9 @@ description: "Find New Zealand music release and tour news from Muzic.NZ by head
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Muzic.NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

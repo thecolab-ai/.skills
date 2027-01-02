@@ -3,7 +3,9 @@ name: nz-waitomo-fuel
 description: "Find New Zealand Waitomo fuel stops by location and listed services such as high-flow diesel, GoClear, premium 95, car wash, hydrogen and EV charging. Includes opening-soon flags and map points. No prices, live fuel stock, hours or operating status."
 license: MIT
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Waitomo Group Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

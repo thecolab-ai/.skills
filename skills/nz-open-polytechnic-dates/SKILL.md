@@ -4,6 +4,8 @@ description: "Look up Open Polytechnic of New Zealand withdrawal deadlines with 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Open Polytechnic of New Zealand"
   thecolab.source_type: "official"

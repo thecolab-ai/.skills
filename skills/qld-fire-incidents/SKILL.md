@@ -4,7 +4,9 @@ description: "Look up Queensland Fire Department bushfire incidents, smoke notif
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Queensland Fire Department"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert_capau.xml"
   thecolab.allowed_domains: "publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com,www.fire.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

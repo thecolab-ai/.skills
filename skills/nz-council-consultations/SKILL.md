@@ -4,6 +4,8 @@ description: "Read first-page Have Your Say consultation listings for Whangārei
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui"
   thecolab.category: "government"
   thecolab.source_owner: "Whangārei, Palmerston North and Horowhenua councils"
   thecolab.source_type: "official"

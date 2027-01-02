@@ -3,7 +3,9 @@ name: au-tga-alerts
 description: "Search Australia’s TGA feeds for recent medicine and medical device safety alerts, significant or consumer-level recalls, product alerts and corrections. Returns publication dates and official links. Excludes the full DRAC database, supply shortages and personalised advice."
 license: MIT
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Therapeutic Goods Administration"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.tga.gov.au/feeds/alert/market-actions.xml"
   thecolab.allowed_domains: "www.tga.gov.au"
   thecolab.last_verified: "2026-12-23"

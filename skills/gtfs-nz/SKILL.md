@@ -4,6 +4,8 @@ description: "Look up scheduled bus, train and ferry times, stops, routes and ro
 license: MIT
 compatibility: "Requires Python 3.10+ with Pacific/Auckland timezone data and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,canterbury,waikato,bay-of-plenty,hawkes-bay,taranaki,nelson,tasman,northland,otago"
   thecolab.category: "transport"
   thecolab.source_owner: "NZ public transport agencies"
   thecolab.source_type: "mixed"

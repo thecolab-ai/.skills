@@ -4,7 +4,9 @@ description: "Work-related injury claims per 1,000 full-time workers in New Zeal
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

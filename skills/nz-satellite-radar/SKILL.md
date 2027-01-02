@@ -4,7 +4,9 @@ description: "Read Sentinel-1 satellite radar over a New Zealand paddock, farm b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "European Union Copernicus programme"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

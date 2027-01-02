@@ -4,7 +4,10 @@ description: "Look up City of Sydney, Australia off-leash dog parks by name, sub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "sydney"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "City of Sydney"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/cNVyNtjGVZybOQWZ/arcgis/rest/services/Dog_off_leash_parks/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com,cityofsydney.maps.arcgis.com,creativecommons.org"
   thecolab.last_verified: "2026-12-23"

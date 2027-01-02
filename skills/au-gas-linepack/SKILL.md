@@ -4,7 +4,9 @@ description: "Read Australian Gas Bulletin Board linepack capacity adequacy flag
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Australian Energy Market Operator (AEMO)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nemweb.com.au/Reports/Current/GBB/GasBBLinepackCapacityAdequacyFuture.CSV"
   thecolab.allowed_domains: "nemweb.com.au"
   thecolab.last_verified: "2026-12-26"

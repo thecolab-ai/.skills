@@ -4,7 +4,9 @@ description: "Check Freeview New Zealand network status for UHF television, sate
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Freeview Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Find shows, venues, performance dates and listed ticket price cate
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "arts"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "launceston"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Theatre North"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://theatrenorth.com.au/whats-on"
   thecolab.allowed_domains: "theatrenorth.com.au"
   thecolab.last_verified: "2026-12-27"

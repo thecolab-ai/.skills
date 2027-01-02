@@ -4,7 +4,9 @@ description: "Australian weather history by station and month from NOAA GHCN-Dai
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NOAA National Centers for Environmental Information"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ncei.noaa.gov/access/services/data/v1"
   thecolab.allowed_domains: "www.ncei.noaa.gov"
   thecolab.last_verified: "2026-12-27"

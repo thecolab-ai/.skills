@@ -4,7 +4,9 @@ description: "Find upcoming New Zealand orienteering, rogaine, sprint and mounta
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Orienteering New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Find Auckland, New Zealand race days at Ellerslie Racecourse and P
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Auckland Thoroughbred Racing"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

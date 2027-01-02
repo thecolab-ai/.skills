@@ -4,6 +4,8 @@ description: "Look up New Zealand dog pound release, repeat impounding and suste
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,wellington,tasman"
   thecolab.category: "government"
   thecolab.source_owner: "Upper Hutt City Council, Whangārei District Council and Tasman District Council"
   thecolab.source_type: "official"

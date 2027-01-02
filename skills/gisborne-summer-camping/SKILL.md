@@ -4,7 +4,10 @@ description: "Check Gisborne District Council summer camping listings in Tairāw
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "gisborne"
+  thecolab.place: "gisborne"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Gisborne District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

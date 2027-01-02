@@ -4,6 +4,9 @@ description: "Read Eastland Port’s Gisborne shipping schedule in Tairāwhiti, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "gisborne"
+  thecolab.place: "gisborne"
   thecolab.category: "transport"
   thecolab.source_owner: "Eastland Port"
   thecolab.source_type: "commercial"

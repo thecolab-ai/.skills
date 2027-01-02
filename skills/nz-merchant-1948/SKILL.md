@@ -4,7 +4,9 @@ description: "Find Merchant 1948 New Zealand shoes and check the displayed NZD p
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Merchant 1948"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

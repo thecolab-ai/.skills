@@ -3,7 +3,9 @@ name: au-household-spending
 description: "Australian household spending changes by state or territory in the latest ABS Monthly Household Spending Indicator. Compare monthly movements for food, transport, hotels and restaurants, recreation and other categories at current prices. No household budgets, retail turnover or inflation-adjusted volumes."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/finance/monthly-household-spending-indicator/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Search the Commerce Commission's register of Official Information 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"

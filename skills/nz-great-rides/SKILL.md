@@ -4,7 +4,9 @@ description: "Look up New Zealand's 23 Great Rides by trail name or region. Get 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Ngā Haerenga New Zealand Cycle Trails"
   thecolab.source_type: "community"
   thecolab.auth: "none"

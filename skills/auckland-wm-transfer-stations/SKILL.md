@@ -4,7 +4,10 @@ description: "Check Auckland WM New Zealand transfer station addresses, prices, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Waste Management NZ Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

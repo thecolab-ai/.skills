@@ -4,7 +4,9 @@ description: "Look up Kathmandu New Zealand outdoor clothing, tents, packs and c
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Kathmandu Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

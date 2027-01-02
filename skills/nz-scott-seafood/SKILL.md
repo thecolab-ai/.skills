@@ -4,7 +4,9 @@ description: "Check Scott Seafood New Zealand online fish, crayfish and shellfis
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Scott Seafood"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

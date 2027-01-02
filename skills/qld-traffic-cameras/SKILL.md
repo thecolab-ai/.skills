@@ -4,6 +4,8 @@ description: "Find Queensland, Australia traffic webcams by road, suburb, postco
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "QLD Traffic"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://queensland.opendatasoft.com/explore/dataset/live-traffic-cameras-gold-coast/"
   thecolab.allowed_domains: "queensland.opendatasoft.com"
   thecolab.last_verified: "2026-12-23"

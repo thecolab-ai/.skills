@@ -3,7 +3,9 @@ name: qld-card-discounts
 description: "Look up Seniors Card and Carer Business Discount Card offers and Companion Card venues in Queensland, Australia. Filter by business, category, suburb or postcode. Returns published conditions, not eligibility or confirmation of acceptance."
 license: MIT
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Queensland Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/business-discount-directory"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

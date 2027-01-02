@@ -4,7 +4,9 @@ description: "New South Wales, Australia fire permits. Read the council table of
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "NSW Rural Fire Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rfs.nsw.gov.au/fire-information/bush-fire-danger-period"
   thecolab.allowed_domains: "www.rfs.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

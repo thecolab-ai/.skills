@@ -3,6 +3,9 @@ name: brisbane-council-cabs
 description: "Look up Brisbane City Council Cabs in Queensland, Australia by suburb or shopping destination. Shows recurring days, one-way fares, local exceptions and published service notices. No bookings, eligibility checks, trip planning or live availability."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "transport"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/council-cabs-schedule"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au,www.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

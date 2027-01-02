@@ -4,6 +4,9 @@ description: "Browse Selwyn Community Education's upcoming short courses, night 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "education"
   thecolab.source_owner: "Selwyn Community Education"
   thecolab.source_type: "community"

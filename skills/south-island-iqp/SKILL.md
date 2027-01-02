@@ -4,7 +4,9 @@ description: "Look up New Zealand South Island Independent Qualified Persons (IQ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "tasman,nelson,marlborough,west-coast,canterbury,otago,southland"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Timaru District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

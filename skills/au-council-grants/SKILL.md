@@ -4,6 +4,8 @@ description: "Look up current and upcoming Australian council grant and sponsors
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic,qld,sa,wa"
   thecolab.category: "government"
   thecolab.source_owner: "Australian city councils via SmartyGrants"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://cityofsydney.smartygrants.com.au/"
   thecolab.allowed_domains: "cityofsydney.smartygrants.com.au,melbourne.smartygrants.com.au,brisbane.smartygrants.com.au,cityofadelaide.smartygrants.com.au,perth.smartygrants.com.au"
   thecolab.last_verified: "2026-12-27"

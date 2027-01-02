@@ -4,7 +4,9 @@ description: "Search the History of Aotearoa New Zealand podcast feed by episode
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "History of Aotearoa New Zealand"
   thecolab.source_type: "community"
   thecolab.auth: "none"

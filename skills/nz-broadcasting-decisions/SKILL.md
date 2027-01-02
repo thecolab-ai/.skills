@@ -3,6 +3,8 @@ name: nz-broadcasting-decisions
 description: "Read New Zealand Broadcasting Standards Authority complaint decisions by archive page, including BSA summaries, dates and links. Look up a listed decision’s broadcaster, programme and standards. No complaint submission or legal advice."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Broadcasting Standards Authority"
   thecolab.source_type: "official"

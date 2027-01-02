@@ -4,7 +4,9 @@ description: "Look up New Zealand NHCover home and land limits, levy, excess, ex
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Natural Hazards Commission Toka Tū Ake"
   thecolab.source_type: "official"
   thecolab.auth: "none"

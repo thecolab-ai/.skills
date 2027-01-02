@@ -3,6 +3,8 @@ name: nz-care-park
 description: "Look up New Zealand Care Park locations and their posted drive-up and online parking rates, ticket limits, early bird windows and entry conditions. Covers individual tariff tables and notices, including Wellington Regional Hospital and SkyCity Auckland. No bookings, quotes or vacancy."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Care Park New Zealand"
   thecolab.source_type: "commercial"

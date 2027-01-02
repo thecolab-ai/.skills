@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A collection of standalone **Claude Code skills** focused on New Zealand — each wraps a free,
+A collection of standalone **Claude Code skills** focused on New Zealand and Australia — each wraps a free,
 public data API (govt, transport, weather, retail, finance, etc.) behind a small Python CLI.
 The repo is also published as a **Claude Code plugin marketplace** (`.claude-plugin/`).
 
@@ -30,7 +30,7 @@ skills.json             # generated machine-readable catalogue
 spec/agent-skills-spec.md  # the Agent Skills format spec
 .claude-plugin/         # marketplace.json + plugin.json (plugin distribution)
 .github/workflows/      # CI: validate-skills, smoke-tests, readme-skills
-README.md               # public catalogue — the skill list here is CI-checked
+README.md               # library guide with CI-checked counts
 ```
 
 ## Working on skills
@@ -42,12 +42,12 @@ python3 scripts/new_skill.py --help               # scaffold with explicit sourc
 python3 scripts/validate_skill.py skills/<name>   # validate structure + frontmatter (CI gate)
 python3 skills/<name>/scripts/test_contract.py     # deterministic contract and fixtures
 python3 scripts/run_smoke_tests.py <name>          # machine-readable bounded smoke
-python3 scripts/generate_catalogue.py --check      # catalogue/pack/README drift gate
+python3 scripts/generate_catalogue.py --check      # catalogue/pack/browse/README drift gate
 ```
 
 CI runs the public Agent Skills validator, the separate repository-policy
 validator, deterministic contracts/fixtures, generated-output drift, static
-security checks, and bounded changed-skill live probes. The complete catalogue
+security checks, and bounded changed-skill live probes (discovery-only edits are exempt). The complete catalogue
 smoke suite remains nightly.
 
 ## Conventions (match these exactly when adding or editing a skill)

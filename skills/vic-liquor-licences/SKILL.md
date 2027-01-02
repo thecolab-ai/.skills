@@ -4,7 +4,9 @@ description: "Look up a Victorian liquor licence by venue, number, postcode or s
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne zone data and network access for live data"
 metadata:
-  thecolab.category: "business"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Liquor Control Victoria"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vic.gov.au/victorian-liquor-licences-location"
   thecolab.allowed_domains: "www.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

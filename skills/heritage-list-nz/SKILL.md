@@ -4,7 +4,9 @@ description: "Search and inspect the official New Zealand Heritage List/Rārangi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Heritage New Zealand Pouhere Taonga"
   thecolab.source_type: "official"
   thecolab.auth: "none"

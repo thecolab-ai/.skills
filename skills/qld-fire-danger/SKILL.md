@@ -4,7 +4,9 @@ description: "Look up the Queensland Fire Department four-day fire danger map by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Queensland Fire Department"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/vkTwD8kHw2woKBqV/arcgis/rest/services/BOM_Fire_Danger_Ratings_Public_View_/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json"
   thecolab.allowed_domains: "services1.arcgis.com"
   thecolab.last_verified: "2026-12-23"

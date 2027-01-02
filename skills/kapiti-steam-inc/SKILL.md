@@ -4,6 +4,9 @@ description: "Look up New Zealand heritage rail excursions listed by Steam Incor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "kapiti-coast"
   thecolab.category: "transport"
   thecolab.source_owner: "Steam Incorporated"
   thecolab.source_type: "commercial"

@@ -4,6 +4,8 @@ description: "Look up New Zealand noise complaint phone numbers, hours and callb
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty,otago,manawatu-whanganui,northland"
   thecolab.category: "government"
   thecolab.source_owner: "Six New Zealand city and district councils"
   thecolab.source_type: "official"

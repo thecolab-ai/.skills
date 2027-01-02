@@ -4,7 +4,9 @@ description: "Check the Australian Low-cost Essentials Subsidy Scheme intended m
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Outback Stores Pty Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://outbackstores.com.au/"
   thecolab.allowed_domains: "outbackstores.com.au"
   thecolab.last_verified: "2026-12-23"

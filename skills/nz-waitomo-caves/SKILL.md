@@ -4,7 +4,10 @@ description: "Check New Zealand Discover Waitomo tour prices, child and family f
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "waitomo"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Discover Waitomo"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

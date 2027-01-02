@@ -4,7 +4,9 @@ description: "Find New Zealand Foodtogether fruit and vegetable co-op pickup hub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Foodtogether Aotearoa"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

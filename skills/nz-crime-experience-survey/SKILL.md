@@ -4,7 +4,9 @@ description: "What New Zealanders told Stats NZ's 2023 General Social Survey abo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

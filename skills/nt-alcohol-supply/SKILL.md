@@ -3,7 +3,9 @@ name: nt-alcohol-supply
 description: "Look up Northern Territory, Australia wholesale alcohol supply by quarter, region and product type in litres of pure alcohol content. Excludes retail sales, individual businesses and personal consumption."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "government"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/dataset/wholesale-alcohol-supply-by-quarter-2026"
   thecolab.allowed_domains: "data.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

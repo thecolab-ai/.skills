@@ -4,7 +4,9 @@ description: "Check PLE Computers Australia product prices, model numbers, deliv
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "vic,wa"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "PLE Computers"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.ple.com.au/"
   thecolab.allowed_domains: "www.ple.com.au"
   thecolab.last_verified: "2026-12-23"

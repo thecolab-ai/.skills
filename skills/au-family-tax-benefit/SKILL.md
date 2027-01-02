@@ -3,7 +3,9 @@ name: au-family-tax-benefit
 description: "Look up Australian Family Tax Benefit (FTB) Part A fortnightly base and maximum rates per child and Part B maxima by youngest child for each family. No annual supplements, eligibility assessment or payment estimates."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/family-tax-benefit-part-payment-rates?context=22151"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-23"

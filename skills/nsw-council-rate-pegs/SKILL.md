@@ -4,6 +4,8 @@ description: "Look up NSW council rate pegs in Australia for 2026-27 and 2027-28
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "Independent Pricing and Regulatory Tribunal"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ipart.nsw.gov.au/Home/Industries/Local-Government/For-Ratepayers/The-rate-peg"
   thecolab.allowed_domains: "www.ipart.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

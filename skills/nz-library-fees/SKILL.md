@@ -4,7 +4,9 @@ description: "Look up New Zealand public library fees in Waitaki and Ōtorohanga
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,otago,waikato"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Waitaki and Ōtorohanga district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

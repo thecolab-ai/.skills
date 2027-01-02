@@ -4,6 +4,9 @@ description: "Find Auckland Council school holiday programmes in New Zealand by 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "government"
   thecolab.source_owner: "Auckland Council Pools and Leisure"
   thecolab.source_type: "official"

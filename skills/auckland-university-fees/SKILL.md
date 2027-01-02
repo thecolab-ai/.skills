@@ -4,6 +4,9 @@ description: "Look up University of Auckland undergraduate fees in New Zealand f
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "education"
   thecolab.source_owner: "University of Auckland"
   thecolab.source_type: "official"

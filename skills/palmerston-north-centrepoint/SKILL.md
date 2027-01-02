@@ -4,7 +4,10 @@ description: "Read 2027 Centrepoint Theatre show dates and listed ticket prices 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "palmerston-north"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Centrepoint Theatre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

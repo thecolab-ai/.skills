@@ -4,7 +4,10 @@ description: "Find stallholders and site numbers on the dated Saturday roster fo
 license: MIT
 compatibility: "Requires Python 3.10+, system time zone data and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "hobart"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Salamanca Market, City of Hobart"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.salamancamarket.com.au/About-us/Stallholders-trading-this-Saturday"
   thecolab.allowed_domains: "www.salamancamarket.com.au"
   thecolab.last_verified: "2026-12-27"

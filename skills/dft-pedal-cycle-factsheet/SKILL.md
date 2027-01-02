@@ -4,6 +4,8 @@ description: "Read the Department for Transport 2025 Great Britain pedal-cycle r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "global"
+  thecolab.region: "none"
   thecolab.category: "transport"
   thecolab.source_owner: "Department for Transport"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets"
   thecolab.allowed_domains: "www.gov.uk,assets.publishing.service.gov.uk"
   thecolab.last_verified: "2026-10-11"

@@ -4,7 +4,9 @@ description: "Look up A-League Men and Women soccer fixtures and listed scores i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Fixture Download"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

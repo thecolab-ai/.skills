@@ -4,7 +4,9 @@ description: "Look up New Zealand metered water prices per cubic metre and suppl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "northland,tasman"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Tasman District Council and Whangārei District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

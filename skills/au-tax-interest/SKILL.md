@@ -3,7 +3,9 @@ name: au-tax-interest
 description: "Australian Taxation Office general interest charge (GIC) and shortfall interest charge (SIC) rates by date. Retrieve the quarterly schedule’s daily and annual percentages for late tax payments or amended assessments. No debt calculation or eligibility advice."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/tax-rates-and-codes/general-interest-charge-rates"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-26"

@@ -4,7 +4,10 @@ description: "Look up City of Newcastle, NSW, Australia development and modifica
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "newcastle"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "City of Newcastle"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services-ap1.arcgis.com/CNeUPE1voVc22gNk/arcgis/rest/services/Development_Applications_On_Notification_view/FeatureServer/0"
   thecolab.allowed_domains: "services-ap1.arcgis.com"
   thecolab.last_verified: "2026-12-26"

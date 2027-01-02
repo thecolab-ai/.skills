@@ -4,6 +4,9 @@ description: "Find Hastings District Council parking fees in Hawke’s Bay, New 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.place: "hastings"
   thecolab.category: "transport"
   thecolab.source_owner: "Hastings District Council"
   thecolab.source_type: "official"

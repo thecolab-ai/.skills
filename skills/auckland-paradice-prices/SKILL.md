@@ -4,7 +4,10 @@ description: "Check Paradice public prices in Auckland, New Zealand for ice skat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Paradice Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

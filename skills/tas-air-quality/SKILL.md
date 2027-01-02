@@ -4,7 +4,9 @@ description: "Check current PM2.5, PM10, hourly average PM2.5 and reported air q
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "EPA Tasmania"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://epa.tas.gov.au/environment/air/monitoring-air-pollution/monitoring-data/real-time-air-quality-data-for-tasmania/all-sites-table"
   thecolab.allowed_domains: "epa.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

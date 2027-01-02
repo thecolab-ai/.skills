@@ -4,6 +4,8 @@ description: "Look up Māori and English keywords in New Zealand’s Te Aka Māo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "John C Moorfield, Te Aka Māori Dictionary"
   thecolab.source_type: "community"

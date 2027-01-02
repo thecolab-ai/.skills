@@ -4,6 +4,8 @@ description: "Look up Sexual Wellbeing Aotearoa (Family Planning New Zealand) cl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Sexual Wellbeing Aotearoa Trust"
   thecolab.source_type: "community"

@@ -4,7 +4,9 @@ description: "Look up Darwin River Dam storage in the Northern Territory, Austra
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Power and Water Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.powerwater.com.au/about/what-we-do/water-supply/darwin-water-supply/darwin-river-dam"
   thecolab.allowed_domains: "www.powerwater.com.au"
   thecolab.last_verified: "2026-12-27"

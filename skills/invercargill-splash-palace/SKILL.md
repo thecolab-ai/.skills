@@ -4,7 +4,10 @@ description: "Check Splash Palace pool, hydroslide, waves, learners pool and caf
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.place: "invercargill"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Invercargill City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

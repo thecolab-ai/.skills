@@ -4,7 +4,9 @@ description: "Check New Zealand cemetery visiting hours and seasonal vehicle gat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty,manawatu-whanganui,wellington"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Palmerston North, Upper Hutt, Tauranga and Waipā councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

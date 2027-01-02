@@ -4,7 +4,9 @@ description: "Find Australian NLRS cattle, sheep or lamb yardings by date, sale 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Meat & Livestock Australia Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://api-mlastatistics.mla.com.au/report/4"
   thecolab.allowed_domains: "api-mlastatistics.mla.com.au, www.mla.com.au"
   thecolab.last_verified: "2026-12-23"

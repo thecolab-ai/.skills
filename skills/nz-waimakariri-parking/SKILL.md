@@ -4,6 +4,9 @@ description: "Find where to park in Rangiora, Kaiapoi, Woodend, Pegasus, Oxford 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "waimakariri"
   thecolab.category: "transport"
   thecolab.source_owner: "Waimakariri District Council"
   thecolab.source_type: "official"

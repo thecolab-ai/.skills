@@ -3,7 +3,9 @@ name: au-investor-alerts
 description: "Australian ASIC Investor Alert List search by published name, alias, website text or the name of an impersonated business. Returns matching alert names, categories and dates, including impersonation warnings. No identity, licence or safety verdict."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "ASIC Moneysmart"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://static.moneysmart.gov.au/_data/investor-alert-list.json"
   thecolab.allowed_domains: "static.moneysmart.gov.au,moneysmart.gov.au"
   thecolab.last_verified: "2026-12-27"

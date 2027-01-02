@@ -3,7 +3,9 @@ name: au-acma-undertakings
 description: "Search Australia's ACMA list of accepted enforceable undertakings by business name or Act. Returns Act, listed month, variation wording and publication links. Excludes other enforcement actions and current compliance status."
 license: MIT
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Australian Communications and Media Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.acma.gov.au/enforceable-undertakings-accepted"
   thecolab.allowed_domains: "www.acma.gov.au"
   thecolab.last_verified: "2026-12-27"

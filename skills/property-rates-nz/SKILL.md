@@ -4,7 +4,9 @@ description: "Look up a New Zealand property's council valuation (CV, RV, capita
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,canterbury,taranaki,otago,wellington"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "New Zealand councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up New Zealand temporary road closure charges for events in W
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,otago,waikato,manawatu-whanganui"
+  thecolab.category: "transport"
   thecolab.source_owner: "Waitaki, Mackenzie, Manawatū and Ōtorohanga district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

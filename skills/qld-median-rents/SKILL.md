@@ -4,7 +4,9 @@ description: "Look up median weekly rents for new tenancies and new rental bonds
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Residential Tenancies Authority, Queensland"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rta.qld.gov.au/forms-resources/rta-data-releases/median-rents-quarterly-data"
   thecolab.allowed_domains: "www.rta.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

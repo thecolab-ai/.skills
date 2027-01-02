@@ -4,6 +4,8 @@ description: "Check New Zealand DOC Community Fund grant awards for 2025 and 202
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Department of Conservation (NZ)"
   thecolab.source_type: "official"

@@ -18,8 +18,8 @@ class InstallPackTests(unittest.TestCase):
             cwd=ROOT,
             text=True,
             capture_output=True,
-            # The full public-data pack copies over a thousand skill folders.
-            timeout=60 if args[0] == "nz-public-data" else 15,
+            # Country packs copy hundreds of skill folders.
+            timeout=60 if args[0].endswith("-public-data") else 15,
             check=False,
         )
 
@@ -117,18 +117,21 @@ class InstallPackTests(unittest.TestCase):
             installed_skills = []
             for manifest_path in sorted((ROOT / "packs").glob("*.json")):
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                # A cross-country skill is installed by both manifests.
+                pack_target = target / manifest["name"]
                 installed = self.run_installer(
-                    manifest["name"], "--target", str(target)
+                    manifest["name"], "--target", str(pack_target)
                 )
                 self.assertEqual(installed.returncode, 0, installed.stderr)
-                installed_skills.extend(manifest["skills"])
+                self.assertCountEqual([path.name for path in pack_target.iterdir()], manifest["skills"])
+                installed_skills.extend(pack_target / name for name in manifest["skills"])
             self.assertEqual([path.name for path in temporary_root.iterdir()], ["installed"])
 
             environment = os.environ.copy()
             environment.pop("PYTHONPATH", None)
             failures = []
             for skill in installed_skills:
-                cli = target / skill / "scripts" / "cli.py"
+                cli = skill / "scripts" / "cli.py"
                 completed = subprocess.run(
                     [sys.executable, str(cli), "--help"],
                     cwd=temporary_root,

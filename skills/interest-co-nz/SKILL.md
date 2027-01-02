@@ -4,7 +4,9 @@ description: "Query interest.co.nz public mortgage-rate tables through a lightwe
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "interest.co.nz"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

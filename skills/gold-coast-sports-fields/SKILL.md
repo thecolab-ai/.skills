@@ -4,7 +4,10 @@ description: "Look up City of Gold Coast sports field closures in Queensland, Au
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Council of the City of Gold Coast"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.goldcoast.qld.gov.au/Services/Supporting-our-community/Community-group-hub/Sports-Club-Hub/Sports-field-closures"
   thecolab.allowed_domains: "www.goldcoast.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

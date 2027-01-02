@@ -4,6 +4,8 @@ description: "Check Canberra public school term dates in the Australian Capital 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "education"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.act.gov.au/__data/assets/word_doc/0006/2827590/ACT-public-school-term-dates-2026-30-web-print-friendly.docx"
   thecolab.allowed_domains: "www.act.gov.au"
   thecolab.last_verified: "2026-12-23"

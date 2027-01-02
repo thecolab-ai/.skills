@@ -4,6 +4,8 @@ description: "Search public Jetstar New Zealand one-way fare-cache flight availa
 license: MIT
 compatibility: "Requires Node.js 18+, Python 3.10+, and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Jetstar"
   thecolab.source_type: "commercial"

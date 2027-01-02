@@ -4,7 +4,9 @@ description: "Check Beds4U New Zealand mattress prices by size and compare mattr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Beds4U"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

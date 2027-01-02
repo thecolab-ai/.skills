@@ -4,7 +4,9 @@ description: "Look up Tasmania Fire Service fire danger ratings and Fire Behavio
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Hobart zoneinfo and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Tasmania Fire Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.fire.tas.gov.au/fire-danger-rating/summary/"
   thecolab.allowed_domains: "www.fire.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

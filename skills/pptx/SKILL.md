@@ -4,7 +4,9 @@ description: "Use this skill any time a .pptx file is involved in any way — cr
 license: MIT
 compatibility: "Requires Python 3.10+"
 metadata:
-  thecolab.category: "artifact-and-workflow"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "tools"
   thecolab.source_owner: "Anthropic"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

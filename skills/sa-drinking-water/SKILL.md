@@ -3,6 +3,8 @@ name: sa-drinking-water
 description: "Look up tap water hardness, pH, fluoride and selected mineral averages by South Australian suburb or postcode in SA Water’s drinking water profiles. Shows all possible supply systems. No current safety verdict or household-specific tests."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
   thecolab.category: "health"
   thecolab.source_owner: "SA Water"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.sawater.com.au/water-and-the-environment/safe-and-clean-drinking-water/your-drinking-water-profile"
   thecolab.allowed_domains: "www.sawater.com.au"
   thecolab.last_verified: "2026-12-23"

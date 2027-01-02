@@ -4,6 +4,8 @@ description: "Search the Victorian Electoral Commission timeline of local counci
 license: MIT
 compatibility: "Requires Python 3.10+, system time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "government"
   thecolab.source_owner: "Victorian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vec.vic.gov.au/results/council-election-results/council-by-elections-and-countbacks-timeline"
   thecolab.allowed_domains: "www.vec.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

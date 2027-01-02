@@ -4,7 +4,9 @@ description: "Aggregate RSS feeds from major New Zealand news websites. Use when
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Participating New Zealand news publishers"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up New Zealand Symphony Orchestra (NZSO) performance dates an
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "music"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Symphony Orchestra"
   thecolab.source_type: "official"
   thecolab.auth: "none"

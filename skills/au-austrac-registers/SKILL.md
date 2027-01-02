@@ -3,7 +3,9 @@ name: au-austrac-registers
 description: "Look up Australia's AUSTRAC Remittance Sector Register or Virtual Asset Service Provider Register (VASPs including crypto exchanges) by business name or number. Returns published names, identifiers and condition indicators. No safety or compliance verdict."
 license: MIT
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "AUSTRAC"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://online.apps.austrac.gov.au/rsr/"
   thecolab.allowed_domains: "online.apps.austrac.gov.au"
   thecolab.last_verified: "2026-12-26"

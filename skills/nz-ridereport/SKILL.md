@@ -4,6 +4,9 @@ description: "Read keyless Auckland Ride Report aggregate micromobility metrics 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Ride Report"
   thecolab.source_type: "commercial"

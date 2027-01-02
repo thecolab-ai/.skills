@@ -4,6 +4,8 @@ description: "Discover New Zealand experts by topic across public sources — th
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "OpenAlex and contributing directories"
   thecolab.source_type: "mixed"

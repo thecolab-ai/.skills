@@ -3,6 +3,8 @@ name: qld-translink-service-updates
 description: "Search Queensland, Australia Translink service notices for bus, train, ferry and tram disruptions, closures and planned changes by station, route or other text. Returns published RSS summaries and dates. Coverage is partial and cannot confirm live operations or departures."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Translink, State of Queensland"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://translink.com.au/service-updates/rss"
   thecolab.allowed_domains: "translink.com.au"
   thecolab.last_verified: "2026-12-23"

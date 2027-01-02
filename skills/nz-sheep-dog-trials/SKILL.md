@@ -4,6 +4,8 @@ description: "Look up New Zealand sheep dog trial dates for 2027 by regional cen
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "farming"
   thecolab.source_owner: "New Zealand Sheep Dog Trial Association Inc."
   thecolab.source_type: "community"

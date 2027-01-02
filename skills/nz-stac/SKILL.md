@@ -4,7 +4,9 @@ description: "Read ground elevation at a New Zealand point, and slope and aspect
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Toitū Te Whenua Land Information New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

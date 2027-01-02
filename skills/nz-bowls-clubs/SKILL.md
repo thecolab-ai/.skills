@@ -4,7 +4,9 @@ description: "Find New Zealand lawn bowls clubs by name, suburb, town, street or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Bowls New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

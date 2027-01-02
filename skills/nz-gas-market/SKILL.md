@@ -4,7 +4,9 @@ description: "NZ natural gas figures from the Gas Industry Company: daily output
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Gas Industry Company"
   thecolab.source_type: "official"
   thecolab.auth: "none"

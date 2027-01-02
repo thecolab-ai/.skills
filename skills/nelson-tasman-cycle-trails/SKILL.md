@@ -4,7 +4,9 @@ description: "Check New Zealand Great Taste Trail and Coppermine Trail published
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "nelson,tasman"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Nelson Tasman Cycle Trail Trust"
   thecolab.source_type: "community"
   thecolab.auth: "none"

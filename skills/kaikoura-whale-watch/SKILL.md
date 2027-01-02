@@ -4,7 +4,10 @@ description: "Check New Zealand Whale Watch Kaikōura Ocean Cabin and VIP Captai
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "kaikoura"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Whale Watch Kaikōura"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

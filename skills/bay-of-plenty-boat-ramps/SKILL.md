@@ -4,6 +4,8 @@ description: "Find mapped boat and waka ramps across the Bay of Plenty, New Zeal
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty"
   thecolab.category: "transport"
   thecolab.source_owner: "Bay of Plenty Regional Council"
   thecolab.source_type: "official"

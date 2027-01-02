@@ -4,6 +4,8 @@ description: "Read New Zealand food business registration, renewal, verification
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui,tasman"
   thecolab.category: "government"
   thecolab.source_owner: "Whangārei, Horowhenua and Tasman District Councils"
   thecolab.source_type: "official"

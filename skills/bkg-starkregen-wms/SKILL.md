@@ -4,7 +4,9 @@ description: "Query the BKG Hinweiskarte Starkregengefahren WMS for Germany heav
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Bundesamt für Kartographie und Geodäsie (BKG)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://sgx.geodatenzentrum.de/wms_starkregen"
   thecolab.allowed_domains: "sgx.geodatenzentrum.de"
   thecolab.last_verified: "2026-10-11"

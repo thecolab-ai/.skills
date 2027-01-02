@@ -4,7 +4,9 @@ description: "Look up New Zealand ECE Funding Handbook Appendix 4 pay scales for
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "education"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Ministry of Education"
   thecolab.source_type: "official"
   thecolab.auth: "none"

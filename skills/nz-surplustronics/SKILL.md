@@ -4,7 +4,9 @@ description: "Search Sound Division NZ (Surplustronics) electronics and audio by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Sound Division NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

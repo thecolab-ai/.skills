@@ -4,7 +4,10 @@ description: "Look up New Plymouth District, New Zealand transfer station hours,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "taranaki"
+  thecolab.place: "new-plymouth"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "New Plymouth District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,9 @@ description: "Check Karratha Airport (KTA) arrivals and departures in Western Au
 license: MIT
 compatibility: "Requires Python 3.10+ and network access and Perth time zone data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "karratha"
   thecolab.category: "transport"
   thecolab.source_owner: "City of Karratha"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://airport.karratha.wa.gov.au/"
   thecolab.allowed_domains: "airport.karratha.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

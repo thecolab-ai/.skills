@@ -3,7 +3,10 @@ name: auckland-cordys-auctions
 description: "Find Cordy's Auckland auctions in New Zealand by date, title or text in upcoming sale descriptions. Lists upcoming and previous estate, art, jewellery and collectables sales, auction formats, calendar notes and published sale links. Excludes lot times, viewing hours, prices and bidding."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Cordy's"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: au-apra-banks
 description: "Australian banks and credit unions on APRA’s Financial Claims Scheme list. Find the institution listed for a trading name or look up other names under a bank. Does not determine account coverage or eligibility."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Prudential Regulation Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.apra.gov.au/financial-claims-scheme/banks-building-societies-and-credit-unions/list-authorised-deposit-taking"
   thecolab.allowed_domains: "www.apra.gov.au"
   thecolab.last_verified: "2026-12-23"

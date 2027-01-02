@@ -4,6 +4,8 @@ description: "Check Hamilton and Tauranga council parking charges in New Zealand
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty"
   thecolab.category: "transport"
   thecolab.source_owner: "Hamilton City Council and Tauranga City Council"
   thecolab.source_type: "official"

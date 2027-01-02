@@ -3,6 +3,8 @@ name: nz-massey-scholarships
 description: "Search Massey University in New Zealand for scholarship and bursary page links, then read one award's published status, value, application dates and summary restrictions. No eligibility or availability decisions."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Massey University"
   thecolab.source_type: "official"

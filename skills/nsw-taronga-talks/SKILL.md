@@ -4,7 +4,9 @@ description: "Look up advertised keeper talk, animal feed and presentation times
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "outdoors"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Taronga Conservation Society Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.taronga.org.au/sydney-zoo/whats-on/keeper-talks"
   thecolab.allowed_domains: "www.taronga.org.au,taronga.org.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Read Australian NSW commercial shellfish harvest area status label
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NSW Food Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.foodauthority.nsw.gov.au/industry/shellfish/status"
   thecolab.allowed_domains: "www.foodauthority.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

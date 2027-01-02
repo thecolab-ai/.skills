@@ -4,7 +4,9 @@ description: "Check Northern Territory building practitioner records in Australi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Northern Territory Building Practitioners Board"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ntlis.nt.gov.au/building-practitioners/index.jsp"
   thecolab.allowed_domains: "www.ntlis.nt.gov.au"
   thecolab.last_verified: "2026-12-27"

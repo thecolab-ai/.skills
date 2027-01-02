@@ -4,7 +4,9 @@ description: "Search Hard To Find Books New Zealand second-hand stock by keyword
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Hard To Find Books Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up New Zealand secondary teacher base pay by trained or untra
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "education"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "PPTA Te Wehengarua"
   thecolab.source_type: "community"
   thecolab.auth: "none"

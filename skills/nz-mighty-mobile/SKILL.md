@@ -4,7 +4,9 @@ description: "Check New Zealand Mighty Mobile monthly and 365-day prepay plan pr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Mighty Ape Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

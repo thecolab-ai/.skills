@@ -8,6 +8,7 @@ The standard is simple: narrow skills, strong trigger descriptions, lean `SKILL.
 
 ```bash
 python3 scripts/new_skill.py my-skill \
+  --country nz --region national --category government \
   --variant public-api \
   --description "Query the official example API. Use for example records and status checks." \
   --source-owner "Example Agency" \
@@ -34,6 +35,24 @@ python3 scripts/run_smoke_tests.py my-skill
 The public Agent Skills format and TheColab repository policy are validated
 separately. Every skill declares the metadata, trust pack, outbound hosts, and
 runtime schema described in [`docs/contracts.md`](docs/contracts.md).
+
+## Labelling and browsing
+
+Choose the main task people use the skill for. Set `--country`, `--region`,
+`--category` and, for one town, city or district, `--place`. For example,
+use `--country au --region qld --place brisbane --category transport`.
+See [the label rules](docs/contracts.md) and [valid values](spec/labels.json).
+Add new places under their region, reusing existing spellings.
+
+Run `python3 scripts/generate_catalogue.py` after edits. For batches of older
+skills missing country labels, preview `python3 scripts/propose_labels.py`.
+Check REVIEW rows against the actual scope, including exclusions and secondary
+sources. Update the rules for recurring cases. Run
+`python3 scripts/propose_labels.py --apply` to fill unlabelled skills and
+rebuild all generated outputs in one command. It preserves existing country
+labels. Review the diff before committing. For a Queensland-only query, match
+`region == "qld"` in [skills.json](skills.json). For coverage including
+other regions, test membership in the comma-separated list.
 
 ## Shared public HTTP access — the `nzfetch` helper
 
@@ -153,9 +172,9 @@ A contribution is only ready when it passes all of these:
 
 ## Repo rules
 
-### 1. Build useful NZ-specific skills
+### 1. Build useful local skills
 
-The bar is not "must be government". The bar is "genuinely useful for New Zealand-specific tasks".
+The bar is not "must be government". The bar is "genuinely useful for New Zealand and Australian tasks".
 
 Good sources include:
 - public and open datasets
@@ -163,10 +182,10 @@ Good sources include:
 - transport feeds
 - pricing sources
 - logistics or supply-chain data
-- industry-specific NZ data sources
+- industry-specific local data sources
 - other lawful, stable, agent-useful local data workflows
 
-If the skill is useful, NZ-specific, and the source is legitimate, it belongs in scope.
+If the skill is useful, relevant to the library, and the source is legitimate, it belongs in scope.
 
 ### 2. Write narrow skills
 

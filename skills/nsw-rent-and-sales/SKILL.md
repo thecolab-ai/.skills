@@ -4,7 +4,9 @@ description: "Find median weekly rent for new bonds or median sale prices by NSW
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "NSW Department of Communities and Justice"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://dcj.nsw.gov.au/about-us/families-and-communities-statistics/housing-rent-and-sales/rent-and-sales-report.html"
   thecolab.allowed_domains: "dcj.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

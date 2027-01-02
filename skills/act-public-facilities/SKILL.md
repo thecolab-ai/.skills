@@ -4,7 +4,10 @@ description: "Locate ACT public toilets, drinking fountains and barbecues in Can
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/d/5ba7-2j7e"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-23"

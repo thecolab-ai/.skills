@@ -4,7 +4,10 @@ description: "Find shows at Canberra Theatre Centre in Australia by title, categ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Canberra Theatre Centre"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://canberratheatrecentre.com.au/whats-on/"
   thecolab.allowed_domains: "canberratheatrecentre.com.au"
   thecolab.last_verified: "2026-12-23"

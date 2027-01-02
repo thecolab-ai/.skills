@@ -4,6 +4,9 @@ description: "Search Thames-Coromandel District Council roadwork and event traff
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "thames-coromandel"
   thecolab.category: "transport"
   thecolab.source_owner: "Thames-Coromandel District Council"
   thecolab.source_type: "official"

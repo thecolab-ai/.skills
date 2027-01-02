@@ -4,6 +4,8 @@ description: "Find Australian federal electorates intersecting a WGS84 point or 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Electoral Commission via Digital Atlas of Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services-ap1.arcgis.com/ypkPEy1AmwPKGNNv/arcgis/rest/services/Federal_Electoral_Boundaries_2025/FeatureServer/0"
   thecolab.allowed_domains: "services-ap1.arcgis.com"
   thecolab.last_verified: "2026-12-23"

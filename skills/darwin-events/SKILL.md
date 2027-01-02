@@ -3,7 +3,10 @@ name: darwin-events
 description: "Find City of Darwin public events in Australia's Northern Territory by date, activity, category or venue, including library sessions, workshops and sport. Returns council listings and published times where dates match. No ticketing or live cancellation checks."
 license: MIT
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.place: "darwin"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "City of Darwin"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.darwin.nt.gov.au/community/things-to-do/whats-on"
   thecolab.allowed_domains: "www.darwin.nt.gov.au"
   thecolab.last_verified: "2026-12-27"

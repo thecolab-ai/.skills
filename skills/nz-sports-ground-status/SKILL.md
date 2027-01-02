@@ -4,7 +4,9 @@ description: "Look up New Zealand sports ground and field status labels, notes a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,marlborough,northland"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Selwyn, Marlborough and Whangārei district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"
