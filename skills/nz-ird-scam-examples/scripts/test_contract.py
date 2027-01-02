@@ -89,6 +89,8 @@ def check_examples():
     assert data["meta"]["ird_says"]["Other scams"]["intro"] == "Scammers may also use fake:"
     assert "cdn-cgi" not in json.dumps(data) and ".ashx" not in json.dumps(data)
     assert len(ask("examples", "--channel", "email", "--search", "BANK details")["results"]) == 1
+    family = SCAMS.replace("Missing bank details", "Whānau bank details")
+    assert len(ask("examples", "--search", "whanau", page=family)["results"]) == 1
     # Nothing matches: a successful empty answer that still says how many were read.
     for args in (("--channel", "phone"), ("--search", "cryptocurrency")):
         none = ask("examples", *args)

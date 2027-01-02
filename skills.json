@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-30",
-  "skill_count": 2065,
+  "skill_count": 2061,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -27757,31 +27757,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-auckland-park-amenities",
-      "description": "Find Auckland parks that have the facilities someone wants together, such as a barbecue, public toilets and a playground, or list what one Auckland park has. Covers BBQs, toilets, changing rooms, playgrounds, picnic tables, drinking fountains, showers, bike stands, rubbish bins, outdoor fitness equipment, courts, dog agility and pump tracks, by local board, park name or distance from a point. Use for \"which parks in Hibiscus and Bays have a BBQ, playground and toilets?\". Does not cover opening hours, whether something is working or clean today, bookings, dog rules, parking, or parks outside Auckland.",
-      "path": "skills/nz-auckland-park-amenities",
-      "category": "council",
-      "source_owner": "Auckland Council",
-      "source_type": "official",
-      "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/ArcGIS/rest/services/Park_Fixture_Furniture/FeatureServer/0",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "services1.arcgis.com"
-      ],
-      "last_verified": "2026-12-30",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-auction-sales",
       "description": "Find New Zealand homes AgentProp reports sold at auction, by suburb or city. Retrieve advertised auction results, NZD sale prices, property details and agencies. Look up a single auction link for the full sale date. Covers tracked agencies only, excluding passed-in and private sales. No valuations or advice.",
       "path": "skills/nz-auction-sales",
@@ -28567,7 +28542,7 @@
       "path": "skills/nz-bettr-online-gp-fees",
       "category": "health",
       "source_owner": "Bettr Online Doctors (Tāmaki Health)",
-      "source_type": "official",
+      "source_type": "commercial",
       "source_url": "https://www.bettr.co.nz/pricing/",
       "auth": "none",
       "access_mode": "html-readonly",
@@ -33665,7 +33640,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.orc.govt.nz"
       ],
@@ -35852,7 +35827,7 @@
       "path": "skills/nz-genesis-bottled-gas-prices",
       "category": "utilities",
       "source_owner": "Genesis Energy Limited",
-      "source_type": "official",
+      "source_type": "commercial",
       "source_url": "https://www.genesisenergy.co.nz/for-home/products/bottled-gas/plans-pricing",
       "auth": "none",
       "access_mode": "html-readonly",
@@ -37632,7 +37607,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.ird.govt.nz"
       ],
@@ -39110,7 +39085,7 @@
       "path": "skills/nz-marlborough-planned-outages",
       "category": "utilities",
       "source_owner": "Marlborough Lines Limited",
-      "source_type": "official",
+      "source_type": "commercial",
       "source_url": "https://www.marlboroughlines.co.nz/upcoming-planned-outages",
       "auth": "none",
       "access_mode": "html-readonly",
@@ -41298,7 +41273,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.orc.govt.nz",
         "envdata.orc.govt.nz"
@@ -41324,7 +41299,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.orc.govt.nz"
       ],
@@ -42949,7 +42924,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.ird.govt.nz"
       ],
@@ -44748,7 +44723,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.orc.govt.nz"
       ],
@@ -46769,7 +46744,7 @@
       "path": "skills/nz-tukino-snow-report",
       "category": "recreation",
       "source_owner": "Tukino Mountain Clubs Association",
-      "source_type": "community",
+      "source_type": "commercial",
       "source_url": "https://tukino.frenchsta.gg/",
       "auth": "none",
       "access_mode": "public-api",
@@ -48008,56 +47983,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-wellington-wastewater-plant-performance",
-      "description": "Read the operator's latest monthly report for the Moa Point, Porirua, Seaview or Western (Karori) wastewater treatment plant in Wellington: whether it was rated compliant or non-compliant with its consent, what unauthorised or partly treated discharges it reported, odour complaints and significant items. Lagged monthly statements for one published month, not live status. Does not cover sewer network overflows, water test results, plants outside metropolitan Wellington, or past months.",
-      "path": "skills/nz-wellington-wastewater-plant-performance",
-      "category": "environment",
-      "source_owner": "Tiaki Wai (formerly Wellington Water)",
-      "source_type": "official",
-      "source_url": "https://www.tiakiwai.co.nz/water-networks/topic/wastewater-2/wastewater-treatment-plants",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.tiakiwai.co.nz"
-      ],
-      "last_verified": "2026-12-30",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-wellington-water-projects",
-      "description": "Find planned, current and finished pipe renewals, watermain replacements, wastewater and stormwater upgrades, reservoirs and pump station projects in Wellington City, Porirua, Lower Hutt and Upper Hutt suburbs, with each project's published stage, start and end dates and latest update from Tiaki Wai (Wellington Water). Covers the selected projects on its website only. Not for burst pipes, water outages or repair jobs, council road works or project budgets.",
-      "path": "skills/nz-wellington-water-projects",
-      "category": "infrastructure",
-      "source_owner": "Tiaki Wai (formerly Wellington Water)",
-      "source_type": "official",
-      "source_url": "https://www.tiakiwai.co.nz/water-networks/projects-2/projects",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "www.tiakiwai.co.nz"
-      ],
-      "last_verified": "2026-12-30",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-whakapapa-report",
       "description": "Read Whakapapa’s latest summer mountain report in New Zealand for Sky Waka gondola hours, Bruce Road status, summer trails, facilities and closure notices. No winter lift coverage, real-time access or safety assessment.",
       "path": "skills/nz-whakapapa-report",
@@ -48079,32 +48004,6 @@
         "www.whakapapa.com"
       ],
       "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-whangarei-sports-fields",
-      "description": "Check whether Whangarei (Whangārei) District Council has a sports field open or closed: the council's \"Is The Game On?\" list, by ground or field name, with closed for weather, closed for maintenance, pending inspection and open. Use for \"is the footy field at Onerahi, Kensington, Tikipunga, Otaika, Kamo or Ruakaka closed?\" and winter ground closures in Whangārei, Northland. Does not cover cancelled games, draws, indoor courts, private clubs, or fields in Kaipara, the Far North or other districts.",
-      "path": "skills/nz-whangarei-sports-fields",
-      "category": "sport",
-      "source_owner": "Whangarei District Council",
-      "source_type": "official",
-      "source_url": "https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services/Is_the_Game_On_view/FeatureServer/0",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "services1.arcgis.com",
-        "www.wdc.govt.nz"
-      ],
-      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

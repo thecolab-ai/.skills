@@ -37,6 +37,7 @@ def listing(since: date | None = None) -> tuple[list[dict], list[dict], bool]:
     skipped: list[dict] = []
     failed: list[Exception] = []
     queue, seen = [NEWS], set()
+    years: set[int] = set()
     while queue and len(seen) < MAX_PAGES:
         url = queue.pop(0)
         seen.add(url)
@@ -54,6 +55,7 @@ def listing(since: date | None = None) -> tuple[list[dict], list[dict], bool]:
             skipped.append({"record": "a page of the news listing", "reason": str(exc)[:200], "source_url": url})
             if isinstance(exc, nzfetch.Blocked):  # asking again would only make it worse
                 break
+        years.update(int(row["published"][:4]) for row in good)
         rows.update({row["url"]: row for row in good if row["url"] not in rows})
         if since and good and min(row["published"] for row in good) < since.isoformat():
             queue = []
@@ -65,7 +67,15 @@ def listing(since: date | None = None) -> tuple[list[dict], list[dict], bool]:
         queue = list(dict.fromkeys(queue))
     if not rows:
         raise failed[0]
-    return sorted(rows.values(), key=lambda row: row["published"], reverse=True), skipped, not queue and not failed
+    if queue and not failed:
+        skipped.append({"record": "a page of the news listing", "reason": "page limit reached", "source_url": queue[0]})
+    # A new January item can appear before the previous year's archive is linked.
+    start = since.year if since else min(years)
+    for year in range(max(years) - 1, start - 1, -1):
+        if year not in years:
+            skipped.append({"record": f"{year} news archive", "reason": "year missing from the listing", "source_url": NEWS})
+            break
+    return sorted(rows.values(), key=lambda row: row["published"], reverse=True), skipped, not skipped
 
 
 class Article(msd.Page):

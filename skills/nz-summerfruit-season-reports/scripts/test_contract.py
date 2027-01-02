@@ -52,6 +52,8 @@ def check_observations() -> None:
 def check_partial() -> None:
     """One bad report never kills the others, and a report left out is always counted."""
     broken = {NOV: base.nzfetch.FetchError("HTTP 404")}
+    ask("observations", "--report", "all", "--region", "central-otago", "--topic", "apricots", changes=broken, expected=5)
+    ask("stations", "--report", "all", changes={DEC: base.nzfetch.FetchError("timed out")}, expected=5)
     for command in ("observations", "stations"):
         data = ask(command, "--report", "all", changes=broken)
         assert data["results"] and data["meta"]["reports_read"] == ["2026-12-23"], data

@@ -47,7 +47,9 @@ python3 skills/nz-benefit-paydays/scripts/cli.py changes --all --json
 ## Reading the answer
 
 - `regular_payday` is the normal date. `published_new_payday` is the date Work and Income says it will pay instead, or
-  `null` when it has published no change. When it is set, that is the day people are paid.
+  `null` when no move was found in the sources read.
+- If `meta.holiday_notices_checked` is false, describe the dates as unverified for holiday moves.
+  When the notices are incomplete, `changes` returns the notices found with a warning or fails if none match.
 - `null` does not promise that the date holds. A payday next to a public holiday is often moved, and the notice comes only
   weeks ahead. For a far-off date, say so.
 - In `changes`, `moved` lists pay days for anyone normally paid on that day, weekly or fortnightly. `payment_dates_text` has

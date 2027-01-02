@@ -16,7 +16,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.orc.govt.nz/consents-and-compliance/current-notified-applications"
   thecolab.allowed_domains: "www.orc.govt.nz"
   thecolab.last_verified: "2026-12-30"

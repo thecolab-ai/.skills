@@ -67,11 +67,30 @@ def check_next() -> None:
     code, data = ask("next", on=date(2026, 12, 25), **hollow)
     assert code == 0 and dates(data)[0] == ("2026-12-29", "2026-12-25") and data["meta"]["partial"]
 
+    gap = {winews.NEWS: hollow[winews.NEWS].replace("?start=10", "/2026"), winews.NEWS + "/2026": None}
+    for cmd in ("next", "calendar"):
+        code, data = ask(cmd, on=date(2027, 1, 2), **gap)
+        assert code == 0 and data["results"] and data["meta"]["partial"]
+        assert data["meta"]["holiday_notices_checked"] is False
+    assert ask("changes", on=date(2027, 1, 2), **gap)[0] == 6
+    assert ask("changes", **{CHRISTMAS: None})[0] != 0
+    # A new item appears in January, but the previous year's archive link is still missing.
+    january = """<html><body><main><a href="/about-work-and-income/news/2025">2025</a>
+        <li class="news-articles__article"><h2><a href="/about-work-and-income/news/new">Update</a></h2>
+        <div class="dateformat">1 January 2027</div></li></main></body></html>"""
+    assert ask("next", on=date(2027, 1, 2), **{winews.NEWS: january})[1]["meta"]["holiday_notices_checked"] is False
+    assert ask("changes", on=date(2027, 1, 2), **{winews.NEWS: january})[0] == 6
+    unlinked = january.replace("/news/2025", "/missing")
+    assert ask("next", on=date(2027, 1, 2), **{winews.NEWS: unlinked})[1]["meta"]["holiday_notices_checked"] is False
+    with patch.object(winews, "MAX_PAGES", 1):
+        assert ask("calendar", "--year", "2026")[1]["meta"]["holiday_notices_checked"] is False
+    assert ask("next")[1]["meta"]["holiday_notices_checked"] is True
+
     # Without the notices the dates still stand, but the answer says what is missing.
     for broken in ({winews.NEWS: None}, {CHRISTMAS: None}, {CHRISTMAS: saved("christmas").replace("Tuesday 29", "Sunday 29")}):
         code, data = ask("next", **broken)
         assert code == 0 and data["meta"]["partial"] and data["meta"]["skipped"], broken.keys()
-        assert data["meta"]["holiday_notices_checked"] is (winews.NEWS not in broken)
+        assert data["meta"]["holiday_notices_checked"] is False
 
 
 def check_calendar() -> None:
@@ -93,7 +112,7 @@ def check_calendar() -> None:
     odd = {cli.MAP_URL: CALENDAR.replace("January 12 + 26", "January 12 + 27")}
     assert ask("calendar", "--year", "2027", **odd)[0] == 6 and ask("calendar", "--year", "2024", **odd)[0] == 0
     code, data = ask("next", **odd)
-    assert code == 0 and data["results"] == [] and data["meta"]["partial"] and data["meta"]["skipped"]
+    assert code == 6 and "2027" in data["error"]["message"]
     # The two calendars disagree.
     code, data = ask("calendar", **{SUPER: SUPER_PAGE.replace("Tuesday 13", "Tuesday 6", 1)})
     assert data["meta"]["partial"] and any("do not list the same dates" in note for note in data["meta"]["notes"])
@@ -164,7 +183,10 @@ def main() -> int:
     print("[PASS] fixture: paydays, holiday moves, partial answers and failures")
 
     def ahead(data):
-        assert data["results"][0]["regular_payday"] >= "2027-01-12" and data["meta"]["holiday_notices_checked"]
+        assert data["results"][0]["regular_payday"] >= "2027-01-12"
+        if not data["meta"]["holiday_notices_checked"]:
+            assert data["meta"]["partial"] and data["meta"]["skipped"]
+            assert any("holiday notices" in note.lower() for note in data["meta"]["notes"])
 
     ok = live(cli, "next paydays", ["next"], ahead)
     ok &= live(cli, "2027 calendar", ["calendar", "--year", "2027"], lambda data: [data["results"][25]])

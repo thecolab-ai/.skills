@@ -20,7 +20,7 @@ support permissions applications for drone use on public conservation land".
   about 2,000 characters, so the loose question is kept short.
 - The map reaches the Chatham (about 176.5 west), Kermadec and subantarctic islands.
 - Name searches stop at 400 matches to keep requests small.
-- If one of the three layers fails, the others still answer, with `partial: true`.
+- If a layer fails, matches from the other layers carry `partial: true`. Without matches the command fails.
 
 ## Errors and output
 

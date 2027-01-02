@@ -121,6 +121,8 @@ def fetch(url: str, hosts: tuple[str, ...], *, as_json: bool = False) -> Any:
     if as_json:
         return empty_page.no_error(nzfetch.fetch_json(url, **options))
     page = nzfetch.fetch_text(url, accept="text/html,application/xhtml+xml", **options)
+    if 'window["bobcmn"]' in page and "<main" not in page.lower():
+        raise nzfetch.Blocked(f"{url} blocked by a browser challenge")
     if "</html>" not in page[-5000:].lower():
         raise SourceChanged("the page was cut short")
     return page

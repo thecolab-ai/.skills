@@ -6,7 +6,7 @@ compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "health"
   thecolab.source_owner: "Bettr Online Doctors (Tāmaki Health)"
-  thecolab.source_type: "official"
+  thecolab.source_type: "commercial"
   thecolab.auth: "none"
   thecolab.access_mode: "html-readonly"
   thecolab.data_class: "public"

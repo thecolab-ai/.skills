@@ -203,8 +203,9 @@ def open_reports(wanted: str) -> tuple[str, list[dict[str, Any]], list[str], int
     return url, picked[:MOST_REPORTS], warnings, left + (undated if wanted in ("latest", "all") else 0), season
 
 
-def read_each(picked: list[dict[str, Any]], use: Callable[[dict[str, Any]], tuple[Any, list[str]]]) -> tuple[list[Any], list[str], int, list[dict[str, Any]]]:
+def read_each(picked: list[dict[str, Any]], use: Callable[[dict[str, Any]], tuple[Any, list[str]]]) -> tuple[list[Any], list[str], int, list[dict[str, Any]], SkillError | None]:
     """Use each report. One that cannot be read is left out and counted, unless none can be."""
+    failure = None
     found, warnings, skipped, done = [], [], 0, []
     for report in picked:
         try:
@@ -220,9 +221,7 @@ def read_each(picked: list[dict[str, Any]], use: Callable[[dict[str, Any]], tupl
         warnings += notes
         skipped += sum("could not be read" in n for n in notes)
         done.append(report)
-    if picked and not done:
-        raise failure
-    return found, warnings, skipped, done
+    return found, warnings, skipped, done, failure
 
 
 def singular(text: str) -> str:
@@ -246,7 +245,7 @@ def reports(_args: Any) -> Answer:
 def observations(args: Any) -> Answer:
     url, picked, warnings, skipped, season = open_reports(args.report)
     found, left_out = [], 0
-    pages, notes, missed, picked = read_each(picked, read)
+    pages, notes, missed, picked, failure = read_each(picked, read)
     for report, lines in pages:
         for item in passages(lines):
             fits = (REGIONS[args.region][0] in item["regions"] if args.region else bool(item["regions"]) or bool(args.topic)) and (
@@ -256,6 +255,8 @@ def observations(args: Any) -> Answer:
                 found.append({"report_date": report["date"], **item, "url": report["url"]})
     where = f" for {REGIONS[args.region][0]}" if args.region else ""
     about = f" mentions {args.topic!r}" if args.topic else " was found"
+    if failure and not found:
+        raise failure
     return answer(url, found, picked, season, warnings + notes, skipped=skipped + missed, other_passages_not_shown=left_out,
                   empty=f"No passage{where}{about} in the reports read." if picked else f"The {season} page lists no reports yet.")
 
@@ -268,8 +269,10 @@ def stations(args: Any) -> Answer:
         rows, odd = station_rows(lines, report)
         return rows, notes + odd
 
-    tables, notes, missed, picked = read_each(picked, table)
+    tables, notes, missed, picked, failure = read_each(picked, table)
     found = [r for _, rows in tables for r in rows if not args.region or r["region"] == REGIONS[args.region][0]]
+    if failure and not found:
+        raise failure
     return answer(url, found, picked, season, warnings + notes, skipped=skipped + missed,
                   other_columns="The report also prints its own water deficit estimates. See the PDF",
                   empty="The reports read have no station table." if picked else f"The {season} page lists no reports yet.")

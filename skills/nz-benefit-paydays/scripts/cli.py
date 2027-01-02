@@ -151,7 +151,7 @@ def notices(since: date | None) -> tuple[list[tuple[dict, dict]], list[dict], bo
             skipped += odd
         except (nzfetch.FetchError, ValueError, KeyError) as exc:
             skipped.append({"record": card["title"], "reason": str(exc)[:200], "source_url": card["url"]})
-    return found, skipped, complete
+    return found, skipped, complete and not skipped
 
 
 def fortnightly(markup: str) -> tuple[dict[int, list[date]], list[dict], str | None]:
@@ -238,7 +238,8 @@ def schedule(payment: str, years: list[int] | None, since: date | None) -> tuple
             read, skipped, complete = notices(since)
             extra["skipped"] += skipped
             if not complete:
-                extra["notes"].append("The news listing was too long to read in full, so an older holiday notice may be missing.")
+                extra["holiday_notices_checked"] = False
+                extra["notes"].append(f"Holiday notices since {since} were not fully checked. A pay day may have moved.")
                 extra["partial"] = True
             for row, _card in read:
                 extra["sources"].append({"url": row["source_url"], "updated": row["page_updated"]})
@@ -283,9 +284,12 @@ def answer(args) -> tuple[list[dict], dict]:
         read, skipped, complete = notices(None if args.all else now - RECENT)
         rows = [row for row, card in read if args.all or last_date(row, card) >= now]
         extra: dict[str, Any] = {"source_url": winews.NEWS, "as_at": now.isoformat(), "skipped": skipped, "notes": [NOT_FINAL]}
-        if args.all and not complete:
+        if not complete:
+            if not rows:
+                reason = skipped[0]["reason"] if skipped else "page limit reached"
+                raise SourceChanged(f"Cannot rule out changes to pay days. The holiday notices are incomplete ({reason}).")
             extra.update(partial=True)
-            extra["notes"].append("The news listing was too long to read in full, so older notices may be missing.")
+            extra["notes"].append("The holiday notices could not be read in full. Other changes may be missing.")
         if rows:
             extra["latest_data"] = max(row["page_updated"] for row in rows)
         elif not skipped:
@@ -301,6 +305,10 @@ def answer(args) -> tuple[list[dict], dict]:
     ahead = [row for row in rows if paid(row) >= now]
     extra["notes"] += [f"The regular pay day of {row['regular_payday']} was already paid early, on {row['published_new_payday']}."
                        for row in rows if paid(row) < now <= date.fromisoformat(row["regular_payday"])]
+    if not ahead:
+        for bad in extra["skipped"]:
+            if bad["record"].startswith("paydays for "):
+                raise SourceChanged(f"{bad['record']}: {bad['reason']}")
     if len(ahead) < args.count:
         extra["partial"] = True
         extra["notes"].append(f"Only {len(ahead)} of {args.count} asked for: the published calendar ends on {extra['calendar_ends']}.")

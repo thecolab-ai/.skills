@@ -16,7 +16,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.ird.govt.nz/research-and-development/tax-incentive/contractors-certifiers-approved-research-providers-and-rdti-credit-recipients/approved-research-providers/list"
   thecolab.allowed_domains: "www.ird.govt.nz"
   thecolab.last_verified: "2026-12-30"

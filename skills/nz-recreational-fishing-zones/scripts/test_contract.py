@@ -62,16 +62,17 @@ def check():
         for reply in (arcgis.nzfetch.Blocked("HTTP 403"), arcgis.nzfetch.FetchError("timed out"), {"error": {"code": 400}}):
             half = service()
             half.override = lambda path, query: reply if broken in path else None
-            code, data = invoke(cli.main, half, *WELLINGTON)
-            assert code == 0 and data["meta"]["partial"], data
+            assert invoke(cli.main, half, *WELLINGTON)[0] in (4, 5, 6)
+            assert invoke(cli.main, half, "areas", "--name", "zzzz")[0] in (4, 5, 6)
+            code, data = invoke(cli.main, half, "areas")
+            assert code == 0 and data["results"] and data["meta"]["partial"], data
             assert data["meta"]["warnings"][0].startswith(f"{name} areas were NOT checked")
-            code, shown = invoke(cli.main, half, *WELLINGTON, json_output=False)
+            code, shown = invoke(cli.main, half, "areas", json_output=False)
             assert "PARTIAL ANSWER" in shown and "(NOT CHECKED)" in shown
     # An emptied map is a gap too, not an all-clear.
     emptied = service()
     emptied.layers[GULF]["features"] = []
-    data = invoke(cli.main, emptied, *WELLINGTON)[1]
-    assert data["meta"]["partial"] and "no protection areas" in data["meta"]["warnings"][0]
+    assert invoke(cli.main, emptied, *WELLINGTON)[0] == 6
 
     every = invoke(cli.main, service(), "areas")[1]
     assert every["meta"]["returned"] == sum(len(LAYERS[key]["features"]) for key in (GULF, MOTITI))

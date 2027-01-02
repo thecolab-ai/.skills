@@ -111,6 +111,10 @@ def check_other_holidays():
                             ("2026 Labour weekend payments and office closures", "Scholarships")]}
     empty = call("holidays", changes=quiet)
     assert empty["results"] == [] and not empty["meta"]["partial"] and "no holiday notice" in empty["meta"]["warnings"][0]
+    # The 2025 notice cannot stand in for the missing 2026 archive.
+    call("holidays", "waitangi", changes={"index.html": [("index-2026", "missing")]}, code=6)
+    call("holidays", "anzac", changes={"index.html": [("index-20", "other-20")]}, code=6)
+    call("holidays", "anzac", "--year", "2026", changes={"index-2026.html": [("8 April 2026", "unknown")]}, code=6)
     gone = call("holidays", "anzac", "--year", "2026", changes={"index-2026.html": [("Anzac Day", "Poppy")]})
     assert gone["results"] == [] and "2026 archive" in gone["meta"]["warnings"][0]
 

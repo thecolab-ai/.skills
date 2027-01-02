@@ -26,6 +26,16 @@ SITE = {NEWS: saved("news.xml"), PUBS: saved("publications.xml"), RELEASES: save
         MENTAL: saved("advice_table.html").replace(b"H2026", b"H1026")}
 
 
+def check_newest(newest):
+    meta = newest["meta"]
+    kinds = {x["kind"] for x in newest["results"]}
+    assert kinds and kinds <= {"news", "publications", "releases"}
+    for kind in {"news", "publications", "releases"} - kinds:
+        assert meta["partial"] and any(reason.startswith(kind + ":") and "blocked after" in reason
+                                       for reason in meta["skipped_records"]), meta["skipped_records"]
+    assert meta["latest_data"] >= ("2026-12-23" if "releases" in kinds else "2026-12-21")
+
+
 def check_fixtures():
     data = ask(SITE, "recent")
     rows, meta = data["results"], data["meta"]
@@ -37,12 +47,23 @@ def check_fixtures():
     changed = next(x for x in rows if "illicit market" in x["title"])
     assert (changed["published"], changed["updated"]) == ("2026-10-15", "2026-12-21")
     assert [x["kind"] for x in ask(SITE, "recent", "PEPTIDES", "--kind", "news")["results"]] == ["news"]
+    pacific, = ask(SITE, "recent", "Pacific", "--kind", "news")["results"]
+    assert pacific["title"].startswith("Health Expectancy") and "Pacific" not in pacific["summary"]
+    assert pacific["summary"].endswith(" ...") and len(pacific["summary"]) <= 604
+    for term in ("2025", "2024/2025"):
+        assert rows[0] in ask(SITE, "recent", term, "--kind", "releases")["results"]
+    long = SITE[RELEASES].replace(b"This briefing outlines", b"Intro " * 120 + b"Needle outlines")
+    release, = ask({**SITE, RELEASES: long}, "recent", "Needle", "--kind", "releases")["results"]
+    assert release["title"] == rows[0]["title"] and "Needle" not in release["summary"]
     none = ask(SITE, "recent", "zebra")
     assert none["results"] == [] and none["meta"]["listed"] == 10 and "does not mean nothing" in none["meta"]["note"]
     assert "No matching records." in ask(SITE, "recent", "zebra", text=True)
     ask(SITE, "recent", "--kind", "tweets", code=2)
     ask(SITE, "recent", "’", code=2)
     # One stream down, one odd item: the rest still answers and the gap is named.
+    check_newest(data)
+    blocked = cli.r.nzfetch.Blocked("blocked after 1 attempt(s) (HTTP 403)")
+    check_newest(ask({**SITE, RELEASES: blocked}, "recent"))
     part = ask({**SITE, PUBS: cli.r.nzfetch.Blocked("challenge")}, "recent")
     assert part["meta"]["partial"] and part["meta"]["skipped_records"][0].startswith("publications:") and len(part["results"]) == 7
     part = ask({**SITE, NEWS: SITE[NEWS].replace(b"21 December 2026", b"soon")}, "recent", "--kind", "news")

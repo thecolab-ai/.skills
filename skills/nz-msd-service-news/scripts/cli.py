@@ -12,7 +12,7 @@ import dom
 import msd
 import studylink
 import winews
-from runtime import NZ, InputError, Parser, given, nzfetch, plain, run
+from runtime import NZ, InputError, Parser, SourceChanged, given, nzfetch, plain, run
 
 SITES = {"work-and-income": ("Work and Income", winews), "studylink": ("StudyLink", studylink)}
 PUBLISHER = "Ministry of Social Development"
@@ -69,6 +69,11 @@ def news(args) -> tuple[list[dict], dict]:
     if args.search:
         rows = [row for row in rows if plain(args.search) in plain(f"{row['title']} {row['summary'] or ''}")]
         notes.append("Only titles and summaries were searched. Archived StudyLink notices have no summary.")
+    if not rows and failed:
+        raise failed[0]
+    if not rows and skipped:
+        gap = skipped[0]
+        raise SourceChanged(f"Cannot rule out notices since {since} because {gap['site']} news is incomplete ({gap['reason']}).")
     if any("proposed" in plain(row["title"]) for row in rows):
         notes.append(OLD_TITLES)
     rows.sort(key=lambda row: (row["published"], row["title"]), reverse=True)

@@ -86,8 +86,8 @@ def fees(args):
     if not any(c["amount_nzd"] for r in good for c in r.get("prices", [])):
         raise Changed("no readable fee" + (f" ({skipped[0]})" if skipped else ""))
     if args.table:
-        wanted = plain(args.table).split()
-        keep = [t for t in titles if wanted and all(w in plain(t).split() for w in wanted)]
+        wanted = re.findall(r"\w+", plain(args.table))
+        keep = [t for t in titles if wanted and all(w in re.findall(r"\w+", plain(t)) for w in wanted)]
         lost = [note for note in skipped if note.startswith("fee table") and all(w in plain(note) for w in wanted)]
         if wanted and not keep and lost:
             raise Changed(f"that fee table is on the page but could not be read: {lost[0]}")

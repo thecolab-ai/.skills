@@ -102,7 +102,7 @@ class Gathered:
         self.sources.append(entry)
 
     def answer(self, results, **extra) -> Answer:
-        if not self.edited:
+        if not results and self.failure is not None:
             raise self.failure
         return Answer(source_url=DOC, publisher=PUBLISHER, licence=LICENCE, results=results,
                       edited=min(self.edited), edited_means="older of the two maps' last changes, see meta.sources",

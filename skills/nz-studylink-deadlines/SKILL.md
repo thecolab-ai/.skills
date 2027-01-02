@@ -43,7 +43,8 @@ python3 skills/nz-studylink-deadlines/scripts/cli.py read 2026/summer-season-que
   standing rule for the Student Loan and the Student Allowance.
 - `holidays` gives the moved pay days, the deadline for declaring income and the closures. Without a name it reads the
   holiday notices on the current news page. With `christmas`, `waitangi`, `easter`, `anzac`, `kings-birthday`,
-  `matariki` or `labour` it finds the newest notice. `--year` reads that year's archive by publication date.
+  `matariki` or `labour` it finds the newest notice. A gap in the archive links stops the search before it can return
+  an older year's notice. `--year` reads that year's archive by publication date.
 - `usual` gives the ordinary weekly rule for declaring income, outside holidays.
 - `notices` lists news items and `read` gives the full wording of one.
 

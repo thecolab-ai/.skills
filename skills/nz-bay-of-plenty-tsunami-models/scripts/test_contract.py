@@ -35,6 +35,7 @@ def service():
 def check():
     code, data = invoke(cli.main, service(), "at", *BEACH)
     assert code == 0 and not data["meta"]["partial"]
+    assert all(row["checked"] for row in data["results"])
     assert [(row["scenario"], row["inside"], row["zone_label"]) for row in data["results"]] == [
         ("2 m wave", True, "Red"), ("5 m wave", True, "Orange"), ("2,500-year", True, "Yellow")]
     assert "not evacuation zones" in data["meta"]["warnings"][-1] and "2024/139" in data["meta"]["study"]
@@ -52,6 +53,7 @@ def check():
     # Beyond the maps there is no answer, not a clear "no".
     code, data = invoke(cli.main, service(), "at", "--lat", "-41.29", "--lon", "174.78")
     assert code == 0 and [row["inside"] for row in data["results"]] == [None] * 3 and "beyond the maps" in data["meta"]["warnings"][0]
+    assert not any(row["checked"] for row in data["results"] + data["meta"]["sources"])
     assert "NO ANSWER" in invoke(cli.main, service(), "at", "--lat", "-41.29", "--lon", "174.78", json_output=False)[1]
 
     # Whiritoa beach is inside the box around the maps but in Waikato, which was not modelled: no answer, not "no".

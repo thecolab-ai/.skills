@@ -132,6 +132,11 @@ def check_other_commands():
     assert not any("MyStudyLink account" in line for s in sections for line in s["text"])
     found = call("rules", "overview", "--find", "you\u2019re 55 or older")["results"]
     assert [s["section"] for s in found] == ["What you can get"]
+    family = [("</h1>", "</h1><p>Support for whānau</p>")]
+    assert call("rules", "overview", "--find", "whanau", changes={"index.html": family})["results"]
+    markup = (FIXTURES / "index.html").read_text(encoding="utf-8")
+    hollow = [(markup.split("</h1>")[1].split("</main>")[0], "")]
+    call("rules", "overview", "--find", "study", code=6, changes={"index.html": hollow})
     none = call("rules", "overview", "--find", "parking")
     assert none["results"] == [] and "parking" in none["meta"]["warnings"][0]
     assert "parking" in call("rules", "overview", "--find", "parking", text=True)

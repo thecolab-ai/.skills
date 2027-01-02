@@ -87,9 +87,10 @@ def check():
     half = service()
     half.override = lambda path, query: arcgis.nzfetch.FetchError("timed out") if "PCC_" in path else None
     code, data = invoke(cli.main, half, "sites", "--find", "Whitby")
-    assert code == 0 and data["results"] == [] and data["meta"]["partial"]
+    assert code == 5 and data["results"] == []
+    code, data = invoke(cli.main, half, "sites")
+    assert code == 0 and data["results"] and data["meta"]["partial"]
     assert data["meta"]["warnings"][0].startswith("Porirua City Council's list was NOT read")
-    assert "in the list from Wellington City Council." in data["meta"]["warnings"][1]
     empty = service()
     empty.layers[NAMES["wellington"]]["features"] = []
     data = invoke(cli.main, empty, "sites")[1]

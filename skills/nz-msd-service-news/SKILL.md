@@ -52,6 +52,8 @@ python3 skills/nz-msd-service-news/scripts/cli.py notice https://www.studylink.g
 - `summary` is `null` for StudyLink notices that are only in its yearly archive, so `--search` sees just their titles. An empty
   search is not proof that nothing was announced.
 - Many holiday notices appear on both sites with different details, because student payments and benefits differ.
+- When part of the period could not be read, matches come back with `meta.partial` set.
+  If there are no matches in the readable pages, the command fails.
 - `meta.oldest_read` shows how far back each site was read. On 2026-12-30 that was January 2025
   for StudyLink and July 2025 for Work and Income.
 - `also_listed_at` is set where a site lists the same notice twice.

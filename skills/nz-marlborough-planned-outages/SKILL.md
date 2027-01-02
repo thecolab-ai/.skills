@@ -6,7 +6,7 @@ compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "utilities"
   thecolab.source_owner: "Marlborough Lines Limited"
-  thecolab.source_type: "official"
+  thecolab.source_type: "commercial"
   thecolab.auth: "none"
   thecolab.access_mode: "html-readonly"
   thecolab.data_class: "public"

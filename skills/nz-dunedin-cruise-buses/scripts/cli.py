@@ -123,6 +123,8 @@ def work(args):
         try:
             names = choose(args.ship, ships, "Ship")
         except Invalid:
+            if last is not None:
+                raise last
             months = sorted({tuple(map(int, row["date"].split("-")[:2])) for row in read_})
             raise Invalid(f"No ship called {args.ship!r} is in the tables read ({'; '.join(map(label, months))}). They have: {'; '.join(sorted(set(ships)))}. "
                           "Other months are not checked.") from None
@@ -134,6 +136,8 @@ def work(args):
                          + (f" Ships listed in that period: {'; '.join(others)}." if others else ""))
     if args.extra_only:
         rows = [row for row in rows if row["extra_buses"]]
+    if not rows and last is not None:
+        raise last
     missing = []
     if end:
         step = (first.year, first.month)

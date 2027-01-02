@@ -32,6 +32,9 @@ def check():
     assert gp[0]["age"] == "25+" and [c["amount_nzd"] for c in gp[0]["prices"]] == [65.0, 40.0, 20.0, 20.0]
     assert gp[3]["prices"][0] == {"column": "Doctor consult", "printed": "Free", "amount_nzd": 0.0}
     assert "B12 injection: $20" in [r.get("text") for r in gp]
+    grouped = changed(FEES, cli.FEES, ("Enrolled Patients - GP Appointments", "Enrolled Patients (GP Appointments)"))
+    assert len(ask(grouped, "fees", "--table", "GP")["results"]) == len(gp)
+    assert len(ask(grouped, "fees", "--table", "(GP Appointments)")["results"]) == len(gp)
     casual = ask(FEES, "fees", "--table", "Casual")["results"]
     assert [c["amount_nzd"] for c in casual[0]["prices"]] == [115.0, 90.0, 65.0]
     assert casual[-1]["prices"][1] == {"column": "With CS card", "printed": "N/A", "amount_nzd": None}

@@ -6,7 +6,7 @@ compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "recreation"
   thecolab.source_owner: "Tukino Mountain Clubs Association"
-  thecolab.source_type: "community"
+  thecolab.source_type: "commercial"
   thecolab.auth: "none"
   thecolab.access_mode: "public-api"
   thecolab.data_class: "public"

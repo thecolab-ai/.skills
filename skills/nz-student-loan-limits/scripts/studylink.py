@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -260,13 +261,16 @@ class ArgumentParser(argparse.ArgumentParser):
 
 def rule_sections(page: Page, find: str | None = None) -> list[dict]:
     """The wording of a page, section by section, or only the sections that mention a phrase."""
+    def searchable(text: str) -> str:
+        return unicodedata.normalize("NFD", plain(text)).replace("\u0304", "")
+
     found = []
     opening = [page.summary] if page.summary else []
     for section in [{"path": [], "lines": opening, "tables": []}, *page.sections]:
         if not section["lines"] and not section["tables"]:
             continue
         words = [*section["path"], *section["lines"], *(cell for t in section["tables"] for row in t for cell in row)]
-        if find and not any(plain(find) in plain(word) for word in words):
+        if find and not any(searchable(find) in searchable(word) for word in words):
             continue
         entry = {"page": page.title, "section": " > ".join(section["path"]) or None, "text": section["lines"]}
         if section["tables"]:

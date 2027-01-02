@@ -92,7 +92,7 @@ def fold(value: Any) -> str:
     """Compare names without case, macrons, punctuation or repeated spaces."""
     text = unicodedata.normalize("NFKD", str(value or "").replace("’", "'"))
     text = "".join(char for char in text if not unicodedata.combining(char)).casefold()
-    return re.sub(r"\s+", " ", re.sub(r"[^\w&/+]+", " ", text.replace("'", ""))).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^\w&+]+", " ", text.replace("'", ""))).strip()
 
 
 def suggestions(wanted: str, names: list[str]) -> str:

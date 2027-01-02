@@ -65,6 +65,37 @@ def check_news() -> None:
 
 
 def check_partial() -> None:
+    # Only an older archive is readable at the turn of the year.
+    hollow = PAGES[WI].replace("news-articles__article", "none").replace("?start=10", "/2026")
+    older = PAGES[WI2].replace(" 2026", " 2025")
+    gap = {WI: hollow, WI + "/2026": None, WI + "/2025": older}
+    code, data = ask("news", "--site", "work-and-income", "--since", "2026-07-06", pages=gap)
+    assert code == 6 and "2026-07-06" in data["error"]["message"]
+    # A new item appears in January, but the previous year's archive link is still missing.
+    january = """<html><body><main><a href="/about-work-and-income/news/2025">2025</a>
+        <li class="news-articles__article"><h2><a href="/about-work-and-income/news/new">Update</a></h2>
+        <div class="dateformat">1 January 2027</div></li></main></body></html>"""
+    code, data = ask("news", "--site", "work-and-income", "--since", "2026-07-06",
+                     on=date(2027, 1, 2), pages={WI: january, WI + "/2025": older})
+    assert code == 0 and data["meta"]["partial"] and "2026" in data["meta"]["skipped"][0]["record"]
+    unlinked = january.replace("/news/2025", "/missing")
+    assert ask("news", "--site", "work-and-income", "--since", "2026-07-06", "--search", "Christmas",
+               on=date(2027, 1, 2), pages={WI: unlinked})[0] == 6
+    assert ask("news", "--site", "studylink", "--since", "2025-01-01", "--search", "zebra",
+               pages={SL: PAGES[SL].replace("index-2025", "missing"), SL2026: PAGES[SL2026].replace("index-2025", "missing")})[0] == 6
+    assert ask("news", "--site", "studylink", "--search", "Easter", "--since", "2026-01-01",
+               pages={SL2026: None})[0] != 0
+    assert ask("news", "--search", "zebra", pages={WI: None})[0] == 5
+    with patch.object(winews, "MAX_PAGES", 1):
+        assert ask("news", "--site", "work-and-income", "--since", "2026-01-01")[1]["meta"]["partial"]
+        assert ask("news", "--site", "work-and-income", "--since", "2026-01-01", "--search", "zebra")[0] == 6
+
+    missing = PAGES[SL].replace("index-2026", "missing")
+    assert ask("news", "--site", "studylink", "--since", "2026-01-01", "--search", "Easter", pages={SL: missing})[0] == 6
+    challenge = '<html><head><script>window["bobcmn"] = "1"</script></head><body></body></html>'
+    assert ask("news", "--site", "studylink", pages={SL: challenge})[0] == 4
+    assert ask("notice", HARDSHIP, pages={HARDSHIP: challenge})[0] == 4
+
     # One site down: the other still answers, and the gap is named. Both down is a failure.
     code, data = ask("news", pages={SL: None})
     assert code == 0 and data["meta"]["partial"] and {row["site"] for row in data["results"]} == {"Work and Income"}
@@ -126,7 +157,10 @@ def main() -> int:
     print("[PASS] fixture: both sites, archives, one notice, partial answers and failures")
 
     def recent(data):
-        assert {row["site"] for row in data["results"]} == {"Work and Income", "StudyLink"} and not data["meta"]["skipped"]
+        sites = {row["site"] for row in data["results"]}
+        assert sites and all(row["published"] >= "2026-07-01" for row in data["results"])
+        for missing in {"Work and Income", "StudyLink"} - sites:
+            assert data["meta"]["partial"] and any(missing in gap.get("site", gap["record"]) for gap in data["meta"]["skipped"])
 
     ok = live(cli, "news since July 2026", ["news", "--since", "2026-07-01"], recent)
     ok &= live(cli, "one StudyLink notice", ["notice", HARDSHIP], lambda data: [data["results"][0]["sections"][1]])

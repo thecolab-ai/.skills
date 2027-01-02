@@ -16,6 +16,6 @@
 - An amount that is not a dollar figure is skipped and named, never read as zero or free.
 - The page must still say the fees are in New Zealand dollars without GST. Otherwise nothing is returned (exit 6).
 - `latest_data` is the newest `fees_updated` among the fees returned. It is absent when none has a date.
-- With all three pages asked for, one unavailable page makes the answer partial. If all fail, it is an error.
+- If a requested page fails, any matches are partial. Without matches the command returns the error.
 - IPONZ points to WIPO's own PCT fee schedules as the most current for international fees.
 - Fixtures are the pages' own text areas as served on the verification date.

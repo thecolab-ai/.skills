@@ -16,7 +16,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.ird.govt.nz/managing-my-tax/scams/latest-scams"
   thecolab.allowed_domains: "www.ird.govt.nz"
   thecolab.last_verified: "2026-12-30"

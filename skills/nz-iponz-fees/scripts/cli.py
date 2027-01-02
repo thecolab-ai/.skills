@@ -118,6 +118,8 @@ def show(args):
         # The word "fee" is on few of the lines, and "PCT" is in the heading text of its section only.
         rows = [r for r in rows if has_words(args.find, r["right"], r["section"], r["item"], *r["conditions"], r["amount_text"],
                                              r["kind"], titles[r["right"]].get(r["section"].split(" - ")[0]))]
+    if not rows and failures:
+        raise failures[0]
     shown = {(r["right"], r["section"].split(" - ")[0]) for r in rows}
     conditions = [{"right": k, "section": s, "text": t} for k, v in notes.items() for s, ts in v.items()
                   if (k, s) in shown for t in ts]

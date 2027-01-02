@@ -105,6 +105,10 @@ def check_fixtures():
     part = ask("days", "--from", "2026-12-01", "--to", "2026-12-31", pages={**pages, DECEMBER: odd})
     assert part["meta"]["partial"] and [one["record"] for one in part["meta"]["skipped"]] == ["4 Dec 26 | Carnival Splendor", "31 Dec 27 | Royal Princess"]
     assert len(part["results"]) == 12
+    ask("days", "--from", "2026-12-01", "--ship", "Noordam",
+        pages={**pages, FEBRUARY: cli.nzfetch.FetchError("timed out")}, code=5)
+    ask("days", "--from", "2026-12-01", "--ship", "Anthem", "--to", "2027-02-01",
+        pages={**pages, DECEMBER: cli.nzfetch.FetchError("timed out")}, code=5)
     down = ask("days", pages={**pages, FEBRUARY: cli.nzfetch.FetchError("timed out")})
     assert down["meta"]["partial"] and down["meta"]["skipped"][0]["record"] == "February 2027 table" and len(down["results"]) == 3
     ask("days", "--date", "2027-02-08", pages={**pages, FEBRUARY: cli.nzfetch.FetchError("timed out")}, code=5)

@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -171,9 +172,13 @@ def parse_examples(markup: str) -> dict:
 
 # --- commands -----------------------------------------------------------------------------
 
+def search_text(text: str) -> str:
+    return unicodedata.normalize("NFD", empty_page.same(text)).replace("\u0304", "")
+
+
 def run(args) -> tuple[dict, list]:
     wanted = asked_number(args.number) if args.command == "numbers" and args.number is not None else None
-    words = empty_page.same(args.search or "").split() if args.command == "examples" else []
+    words = search_text(args.search or "").split() if args.command == "examples" else []
     if wanted is not None and args.type:
         raise InputError("Use --number on its own. It checks text and phone numbers together")
     if args.command == "examples" and args.search is not None and not words:
@@ -194,7 +199,7 @@ def run(args) -> tuple[dict, list]:
             meta["listed"] = bool(rows)
     else:
         rows = [row for row in rows if args.channel in (None, row["channel"]) and all(
-            word in empty_page.same(" ".join([row["title"], *row["description"], *row["signs"]])) for word in words)]
+            word in search_text(" ".join([row["title"], *row["description"], *row["signs"]])) for word in words)]
         meta["note"] = EXAMPLES_NOTE
     meta["returned"] = len(rows)
     meta["partial"] = bool(data["skipped"])

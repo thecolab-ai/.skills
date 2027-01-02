@@ -43,6 +43,7 @@ def listing(since: date) -> tuple[list[dict], list[dict], bool]:
     skipped: list[dict] = []
     failed: list[Exception] = []
     queue, seen = [NEWS], set()
+    archives: set[int] = set()
     while queue:
         url = queue.pop(0)
         seen.add(url)
@@ -66,10 +67,17 @@ def listing(since: date) -> tuple[list[dict], list[dict], bool]:
         years = {to: int(m[1]) for to in found if (m := re.search(r"/news/index-(20\d\d)\.html$", to))}
         if url == NEWS and good and not years:
             raise SourceChanged("the StudyLink news page no longer links to its yearly archives")
+        archives.update(years.values())
         queue = sorted({to for to, year in years.items() if year >= since.year and to not in seen} | set(queue), reverse=True)
     if not rows:
         raise failed[0]
-    return list(rows.values()), skipped, not failed
+    # Current notices are only a selection, even for the latest year.
+    latest = max(int(row["published"][:4]) for row in rows.values())
+    for year in range(latest, since.year - 1, -1):
+        if year not in archives:
+            skipped.append({"record": f"{year} news archive", "reason": "archive link missing", "source_url": NEWS})
+            break
+    return list(rows.values()), skipped, not skipped
 
 
 class Article(msd.Page):

@@ -128,8 +128,6 @@ def sites(args) -> Answer:
             warnings += rows.warnings
             partial = partial or rows.partial
         sources.append(entry)
-    if not edits:
-        raise failure
     found = [row for row in found if arcgis.has_words(wanted, row["location"], real_names(row["location"]), row.get("area")) and role in (None, row["role"])]
     if args.lat is not None:
         for row in found:
@@ -139,6 +137,8 @@ def sites(args) -> Answer:
         found.sort(key=lambda row: (row["council"], ROLES.index(row["role"]), arcgis.fold(row["location"])))
     page = arcgis.cut(found, args)
     if not found:
+        if failure is not None:
+            raise failure
         read = " or ".join(entry["publisher"] for entry in sources if entry["checked"])
         warnings.append(f"Nothing like that is in the list from {read}. Other places are not covered."
                         + (" Some addresses leave out the suburb, so also search by position with --lat and --lon." if wanted else ""))

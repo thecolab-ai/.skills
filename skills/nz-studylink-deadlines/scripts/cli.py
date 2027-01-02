@@ -60,7 +60,12 @@ def holidays(args):
     warnings = unread(bad)
     wanted = [i for i in items if i["holidays"] and (not args.holiday or args.holiday in i["holidays"])]
     if args.holiday and args.year is None and not wanted:
-        for year in years:  # newest archive first, stop at the first year that has this holiday
+        if not years:
+            raise SourceError(6, "The news page no longer links to the yearly archives")
+        latest = max(int(item["published"][:4]) for item in items)
+        for year in range(max(latest, years[0]), years[-1] - 1, -1):
+            if year not in years:
+                raise SourceError(6, f"StudyLink's news page is missing the {year} archive link")
             items, bad, _, page = archive(year)
             lists.append(page.url)
             warnings += unread(bad)
@@ -81,7 +86,7 @@ def holidays(args):
             results.append(read_notice(found, item["published"]))
         except SourceError as exc:
             gather.failures.append((found.url, exc))
-    if wanted and not results:
+    if not results and (wanted or warnings):
         if gather.failures:
             gather.stop()
         raise SourceError(6, "; ".join(warnings))

@@ -49,6 +49,7 @@ python3 scripts/cli.py at --lat -37.637 --lon 176.183 --within 100 --json
 - The names say "Max Depth", but the maps publish no depth. Do not estimate one.
 - `inside: false` means only that this model did not flood that point. It does not mean safe. The source
   does not mark the edge of the area that was modelled.
+- `checked` is false if the point is beyond the map bounds and only the layer metadata was read, or if the query failed.
 - Keep the scenarios separate. Do not combine them into one hazard rating.
 - `latest_data` is when the map file last changed, not when the modelling was done.
 - The maps also cover harbours and a strip of sea, so check the point is on the land you mean.

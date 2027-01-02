@@ -65,6 +65,10 @@ def edited(old, new):
 
 def main() -> int:
     live = {URL: PAGE}
+    joined = edited("LinkPeople", "LinkPeople (Northern/Southern Limited)")
+    for term in ("Northern", "Southern", "Northern/Southern", "Northern Southern", "Limited"):
+        code, data = ask(["providers", "--provider", term], joined)
+        assert code == 0 and "LinkPeople (Northern/Southern Limited)" in [r["provider"] for r in data["results"]], term
     code, data = ask(["providers"], live)
     assert code == 0 and len(data["results"]) == 15 and data["meta"]["latest_data"] == "2026-01-23" and not data["meta"]["partial"], data
     first = data["results"][0]

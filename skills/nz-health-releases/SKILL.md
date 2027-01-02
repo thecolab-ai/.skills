@@ -41,7 +41,8 @@ python3 skills/nz-health-releases/scripts/cli.py registers --minister Costello -
 Pick the command:
 
 - **`recent`**: the newest 10 news items, 10 publications and 15 information releases. `meta.windows` says how
-  far back each goes. No match means "not in the newest items", so try `search` next.
+  far back each goes. Matching uses the full description supplied by the feed or listing.
+  The displayed summary can end before the matching words. No match means "not in the newest items", so try `search` next.
 - **`search`**: every page on the site, matched on the words in its web address. Addresses are cut short and
   leave out macrons, so try fewer or shorter words. `last_modified` is not the publication date: use `show`.
   Page through with `--offset` and `meta.next_offset`.

@@ -73,7 +73,7 @@ def gather(args, ask, warnings) -> Answer:
                     "zones": dict.fromkeys(chosen)})
                 area["zones"][use] = zone
         sources.append(source)
-    if not edited:
+    if not areas and failure is not None:
         raise failure
     results = sorted(areas.values(), key=lambda row: (row.get("relation", ""), arcgis.fold(row["name"])))
     if not partial and any(None in row["zones"].values() for row in results):

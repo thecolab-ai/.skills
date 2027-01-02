@@ -30,7 +30,8 @@ text and arrive out of order, so the skill sorts them as numbers. The licence is
 - https://www.boprc.govt.nz/environment/coast-and-ocean/motiti-protection-area/
 
 Before an empty answer, the skill counts each layer's records, so a layer that was emptied is an
-error or a named gap. If one source fails, the other still answers with `partial: true`.
+error or a named gap. If a source fails, matches from other maps carry `partial: true`.
+Without matches the command fails.
 
 ## Errors and output
 

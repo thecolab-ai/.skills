@@ -21,7 +21,7 @@ Public HTML pages, no key. The robots files of [Work and Income](https://www.wor
 
 - The seniors pages mark only some moved dates. On 2026-12-30 they noted Easter ("paid early on 3 April") but showed 2 June
   and 29 December 2026 as normal, although the King's Birthday and Christmas notices moved both. The notices are the record of
-  changes, so `next` and `calendar` always read them.
+  changes. For current and future dates, `next` and `calendar` try to read them and report any gaps.
 - Notices state a move as a two-column table (Easter, Anzac Day, Christmas) or as a sentence (King's Birthday, Labour
   weekend). Waitangi Day and Matariki 2026 say there is no change.
 - Notice dates often leave out the year. The year is worked out from the weekday and the day the notice was published: the

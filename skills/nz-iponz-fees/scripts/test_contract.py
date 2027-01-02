@@ -51,6 +51,7 @@ def check():
     assert "Application: table headings changed" in headed["meta"]["skipped"][0]
     assert all(r["section"] != "Application" for r in headed["results"])
     # One page down: the other two are returned and the gap is named.
+    show("--find", "PCT", pages={patents: runtime.nzfetch.FetchError("timed out")}, expected=5)
     down = show(pages={patents: runtime.nzfetch.FetchError("timed out")})
     assert len(down["results"]) == 16 and "all patent fees: timed out" in down["meta"]["skipped"][0]
 

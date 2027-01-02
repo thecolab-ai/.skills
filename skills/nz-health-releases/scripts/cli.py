@@ -48,6 +48,7 @@ def clip(text, most=600):
 def has(words, text):
     """Every word asked for starts some word of the text."""
     have = r.plain(text).split()
+    have += [part for token in have if "/" in token for part in token.split("/")[1:]]
     return all(any(h.startswith(w) for h in have) for w in words)
 
 
@@ -75,7 +76,7 @@ def feed(kind, body):
             bad.append(f"{kind}: {title or link or 'untitled item'}")
             continue
         out.append({"kind": kind, "title": title, "published": issued, "updated": None, "feed_date": sent,
-                    "types": [], "summary": clip(prose.text()) if prose else "", "url": link})
+                    "types": [], "summary": prose.text() if prose else "", "url": link})
     return out, bad
 
 
@@ -96,7 +97,7 @@ def listing(page):
             continue
         out.append({"kind": "releases", "title": title, "published": issued, "updated": day(when.get("last_updated", "")),
                     "feed_date": None, "types": [n.text() for n in item.all("li", cls="field--name-field-types")],
-                    "summary": clip(body.text()) if body else "", "url": BASE + href})
+                    "summary": body.text() if body else "", "url": BASE + href})
     if not out and not bad:
         raise ValueError("No information releases were found on the listing page.")
     return out, bad, r.number(count[1]) if count else None
@@ -131,6 +132,8 @@ def recent(args, meta):
     if args.words and not words:
         raise r.Invalid("Give a word to look for.")
     found = [x for x in rows if has(words, x["title"] + " " + x["summary"] + " " + " ".join(x["types"]))]
+    for item in found:
+        item["summary"] = clip(item["summary"])
     found.sort(key=lambda x: x["updated"] or x["published"], reverse=True)
     note = (NOTE + " Only the newest items of each kind are read (see windows), so no match here does not mean nothing was "
             "published. Use search for older items. feed_date is the date the feed gives, which can be weeks before publication.")
@@ -390,7 +393,7 @@ def parser():
         return sub
 
     sub = add("recent", "newest news, publications and information releases", recent)
-    sub.add_argument("words", nargs="*", help="only items whose title, type or summary has all these words")
+    sub.add_argument("words", nargs="*", help="only items whose title, type or full description has all these words")
     sub.add_argument("--kind", help="news, publications or releases (default: all three)")
     sub = add("search", "every page whose address has all these words, back to the oldest", search)
     sub.add_argument("words", nargs="+")

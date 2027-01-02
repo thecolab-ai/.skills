@@ -73,7 +73,7 @@ def at(args) -> Answer:
     reached = west <= args.lon <= east and south <= args.lat <= north
     results, sources, warnings, edits, failure = [], [], [], [], None
     for scenario, (url, item) in SCENARIOS.items():
-        source = {"title": scenario, "publisher": f"{PUBLISHER} ({scenario})", "source_url": url, "checked": True}
+        source = {"title": scenario, "publisher": f"{PUBLISHER} ({scenario})", "source_url": url, "checked": reached}
         try:
             record, layer = check(url, item, args, reached)
         except (arcgis.nzfetch.FetchError, json.JSONDecodeError, *arcgis.ODD_RECORD) as exc:

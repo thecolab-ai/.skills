@@ -121,8 +121,8 @@ def check():
         assert invoke(cli.main, half, *COOK, "--use", "recreational")[0] in (4, 5, 6)
     gone = service()
     gone.layers[WORK]["features"] = []
-    data = invoke(cli.main, gone, *CITY)[1]
-    assert data["meta"]["partial"] and "commercial zones were NOT read" in data["meta"]["warnings"][0]
+    assert invoke(cli.main, gone, *CITY)[0] == 6
+    assert invoke(cli.main, gone, "place", "zzzz")[0] == 6
     lost = service()
     lost.layers[WORK]["features"] = [f for f in lost.layers[WORK]["features"]
                                      if f["attributes"]["Conservation_Unit_Number"] != "S26022"

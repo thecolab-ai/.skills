@@ -205,7 +205,7 @@ def adjust(args):
 def rules(args):
     page = studylink.fetch(PAGES[args.page])
     results = rule_sections(page, args.find)
-    if not results and not args.find:
+    if not results and not rule_sections(page):
         raise SourceError(6, f"{page.url} no longer has any text to read")
     extra = {"source_url": page.url, "total": len(results)}
     if page.modified:

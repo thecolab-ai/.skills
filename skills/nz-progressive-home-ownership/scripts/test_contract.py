@@ -65,6 +65,10 @@ def edited(old, new):
 
 def main() -> int:
     live = {URL: PAGE}
+    joined = edited("Habitat for Humanity Central Region Limited", "Habitat for Humanity (Northern/Southern Limited)")
+    for term in ("Northern", "Southern", "Northern/Southern", "Northern Southern", "Limited"):
+        code, data = ask(["providers", "--provider", term], joined)
+        assert code == 0 and "Habitat for Humanity (Northern/Southern Limited)" in [r["provider"] for r in data["results"]], term
     code, data = ask(["providers"], live)
     assert code == 0 and len(data["results"]) == 7 and data["meta"]["latest_data"] == "2026-11-30" and not data["meta"]["partial"], data
     assert data["results"][0] == {"provider": "Bridge Housing Charitable Trust", "scheme": "Leasehold", "homes_contracted": 35, "homes_settled": 34,

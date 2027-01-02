@@ -133,6 +133,11 @@ def check_rules():
     assert "$4,300" in text and "stand-down" in text and "  - 18 or older if you do not have dependant children" in text
     found = call("rules", "break", "--find", "16 weeks")["results"]
     assert [s["section"] for s in found] == ["Break of more than 3 weeks"]
+    family = [("</h1>", "</h1><p>Support for whānau</p>")]
+    assert call("rules", "break", "--find", "whanau", changes=family)["results"]
+    markup = (FIXTURES / "break-between-study.html").read_text(encoding="utf-8")
+    hollow = [(markup.split("</h1>")[1].split("</main>")[0], "")]
+    call("rules", "break", "--find", "study", code=6, changes=hollow)
     none = call("rules", "emergency-benefit", "--find", "parking")
     assert none["results"] == [] and "parking" in none["meta"]["warnings"][0]
     call("rules", "winz", code=2)
