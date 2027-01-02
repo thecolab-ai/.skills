@@ -1,0 +1,12 @@
+id	locationID	countryCode	occurrenceStatus	establishmentMeans	pathway	eventDate
+165007	New Zealand	NZ	present	introduced		
+165047	New Zealand	NZ	present	introduced		
+165266	New Zealand	NZ	present	introduced		
+165373	New Zealand	NZ	present	native|introduced		
+165491	New Zealand	NZ	present	introduced		
+165530	New Zealand	NZ	present	introduced		
+165569	New Zealand	NZ	present	introduced		
+165576	New Zealand	NZ	present	introduced		
+165577	New Zealand	NZ	present	introduced		
+165781	New Zealand	NZ	present	introduced		
+165789	New Zealand	NZ	present	introduced		

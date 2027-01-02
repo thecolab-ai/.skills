@@ -1,0 +1,348 @@
+{
+ "Title": "News",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Economic snapshot: Fuel prices fall in September 2026 quarter but remain higher than a year ago",
+   "PageLink": "/news/economic-snapshot-fuel-prices-fall-in-september-2026-quarter-but-remain-higher-than-a-year-ago/",
+   "PageDate": "2026-12-22 10:45:00",
+   "MetaDescription": "Fuel prices fell in the September 2026 quarter compared with the June 2026 quarter. However, they remained higher than in the September 2025 quarter."
+  },
+  {
+   "Title": "Fuel prices fall in November",
+   "PageLink": "/news/fuel-prices-fall-in-november/",
+   "PageDate": "2026-12-18 10:45:00",
+   "MetaDescription": "Petrol and diesel prices both decreased in November 2026, compared with October 2026."
+  },
+  {
+   "Title": "Transport vehicle registrations: November 2026",
+   "PageLink": "/information-releases/transport-vehicle-registrations-november-2026/",
+   "PageDate": "2026-12-18 10:45:00",
+   "MetaDescription": "Transport vehicle registrations record motor vehicles currently licensed by type, and new and ex-overseas motor vehicles registered by type."
+  },
+  {
+   "Title": "Selected price indexes: November 2026",
+   "PageLink": "/information-releases/selected-price-indexes-november-2026/",
+   "PageDate": "2026-12-18 10:45:00",
+   "MetaDescription": "Monthly food prices increased 0.5 percent in November 2026 compared with October 2026, while annual food prices increased 3.2 percent in the year ended November 2026."
+  },
+  {
+   "Title": "Overseas merchandise trade: November 2026",
+   "PageLink": "/information-releases/overseas-merchandise-trade-november-2026/",
+   "PageDate": "2026-12-18 10:45:00",
+   "MetaDescription": "Goods exports rose by $570 million (8.4 percent)  to $7.4 billion in November 2026, compared with November 2025."
+  },
+  {
+   "Title": "GDP increases 0.3 percent in the September 2026 quarter",
+   "PageLink": "/news/gdp-increases-0-3-percent-in-the-september-2026-quarter/",
+   "PageDate": "2026-12-17 10:45:00",
+   "MetaDescription": "New Zealand’s gross domestic product (GDP) rose 0.3 percent in the September 2026 quarter, following a 0.0 percent movement (revised from 0.2 percent) in the June 2026 quarter."
+  },
+  {
+   "Title": "Gross domestic product: September 2026 quarter",
+   "PageLink": "/information-releases/gross-domestic-product-september-2026-quarter/",
+   "PageDate": "2026-12-17 10:45:00",
+   "MetaDescription": "GDP rose 0.3 percent in the September 2026 quarter compared with the June 2026 quarter."
+  },
+  {
+   "Title": "Balance of payments and international investment position: September 2026 quarter",
+   "PageLink": "/information-releases/balance-of-payments-and-international-investment-position-september-2026-quarter/",
+   "PageDate": "2026-12-16 10:45:00",
+   "MetaDescription": "New Zealand’s seasonally adjusted current account deficit was $4.5 billion in the September 2026 quarter compared with the June 2026 quarter."
+  },
+  {
+   "Title": "Current account deficit $4.5 billion in the September 2026 quarter",
+   "PageLink": "/news/current-account-deficit-4-5-billion-in-the-september-2026-quarter/",
+   "PageDate": "2026-12-16 10:45:00",
+   "MetaDescription": "New Zealand’s seasonally adjusted current account deficit was $4.5 billion in the September 2026 quarter, $278 million wider than in the June 2026 quarter."
+  },
+  {
+   "Title": "Electronic card transactions: November 2026",
+   "PageLink": "/information-releases/electronic-card-transactions-november-2026/",
+   "PageDate": "2026-12-14 10:45:00",
+   "MetaDescription": "Spending in retail industries decreased 0.5 percent ($36 million) in November 2026, compared with October 2026."
+  },
+  {
+   "Title": "Increased ethnic diversity projected for all regions",
+   "PageLink": "/news/increased-ethnic-diversity-projected-for-all-regions/",
+   "PageDate": "2026-12-11 10:45:00",
+   "MetaDescription": "New Zealand’s 16 regions are all projected to have higher shares of people identifying with Māori, Pacific, and Asian ethnicities by the 2040s."
+  },
+  {
+   "Title": "Subnational ethnic population projections: 2023(base)–2048",
+   "PageLink": "/information-releases/subnational-ethnic-population-projections-2023base2048/",
+   "PageDate": "2026-12-11 10:45:00",
+   "MetaDescription": "The population growth rate for all five ethnic populations will slow in most areas between 2023 and 2048, indicated by by low, medium, and high growth projections."
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 100,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ },
+ "FilterTerms": {
+  "128": {
+   "Children": [
+    {
+     "ID": 1028,
+     "DisplayName": "Abortions"
+    },
+    {
+     "ID": 1031,
+     "DisplayName": "Accommodation"
+    },
+    {
+     "ID": 403,
+     "DisplayName": "Agriculture"
+    },
+    {
+     "ID": 1899,
+     "DisplayName": "Air"
+    },
+    {
+     "ID": 157,
+     "DisplayName": "Atmosphere and climate"
+    },
+    {
+     "ID": 635,
+     "DisplayName": "Balance of payments"
+    },
+    {
+     "ID": 1909,
+     "DisplayName": "Biodiversity"
+    },
+    {
+     "ID": 152,
+     "DisplayName": "Births and deaths"
+    },
+    {
+     "ID": 155,
+     "DisplayName": "Building"
+    },
+    {
+     "ID": 129,
+     "DisplayName": "Business"
+    },
+    {
+     "ID": 520,
+     "DisplayName": "Census"
+    },
+    {
+     "ID": 1037,
+     "DisplayName": "Children"
+    },
+    {
+     "ID": 156,
+     "DisplayName": "Citizen participation"
+    },
+    {
+     "ID": 629,
+     "DisplayName": "Consumers price index"
+    },
+    {
+     "ID": 3078,
+     "DisplayName": "COVID-19"
+    },
+    {
+     "ID": 158,
+     "DisplayName": "Crime and justice"
+    },
+    {
+     "ID": 159,
+     "DisplayName": "Culture"
+    },
+    {
+     "ID": 1040,
+     "DisplayName": "Disability"
+    },
+    {
+     "ID": 141,
+     "DisplayName": "Economy"
+    },
+    {
+     "ID": 176,
+     "DisplayName": "Education"
+    },
+    {
+     "ID": 160,
+     "DisplayName": "Employment and unemployment"
+    },
+    {
+     "ID": 161,
+     "DisplayName": "Energy"
+    },
+    {
+     "ID": 130,
+     "DisplayName": "Environment"
+    },
+    {
+     "ID": 162,
+     "DisplayName": "Ethnicity"
+    },
+    {
+     "ID": 180,
+     "DisplayName": "Family"
+    },
+    {
+     "ID": 1070,
+     "DisplayName": "Food price index"
+    },
+    {
+     "ID": 1903,
+     "DisplayName": "Fresh water"
+    },
+    {
+     "ID": 1043,
+     "DisplayName": "Gender sex and intersex"
+    },
+    {
+     "ID": 163,
+     "DisplayName": "Government finance"
+    },
+    {
+     "ID": 632,
+     "DisplayName": "Gross domestic product"
+    },
+    {
+     "ID": 131,
+     "DisplayName": "Health"
+    },
+    {
+     "ID": 154,
+     "DisplayName": "Households"
+    },
+    {
+     "ID": 164,
+     "DisplayName": "Housing"
+    },
+    {
+     "ID": 1046,
+     "DisplayName": "Imports and exports"
+    },
+    {
+     "ID": 167,
+     "DisplayName": "Income"
+    },
+    {
+     "ID": 1034,
+     "DisplayName": "Industries"
+    },
+    {
+     "ID": 165,
+     "DisplayName": "Information and communication technology"
+    },
+    {
+     "ID": 1049,
+     "DisplayName": "Injuries"
+    },
+    {
+     "ID": 132,
+     "DisplayName": "Labour market"
+    },
+    {
+     "ID": 1906,
+     "DisplayName": "Land"
+    },
+    {
+     "ID": 170,
+     "DisplayName": "Language"
+    },
+    {
+     "ID": 171,
+     "DisplayName": "Life expectancy"
+    },
+    {
+     "ID": 1052,
+     "DisplayName": "Manufacturing and production"
+    },
+    {
+     "ID": 178,
+     "DisplayName": "Māori"
+    },
+    {
+     "ID": 1900,
+     "DisplayName": "Marine"
+    },
+    {
+     "ID": 1073,
+     "DisplayName": "Marriages civil unions and divorces"
+    },
+    {
+     "ID": 149,
+     "DisplayName": "Migration"
+    },
+    {
+     "ID": 1055,
+     "DisplayName": "National accounts"
+    },
+    {
+     "ID": 1058,
+     "DisplayName": "Older people"
+    },
+    {
+     "ID": 133,
+     "DisplayName": "Population"
+    },
+    {
+     "ID": 1635,
+     "DisplayName": "Population estimates and projections"
+    },
+    {
+     "ID": 6552,
+     "DisplayName": "Post-enumeration survey"
+    },
+    {
+     "ID": 5921,
+     "DisplayName": "Price index methods - updates"
+    },
+    {
+     "ID": 1638,
+     "DisplayName": "Price indexes"
+    },
+    {
+     "ID": 1121,
+     "DisplayName": "Productivity"
+    },
+    {
+     "ID": 1648,
+     "DisplayName": "Property"
+    },
+    {
+     "ID": 400,
+     "DisplayName": "Religion"
+    },
+    {
+     "ID": 172,
+     "DisplayName": "Research and development"
+    },
+    {
+     "ID": 1064,
+     "DisplayName": "Retail and wholesale trade"
+    },
+    {
+     "ID": 150,
+     "DisplayName": "Society"
+    },
+    {
+     "ID": 151,
+     "DisplayName": "Tourism"
+    },
+    {
+     "ID": 174,
+     "DisplayName": "Transport"
+    },
+    {
+     "ID": 179,
+     "DisplayName": "Well-being"
+    },
+    {
+     "ID": 1067,
+     "DisplayName": "Women"
+    }
+   ]
+  }
+ }
+}

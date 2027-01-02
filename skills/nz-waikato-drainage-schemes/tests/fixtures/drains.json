@@ -1,0 +1,133 @@
+{
+ "url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_RACS_LDS_DRAIN/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "RACS_LDS_DRAIN",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   {
+    "name": "ASSET_ID",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "ASSET_DESCRIPTION",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "DRAIN_NUMBER",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "DRAINAGE_SCHEME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "SUBDIVISION",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "PURPOSE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "STATUS",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "LENGTH_M",
+    "type": "esriFieldTypeSingle"
+   },
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798553062718
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 623,
+    "ASSET_ID": 39771,
+    "DRAIN_NUMBER": null,
+    "DRAINAGE_SCHEME": "Waikato Central",
+    "SUBDIVISION": "10) Manor Park SRA",
+    "PURPOSE": "Pumping",
+    "STATUS": "Existing",
+    "LENGTH_M": 540,
+    "ASSET_DESCRIPTION": "Not Currently Administered by Council"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.42211,
+       -37.73915
+      ],
+      [
+       175.42322,
+       -37.74199
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 1413,
+    "ASSET_ID": 74708,
+    "DRAIN_NUMBER": 1,
+    "DRAINAGE_SCHEME": "Franklin Waikato",
+    "SUBDIVISION": "Pukekapia 1",
+    "PURPOSE": "Drainage",
+    "STATUS": "Existing",
+    "LENGTH_M": 2416,
+    "ASSET_DESCRIPTION": "name removed"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.0931,
+       -37.52437
+      ],
+      [
+       175.10399,
+       -37.50747
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 1416,
+    "ASSET_ID": 78563,
+    "DRAIN_NUMBER": 4,
+    "DRAINAGE_SCHEME": "Franklin Waikato",
+    "SUBDIVISION": "Pukekapia 1",
+    "PURPOSE": "NOT SPECIFIED",
+    "STATUS": "Existing",
+    "LENGTH_M": 959,
+    "ASSET_DESCRIPTION": "name removed"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.09699,
+       -37.51603
+      ],
+      [
+       175.09695,
+       -37.52449
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

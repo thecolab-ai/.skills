@@ -1,0 +1,27 @@
+{
+"Contents": {
+  "1": {"A": "Agricultural production statistics: Year to June 2025"},
+  "3": {"A": "List of tables"},
+  "4": {"A": "Table 1", "B": "Selected livestock numbers, by region"},
+  "5": {"A": "Table 2", "B": "Sheep numbers, by region"},
+  "6": {"A": "Table 3", "B": "Lamb numbers, by region"},
+  "7": {"A": "Table 4", "B": "Dairy cattle numbers, by region"},
+  "8": {"A": "Table 5", "B": "Beef cattle numbers, by region"},
+  "9": {"A": "Table 6", "B": "Deer numbers, by region"},
+  "10": {"A": "Table 7", "B": "Pig numbers, by region"},
+  "11": {"A": "Table 8", "B": "Grain crops, by region"},
+  "12": {"A": "Table 9", "B": "Livestock by island, at 30 June"},
+  "13": {"A": "Table 9 (cont.)", "B": "Livestock by island, at 30 June (cont.)"}
+},
+"Table 1": {
+  "1": {"A": "Table 1"},
+  "2": {"A": "Selected livestock numbers(1)(2)(3)(4)"},
+  "3": {"A": "By region"},
+  "5": {"A": "Region", "C": "At 30 June"},
+  "6": {"C": "Total sheep", "F": "Total dairy cattle", "I": "Total beef cattle", "L": "Total deer"},
+  "7": {"C": 2024, "D": 2025, "E": "% change", "F": 2024, "G": 2025, "H": "% change", "I": 2024, "J": 2025, "K": "% change", "L": 2024, "M": 2025, "N": "% change"},
+  "8": {"C": "(000)", "F": "(000)", "I": "(000)", "L": "(000)"},
+  "10": {"A": "Northland", "C": 182, "D": 174, "E": -4.2, "F": 292, "G": 275, "H": -5.8, "I": 322, "J": 320, "K": -0.7, "L": 2, "M": 3, "N": 9.4},
+  "11": {"A": "Auckland", "C": "S", "D": "S", "E": "S", "F": 74, "G": "S", "H": "S", "I": 102, "J": 118, "K": 16, "L": 9, "M": 7, "N": -19.4}
+}
+}

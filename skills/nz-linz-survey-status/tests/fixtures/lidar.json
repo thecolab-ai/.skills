@@ -1,0 +1,119 @@
+{
+ "url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/Elevation_Surveys_Map/FeatureServer/0",
+ "oid": "FID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "Toitū Te Whenua LINZ - New Zealand LiDAR Datasets PROD",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "FID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "name",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "point_dens",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "vertical_d",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "supplier",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "licensor",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "flown_from",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "flown_to",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "DEM_URL",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "DSM_URL",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "PC_URL",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "Status",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "ETA",
+    "type": "esriFieldTypeString"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1797810592910
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "FID": 1116,
+    "name": "Marlborough LiDAR (2026)",
+    "Status": "In Progress",
+    "ETA": "Q1 (2027)",
+    "flown_from": null,
+    "flown_to": null,
+    "point_dens": "Target 8 points/square metre",
+    "vertical_d": "NZVD2016",
+    "supplier": "Aerial Surveys Ltd",
+    "licensor": null,
+    "DEM_URL": null,
+    "DSM_URL": null,
+    "PC_URL": null
+   }
+  },
+  {
+   "attributes": {
+    "FID": 1156,
+    "name": "Marlborough - Blenheim LiDAR (2014)",
+    "Status": "Available",
+    "ETA": null,
+    "flown_from": "2014-02-23",
+    "flown_to": "2014-05-03",
+    "point_dens": "2.69 points/square metre",
+    "vertical_d": "NZVD2016",
+    "supplier": "NZ Aerial Mapping Ltd, Aerial Surveys Ltd",
+    "licensor": "Marlborough District Council",
+    "DEM_URL": "https://data.linz.govt.nz/layer/95483",
+    "DSM_URL": "https://data.linz.govt.nz/layer/95484",
+    "PC_URL": "https://data.linz.govt.nz/layer/d3W413HpthSMH6L/marlborough-blenheim-lidar-pointcloud-2014/"
+   }
+  },
+  {
+   "attributes": {
+    "FID": 1157,
+    "name": "Marlborough LiDAR (2018)",
+    "Status": "Available",
+    "ETA": null,
+    "flown_from": "2018-05-26",
+    "flown_to": "2018-09-12",
+    "point_dens": "10.93 points/square metre",
+    "vertical_d": "NZVD2016",
+    "supplier": "Aerial Surveys Ltd",
+    "licensor": "Marlborough District Council",
+    "DEM_URL": "https://data.linz.govt.nz/layer/103535",
+    "DSM_URL": "https://data.linz.govt.nz/layer/103537",
+    "PC_URL": "https://data.linz.govt.nz/layer/d3W4wS3mD6DHC6Y/marlborough-lidar-pointcloud-2018/"
+   }
+  }
+ ]
+}

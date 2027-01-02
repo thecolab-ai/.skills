@@ -1,0 +1,15 @@
+year,Industry_code,Industry_desc,Environmental_base,National_accounts_var,units,magnitude,source,data_value,flag
+2023,,,,Environment taxes as percent of total taxes,Percent,Actual,Environmental Accounts,4,F
+2023,,,,GST on production,Dollars,Millions,National Accounts,29240,R
+2023,,,Transport,,Dollars,Millions,Environmental Accounts,2668,F
+2023,,Total,Total,,Dollars,Millions,Environmental Accounts,5240,R
+2023,AA1,Agriculture,,,Dollars,Millions,Environmental Accounts,27,R
+2023,II1,"Transport, postal and warehousing",,,Dollars,Millions,Environmental Accounts,937,R
+2023,OO1,Local government administration,,,Dollars,Millions,Environmental Accounts,0,F
+2024,,,,Environment taxes as percent of total taxes,Percent,Actual,Environmental Accounts,4.4,
+2024,,,,GST on production,Dollars,Millions,National Accounts,30913,
+2024,,,Transport,,Dollars,Millions,Environmental Accounts,3015,
+2024,,Total,Total,,Dollars,Millions,Environmental Accounts,5988,
+2024,AA1,Agriculture,,,Dollars,Millions,Environmental Accounts,30,
+2024,II1,"Transport, postal and warehousing",,,Dollars,Millions,Environmental Accounts,1103,
+2024,OO1,Local government administration,,,Dollars,Millions,Environmental Accounts,0,

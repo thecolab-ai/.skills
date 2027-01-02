@@ -1,0 +1,15 @@
+[
+{"attributes": {"OBJECTID": 1, "Name": "Waves Campsite", "Address": "3389 SH 6 Havelock Rural .", "Description": "Camping Ground"}, "geometry": {"x": 173.765916349233, "y": -41.33824287283548}},
+{"attributes": {"OBJECTID": 10, "Name": "Sowman's Funerals", "Address": "16 Hutcheson Street Blenheim .", "Description": "Funeral Director"}, "geometry": {"x": 173.95610993892043, "y": -41.50724197036074}},
+{"attributes": {"OBJECTID": 30, "Name": "Subway Picton", "Address": "3 Auckland Street Picton .", "Description": "Food Control Plan"}, "geometry": {"x": 174.00485471326044, "y": -41.28835581787823}},
+{"attributes": {"OBJECTID": 55, "Name": "Raupo Cafe & Restaurant", "Address": "6 Symons Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 173.95919290620446, "y": -41.51234126266495}},
+{"attributes": {"OBJECTID": 223, "Name": "Redwood Bakery", "Address": "75 Cleghorn Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 173.95561555618383, "y": -41.530371946877466}},
+{"attributes": {"OBJECTID": 284, "Name": "Cancun Eats", "Address": "35 A High Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 173.95711758677177, "y": -41.512110553550656}},
+{"attributes": {"OBJECTID": 285, "Name": "Cancun Eats", "Address": "35 A High Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 174.00702659388213, "y": -41.29089299546688}},
+{"attributes": {"OBJECTID": 302, "Name": "Brumby's Bakery", "Address": "65 Queen Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 173.9556934170598, "y": -41.513955739260524}},
+{"attributes": {"OBJECTID": 350, "Name": "PitaPit Blenheim", "Address": "28 Park Terrace Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 173.96408220960478, "y": -41.51307601911272}},
+{"attributes": {"OBJECTID": 371, "Name": "Kai-Tere Aotearoa", "Address": "Seymour Street Blenheim .", "Description": "Food Control Plan"}, "geometry": {"x": 174.04402259277603, "y": -41.27177794798605}},
+{"attributes": {"OBJECTID": 425, "Name": "Omaka Marae Incorporated", "Address": "120 Aerodrome Road Omaka .", "Description": "National Programme Level 2"}, "geometry": {"x": 173.92330845028593, "y": -41.536350974141705}},
+{"attributes": {"OBJECTID": 437, "Name": "Nutt Ranch", "Address": "191 Tyntesfield Road Waihopai .", "Description": "National Programme Level 3"}, "geometry": {"x": 173.77079813367573, "y": -41.57568380270101}},
+{"attributes": {"OBJECTID": 483, "Name": "Quay Connect", "Address": "45 Kendrick Road Riverlands .", "Description": "National Programme Level 1"}, "geometry": {"x": 174.01345075115853, "y": -41.53645934729969}}
+]

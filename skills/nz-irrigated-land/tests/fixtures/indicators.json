@@ -1,0 +1,74 @@
+{
+ "Title": "Indicators",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Wetland area: Data to 2023",
+   "PageLink": "/indicators/wetland-area-data-to-2023/",
+   "PageDate": "2025-11-20 10:45:00"
+  },
+  {
+   "Title": "Urban land cover: Data to 2023",
+   "PageLink": "/indicators/urban-land-cover-data-to-2023/",
+   "PageDate": "2025-11-20 10:45:00"
+  },
+  {
+   "Title": "Exotic land cover: Data to 2023",
+   "PageLink": "/indicators/exotic-land-cover-data-to-2023/",
+   "PageDate": "2025-11-20 10:45:00"
+  },
+  {
+   "Title": "Indigenous land cover: Data to 2023",
+   "PageLink": "/indicators/indigenous-land-cover-data-to-2023/",
+   "PageDate": "2025-11-20 10:45:00"
+  },
+  {
+   "Title": "Irrigated land: Data to 2022",
+   "PageLink": "/indicators/irrigated-land-data-to-2022/",
+   "PageDate": "2024-12-17 10:45:00"
+  },
+  {
+   "Title": "Farm numbers and farm size: Data to 2022",
+   "PageLink": "/indicators/farm-numbers-and-farm-size-data-to-2022/",
+   "PageDate": "2024-12-12 10:45:00"
+  },
+  {
+   "Title": "Livestock numbers: Data to 2023",
+   "PageLink": "/indicators/livestock-numbers-data-to-2023/",
+   "PageDate": "2024-12-12 10:45:00"
+  },
+  {
+   "Title": "Estimated long-term soil erosion: Data to 2022",
+   "PageLink": "/indicators/estimated-long-term-soil-erosion-data-to-2022/",
+   "PageDate": "2024-03-27 10:45:00"
+  },
+  {
+   "Title": "Highly erodible land: Data to 2022",
+   "PageLink": "/indicators/highly-erodible-land-data-to-2022/",
+   "PageDate": "2024-03-27 10:45:00"
+  },
+  {
+   "Title": "Extinction threat to indigenous species",
+   "PageLink": "/indicators/extinction-threat-to-indigenous-species/",
+   "PageDate": "2023-03-30 10:45:00"
+  },
+  {
+   "Title": "Wetland area – published December 2021",
+   "PageLink": "/indicators/wetland-area/",
+   "PageDate": "2021-12-14 10:45:00"
+  },
+  {
+   "Title": "Extinction threat to indigenous land species – published December 2021",
+   "PageLink": "/indicators/extinction-threat-to-indigenous-land-species/",
+   "PageDate": "2021-12-14 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 3,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

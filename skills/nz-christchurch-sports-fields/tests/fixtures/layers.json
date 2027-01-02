@@ -1,0 +1,1928 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Recreation/FeatureServer/3": {
+   "key": "SportFieldID",
+   "fields": [
+    "FieldName",
+    "FieldNumber",
+    "LastEditDate",
+    "LongDescription",
+    "ParkName",
+    "SeasonEndDate",
+    "SeasonStartDate",
+    "ServiceStatus",
+    "SportCode",
+    "SportFieldID",
+    "SportLevel",
+    "SportSeason",
+    "SportSurface"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "FieldName": "Senior Football 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1718672191000,
+      "LongDescription": null,
+      "ParkName": "Avonhead Park",
+      "SeasonEndDate": 1725105600000,
+      "SeasonStartDate": 1712314800000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Football",
+      "SportFieldID": 19,
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.543924,
+         -43.508773
+        ],
+        [
+         172.544722,
+         -43.509018
+        ],
+        [
+         172.544242,
+         -43.509847
+        ],
+        [
+         172.543444,
+         -43.509603
+        ],
+        [
+         172.543924,
+         -43.508773
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Football 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1718672534000,
+      "LongDescription": null,
+      "ParkName": "Avonhead Park",
+      "SeasonEndDate": 1725105600000,
+      "SeasonStartDate": 1711537200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Football",
+      "SportFieldID": 20,
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.544987,
+         -43.509103
+        ],
+        [
+         172.545785,
+         -43.509348
+        ],
+        [
+         172.545305,
+         -43.510178
+        ],
+        [
+         172.544507,
+         -43.509933
+        ],
+        [
+         172.544987,
+         -43.509103
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Junior Football 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1718671991000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1725105600000,
+      "SeasonStartDate": 1714132800000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Football",
+      "SportFieldID": 527,
+      "SportLevel": "Junior",
+      "SportSeason": "Winter",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.532195,
+         -43.556409
+        ],
+        [
+         172.532175,
+         -43.556095
+        ],
+        [
+         172.532914,
+         -43.556066
+        ],
+        [
+         172.532933,
+         -43.556379
+        ],
+        [
+         172.532195,
+         -43.556409
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Junior Football 4",
+      "FieldNumber": 4,
+      "LastEditDate": 1718672005000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1725105600000,
+      "SeasonStartDate": 1714132800000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Football",
+      "SportFieldID": 529,
+      "SportLevel": "Junior",
+      "SportSeason": "Winter",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.53304,
+         -43.556714
+        ],
+        [
+         172.533018,
+         -43.556402
+        ],
+        [
+         172.53375,
+         -43.556368
+        ],
+        [
+         172.533777,
+         -43.556683
+        ],
+        [
+         172.53304,
+         -43.556714
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Cricket 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1663647387000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1679655600000,
+      "SeasonStartDate": 1665745200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Cricket",
+      "SportFieldID": 1136,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.536985,
+         -43.556612
+        ],
+        [
+         172.536262,
+         -43.556909
+        ],
+        [
+         172.535641,
+         -43.556165
+        ],
+        [
+         172.536432,
+         -43.555916
+        ],
+        [
+         172.536985,
+         -43.556612
+        ]
+       ],
+       [
+        [
+         172.536324,
+         -43.556513
+        ],
+        [
+         172.536361,
+         -43.556511
+        ],
+        [
+         172.536334,
+         -43.55624
+        ],
+        [
+         172.536296,
+         -43.556242
+        ],
+        [
+         172.536324,
+         -43.556513
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Cricket 3",
+      "FieldNumber": 3,
+      "LastEditDate": 1663647387000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1679655600000,
+      "SeasonStartDate": 1665745200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Cricket",
+      "SportFieldID": 1137,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.533658,
+         -43.55783
+        ],
+        [
+         172.534313,
+         -43.557912
+        ],
+        [
+         172.534786,
+         -43.558605
+        ],
+        [
+         172.533807,
+         -43.558789
+        ],
+        [
+         172.533534,
+         -43.557908
+        ],
+        [
+         172.533658,
+         -43.55783
+        ]
+       ],
+       [
+        [
+         172.534015,
+         -43.558195
+        ],
+        [
+         172.53427,
+         -43.558394
+        ],
+        [
+         172.534296,
+         -43.558375
+        ],
+        [
+         172.534042,
+         -43.558176
+        ],
+        [
+         172.534015,
+         -43.558195
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Touch Rugby 16",
+      "FieldNumber": 16,
+      "LastEditDate": 1760321502000,
+      "LongDescription": null,
+      "ParkName": null,
+      "SeasonEndDate": 1677063600000,
+      "SeasonStartDate": 1664967600000,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Touch Rugby",
+      "SportFieldID": 1887,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.61155,
+         -43.52972
+        ],
+        [
+         172.61175,
+         -43.5301
+        ],
+        [
+         172.611149,
+         -43.530276
+        ],
+        [
+         172.610919,
+         -43.529906
+        ],
+        [
+         172.61155,
+         -43.52972
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Softball 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1787617282000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1679742000000,
+      "SeasonStartDate": 1664535600000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Softball",
+      "SportFieldID": 1914,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.5335,
+         -43.556654
+        ],
+        [
+         172.533316,
+         -43.556905
+        ],
+        [
+         172.533283,
+         -43.556798
+        ],
+        [
+         172.53335,
+         -43.556699
+        ],
+        [
+         172.533488,
+         -43.556654
+        ],
+        [
+         172.5335,
+         -43.556654
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Softball 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1787617271000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": 1679742000000,
+      "SeasonStartDate": 1664535600000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Softball",
+      "SportFieldID": 1915,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.534983,
+         -43.556743
+        ],
+        [
+         172.534742,
+         -43.556519
+        ],
+        [
+         172.53489,
+         -43.556541
+        ],
+        [
+         172.534986,
+         -43.556625
+        ],
+        [
+         172.534987,
+         -43.556735
+        ],
+        [
+         172.534983,
+         -43.556743
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Lacrosse 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1760313663000,
+      "LongDescription": null,
+      "ParkName": "Hagley Park South",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Lacrosse",
+      "SportFieldID": 2086,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.613013,
+         -43.538253
+        ],
+        [
+         172.612964,
+         -43.537174
+        ],
+        [
+         172.613829,
+         -43.537153
+        ],
+        [
+         172.613878,
+         -43.538232
+        ],
+        [
+         172.613013,
+         -43.538253
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Rugby Union 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1721098003000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": 1725019200000,
+      "SeasonStartDate": 1712923200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Rugby",
+      "SportFieldID": 2093,
+      "SportLevel": "Senior",
+      "SportSeason": "Winter",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.537945,
+         -43.567885
+        ],
+        [
+         172.536974,
+         -43.56871
+        ],
+        [
+         172.536318,
+         -43.568298
+        ],
+        [
+         172.53728,
+         -43.567477
+        ],
+        [
+         172.537945,
+         -43.567885
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Rugby Union 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1721097991000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": 1725019200000,
+      "SeasonStartDate": 1712923200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Rugby",
+      "SportFieldID": 2094,
+      "SportLevel": "Senior",
+      "SportSeason": "Winter",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.538844,
+         -43.568423
+        ],
+        [
+         172.537873,
+         -43.569248
+        ],
+        [
+         172.537217,
+         -43.568836
+        ],
+        [
+         172.538179,
+         -43.568015
+        ],
+        [
+         172.538844,
+         -43.568423
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Football 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1663647389000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Football",
+      "SportFieldID": 2116,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.537158,
+         -43.568489
+        ],
+        [
+         172.536518,
+         -43.568065
+        ],
+        [
+         172.537352,
+         -43.5674
+        ],
+        [
+         172.537992,
+         -43.567824
+        ],
+        [
+         172.537408,
+         -43.56829
+        ],
+        [
+         172.537158,
+         -43.568489
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Football 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1663647389000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Football",
+      "SportFieldID": 2117,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.538175,
+         -43.569109
+        ],
+        [
+         172.537534,
+         -43.568685
+        ],
+        [
+         172.538368,
+         -43.56802
+        ],
+        [
+         172.539009,
+         -43.568444
+        ],
+        [
+         172.538425,
+         -43.56891
+        ],
+        [
+         172.538175,
+         -43.569109
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Tag Football 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1663647389000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Tag Football",
+      "SportFieldID": 2172,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.539142,
+         -43.56941
+        ],
+        [
+         172.539756,
+         -43.5689
+        ],
+        [
+         172.540212,
+         -43.56919
+        ],
+        [
+         172.539597,
+         -43.569701
+        ],
+        [
+         172.539142,
+         -43.56941
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Tag Football 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1663647389000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Tag Football",
+      "SportFieldID": 2173,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.538525,
+         -43.569039
+        ],
+        [
+         172.53914,
+         -43.568529
+        ],
+        [
+         172.539596,
+         -43.568819
+        ],
+        [
+         172.538981,
+         -43.569329
+        ],
+        [
+         172.538525,
+         -43.569039
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Touch Rugby 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1721097916000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": 1678618800000,
+      "SeasonStartDate": 1665918000000,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Touch Rugby",
+      "SportFieldID": 2216,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.539165,
+         -43.569422
+        ],
+        [
+         172.53978,
+         -43.568911
+        ],
+        [
+         172.540235,
+         -43.569202
+        ],
+        [
+         172.53962,
+         -43.569712
+        ],
+        [
+         172.539165,
+         -43.569422
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Touch Rugby 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1721097935000,
+      "LongDescription": null,
+      "ParkName": "Ōpouira Knights Stream Park",
+      "SeasonEndDate": 1678618800000,
+      "SeasonStartDate": 1665918000000,
+      "ServiceStatus": "Out of Service",
+      "SportCode": "Touch Rugby",
+      "SportFieldID": 2217,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.538512,
+         -43.569017
+        ],
+        [
+         172.539127,
+         -43.568506
+        ],
+        [
+         172.539583,
+         -43.568796
+        ],
+        [
+         172.538968,
+         -43.569307
+        ],
+        [
+         172.538512,
+         -43.569017
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Senior Lacrosse 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1695675064000,
+      "LongDescription": null,
+      "ParkName": "Addington Park",
+      "SeasonEndDate": 1711261800000,
+      "SeasonStartDate": 1696219200000,
+      "ServiceStatus": "In Service",
+      "SportCode": "Lacrosse",
+      "SportFieldID": 2348,
+      "SportLevel": "Senior",
+      "SportSeason": "Summer",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.61067,
+         -43.546558
+        ],
+        [
+         172.611219,
+         -43.546181
+        ],
+        [
+         172.612142,
+         -43.5469
+        ],
+        [
+         172.611563,
+         -43.547271
+        ],
+        [
+         172.61067,
+         -43.546558
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Warren Park Disc Golf Hole 1",
+      "FieldNumber": 1,
+      "LastEditDate": 1757671492000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "In Service",
+      "SportCode": "Disc Golf",
+      "SportFieldID": 2379,
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.533049,
+         -43.558055
+        ],
+        [
+         172.533963,
+         -43.557667
+        ],
+        [
+         172.533727,
+         -43.557808
+        ],
+        [
+         172.532878,
+         -43.558166
+        ],
+        [
+         172.533049,
+         -43.558055
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FieldName": "Warren Park Disc Golf Hole 2",
+      "FieldNumber": 2,
+      "LastEditDate": 1757671492000,
+      "LongDescription": null,
+      "ParkName": "Warren Park",
+      "SeasonEndDate": null,
+      "SeasonStartDate": null,
+      "ServiceStatus": "In Service",
+      "SportCode": "Disc Golf",
+      "SportFieldID": 2380,
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.532964,
+         -43.558407
+        ],
+        [
+         172.533457,
+         -43.558799
+        ],
+        [
+         172.533403,
+         -43.558803
+        ],
+        [
+         172.532853,
+         -43.558369
+        ],
+        [
+         172.532907,
+         -43.558365
+        ],
+        [
+         172.532964,
+         -43.558407
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Recreation/FeatureServer/2": {
+   "key": "SportAreaID",
+   "fields": [
+    "AreaName",
+    "AreaNumber",
+    "LastEditDate",
+    "LongDescription",
+    "ParkName",
+    "ServiceStatus",
+    "SportAreaID",
+    "SportCode",
+    "SportLevel",
+    "SportSeason",
+    "SportSurface"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AreaName": "Tennis Court 1",
+      "AreaNumber": 1,
+      "LastEditDate": 1744059218000,
+      "LongDescription": null,
+      "ParkName": "Burnside Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 609,
+      "SportCode": "Tennis",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Ashphalt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.563631,
+         -43.503358
+        ],
+        [
+         172.563832,
+         -43.503202
+        ],
+        [
+         172.56393,
+         -43.503269
+        ],
+        [
+         172.56373,
+         -43.503425
+        ],
+        [
+         172.563631,
+         -43.503358
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Senior Cricket Block 1",
+      "AreaNumber": 1,
+      "LastEditDate": 1744059218000,
+      "LongDescription": null,
+      "ParkName": "Burnside Park",
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 611,
+      "SportCode": "Cricket",
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.56521,
+         -43.505385
+        ],
+        [
+         172.565508,
+         -43.505576
+        ],
+        [
+         172.565308,
+         -43.505741
+        ],
+        [
+         172.565011,
+         -43.505544
+        ],
+        [
+         172.56521,
+         -43.505385
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Senior Cricket Block 4",
+      "AreaNumber": 4,
+      "LastEditDate": 1744059218000,
+      "LongDescription": null,
+      "ParkName": "Burnside Park",
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 612,
+      "SportCode": "Cricket",
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.565691,
+         -43.504722
+        ],
+        [
+         172.565928,
+         -43.504682
+        ],
+        [
+         172.565996,
+         -43.504893
+        ],
+        [
+         172.56576,
+         -43.504935
+        ],
+        [
+         172.565691,
+         -43.504722
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Senior Cricket Block 3",
+      "AreaNumber": 3,
+      "LastEditDate": 1744059218000,
+      "LongDescription": null,
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 617,
+      "SportCode": "Cricket",
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.613158,
+         -43.567129
+        ],
+        [
+         172.613391,
+         -43.567105
+        ],
+        [
+         172.613431,
+         -43.567295
+        ],
+        [
+         172.613197,
+         -43.56732
+        ],
+        [
+         172.613158,
+         -43.567129
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Senior Cricket Block 2",
+      "AreaNumber": 2,
+      "LastEditDate": 1744059218000,
+      "LongDescription": null,
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 618,
+      "SportCode": "Cricket",
+      "SportLevel": "Senior",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.614103,
+         -43.567199
+        ],
+        [
+         172.614311,
+         -43.567179
+        ],
+        [
+         172.614347,
+         -43.567369
+        ],
+        [
+         172.614136,
+         -43.567389
+        ],
+        [
+         172.614103,
+         -43.567199
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Beach Volley Ball",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Volleyball Court - sand",
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 1211,
+      "SportCode": "Volleyball",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Unknown"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.613015,
+         -43.566108
+        ],
+        [
+         172.613033,
+         -43.566202
+        ],
+        [
+         172.613107,
+         -43.566605
+        ],
+        [
+         172.613116,
+         -43.566656
+        ],
+        [
+         172.612699,
+         -43.566697
+        ],
+        [
+         172.612597,
+         -43.566149
+        ],
+        [
+         172.613015,
+         -43.566108
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "BMX",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "BMX track NW of centre of park",
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1228,
+      "SportCode": "BMX",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Mixed Dirt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.612624,
+         -43.566141
+        ],
+        [
+         172.612488,
+         -43.566082
+        ],
+        [
+         172.612659,
+         -43.566034
+        ],
+        [
+         172.612909,
+         -43.566013
+        ],
+        [
+         172.612901,
+         -43.566114
+        ],
+        [
+         172.612624,
+         -43.566141
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Tennis Court 1",
+      "AreaNumber": 1,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "123m NNW of Centre of Park",
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1299,
+      "SportCode": "Tennis",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Unknown"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.612738,
+         -43.565315
+        ],
+        [
+         172.612793,
+         -43.565623
+        ],
+        [
+         172.612604,
+         -43.565641
+        ],
+        [
+         172.612547,
+         -43.565333
+        ],
+        [
+         172.612738,
+         -43.565315
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Tennis Court 1",
+      "AreaNumber": 1,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "36m ENE of Centre of Park",
+      "ParkName": null,
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1331,
+      "SportCode": "Tennis",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Ashphalt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.90109,
+         -43.683182
+        ],
+        [
+         172.901223,
+         -43.683183
+        ],
+        [
+         172.90122,
+         -43.683394
+        ],
+        [
+         172.901087,
+         -43.683392
+        ],
+        [
+         172.90109,
+         -43.683182
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Mini Golf",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Mini Golf",
+      "ParkName": "Spencer Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1396,
+      "SportCode": "Golf",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Unknown"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.705986,
+         -43.430067
+        ],
+        [
+         172.706143,
+         -43.430355
+        ],
+        [
+         172.705922,
+         -43.43042
+        ],
+        [
+         172.705802,
+         -43.43024
+        ],
+        [
+         172.705737,
+         -43.430154
+        ],
+        [
+         172.705986,
+         -43.430067
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Tennis Court 2",
+      "AreaNumber": 2,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Tennis Court",
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1450,
+      "SportCode": "Tennis",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Unknown"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.612945,
+         -43.565295
+        ],
+        [
+         172.613002,
+         -43.565602
+        ],
+        [
+         172.612812,
+         -43.565621
+        ],
+        [
+         172.612793,
+         -43.565623
+        ],
+        [
+         172.612738,
+         -43.565315
+        ],
+        [
+         172.612945,
+         -43.565295
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Tennis Court 2",
+      "AreaNumber": 2,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Tennis Court",
+      "ParkName": "Burnside Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1497,
+      "SportCode": "Tennis",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Ashphalt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.563795,
+         -43.50347
+        ],
+        [
+         172.563995,
+         -43.503314
+        ],
+        [
+         172.564094,
+         -43.503381
+        ],
+        [
+         172.563893,
+         -43.503537
+        ],
+        [
+         172.563795,
+         -43.50347
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Cricket Block",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Cricket Block",
+      "ParkName": null,
+      "ServiceStatus": "Out of Service",
+      "SportAreaID": 1512,
+      "SportCode": "Cricket",
+      "SportLevel": "Intermediate",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Grass"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.94311,
+         -43.754519
+        ],
+        [
+         172.943124,
+         -43.75451
+        ],
+        [
+         172.943281,
+         -43.75464
+        ],
+        [
+         172.943266,
+         -43.75465
+        ],
+        [
+         172.94311,
+         -43.754519
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Basketball Half Court",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "25m East from carpark",
+      "ParkName": "Ōpouira Knights Stream Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1795,
+      "SportCode": "Basketball",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Concrete"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.5394,
+         -43.569823
+        ],
+        [
+         172.53948,
+         -43.569825
+        ],
+        [
+         172.53961,
+         -43.569828
+        ],
+        [
+         172.539632,
+         -43.56989
+        ],
+        [
+         172.539393,
+         -43.569985
+        ],
+        [
+         172.5394,
+         -43.569823
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Skateboard Area",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "North-East edge of carpark",
+      "ParkName": "Ōpouira Knights Stream Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1807,
+      "SportCode": "Skateboard",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Concrete"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.539173,
+         -43.569789
+        ],
+        [
+         172.538816,
+         -43.569324
+        ],
+        [
+         172.538884,
+         -43.569456
+        ],
+        [
+         172.539115,
+         -43.569626
+        ],
+        [
+         172.539173,
+         -43.569789
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Learn to Ride",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Learn to Ride",
+      "ParkName": "Ōpouira Knights Stream Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1885,
+      "SportCode": "Learn to Ride",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Ashphalt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.540485,
+         -43.569457
+        ],
+        [
+         172.540321,
+         -43.569631
+        ],
+        [
+         172.539841,
+         -43.569815
+        ],
+        [
+         172.539783,
+         -43.56968
+        ],
+        [
+         172.540485,
+         -43.569457
+        ]
+       ],
+       [
+        [
+         172.540157,
+         -43.569502
+        ],
+        [
+         172.540363,
+         -43.569469
+        ],
+        [
+         172.540139,
+         -43.569315
+        ],
+        [
+         172.540023,
+         -43.569426
+        ],
+        [
+         172.540152,
+         -43.569504
+        ],
+        [
+         172.540157,
+         -43.569502
+        ]
+       ],
+       [
+        [
+         172.540063,
+         -43.569581
+        ],
+        [
+         172.540006,
+         -43.569451
+        ],
+        [
+         172.539942,
+         -43.569471
+        ],
+        [
+         172.539887,
+         -43.569578
+        ],
+        [
+         172.540047,
+         -43.569595
+        ],
+        [
+         172.540063,
+         -43.569581
+        ]
+       ],
+       [
+        [
+         172.540247,
+         -43.569682
+        ],
+        [
+         172.540174,
+         -43.569556
+        ],
+        [
+         172.54003,
+         -43.569658
+        ],
+        [
+         172.540156,
+         -43.569745
+        ],
+        [
+         172.540247,
+         -43.569682
+        ]
+       ],
+       [
+        [
+         172.540072,
+         -43.569728
+        ],
+        [
+         172.539976,
+         -43.5697
+        ],
+        [
+         172.539943,
+         -43.56983
+        ],
+        [
+         172.54013,
+         -43.569781
+        ],
+        [
+         172.540072,
+         -43.569728
+        ]
+       ],
+       [
+        [
+         172.539917,
+         -43.569633
+        ],
+        [
+         172.539791,
+         -43.569629
+        ],
+        [
+         172.539816,
+         -43.569736
+        ],
+        [
+         172.539891,
+         -43.56973
+        ],
+        [
+         172.539917,
+         -43.569633
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Recreational Disc Golf",
+      "AreaNumber": null,
+      "LastEditDate": 1744059218000,
+      "LongDescription": "Queenspark Disc Golf",
+      "ParkName": "Queenspark Reserve",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1939,
+      "SportCode": "Disc Golf",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Mixed Dirt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.695283,
+         -43.476538
+        ],
+        [
+         172.694945,
+         -43.47466
+        ],
+        [
+         172.695159,
+         -43.474187
+        ],
+        [
+         172.696123,
+         -43.474622
+        ],
+        [
+         172.69607,
+         -43.475629
+        ],
+        [
+         172.695283,
+         -43.476538
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AreaName": "Recreational Pickleball 1",
+      "AreaNumber": 1,
+      "LastEditDate": 1781519043000,
+      "LongDescription": null,
+      "ParkName": "Centennial Park",
+      "ServiceStatus": "In Service",
+      "SportAreaID": 1945,
+      "SportCode": "Pickleball",
+      "SportLevel": "Recreational",
+      "SportSeason": "Non-Seasonal",
+      "SportSurface": "Ashphalt"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.61281,
+         -43.565402
+        ],
+        [
+         172.612884,
+         -43.565394
+        ],
+        [
+         172.612907,
+         -43.565513
+        ],
+        [
+         172.612833,
+         -43.565521
+        ],
+        [
+         172.61281,
+         -43.565402
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

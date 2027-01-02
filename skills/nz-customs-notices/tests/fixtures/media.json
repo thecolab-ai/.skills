@@ -1,0 +1,56 @@
+{
+ "totalResults": 6,
+ "pageNumber": 1,
+ "pageSize": 100,
+ "categoriesDisplay": null,
+ "results": [
+  {
+   "id": 22093,
+   "title": "Customs seizes 135 kilograms of cocaine at the Port of Tauranga ",
+   "description": "Customs has seized 135 kilograms of cocaine, with an estimated street value of over NZ$47 million, from a refrigerated shipping container at the Port of Tauranga.  The shipping container originated in Ecuador and transited through Panama before arriving in Tauranga on 12 November 2026.",
+   "publishDate": "19 Nov 2026",
+   "url": "/about-us/news/media-releases/customs-seizes-135-kilograms-of-cocaine-at-the-port-of-tauranga",
+   "isExternalLink": false
+  },
+  {
+   "id": 21569,
+   "title": "Customs seizes 100 kilograms of cocaine in Tauranga",
+   "description": "Customs has seized an estimated 100 kilograms of cocaine, worth up to NZ$35 million, from a shipping container at the Port of Tauranga on Monday 8 June 2026.",
+   "publishDate": "10 Jun 2026",
+   "url": "/about-us/news/media-releases/customs-seizes-100-kilograms-of-cocaine-in-tauranga",
+   "isExternalLink": false
+  },
+  {
+   "id": 21291,
+   "title": "Cocaine seized in Tauranga as Customs cracks down on illicit smuggling this summer",
+   "description": "Customs officers at the Port of Tauranga have seized an estimated 16 kilograms of cocaine, worth a retail street value of NZ$5.6 million. ",
+   "publishDate": "15 Dec 2025",
+   "url": "/about-us/news/media-releases/cocaine-seized-in-tauranga-as-customs-cracks-down-on-illicit-smuggling-this-summer",
+   "isExternalLink": false
+  },
+  {
+   "id": 21275,
+   "title": "Customs seizes 45 kilograms of cocaine in Tauranga",
+   "description": "Customs officers at the Port of Tauranga have seized an estimated 45 kilograms of cocaine, worth a retail street value of NZ$15.75 million, as part of its ongoing inspections work programme. ",
+   "publishDate": "08 Dec 2025",
+   "url": "/about-us/news/media-releases/customs-seizes-45-kilograms-of-cocaine-in-tauranga",
+   "isExternalLink": false
+  },
+  {
+   "id": 21225,
+   "title": "Customs seizes 33 kilograms of cocaine in Tauranga ",
+   "description": "Customs has made two seizures of cocaine totalling an estimated 33 kilograms at the Port of Tauranga. The combined street value of this amount is NZ$11.5 million.",
+   "publishDate": "27 Nov 2025",
+   "url": "/about-us/news/media-releases/customs-seizes-33-kilograms-of-cocaine-in-tauranga",
+   "isExternalLink": false
+  },
+  {
+   "id": 20005,
+   "title": "$1.5M of meth found in neck pillows",
+   "description": "Customs arrrested a man this morning who had approximately 1.5 kg of meth in neck pillows.",
+   "publishDate": "05 Feb 2020",
+   "url": "/about-us/news/media-releases/15m-of-meth-found-in-neck-pillows",
+   "isExternalLink": false
+  }
+ ]
+}

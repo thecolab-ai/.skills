@@ -1,0 +1,178 @@
+{
+ "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Freight_HighProductivityMotorVehicleRoutes_MOUAgreed/FeatureServer/1",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "Local Road",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "fullRoadName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "routeExtent",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "comments",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "roadType",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "routeName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "roadControllingAuthority",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "MOUStatus",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "codedValues": [
+      {
+       "name": "MOU Agreed",
+       "code": "MOU Agreed"
+      },
+      {
+       "name": "MOU In Discussion",
+       "code": "MOU In Discussion"
+      },
+      {
+       "name": "Non Approved",
+       "code": "Non Approved"
+      }
+     ]
+    }
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798138878742
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 2183266,
+    "fullRoadName": "AVALON DRIVE",
+    "routeExtent": "from Ellicott Road/Forest Lake Road to SH1, Mangaharakeke Drive/ Crawford Street Roundabout",
+    "roadControllingAuthority": "Hamilton City Council",
+    "MOUStatus": "MOU Agreed",
+    "comments": null,
+    "routeName": "AVALON DRIVE from Ellicott Road/Forest Lake Road to SH1, Mangaharakeke Drive/ Crawford Street Roundabout",
+    "roadType": "Local Road"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.24543,
+       -37.77542
+      ],
+      [
+       175.24937,
+       -37.78051
+      ]
+     ],
+     [
+      [
+       175.24015,
+       -37.76949
+      ],
+      [
+       175.24542,
+       -37.77542
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2184795,
+    "fullRoadName": "OXFORD STREET",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "Christchurch City",
+    "MOUStatus": "MOU Agreed",
+    "comments": "for vehicles carrying dangerous goods only. All other HPMV vehicles must use Lyttelton Road Tunnel",
+    "routeName": "OXFORD STREET (Full length)",
+    "roadType": "Local Road"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       172.72216,
+       -43.60399
+      ],
+      [
+       172.72267,
+       -43.60297
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2184834,
+    "fullRoadName": "MARRINER ST",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "Christchurch City",
+    "MOUStatus": "MOU Agreed",
+    "comments": "for vehicles carrying dangerous goods only. All other HPMV vehicles must use Lyttelton Road Tunnel",
+    "routeName": "MARRINER ST (Full length)",
+    "roadType": "Local Road"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       172.75659,
+       -43.56664
+      ],
+      [
+       172.75913,
+       -43.56857
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2184852,
+    "fullRoadName": "SUMNER ROAD",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "Christchurch City",
+    "MOUStatus": "MOU Agreed",
+    "comments": "for vehicles carrying dangerous goods only. All other HPMV vehicles must use Lyttelton Road Tunnel",
+    "routeName": "SUMNER ROAD (Full length)",
+    "roadType": "Local Road"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       172.72267,
+       -43.60297
+      ],
+      [
+       172.74856,
+       -43.59404
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

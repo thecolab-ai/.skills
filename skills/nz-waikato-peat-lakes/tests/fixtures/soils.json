@@ -1,0 +1,35 @@
+{
+ "url": "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Soil_Classes/FeatureServer/0",
+ "oid": "FID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "WaipaDistrictPlan_Soil_Classes",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "FID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "category",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "AreaHaNZTM",
+    "type": "esriFieldTypeDouble"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1782706148246
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "FID": 2,
+    "category": "Other Soil",
+    "AreaHaNZTM": 91299.505
+   }
+  }
+ ]
+}

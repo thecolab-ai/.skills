@@ -1,0 +1,592 @@
+[
+ {
+  "title": [
+   {
+    "value": "Jet boat accident, Waimakariri River near Clarkville, Canterbury, 19 December 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-12-21T10:02:04+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/mo-2026-204"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-12-19"
+   }
+  ],
+  "field_published_date": [],
+  "field_incident_id": [
+   {
+    "value": "MO-2026-204"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -43.38229530405,
+    "lng": 172.62823149612,
+    "value": "-43.38229530405, 172.62823149612"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 12,
+    "url": "/taxonomy/term/12"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 261,
+    "url": "/taxonomy/term/261"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission is investigating a jetboat accident on the Waimakariri River, Christchurch that reportedly occurred around dusk on the evening of Saturday 19 December 2026. There was one fatality and four others taken to hospital in a serious condition."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Freight train 834, derailment, Otira, Midland Line, 3 November 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-11-27T03:00:15+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ro-2026-109"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-11-03"
+   }
+  ],
+  "field_published_date": [],
+  "field_incident_id": [
+   {
+    "value": "RO-2026-109"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -42.8524741,
+    "lng": 171.5571553,
+    "value": "-42.8524741, 171.5571553"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 13,
+    "url": "/taxonomy/term/13"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 262,
+    "url": "/taxonomy/term/262"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission is inquiring into a train derailment on the Midland Line at about 2200 on 3 November 2026.The reported circumstances were that, the KiwiRail-operated coal train 834 was heading to Christchurch and was near Otira when at least one of its wagons derailed. The train stopped inside the Otira Tunnel. While no injuries were reported, there was extensive damage to both the rolling stock and railway infrastructure. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Transdev Wellington Train 9379 Signal passed at danger and collision with stop block Khandallah, 7.74 km Johnsonville Line 6 June 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-10-14T20:24:50+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ro-2026-105"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-06-06"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-10-15"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "RO-2026-105"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -41.2475,
+    "lng": 174.7935,
+    "value": "-41.2475, 174.7935"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "The Commission has released an interim report as part of its ongoing investigation into the 6 June 2026 passenger rail incident. \r\n\r\nIt has so far been established that the train departing Khandallah Station was diverted onto a runaway line because the signalling system detected the track ahead was occupied.  \r\n\r\nThe train passed a red signal and while the emergency brake was activated it was not able to stop before striking the large concrete stop block, severely damaging the train and injuring people on board. "
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 15,
+    "url": "/taxonomy/term/15"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 262,
+    "url": "/taxonomy/term/262"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 5075,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-10/RO-2026-105%20Final%20Interim%20Report.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "Interim report shows train was diverted onto a runaway track at Khandallah Station and despite emergency braking hit the concrete stop block."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Passenger vessel, Black Cat Grounding Entrance to Akaroa Harbour, New Zealand 31 January 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-11-27T03:06:09+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/mo-2026-201"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-01-31"
+   }
+  ],
+  "field_published_date": [],
+  "field_incident_id": [
+   {
+    "value": "MO-2026-201"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -43.823640401719,
+    "lng": 172.9406312,
+    "value": "-43.823640401719, 172.9406312"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "The Commission has released an Interim Report as part of its ongoing investigation into the grounding of a commercial passenger vessel in Akaroa Harbour on 31 January 2026.  \r\n\r\nThe Interim Report presents facts that have been established so far. On completion of its inquiry, the Commission’s final report will present analysis, discuss safety issues and (if any) make recommendations for the sector to avoid similar accidents in the future. "
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 15,
+    "url": "/taxonomy/term/15"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 261,
+    "url": "/taxonomy/term/261"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 4737,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-08/MO-2026-201%20Final%20Interim%20Report.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission has released an Interim Report as part of its ongoing investigation into the grounding of a commercial passenger vessel in Akaroa Harbour on 31 January 2026.  \r\n\r\nThe Interim Factual Report presents facts that have been established so far. On completion of its inquiry, the Commission’s final report will present analysis, discuss safety issues and (if any) make recommendations for the sector to avoid similar accidents in the future. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Self-propelled barge, Manahau Grounding at Carters Beach, Westport 31 August 2024"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-12-18T00:26:31+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/mo-2024-205"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2024-08-31"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-12-18"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "MO-2024-205"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -41.7483614,
+    "lng": 171.5549354,
+    "value": "-41.7483614, 171.5549354"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "Manahau could not make headway away from the coast after dragging its anchor off Westport and grounded at Carters Beach. No injuries, no pollution. Three recommendations reflect the needs to address control of vessel operational limitations, a generic SMS that did not support the operation, and a gap in regulatory oversight of foreign-flagged vessels."
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 261,
+    "url": "/taxonomy/term/261"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 5575,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-12/MO-2024-205%20Final%20Report.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "TAIC reports on need for vessel-specific operational limits, practical safety systems and regulatory oversight of foreign-flagged coastal shipping to be similar to NZ-flagged operations."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Passenger vessel Volendam, lifeboat fatality, Port of Lyttelton, New Zealand, 8 January 2011"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2017-09-21T14:35:33+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/mo-2011-201"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2011-01-08"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2011-11-24"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "MO-2011-201"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -43.609078,
+    "lng": 172.729046,
+    "value": "-43.609078, 172.729046"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 261,
+    "url": "/taxonomy/term/261"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 793,
+    "url": "https://taic.org.nz/sites/default/files/inquiry/documents/11-201%20Interim%20Factual.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On the afternoon of 8 January 2011, the passenger vessel Volendam was alongside in Lyttelton. Some of the crew were carrying out routine maintenance on one of the starboard lifeboats when at about 1400 the forward lifeboat fall wire parted and 2 crew members fell into the water; the lifeboat remained suspended by the aft lifeboat fall wire."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Train 648, collided with motor vehicle, Moffats Rd, Matarawa, 27 June 1996"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2017-07-23T15:49:49+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ro-1996-111"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "1996-06-27"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "1996-08-12"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "RO-1996-111"
+   }
+  ],
+  "field_incident_location": [],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 262,
+    "url": "/taxonomy/term/262"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "[A preliminary investigation showed that the circumstances were not likely to have significant implications for transport safety.  Consistent with section 13 of the TAIC Act the Commission discontinued the investigation and no report was published.]"
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Addendum Fishing trawler \"San Manukau\", capsized, off Cape Karikari, 28 January 1996"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2017-09-21T14:24:27+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/mo-1996-201a"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "1996-01-28"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "1996-10-23"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "MO-1996-201A"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -34.548984,
+    "lng": 173.349838,
+    "value": "-34.548984, 173.349838"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 261,
+    "url": "/taxonomy/term/261"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "[Addendum to report 96-201]  On Sunday, 28 January 1996, at approximately 0550 hours, the fishing trawler \"San Manukau\", en route from Auckland to North Cape, capsized 15 nautical miles north-north-west of Cape Karikari.   One deck-hand was lost, presumed drowned.   The vessel was towed into Doubtless Bay where it later sank during attempts to right it.   The capsize was caused by the loss of stability due to back-flooding of the fish hold via the vessel's bilge pumping system."
+   }
+  ]
+ }
+]

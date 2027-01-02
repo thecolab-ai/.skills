@@ -1,0 +1,905 @@
+{
+"wellington_2027": [
+{
+"page": 1,
+"unreadable": null,
+"rows": [
+[
+72,
+658.5,
+12.0,
+"21 December 2026",
+false
+],
+[
+72,
+629.2,
+12.0,
+"Example Person",
+false
+],
+[
+72,
+614.4,
+12.0,
+"Chief Executive Officer",
+false
+],
+[
+72,
+599.9,
+12.0,
+"Wellington Electricity Lines Limited",
+false
+],
+[
+72,
+585.2,
+12.0,
+"1 Queen Street",
+false
+],
+[
+72,
+570.7,
+12.0,
+"PO Box 40813",
+false
+],
+[
+72,
+555.9,
+12.0,
+"Upper Hutt 5140",
+false
+],
+[
+72,
+541.1,
+12.0,
+"New Zealand",
+false
+],
+[
+72,
+497.4,
+12.0,
+"By e-mail only:",
+false
+],
+[
+72,
+467.9,
+12.0,
+"Tēnā koe Example,",
+false
+],
+[
+72,
+436.9,
+14.0,
+"Conditional exemption relating to public disclosure of the 2027 Asset",
+false
+],
+[
+72,
+419.9,
+14.0,
+"Management Plan under the Electricity Distribution Information Disclosure",
+false
+],
+[
+72,
+402.6,
+14.0,
+"Determination 2012",
+false
+],
+[
+90,
+381.4,
+12.0,
+"1. In response to your information disclosure exemption request letter of 11 December",
+false
+],
+[
+108,
+366.9,
+12.0,
+"2026 for Wellington Electricity Lines Limited (WELL), we grant WELL a conditional",
+false
+],
+[
+108,
+352.1,
+12.0,
+"exemption from completing and publicly disclosing its 2027 Asset Management Plan",
+false
+],
+[
+108,
+337.4,
+12.0,
+"(2027 AMP) before 1 April 2027, as required under the Electricity Distribution",
+false
+],
+[
+502,
+326.6,
+8.0,
+"1",
+false
+],
+[
+108,
+322.6,
+12.0,
+"Information Disclosure Determination 2012, as amended (the ID Determination).",
+false
+],
+[
+90,
+296.1,
+12.0,
+"2. WELL has stated that it intends to apply to us for a customised price-quality path",
+false
+],
+[
+108,
+281.3,
+12.0,
+"(CPP) on or before 15 June 2027.",
+false
+],
+[
+90,
+254.8,
+12.0,
+"3. To avoid having to complete and publicly disclose two separate AMPs within 10",
+false
+],
+[
+108,
+240.1,
+12.0,
+"weeks, WELL has requested an exemption from the requirement to complete and",
+false
+],
+[
+108,
+225.6,
+12.0,
+"publicly disclose its 2027 AMP before 1 April 2027, on the condition that it completes",
+false
+],
+[
+108,
+210.8,
+12.0,
+"and publicly discloses the AMP at the same time it submits its CPP proposal on or",
+false
+],
+[
+108,
+196.1,
+12.0,
+"before 15 June 2027.",
+false
+],
+[
+90,
+169.6,
+12.0,
+"4. The exemption conditions are further detailed in Appendix A.",
+false
+],
+[
+90,
+143.1,
+12.0,
+"5. A copy of this conditional exemption response letter will be published on our",
+false
+],
+[
+108,
+128.3,
+12.0,
+"website.",
+false
+],
+[
+72,
+89.8,
+6.5,
+"1",
+false
+],
+[
+78,
+86.8,
+10.0,
+"Electricity Distribution Information Disclosure Determination [2012] NZCC 22. The latest consolidated version",
+false
+],
+[
+93,
+74.5,
+10.0,
+"of the determination can be found here on our website.",
+false
+]
+]
+},
+{
+"page": 2,
+"unreadable": null,
+"rows": [
+[
+295,
+795.7,
+10.0,
+"2",
+false
+],
+[
+90,
+731.2,
+12.0,
+"6. If you have any questions regarding this matter, please contact Example Staff at",
+false
+],
+[
+108,
+716.5,
+12.0,
+"infrastructure.regulation@comcom.govt.nz.",
+false
+],
+[
+72,
+663.2,
+12.0,
+"Nāku iti noa, nā",
+false
+],
+[
+72,
+576.2,
+12.0,
+"Example Signatory",
+false
+],
+[
+72,
+561.4,
+12.0,
+"General Manager, Infrastructure Regulation",
+false
+]
+]
+},
+{
+"page": 3,
+"unreadable": null,
+"rows": [
+[
+295,
+795.7,
+10.0,
+"3",
+false
+],
+[
+72,
+729.5,
+14.0,
+"APPENDIX A: Legal Framework and Exemption request, conditions, and",
+false
+],
+[
+72,
+712.5,
+14.0,
+"rationale",
+false
+],
+[
+72,
+691.0,
+12.0,
+"Legal framework",
+false
+],
+[
+90,
+670.5,
+12.0,
+"1. Under Part 4 of the Commerce Act 1986 (the Act), electricity distribution lines",
+false
+],
+[
+406,
+659.7,
+8.0,
+"2",
+false
+],
+[
+108,
+655.7,
+12.0,
+"services are subject to information disclosure (ID) regulation. As suppliers of",
+false
+],
+[
+108,
+641.2,
+12.0,
+"electricity distribution services, electricity distribution businesses (EDBs) must",
+false
+],
+[
+108,
+626.4,
+12.0,
+"publicly disclose an AMP before the start of each disclosure year under clause 2.6.1",
+false
+],
+[
+108,
+611.7,
+12.0,
+"of the ID Determination.",
+false
+],
+[
+90,
+585.2,
+12.0,
+"2. Clause 2.11.1(1) of the ID Determination allows the Commission to, by written notice",
+false
+],
+[
+108,
+570.7,
+12.0,
+"to an EDB, grant an exemption from any requirement of the ID Determination, for a",
+false
+],
+[
+108,
+555.9,
+12.0,
+"period and on such terms and conditions as the Commission specifies in that notice.",
+false
+],
+[
+108,
+541.1,
+12.0,
+"Furthermore, clause 2.11.1(2) of the ID Determination gives the Commission the",
+false
+],
+[
+108,
+526.6,
+12.0,
+"power to amend or revoke any such exemption at any time by written notice to an",
+false
+],
+[
+108,
+511.9,
+12.0,
+"EDB.",
+false
+],
+[
+72,
+485.1,
+12.0,
+"Exemption request",
+false
+],
+[
+72,
+464.6,
+12.0,
+"Conditional exemption granted",
+false
+],
+[
+90,
+443.9,
+12.0,
+"3. Using the exemption powers under clause 2.11.1(1) of the ID Determination, the",
+false
+],
+[
+108,
+429.4,
+12.0,
+"Commission grants WELL a conditional exemption from having to complete and",
+false
+],
+[
+108,
+414.6,
+12.0,
+"publicly disclose its 2027 AMP before 1 April 2027 under clause 2.6.1 of the ID",
+false
+],
+[
+108,
+399.9,
+12.0,
+"Determination.",
+false
+],
+[
+90,
+373.4,
+12.0,
+"4. This exemption is granted on the following conditions:",
+false
+],
+[
+126,
+346.6,
+12.0,
+"a. on or before 15 June 2027, as part of its CPP proposal, WELL must complete",
+false
+],
+[
+144,
+332.1,
+12.0,
+"its 2027 AMP in accordance with the requirements of paragraphs (a) to (e) of",
+false
+],
+[
+144,
+317.4,
+12.0,
+"clause 2.6.1(1) of the ID Determination and publicly disclose the AMP in",
+false
+],
+[
+144,
+302.6,
+12.0,
+"accordance with clause 2.6.1(3) of the ID Determination;",
+false
+],
+[
+126,
+276.1,
+12.0,
+"b. in submitting its CPP proposal, WELL must note in its CPP proposal that it has",
+false
+],
+[
+144,
+261.3,
+12.0,
+"been granted this exemption; and",
+false
+],
+[
+126,
+234.8,
+12.0,
+"c. where WELL does not make a CPP application by 15 June 2027, WELL must",
+false
+],
+[
+144,
+220.1,
+12.0,
+"complete and publicly disclose its 2027 AMP that meets the requirements of",
+false
+],
+[
+144,
+205.6,
+12.0,
+"paragraphs (a) to (e) of clause 2.6.1(1) of the ID Determination by no later",
+false
+],
+[
+144,
+190.8,
+12.0,
+"than 15 July 2027.",
+false
+],
+[
+72,
+164.1,
+12.0,
+"Exemption rationale",
+false
+],
+[
+90,
+143.3,
+12.0,
+"5. We consider it is reasonable to grant this conditional exemption because:",
+false
+],
+[
+72,
+77.5,
+6.5,
+"2",
+false
+],
+[
+78,
+74.5,
+10.0,
+"The Act, s 54F.",
+false
+]
+]
+}
+],
+"enable_2023": [
+{
+"page": 6,
+"unreadable": null,
+"rows": [
+[
+295,
+795.6,
+10.0,
+"3",
+false
+],
+[
+107,
+731.4,
+12.0,
+"information for the line items listed in paragraph 5 and in the Report on Quality, as",
+false
+],
+[
+107,
+716.7,
+12.0,
+"set out in Schedule 20 of the ID Determination, for disclosure year 2023.",
+false
+],
+[
+72,
+690.1,
+12.0,
+"6. | For the purpose of paragraph 5, Enable must measure an “outage” as the cessation",
+false
+],
+[
+425,
+679.4,
+8.0,
+"4",
+false
+],
+[
+107,
+675.5,
+12.0,
+"in the supply of ID FFLAS from the earliest of the following times:",
+false
+],
+[
+107,
+648.8,
+12.0,
+"(a) When a RSP, access seeker, or other party notifies Enable that the cessation in",
+false
+],
+[
+129,
+634.2,
+12.0,
+"the supply of ID FFLAS has occurred, which includes the reporting party",
+false
+],
+[
+129,
+619.4,
+12.0,
+"providing all information necessary for Enable to address the cessation in the",
+false
+],
+[
+410,
+608.7,
+8.0,
+"5 6",
+false
+],
+[
+129,
+604.8,
+12.0,
+"supply of ID FFLAS (such as the location of this cessation); or",
+false
+],
+[
+107,
+578.1,
+12.0,
+"(b) When Enable is notified by its own systems of a cessation in the supply of ID",
+true
+],
+[
+426,
+567.4,
+8.0,
+"7",
+true
+],
+[
+129,
+563.5,
+12.0,
+"FFLAS on its fibre network, which includes major fault alerts.",
+true
+],
+[
+107,
+536.8,
+12.0,
+"(b) When Enable’s own systems identify a major fault on its fibre network and a",
+false
+],
+[
+202,
+526.1,
+8.0,
+"8",
+false
+],
+[
+129,
+522.2,
+12.0,
+"ticket is raised.",
+false
+],
+[
+72,
+495.6,
+12.0,
+"7. | We consider that granting this exemption is reasonable given that:",
+false
+],
+[
+107,
+468.9,
+12.0,
+"7.1 | Enable will disclose the information that it does hold in relation to the",
+false
+],
+[
+143,
+454.3,
+12.0,
+"duration of outages, which we understand is largely consistent with industry",
+false
+],
+[
+143,
+439.6,
+12.0,
+"practice; and",
+false
+],
+[
+107,
+413.0,
+12.0,
+"7.2 | The issue is outside of Enable’s control in that Enable does not hold and does",
+false
+],
+[
+143,
+398.3,
+12.0,
+"not appear to be reasonably capable of obtaining the information that",
+false
+],
+[
+143,
+383.7,
+12.0,
+"complies with the definitions outlined in paragraph 4.",
+false
+],
+[
+72,
+357.1,
+12.0,
+"8. | We have considered the impact of the conditional exemption on the purpose of",
+false
+],
+[
+107,
+342.4,
+12.0,
+"information disclosure under section 186 of the Telecommunications Act 2001 and",
+false
+],
+[
+107,
+327.6,
+12.0,
+"have concluded that the purpose will still be met if this exemption is granted. We",
+false
+],
+[
+107,
+313.0,
+12.0,
+"consider that the information provided under the conditional exemption would",
+false
+],
+[
+107,
+298.4,
+12.0,
+"ensure that sufficient information is readily available to interested persons to assess",
+false
+],
+[
+107,
+283.7,
+12.0,
+"whether the purpose of Part 6 of the Act is met. In particular, we consider that the",
+false
+],
+[
+107,
+269.1,
+12.0,
+"information provided under the conditional exemption would ensure that interested",
+false
+],
+[
+107,
+254.4,
+12.0,
+"persons can assess whether Enable is supplying fibre fixed line access services of a",
+false
+],
+[
+107,
+239.8,
+12.0,
+"quality that reflects end-user demands, consistent with s 162(b) of the Act.",
+false
+],
+[
+72,
+200.2,
+6.5,
+"4",
+false
+],
+[
+93,
+196.7,
+10.0,
+"“ID FFLAS” has the meaning set out in the IM Determination. See the definition of “ID FFLAS” in clause",
+false
+],
+[
+93,
+184.5,
+10.0,
+"1.1.4(2) of Fibre Input Methodologies Determination 2020 [2020] NZCC 21, as amended.",
+false
+],
+[
+72,
+175.7,
+6.5,
+"5",
+false
+],
+[
+93,
+172.2,
+10.0,
+"\"Access seeker\" and “ID FFLAS” have the meaning set out in the IM Determination. See the definition of",
+false
+],
+[
+93,
+160.0,
+10.0,
+"“access seeker” and “ID FFLAS” in clause 1.1.4(2) of Fibre Input Methodologies Determination 2020 [2020]",
+false
+],
+[
+93,
+147.9,
+10.0,
+"NZCC 21, as amended.",
+false
+],
+[
+72,
+139.1,
+6.5,
+"6",
+false
+],
+[
+91,
+135.6,
+10.0,
+"“RSP” has the meaning set out in the ID Determination. See the definition of “RSP” in clause 1.4.3 of Fibre",
+false
+],
+[
+93,
+123.4,
+10.0,
+"Information Disclosure Determination 2021 [2021] NZCC 24, as amended 28 July 2022.",
+false
+],
+[
+72,
+114.7,
+6.5,
+"7",
+true
+],
+[
+93,
+111.3,
+10.0,
+"“ID FFLAS” has the meaning set out in the IM Determination. See the definition of “ID FFLAS” in clause",
+true
+],
+[
+93,
+99.0,
+10.0,
+"1.1.4(2) of Fibre Input Methodologies Determination 2020 [2020] NZCC 21, as amended. “Fibre network”",
+true
+],
+[
+93,
+86.8,
+10.0,
+"has the meaning set out in s 5 of the Act.",
+true
+],
+[
+72,
+78.0,
+6.5,
+"8",
+false
+],
+[
+93,
+74.5,
+10.0,
+"“Fibre network” has the meaning set out in s 5 of the Act.",
+false
+]
+]
+}
+],
+"scanned": [
+{
+"page": 1,
+"unreadable": "the page has no text layer (scanned image or outlined artwork)",
+"rows": []
+}
+]
+}

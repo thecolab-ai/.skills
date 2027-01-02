@@ -1,0 +1,4 @@
+﻿"site","site_classification","council","airshed","pollutant","likelihood","slope","lower_ci","upper_ci"
+"Masterton West","Residential","Greater Wellington Regional Council","Masterton","CO","Indeterminate",0.001,-0.004,0.007
+"Upper Hutt at Savage Park","Residential","Greater Wellington Regional Council","Upper Hutt","CO","Indeterminate",-0.001,-0.005,0.002
+"Wellington Central","Traffic","Greater Wellington Regional Council","Wellington City","CO","Decreasing",-0.006,-0.008,-0.003

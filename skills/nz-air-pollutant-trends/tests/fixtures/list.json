@@ -1,0 +1,74 @@
+{
+ "Title": "Indicators",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Wildfire risk: Data to 2023",
+   "PageLink": "/indicators/wildfire-risk-data-to-2023/",
+   "PageDate": "2025-04-11 10:45:00"
+  },
+  {
+   "Title": "PM₁₀ concentrations (air quality): Data to 2023",
+   "PageLink": "/indicators/pm10-concentrations-air-quality-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "Sulphur dioxide concentrations: Data to 2023",
+   "PageLink": "/indicators/sulphur-dioxide-concentrations-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "Ground-level ozone concentrations: Data to 2023",
+   "PageLink": "/indicators/ground-level-ozone-concentrations-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "Carbon monoxide concentrations: Data to 2023",
+   "PageLink": "/indicators/carbon-monoxide-concentrations-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "PM₂.₅ concentrations (air quality): Data to 2023",
+   "PageLink": "/indicators/pm2-5-concentrations-air-quality-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "Nitrogen dioxide concentrations: Data to 2023",
+   "PageLink": "/indicators/nitrogen-dioxide-concentrations-data-to-2023/",
+   "PageDate": "2024-09-26 10:45:00"
+  },
+  {
+   "Title": "Human health impacts of PM₂.₅ and NO₂",
+   "PageLink": "/indicators/human-health-impacts-of-pm2-5-and-no2/",
+   "PageDate": "2023-02-23 10:45:00"
+  },
+  {
+   "Title": "Sulphur dioxide concentrations – published October 2022",
+   "PageLink": "/indicators/sulphur-dioxide-concentrations/",
+   "PageDate": "2022-10-27 10:45:00"
+  },
+  {
+   "Title": "PM₂.₅ concentrations – published October 2022",
+   "PageLink": "/indicators/pm2-5-concentrations/",
+   "PageDate": "2022-10-27 10:45:00"
+  },
+  {
+   "Title": "Carbon monoxide concentrations – published October 2022",
+   "PageLink": "/indicators/carbon-monoxide-concentrations/",
+   "PageDate": "2022-10-27 10:45:00"
+  },
+  {
+   "Title": "Ground-level ozone concentrations – published October 2022",
+   "PageLink": "/indicators/ground-level-ozone-concentrations/",
+   "PageDate": "2022-10-27 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 4,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

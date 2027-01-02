@@ -1,0 +1,37 @@
+Industry_Division,Industry_Class,Industry_ANZSIC_class_code,Variable,Total_2023,Total_2024,Total_2025,Accuracy_category
+Accommodation and food services,Accommodation,H440000,Business count,5946,6339,6831,
+Accommodation and food services,Accommodation,H440000,Employee count,32200,34000,33600,
+Accommodation and food services,Accommodation,H440000,Income($m),4812,5456,5297,Good: this data has been covered by our quality checks.
+Accommodation and food services,Accommodation,H440000,Expenditure($m),4084,4760,4819,Good: this data has been covered by our quality checks.
+Accommodation and food services,Accommodation,H440000,Profit($m),739,694,480,Good: this data has been covered by our quality checks.
+Accommodation and food services,Accommodation,H440000,Assets($m),14534,15676,16675,Good: this data has been covered by our quality checks.
+Accommodation and food services,Cafes and restaurants,H451100,Business count,9015,9192,9252,
+Accommodation and food services,Cafes and restaurants,H451100,Employee count,79700,79400,75700,
+Accommodation and food services,Cafes and restaurants,H451100,Income($m),7690,8290,8284,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Cafes and restaurants,H451100,Expenditure($m),7348,7910,7914,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Cafes and restaurants,H451100,Profit($m),347,383,385,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Cafes and restaurants,H451100,Assets($m),4342,4442,4640,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Clubs (hospitality),H453000,Business count,522,507,528,
+Accommodation and food services,Clubs (hospitality),H453000,Employee count,4000,4100,4100,
+Accommodation and food services,Clubs (hospitality),H453000,Income($m),388,462,480,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Clubs (hospitality),H453000,Expenditure($m),375,452,480,Caution: use this data with caution as it is not covered by our quality checks
+Accommodation and food services,Clubs (hospitality),H453000,Profit($m),S,S,S,Suppressed: data is suppressed due to very high sample errors
+Accommodation and food services,Clubs (hospitality),H453000,Assets($m),784,1165,1178,Caution: use this data with caution as it has high sample errors and is not covered by our quality checks
+Manufacturing,Meat processing,C111100,Business count,267,279,282,
+Manufacturing,Meat processing,C111100,Employee count,25000,25500,24300,
+Manufacturing,Meat processing,C111100,Income($m),12457,11515,12624,Caution: use this data with caution as it is not covered by our quality checks
+Manufacturing,Meat processing,C111100,Expenditure($m),11725,11103,12274,Caution: use this data with caution as it is not covered by our quality checks
+Manufacturing,Meat processing,C111100,Profit($m),742,309,476,Caution: use this data with caution as it is not covered by our quality checks
+Manufacturing,Meat processing,C111100,Assets($m),5170,5519,5966,Caution: use this data with caution as it is not covered by our quality checks
+Administrative and support services,Credit reporting and debt collection services,N729300,Business count,138,129,138,
+Administrative and support services,Credit reporting and debt collection services,N729300,Employee count,560,590,630,
+Administrative and support services,Credit reporting and debt collection services,N729300,Income($m),S,149,160,Caution: use this data with caution as it has high sample errors and is not covered by our quality checks
+Administrative and support services,Credit reporting and debt collection services,N729300,Expenditure($m),120,117,118,Caution: use this data with caution as it has high sample errors and is not covered by our quality checks
+Administrative and support services,Credit reporting and debt collection services,N729300,Profit($m),S,S,S,Suppressed: data is suppressed due to very high sample errors
+Administrative and support services,Credit reporting and debt collection services,N729300,Assets($m),523,426,442,Caution: use this data with caution as it has high sample errors and is not covered by our quality checks
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Business count,C,C,C,
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Employee count,C,C,C,
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Income($m),C,C,C,Suppressed: data is suppressed due to very high sample errors
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Expenditure($m),C,C,C,Suppressed: data is suppressed due to very high sample errors
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Profit($m),C,C,C,Suppressed: data is suppressed due to very high sample errors
+"Agriculture, forestry, and fishing",Beef cattle feedlots (specialised),A014300,Assets($m),C,C,C,Suppressed: data is suppressed due to very high sample errors

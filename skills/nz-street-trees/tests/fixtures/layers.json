@@ -1,0 +1,465 @@
+{
+ "note": "Trimmed real records. Christchurch City Council, CC BY 4.0. Wellington City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Tree/FeatureServer/0": {
+   "key": "TreeID",
+   "fields": [
+    "AgeClass",
+    "CommonName",
+    "CrownSpread",
+    "Height",
+    "LastEditDate",
+    "ObservationDate",
+    "Ownership",
+    "PlantedDate",
+    "Protection",
+    "ServiceStatus",
+    "SiteName",
+    "Species",
+    "TreeID"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797380319000,
+      "ObservationDate": 1797380315000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188651
+     },
+     "geometry": {
+      "x": 172.579039,
+      "y": -43.570753
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797381330000,
+      "ObservationDate": 1797381326000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188652
+     },
+     "geometry": {
+      "x": 172.579408,
+      "y": -43.570901
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797381391000,
+      "ObservationDate": 1797381388000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188653
+     },
+     "geometry": {
+      "x": 172.579788,
+      "y": -43.571043
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797381438000,
+      "ObservationDate": 1797381435000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188654
+     },
+     "geometry": {
+      "x": 172.579772,
+      "y": -43.571155
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797382305000,
+      "ObservationDate": 1797382300000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188655
+     },
+     "geometry": {
+      "x": 172.580186,
+      "y": -43.571157
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": null,
+      "CommonName": "Silver Fir",
+      "CrownSpread": null,
+      "Height": null,
+      "LastEditDate": 1797382345000,
+      "ObservationDate": 1797382342000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": null,
+      "ServiceStatus": "Defects Liability",
+      "SiteName": "Whitburn Avenue",
+      "Species": "Abies alba (Silver Fir)",
+      "TreeID": 188656
+     },
+     "geometry": {
+      "x": 172.580291,
+      "y": -43.571297
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": "Mature",
+      "CommonName": "Kowhai",
+      "CrownSpread": 4.0,
+      "Height": 3.5,
+      "LastEditDate": 1791497795000,
+      "ObservationDate": 1418554800000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": "District Plan Significant",
+      "ServiceStatus": "Current",
+      "SiteName": null,
+      "Species": "Sophora microphylla (Kowhai)",
+      "TreeID": 5000
+     },
+     "geometry": {
+      "x": 172.438968,
+      "y": -43.473254
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": "Semi-Mature",
+      "CommonName": "Totara",
+      "CrownSpread": 3.2,
+      "Height": 3.6,
+      "LastEditDate": 1784114064000,
+      "ObservationDate": 1742036400000,
+      "Ownership": "CCC",
+      "PlantedDate": 1151668800000,
+      "Protection": null,
+      "ServiceStatus": "Removed",
+      "SiteName": "English Park",
+      "Species": "Podocarpus totara (Totara)",
+      "TreeID": 90000
+     },
+     "geometry": {
+      "x": 172.636368,
+      "y": -43.508329
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": "Mature",
+      "CommonName": "Lancewood",
+      "CrownSpread": 4.0,
+      "Height": 6.0,
+      "LastEditDate": 1638178444000,
+      "ObservationDate": 32952654000000,
+      "Ownership": "Private",
+      "PlantedDate": null,
+      "Protection": "Subdivision",
+      "ServiceStatus": "Current",
+      "SiteName": "Muritai Terrace",
+      "Species": "Pseudopanax crassifolium (Lancewood)",
+      "TreeID": 135333
+     },
+     "geometry": {
+      "x": 172.716597,
+      "y": -43.567739
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": "Mature",
+      "CommonName": "Sweet chestnut",
+      "CrownSpread": 3.0,
+      "Height": 5.0,
+      "LastEditDate": 1724625206000,
+      "ObservationDate": 1724068800000,
+      "Ownership": "CCC",
+      "PlantedDate": 946638000000,
+      "Protection": null,
+      "ServiceStatus": "Stump",
+      "SiteName": "Hagley Park South",
+      "Species": "Castanea sativa (Sweet chestnut)",
+      "TreeID": 50185
+     },
+     "geometry": {
+      "x": 172.612756,
+      "y": -43.530084
+     }
+    },
+    {
+     "attributes": {
+      "AgeClass": "Mature",
+      "CommonName": "Downy Birch",
+      "CrownSpread": 1.0,
+      "Height": 3.0,
+      "LastEditDate": 1787737587000,
+      "ObservationDate": 1742036400000,
+      "Ownership": "CCC",
+      "PlantedDate": 696164400000,
+      "Protection": null,
+      "ServiceStatus": "Stump",
+      "SiteName": "Hagley Park South",
+      "Species": "Betula pubescens (Downy Birch)",
+      "TreeID": 51703
+     },
+     "geometry": {
+      "x": 172.623242,
+      "y": -43.536135
+     }
+    }
+   ]
+  },
+  "https://gis.wcc.govt.nz/arcgis/rest/services/Parks/Parks/MapServer/53": {
+   "key": "OBJECTID",
+   "fields": [
+    "OBJECTID",
+    "address_locality",
+    "address_thoroughfare",
+    "age",
+    "botanical_name",
+    "botanical_name_other",
+    "height",
+    "last_visited",
+    "owner",
+    "vitality"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 41571,
+      "address_locality": "Karori",
+      "address_thoroughfare": "Parsons Glen",
+      "age": "Semi-mature (16-25)",
+      "botanical_name": null,
+      "botanical_name_other": "Cupressus arizonica",
+      "height": 4.5,
+      "last_visited": null,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.726572,
+      "y": -41.292533
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 41572,
+      "address_locality": "Karori",
+      "address_thoroughfare": "Parsons Glen",
+      "age": "Juvenile (8-15)",
+      "botanical_name": "Lagunaria patersonia subsp. patersonia",
+      "botanical_name_other": null,
+      "height": 3.0,
+      "last_visited": null,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.726892,
+      "y": -41.292455
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 41573,
+      "address_locality": "Karori",
+      "address_thoroughfare": "Parsons Glen",
+      "age": "Juvenile (8-15)",
+      "botanical_name": "Lagunaria patersonia subsp. patersonia",
+      "botanical_name_other": null,
+      "height": 3.0,
+      "last_visited": null,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.727074,
+      "y": -41.292407
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 41574,
+      "address_locality": "Karori",
+      "address_thoroughfare": "Parsons Glen",
+      "age": "Juvenile (8-15)",
+      "botanical_name": "Lagunaria patersonia subsp. patersonia",
+      "botanical_name_other": null,
+      "height": 3.0,
+      "last_visited": null,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.727192,
+      "y": -41.292375
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 41575,
+      "address_locality": "Karori",
+      "address_thoroughfare": "Parsons Glen",
+      "age": "Juvenile (8-15)",
+      "botanical_name": "Lagunaria patersonia subsp. patersonia",
+      "botanical_name_other": null,
+      "height": 3.0,
+      "last_visited": null,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.727565,
+      "y": -41.292356
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 34189,
+      "address_locality": "Grenada Village",
+      "address_thoroughfare": "Mark Avenue",
+      "age": "Young (0-7)",
+      "botanical_name": "Ginkgo biloba",
+      "botanical_name_other": null,
+      "height": 2.0,
+      "last_visited": 1719792000000,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.829293,
+      "y": -41.200775
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 34191,
+      "address_locality": "Grenada Village",
+      "address_thoroughfare": "Mark Avenue",
+      "age": "Young (0-7)",
+      "botanical_name": "Cordyline australis",
+      "botanical_name_other": null,
+      "height": 2.0,
+      "last_visited": 1719792000000,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.829161,
+      "y": -41.200761
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 34192,
+      "address_locality": "Grenada Village",
+      "address_thoroughfare": "Mark Avenue",
+      "age": "Young (0-7)",
+      "botanical_name": "Cordyline australis",
+      "botanical_name_other": null,
+      "height": 1.25,
+      "last_visited": 1719792000000,
+      "owner": "Wellington City Council",
+      "vitality": "Poor"
+     },
+     "geometry": {
+      "x": 174.829099,
+      "y": -41.200811
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 35738,
+      "address_locality": "Pipitea",
+      "address_thoroughfare": "Lambton Que",
+      "age": "Young (0-7)",
+      "botanical_name": "Cordyline australis",
+      "botanical_name_other": null,
+      "height": 3.0,
+      "last_visited": 1625097600000,
+      "owner": "Wellington City Council",
+      "vitality": "Good"
+     },
+     "geometry": {
+      "x": 174.780005,
+      "y": -41.278163
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

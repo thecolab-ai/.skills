@@ -1,0 +1,825 @@
+{
+ "https://api.gbif.org/v1/species/match?name=Eleusine%20indica&strict=true": {
+  "usageKey": 2705953,
+  "scientificName": "Eleusine indica (L.) Gaertn.",
+  "canonicalName": "Eleusine indica",
+  "rank": "SPECIES",
+  "status": "ACCEPTED",
+  "confidence": 99,
+  "matchType": "EXACT",
+  "kingdom": "Plantae",
+  "phylum": "Tracheophyta",
+  "order": "Poales",
+  "family": "Poaceae",
+  "genus": "Eleusine",
+  "species": "Eleusine indica",
+  "kingdomKey": 6,
+  "phylumKey": 7707728,
+  "classKey": 196,
+  "orderKey": 1369,
+  "familyKey": 3073,
+  "genusKey": 2705952,
+  "speciesKey": 2705953,
+  "class": "Liliopsida"
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2705953&limit=2&offset=0": {
+  "offset": 0,
+  "limit": 2,
+  "endOfRecords": false,
+  "count": 29,
+  "results": [
+   {
+    "key": 4520756860,
+    "datasetKey": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+    "publishingOrgKey": "afae4f45-b85e-4a0e-9d93-f30f044e8140",
+    "lastCrawled": "2026-12-29T09:02:56.815+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 2705953,
+    "scientificName": "Eleusine indica (L.) Gaertn.",
+    "acceptedScientificName": "Eleusine indica (L.) Gaertn.",
+    "family": "Poaceae",
+    "species": "Eleusine indica",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "stateProvince": "North Island, Southern North Island",
+    "eventDate": "2022-01-12",
+    "issues": [],
+    "modified": "2026-04-16T01:19:29.000+00:00",
+    "references": "https://collections.tepapa.govt.nz/object/2033184",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "2749cf1e-60d9-4b03-9c71-3763632b8f78",
+    "datasetName": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+    "country": "New Zealand",
+    "eventID": "tepapa:collection/fieldcollection/328239",
+    "habitat": "Gutter of tarsealed kerb.",
+    "locality": "Wellington, Barnett Street, eastern side.",
+    "collectionCode": "WELT",
+    "catalogNumber": "SP114277",
+    "fieldNotes": "Only individual.  Not noticed in Wellington before.  Possible introduction with carparking."
+   },
+   {
+    "key": 5101524306,
+    "datasetKey": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+    "publishingOrgKey": "afae4f45-b85e-4a0e-9d93-f30f044e8140",
+    "lastCrawled": "2026-12-29T09:02:56.815+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 2705953,
+    "scientificName": "Eleusine indica (L.) Gaertn.",
+    "acceptedScientificName": "Eleusine indica (L.) Gaertn.",
+    "family": "Poaceae",
+    "species": "Eleusine indica",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "stateProvince": "North Island, Northland",
+    "eventDate": "2011-03-27",
+    "issues": [
+     "COORDINATE_REPROJECTED"
+    ],
+    "modified": "2026-04-16T01:21:47.000+00:00",
+    "references": "https://collections.tepapa.govt.nz/object/2273654",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "2749cf1e-60d9-4b03-9c71-3763632b8f78",
+    "datasetName": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+    "country": "New Zealand",
+    "eventID": "tepapa:collection/fieldcollection/345399",
+    "habitat": "Roadside gravel, within regenerating forest.",
+    "locality": "Bay of Islands, Opua, Oromahoe Road.",
+    "collectionCode": "WELT",
+    "catalogNumber": "SP123551",
+    "fieldNotes": "Uncommon."
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2705953&limit=2&offset=0": {
+  "offset": 0,
+  "limit": 2,
+  "endOfRecords": false,
+  "count": 96,
+  "results": [
+   {
+    "key": 6221136303,
+    "datasetKey": "83ae84cf-88e4-4b5c-80b2-271a15a3e0fc",
+    "publishingOrgKey": "32e82a64-c9b4-4b2f-9fbd-d446309b973f",
+    "lastCrawled": "2026-11-03T09:07:33.135+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 2705953,
+    "scientificName": "Eleusine indica (L.) Gaertn.",
+    "acceptedScientificName": "Eleusine indica (L.) Gaertn.",
+    "family": "Poaceae",
+    "species": "Eleusine indica",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "eventDate": "2026-01-26",
+    "issues": [
+     "CONTINENT_DERIVED_FROM_COUNTRY",
+     "MULTIMEDIA_URI_INVALID",
+     "AMBIGUOUS_COLLECTION",
+     "INSTITUTION_MATCH_FUZZY"
+    ],
+    "modified": "2026-04-16T00:00:00.000+00:00",
+    "references": "http://www.aucklandmuseum.com/discover/collections/record/1431807",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "0436dd49-160f-4a02-9df1-cdcfe3aab497",
+    "country": "New Zealand",
+    "fieldNumber": "17973",
+    "verbatimLocality": "New Zealand, North Island, Great Barrier Island, Motu Kaikoura, Wharf bay. On the west and N side of the Lodge",
+    "collectionCode": "AK",
+    "catalogNumber": "AK392204"
+   },
+   {
+    "key": 6221141331,
+    "datasetKey": "83ae84cf-88e4-4b5c-80b2-271a15a3e0fc",
+    "publishingOrgKey": "32e82a64-c9b4-4b2f-9fbd-d446309b973f",
+    "lastCrawled": "2026-11-03T09:07:33.135+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 2705953,
+    "scientificName": "Eleusine indica (L.) Gaertn.",
+    "acceptedScientificName": "Eleusine indica (L.) Gaertn.",
+    "family": "Poaceae",
+    "species": "Eleusine indica",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "eventDate": "2025-01-05",
+    "issues": [
+     "COORDINATE_ROUNDED",
+     "COUNTRY_INVALID",
+     "CONTINENT_DERIVED_FROM_COORDINATES",
+     "MULTIMEDIA_URI_INVALID",
+     "AMBIGUOUS_COLLECTION",
+     "INSTITUTION_MATCH_FUZZY"
+    ],
+    "modified": "2025-11-18T00:00:00.000+00:00",
+    "references": "http://www.aucklandmuseum.com/discover/collections/record/1428349",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "0436dd49-160f-4a02-9df1-cdcfe3aab497",
+    "country": "Cook Islands",
+    "fieldNumber": "17395",
+    "verbatimLocality": "Cook Islands, Rarotonga, Titikaveka, beach at outfall of small stream which flows past east end of Kent Hall, Temurimotia Park",
+    "collectionCode": "AK",
+    "catalogNumber": "AK392011"
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/dataset/cafff6a5-1fa4-4a90-a2b3-f3db78b93d02": {
+  "key": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+  "title": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+  "doi": "10.15468/5ensp7",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.108",
+  "pubDate": "2026-10-19T00:00:00.000+00:00",
+  "citation": {
+   "text": "Schrader L (2026). WELT Herbarium at Museum of New Zealand Te Papa Tongarewa. Version 1.108. Museum of New Zealand Te Papa Tongarewa. Occurrence dataset https://doi.org/10.15468/5ensp7 accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/dataset/83ae84cf-88e4-4b5c-80b2-271a15a3e0fc": {
+  "key": "83ae84cf-88e4-4b5c-80b2-271a15a3e0fc",
+  "title": "Auckland Museum Botany Collection",
+  "doi": "10.15468/mnjkvv",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.103",
+  "pubDate": "2026-04-28T00:00:00.000+00:00",
+  "citation": {
+   "text": "Ranatunga D, Hoare B (2026). Auckland Museum Botany Collection. Version 1.103. Auckland War Memorial Museum. Occurrence dataset https://doi.org/10.15468/mnjkvv accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&catalogNumber=SP128584&limit=20&offset=0": {
+  "offset": 0,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 1,
+  "results": [
+   {
+    "key": 6161477321,
+    "datasetKey": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+    "publishingOrgKey": "afae4f45-b85e-4a0e-9d93-f30f044e8140",
+    "lastCrawled": "2026-12-29T09:02:56.815+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 5384741,
+    "scientificName": "Silene coronaria (L.) Clairv.",
+    "acceptedScientificName": "Silene coronaria (L.) Clairv.",
+    "family": "Caryophyllaceae",
+    "species": "Silene coronaria",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "stateProvince": "North Island, Southern North Island",
+    "eventDate": "2026-01-02",
+    "issues": [],
+    "modified": "2026-08-31T21:26:00.000+00:00",
+    "references": "https://collections.tepapa.govt.nz/object/2495507",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "2749cf1e-60d9-4b03-9c71-3763632b8f78",
+    "datasetName": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+    "country": "New Zealand",
+    "eventID": "tepapa:collection/fieldcollection/363187",
+    "habitat": "In grassy clearing between river and native forest.  With Daucus carota and Dactylis glomerata.",
+    "locality": "Waikanae, track along northern side of Waikanae River, near southern end of Edgewater Street.",
+    "collectionCode": "WELT",
+    "catalogNumber": "SP128584",
+    "fieldNotes": "Single individual."
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&catalogNumber=SP128584&limit=20&offset=0": {
+  "offset": 0,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 0,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&catalogNumber=XX99&limit=20&offset=0": {
+  "offset": 0,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 0,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&catalogNumber=XX99&limit=20&offset=0": {
+  "offset": 0,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 0,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&facet=typeStatus&facetLimit=1000&facetOffset=0&limit=0&offset=0": {
+  "offset": 0,
+  "limit": 0,
+  "endOfRecords": false,
+  "count": 1121328,
+  "results": [],
+  "facets": [
+   {
+    "field": "TYPE_STATUS",
+    "counts": [
+     {
+      "name": "Type",
+      "count": 13091
+     },
+     {
+      "name": "Paratype",
+      "count": 5568
+     },
+     {
+      "name": "Holotype",
+      "count": 2549
+     },
+     {
+      "name": "Syntype",
+      "count": 1717
+     },
+     {
+      "name": "Lectotype",
+      "count": 1327
+     },
+     {
+      "name": "Isotype",
+      "count": 1138
+     },
+     {
+      "name": "Isolectotype",
+      "count": 615
+     },
+     {
+      "name": "Paralectotype",
+      "count": 239
+     },
+     {
+      "name": "Topotype",
+      "count": 100
+     },
+     {
+      "name": "Allotype",
+      "count": 99
+     },
+     {
+      "name": "Isosyntype",
+      "count": 60
+     },
+     {
+      "name": "Neotype",
+      "count": 58
+     },
+     {
+      "name": "Cotype",
+      "count": 52
+     },
+     {
+      "name": "Homeotype",
+      "count": 23
+     },
+     {
+      "name": "Isoneotype",
+      "count": 18
+     },
+     {
+      "name": "Plesiotype",
+      "count": 8
+     },
+     {
+      "name": "Epitype",
+      "count": 5
+     },
+     {
+      "name": "Plastotype",
+      "count": 3
+     },
+     {
+      "name": "Iconotype",
+      "count": 1
+     },
+     {
+      "name": "Isoepitype",
+      "count": 1
+     }
+    ]
+   }
+  ]
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&typeStatus=Holotype&limit=1&offset=0": {
+  "offset": 0,
+  "limit": 1,
+  "endOfRecords": false,
+  "count": 1448,
+  "results": [
+   {
+    "key": 4520795055,
+    "datasetKey": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+    "publishingOrgKey": "afae4f45-b85e-4a0e-9d93-f30f044e8140",
+    "lastCrawled": "2026-12-29T09:02:56.815+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "scientificName": "Lessonia Bory de Saint-Vincent, 1825",
+    "acceptedScientificName": "Lessonia Bory de Saint-Vincent, 1825",
+    "family": "Lessoniaceae",
+    "taxonRank": "GENUS",
+    "taxonomicStatus": "ACCEPTED",
+    "eventDate": "2023-05-10",
+    "typeStatus": "Holotype",
+    "issues": [
+     "COORDINATE_ROUNDED"
+    ],
+    "modified": "2026-04-16T00:26:38.000+00:00",
+    "references": "https://collections.tepapa.govt.nz/object/2251287",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "2749cf1e-60d9-4b03-9c71-3763632b8f78",
+    "datasetName": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+    "country": "New Zealand",
+    "eventID": "tepapa:collection/fieldcollection/343249",
+    "locality": "Rakiura Stewart Island, Native Island",
+    "collectionCode": "WELT",
+    "catalogNumber": "A035567"
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&typeStatus=Holotype&limit=1&offset=0": {
+  "offset": 0,
+  "limit": 1,
+  "endOfRecords": false,
+  "count": 1101,
+  "results": [
+   {
+    "key": 6221139305,
+    "datasetKey": "83ae84cf-88e4-4b5c-80b2-271a15a3e0fc",
+    "publishingOrgKey": "32e82a64-c9b4-4b2f-9fbd-d446309b973f",
+    "lastCrawled": "2026-11-03T09:07:33.135+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "scientificName": "Pyropia J.Agardh, 1899",
+    "acceptedScientificName": "Pyropia J.Agardh, 1899",
+    "family": "Bangiaceae",
+    "taxonRank": "GENUS",
+    "taxonomicStatus": "ACCEPTED",
+    "eventDate": "2022-11-01",
+    "typeStatus": "Holotype",
+    "issues": [
+     "COORDINATE_ROUNDED",
+     "CONTINENT_DERIVED_FROM_COORDINATES",
+     "TAXON_MATCH_HIGHERRANK",
+     "MULTIMEDIA_URI_INVALID",
+     "AMBIGUOUS_COLLECTION",
+     "INSTITUTION_MATCH_FUZZY"
+    ],
+    "modified": "2026-04-20T00:00:00.000+00:00",
+    "references": "http://www.aucklandmuseum.com/discover/collections/record/1418597",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "0436dd49-160f-4a02-9df1-cdcfe3aab497",
+    "country": "New Zealand",
+    "fieldNumber": "ASW303",
+    "verbatimLocality": "New Zealand, Kermadec Islands, Raoul Island, Denham Bay",
+    "collectionCode": "AK",
+    "catalogNumber": "AK390931"
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/species/match?name=kea&strict=true": {
+  "note": "No match because of too little confidence",
+  "matchType": "NONE",
+  "synonym": false
+ },
+ "https://api.gbif.org/v1/species/search?q=kea&qField=VERNACULAR&datasetKey=d7dddbf4-2cf0-4f39-9b2a-bb099caae36c&rank=SPECIES&limit=100&offset=0": {
+  "offset": 0,
+  "limit": 100,
+  "endOfRecords": true,
+  "count": 6,
+  "results": [
+   {
+    "key": 2479593,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Psittacidae",
+    "species": "Nestor notabilis",
+    "speciesKey": 2479593,
+    "scientificName": "Nestor notabilis Gould, 1856",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": [
+     {
+      "vernacularName": "Kea",
+      "language": "eng"
+     },
+     {
+      "vernacularName": "Kea",
+      "language": "eng"
+     },
+     {
+      "vernacularName": "Kea",
+      "language": "eng"
+     },
+     {
+      "vernacularName": "kea",
+      "language": "eng"
+     }
+    ]
+   },
+   {
+    "key": 2920305,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Rubiaceae",
+    "species": "Psychotria kaduana",
+    "speciesKey": 2920305,
+    "scientificName": "Psychotria kaduana (Cham. & Schltdl.) Fosberg",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": [
+     {
+      "vernacularName": "Kopiko Kea",
+      "language": "eng"
+     },
+     {
+      "vernacularName": "kopiko kea",
+      "language": "eng"
+     }
+    ]
+   },
+   {
+    "key": 2926483,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Lamiaceae",
+    "species": "Phyllostegia brevidens",
+    "speciesKey": 2926483,
+    "scientificName": "Phyllostegia brevidens A.Gray",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": [
+     {
+      "vernacularName": "Mauna Kea phyllostegia",
+      "language": "eng"
+     },
+     {
+      "vernacularName": "Mauna Kea phyllostegia",
+      "language": "eng"
+     }
+    ]
+   },
+   {
+    "key": 8162781,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Selaginellaceae",
+    "species": "Selaginella laxa",
+    "speciesKey": 8162781,
+    "scientificName": "Selaginella laxa Spring",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": [
+     {
+      "vernacularName": "Lax spikemoss",
+      "language": "eng"
+     }
+    ]
+   },
+   {
+    "key": 3831399,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Rutaceae",
+    "species": "Melicope spathulata",
+    "speciesKey": 3831399,
+    "scientificName": "Melicope spathulata A.Gray",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": []
+   },
+   {
+    "key": 3134876,
+    "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+    "family": "Asteraceae",
+    "species": "Dubautia paleata",
+    "speciesKey": 3134876,
+    "scientificName": "Dubautia paleata A.Gray",
+    "taxonomicStatus": "ACCEPTED",
+    "rank": "SPECIES",
+    "vernacularNames": [
+     {
+      "vernacularName": "na`ena`e pua kea",
+      "language": "eng"
+     }
+    ]
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2479593&limit=1&offset=0": {
+  "offset": 0,
+  "limit": 1,
+  "endOfRecords": true,
+  "count": 0,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2479593&limit=1&offset=0": {
+  "offset": 0,
+  "limit": 1,
+  "endOfRecords": false,
+  "count": 39,
+  "results": [
+   {
+    "key": 1268737435,
+    "datasetKey": "aad97542-a068-449d-adb3-a8e937f64cb4",
+    "publishingOrgKey": "32e82a64-c9b4-4b2f-9fbd-d446309b973f",
+    "lastCrawled": "2026-11-03T09:07:37.628+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 2479593,
+    "scientificName": "Nestor notabilis Gould, 1856",
+    "acceptedScientificName": "Nestor notabilis Gould, 1856",
+    "family": "Psittacidae",
+    "species": "Nestor notabilis",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "eventDate": "2002-08-21",
+    "issues": [
+     "COORDINATE_ROUNDED",
+     "CONTINENT_DERIVED_FROM_COORDINATES",
+     "MULTIMEDIA_URI_INVALID",
+     "AMBIGUOUS_COLLECTION",
+     "INSTITUTION_MATCH_FUZZY"
+    ],
+    "modified": "2023-08-15T00:00:00.000+00:00",
+    "references": "http://www.aucklandmuseum.com/discover/collections/record/717683",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "0436dd49-160f-4a02-9df1-cdcfe3aab497",
+    "preparations": "feathers",
+    "country": "New Zealand",
+    "catalogNumber": "LB14294",
+    "collectionCode": "AK"
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/dataset/aad97542-a068-449d-adb3-a8e937f64cb4": {
+  "key": "aad97542-a068-449d-adb3-a8e937f64cb4",
+  "title": "Auckland Museum Land Vertebrates Collection",
+  "doi": "10.15468/xmpo2s",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.18",
+  "pubDate": "2026-04-16T00:00:00.000+00:00",
+  "citation": {
+   "text": "Erickson R, Galbraith J, Hoare B (2026). Auckland Museum Land Vertebrates Collection. Version 1.18. Auckland War Memorial Museum. Occurrence dataset https://doi.org/10.15468/xmpo2s accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/species/match?name=Eleusine%20indca&strict=true": {
+  "matchType": "NONE",
+  "synonym": false
+ },
+ "https://api.gbif.org/v1/species/search?q=Eleusine%20indca&qField=VERNACULAR&datasetKey=d7dddbf4-2cf0-4f39-9b2a-bb099caae36c&rank=SPECIES&limit=100&offset=0": {
+  "offset": 0,
+  "limit": 100,
+  "endOfRecords": true,
+  "count": 0,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/species/match?name=Eleusine%20indca": {
+  "usageKey": 2705953,
+  "scientificName": "Eleusine indica (L.) Gaertn.",
+  "canonicalName": "Eleusine indica",
+  "rank": "SPECIES",
+  "status": "ACCEPTED",
+  "confidence": 94,
+  "matchType": "FUZZY",
+  "kingdom": "Plantae",
+  "phylum": "Tracheophyta",
+  "order": "Poales",
+  "family": "Poaceae",
+  "genus": "Eleusine",
+  "species": "Eleusine indica",
+  "kingdomKey": 6,
+  "phylumKey": 7707728,
+  "classKey": 196,
+  "orderKey": 1369,
+  "familyKey": 3073,
+  "genusKey": 2705952,
+  "speciesKey": 2705953,
+  "class": "Liliopsida"
+ },
+ "https://api.gbif.org/v1/species/match?name=Lychnis%20coronaria&strict=true": {
+  "usageKey": 3085878,
+  "acceptedUsageKey": 5384741,
+  "scientificName": "Lychnis coronaria (L.) Desr.",
+  "canonicalName": "Lychnis coronaria",
+  "rank": "SPECIES",
+  "status": "SYNONYM",
+  "confidence": 98,
+  "note": "2 synonym homonyms",
+  "matchType": "EXACT",
+  "kingdom": "Plantae",
+  "phylum": "Tracheophyta",
+  "order": "Caryophyllales",
+  "family": "Caryophyllaceae",
+  "genus": "Silene",
+  "species": "Silene coronaria",
+  "kingdomKey": 6,
+  "phylumKey": 7707728,
+  "classKey": 220,
+  "orderKey": 422,
+  "familyKey": 2518,
+  "genusKey": 3085897,
+  "speciesKey": 5384741,
+  "class": "Magnoliopsida"
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=5384741&limit=1&offset=0": {
+  "offset": 0,
+  "limit": 1,
+  "endOfRecords": false,
+  "count": 13,
+  "results": [
+   {
+    "key": 6161477321,
+    "datasetKey": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+    "publishingOrgKey": "afae4f45-b85e-4a0e-9d93-f30f044e8140",
+    "lastCrawled": "2026-12-29T09:02:56.815+00:00",
+    "extensions": {},
+    "occurrenceStatus": "DETECTED",
+    "speciesKey": 5384741,
+    "scientificName": "Silene coronaria (L.) Clairv.",
+    "acceptedScientificName": "Silene coronaria (L.) Clairv.",
+    "family": "Caryophyllaceae",
+    "species": "Silene coronaria",
+    "taxonRank": "SPECIES",
+    "taxonomicStatus": "ACCEPTED",
+    "stateProvince": "North Island, Southern North Island",
+    "eventDate": "2026-01-02",
+    "issues": [],
+    "modified": "2026-08-31T21:26:00.000+00:00",
+    "references": "https://collections.tepapa.govt.nz/object/2495507",
+    "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+    "institutionKey": "2749cf1e-60d9-4b03-9c71-3763632b8f78",
+    "datasetName": "WELT Herbarium at Museum of New Zealand Te Papa Tongarewa",
+    "country": "New Zealand",
+    "eventID": "tepapa:collection/fieldcollection/363187",
+    "habitat": "In grassy clearing between river and native forest.  With Daucus carota and Dactylis glomerata.",
+    "locality": "Waikanae, track along northern side of Waikanae River, near southern end of Edgewater Street.",
+    "collectionCode": "WELT",
+    "catalogNumber": "SP128584",
+    "fieldNotes": "Single individual."
+   }
+  ],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&facet=datasetKey&facetLimit=1000&facetOffset=0&limit=0&offset=0": {
+  "offset": 0,
+  "limit": 0,
+  "endOfRecords": false,
+  "count": 529809,
+  "results": [],
+  "facets": [
+   {
+    "field": "DATASET_KEY",
+    "counts": [
+     {
+      "name": "cafff6a5-1fa4-4a90-a2b3-f3db78b93d02",
+      "count": 278541
+     },
+     {
+      "name": "ff2ed94e-45ee-4dde-8e1f-0a4798f61a12",
+      "count": 222669
+     },
+     {
+      "name": "7cbb1f09-9aca-49e3-996e-b2b60d39a2b5",
+      "count": 28599
+     }
+    ]
+   }
+  ]
+ },
+ "https://api.gbif.org/v1/dataset/ff2ed94e-45ee-4dde-8e1f-0a4798f61a12": {
+  "key": "ff2ed94e-45ee-4dde-8e1f-0a4798f61a12",
+  "title": "Mollusc collection at Museum of New Zealand Te Papa Tongarewa",
+  "doi": "10.15468/msce6x",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.23",
+  "pubDate": "2026-12-15T00:00:00.000+00:00",
+  "citation": {
+   "text": "Schrader L (2026). Mollusc collection at Museum of New Zealand Te Papa Tongarewa. Version 1.23. Museum of New Zealand Te Papa Tongarewa. Occurrence dataset https://doi.org/10.15468/msce6x accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/dataset/7cbb1f09-9aca-49e3-996e-b2b60d39a2b5": {
+  "key": "7cbb1f09-9aca-49e3-996e-b2b60d39a2b5",
+  "title": "Arthropods at Museum of New Zealand Te Papa Tongarewa",
+  "doi": "10.15468/dakfza",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.8",
+  "pubDate": "2026-10-19T00:00:00.000+00:00",
+  "citation": {
+   "text": "Schrader L (2026). Arthropods at Museum of New Zealand Te Papa Tongarewa. Version 1.8. Museum of New Zealand Te Papa Tongarewa. Occurrence dataset https://doi.org/10.15468/dakfza accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&facet=datasetKey&facetLimit=1000&facetOffset=0&limit=0&offset=0": {
+  "offset": 0,
+  "limit": 0,
+  "endOfRecords": false,
+  "count": 591519,
+  "results": [],
+  "facets": [
+   {
+    "field": "DATASET_KEY",
+    "counts": [
+     {
+      "name": "83ae84cf-88e4-4b5c-80b2-271a15a3e0fc",
+      "count": 309194
+     },
+     {
+      "name": "1671ddfb-1f8a-4d24-ab4d-50adb89af001",
+      "count": 193113
+     },
+     {
+      "name": "e2980e63-d152-4219-8c1e-0ffdef3ea6aa",
+      "count": 68155
+     },
+     {
+      "name": "aad97542-a068-449d-adb3-a8e937f64cb4",
+      "count": 21057
+     }
+    ]
+   }
+  ]
+ },
+ "https://api.gbif.org/v1/dataset/1671ddfb-1f8a-4d24-ab4d-50adb89af001": {
+  "key": "1671ddfb-1f8a-4d24-ab4d-50adb89af001",
+  "title": "Auckland Museum Entomology Collection",
+  "doi": "10.15468/cade8j",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.20",
+  "pubDate": "2026-06-04T00:00:00.000+00:00",
+  "citation": {
+   "text": "Moore R, Hoare B (2026). Auckland Museum Entomology Collection. Version 1.20. Auckland War Memorial Museum. Occurrence dataset https://doi.org/10.15468/cade8j accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/dataset/e2980e63-d152-4219-8c1e-0ffdef3ea6aa": {
+  "key": "e2980e63-d152-4219-8c1e-0ffdef3ea6aa",
+  "title": "Auckland Museum NZ Marine Collection",
+  "doi": "10.15468/plyefd",
+  "license": "http://creativecommons.org/licenses/by/4.0/legalcode",
+  "version": "1.91",
+  "pubDate": "2026-04-28T00:00:00.000+00:00",
+  "citation": {
+   "text": "Hoare B (2026). Auckland Museum NZ Marine Collection. Version 1.91. Auckland War Memorial Museum. Occurrence dataset https://doi.org/10.15468/plyefd accessed via GBIF.org on 2026-12-30."
+  }
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=2749cf1e-60d9-4b03-9c71-3763632b8f78&publishingOrg=afae4f45-b85e-4a0e-9d93-f30f044e8140&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2705953&limit=20&offset=5000": {
+  "offset": 5000,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 29,
+  "results": [],
+  "facets": []
+ },
+ "https://api.gbif.org/v1/occurrence/search?institutionKey=0436dd49-160f-4a02-9df1-cdcfe3aab497&publishingOrg=32e82a64-c9b4-4b2f-9fbd-d446309b973f&basisOfRecord=PRESERVED_SPECIMEN&taxonKey=2705953&limit=20&offset=5000": {
+  "offset": 5000,
+  "limit": 20,
+  "endOfRecords": true,
+  "count": 96,
+  "results": [],
+  "facets": []
+ }
+}

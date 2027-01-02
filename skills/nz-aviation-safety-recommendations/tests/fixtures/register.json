@@ -1,0 +1,401 @@
+[
+ {
+  "title": [
+   {
+    "value": "036/26"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/03626"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-11-25"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 2678,
+    "url": "/taxonomy/term/2678"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 3459,
+    "url": "/inquiry/ao-2024-007"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 25 November 2026, the Commission recommended that the European Union Aviation Safety Agency take all necessary action to identify the fire switches at risk of self-release and require their replacement as soon as practicable."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "037/26"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/03726"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-11-25"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 2403,
+    "url": "/taxonomy/term/2403"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 3459,
+    "url": "/inquiry/ao-2024-007"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 25 November 2026, the Commission recommended that Airbus work with Safran ED to complete their work to review and improve the design of the fire switch to address the risk of self-release resulting in an uncommanded engine shutdown in flight. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "029/26"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/02926"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-08-27"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 3420,
+    "url": "/inquiry/ao-2023-007"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 27 August 2026, the Commission recommended that the Civil Aviation Authority promotes, through the appropriate International Civil Aviation Organization forum the need to extend the current CVR recording requirements to include all transport aircraft currently required to have a recorder fitted. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "042/25"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/04225"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2025-05-14"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 601,
+    "url": "/taxonomy/term/601"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 217,
+    "url": "/inquiry/ao-2024-003"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 14 May 2025, the Commission recommended that the Ministry of Transport and the Civil Aviation Authority of New Zealand, in consultation with stakeholders, work to fully integrate drones into the aviation system and develop appropriate rules and standards, to reflect technology developments and relevant international best practices."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "003/25"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/00325"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2025-02-26"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 189,
+    "url": "/inquiry/ao-2023-010"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 26 February 2025, the Commission recommended that the Director of Civil Aviation at the Civil Aviation Authority of New Zealand use the lessons from this report to raise awareness for helicopter pilots of the risks associated with inadvertently entering flight conditions that are conducive to Vortex Ring State. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "003/25"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/00325"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2025-02-26"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 189,
+    "url": "/inquiry/ao-2023-010"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 26 February 2025, the Commission recommended that the Director of Civil Aviation at the Civil Aviation Authority of New Zealand use the lessons from this report to raise awareness for helicopter pilots of the risks associated with inadvertently entering flight conditions that are conducive to Vortex Ring State."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "007/17"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/00717"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2017-02-23"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 430,
+    "url": "/taxonomy/term/430"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 417,
+    "url": "/inquiry/ao-2014-006"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 23 February 2017 the Commission recommended to the Administrator of the FAA that he:\r\n- extend the limitations and requirements of FAA AD 95-26-04 that currently apply to the R22, in regard to operating in strong winds and turbulence, to the R44 and R66 models; and\r\n- extend those limitations and requirements so that they apply to all R22, R44 and R66 pilots regardless of their experience levels."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "015/16"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/01516"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2016-07-27"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 775
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "On 27 July 2016 the Commission gave notice to the Director of Civil Aviation that a recommendation has been made to the Secretary for Transport that he promote, through the appropriate ICAO forum, the need for cockpit video recorders and/or other forms of data capture in the cockpits of certain classes of helicopter to address this safety issue."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "019/13"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/01913"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2013-07-25"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 604,
+    "url": "/inquiry/ao-2011-004"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The requirement for duplicate inspections after maintenance is performed on critical aircraft systems reduces the risk of a maintenance error remaining undetected and causing an accident. However, there are only a few specified control systems that are deemed critical and that require duplicate inspections. There are other important systems – for example, the landing gear and brakes – that are not subjected to the same level of scrutiny. This is a safety issue, particularly for aircraft used in air transport operations where the consequences of an accident could be greater.\n\n"
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "no ID114"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/recommendation/no-id114"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "1990-08-22"
+   }
+  ],
+  "field_recipient_name": [
+   {
+    "target_id": 264,
+    "url": "/taxonomy/term/264"
+   }
+  ],
+  "field_related_investigations": [
+   {
+    "target_id": 265,
+    "url": "/inquiry/ao-1988-098"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "4.2  On 27 July 1988, following a separate accident it was recommended to the Director of Civil Aviation that he:\r\n\r\nRequire aircraft maintenance engineers to render inoperable or remove any unserviceable equipment in an aircraft which if used may endanger the safety of flight.\r\n\r\nConsider requiring or recommending the fitting of carbon monoxide detection discs where there is a potential for contamination of an occupied area with this gas."
+   }
+  ]
+ }
+]

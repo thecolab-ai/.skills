@@ -1,0 +1,829 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/WaterSupply/FeatureServer/3": {
+   "key": "WaterShutOffID",
+   "fields": [
+    "ActualFinishTime",
+    "ActualStartTime",
+    "ApplicationStatus",
+    "CreateDate",
+    "IsPlanned",
+    "LastEditDate",
+    "Location",
+    "LocationSuburb",
+    "NumberOfPropertiesAffected",
+    "PlannedFinishTime",
+    "PlannedStartTime",
+    "RequestStatus",
+    "WaterShutOffID",
+    "WorkStatus"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1694062986000,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1694062984000,
+      "IsPlanned": "Reactive",
+      "LastEditDate": 1694156030000,
+      "Location": "Sutherlands Road Shutdown",
+      "LocationSuburb": null,
+      "NumberOfPropertiesAffected": 125,
+      "PlannedFinishTime": 1694095200000,
+      "PlannedStartTime": null,
+      "RequestStatus": "Cancelled",
+      "WaterShutOffID": 455,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.602939,
+         -43.589491
+        ],
+        [
+         172.586969,
+         -43.593281
+        ],
+        [
+         172.586957,
+         -43.591834
+        ],
+        [
+         172.588744,
+         -43.591166
+        ],
+        [
+         172.590088,
+         -43.591797
+        ],
+        [
+         172.587722,
+         -43.590699
+        ],
+        [
+         172.602939,
+         -43.589491
+        ]
+       ],
+       [
+        [
+         172.594841,
+         -43.604497
+        ],
+        [
+         172.59907,
+         -43.604581
+        ],
+        [
+         172.600525,
+         -43.606236
+        ],
+        [
+         172.597065,
+         -43.604964
+        ],
+        [
+         172.589668,
+         -43.603314
+        ],
+        [
+         172.590651,
+         -43.601961
+        ],
+        [
+         172.594292,
+         -43.604305
+        ],
+        [
+         172.594841,
+         -43.604497
+        ]
+       ],
+       [
+        [
+         172.584097,
+         -43.593437
+        ],
+        [
+         172.584316,
+         -43.592648
+        ],
+        [
+         172.584418,
+         -43.59263
+        ],
+        [
+         172.584516,
+         -43.592659
+        ],
+        [
+         172.584594,
+         -43.592752
+        ],
+        [
+         172.584467,
+         -43.59326
+        ],
+        [
+         172.584163,
+         -43.593397
+        ],
+        [
+         172.584097,
+         -43.593437
+        ]
+       ],
+       [
+        [
+         172.586089,
+         -43.591494
+        ],
+        [
+         172.586677,
+         -43.591872
+        ],
+        [
+         172.586229,
+         -43.592374
+        ],
+        [
+         172.586011,
+         -43.592949
+        ],
+        [
+         172.584791,
+         -43.592724
+        ],
+        [
+         172.584656,
+         -43.59241
+        ],
+        [
+         172.58606,
+         -43.591481
+        ],
+        [
+         172.586089,
+         -43.591494
+        ]
+       ],
+       [
+        [
+         172.585586,
+         -43.591791
+        ],
+        [
+         172.586334,
+         -43.591902
+        ],
+        [
+         172.586302,
+         -43.59187
+        ],
+        [
+         172.586293,
+         -43.591831
+        ],
+        [
+         172.586309,
+         -43.591793
+        ],
+        [
+         172.586326,
+         -43.591765
+        ],
+        [
+         172.585952,
+         -43.591531
+        ],
+        [
+         172.585586,
+         -43.591791
+        ]
+       ],
+       [
+        [
+         172.583013,
+         -43.581828
+        ],
+        [
+         172.589356,
+         -43.588671
+        ],
+        [
+         172.587775,
+         -43.588377
+        ],
+        [
+         172.587475,
+         -43.588517
+        ],
+        [
+         172.588939,
+         -43.588588
+        ],
+        [
+         172.587218,
+         -43.589122
+        ],
+        [
+         172.583011,
+         -43.581863
+        ],
+        [
+         172.583013,
+         -43.581828
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1775080411000,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1774548937000,
+      "IsPlanned": "Planned",
+      "LastEditDate": 1795567508000,
+      "Location": null,
+      "LocationSuburb": "Parklands,Travis",
+      "NumberOfPropertiesAffected": 0,
+      "PlannedFinishTime": 1775095200000,
+      "PlannedStartTime": 1775073600000,
+      "RequestStatus": "Cancelled",
+      "WaterShutOffID": 13317,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.692169,
+         -43.479546
+        ],
+        [
+         172.697111,
+         -43.481408
+        ],
+        [
+         172.697863,
+         -43.481717
+        ],
+        [
+         172.698326,
+         -43.482127
+        ],
+        [
+         172.696014,
+         -43.48075
+        ],
+        [
+         172.695242,
+         -43.480118
+        ],
+        [
+         172.69215,
+         -43.479685
+        ],
+        [
+         172.692169,
+         -43.479546
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1794267437000,
+      "ApplicationStatus": "Withdrawn",
+      "CreateDate": 1794267434000,
+      "IsPlanned": "Reactive",
+      "LastEditDate": 1794271466000,
+      "Location": "7 Elmwood Road",
+      "LocationSuburb": "Bryndwr",
+      "NumberOfPropertiesAffected": 14,
+      "PlannedFinishTime": 1794271500000,
+      "PlannedStartTime": null,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 16635,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.60845,
+         -43.512485
+        ],
+        [
+         172.608556,
+         -43.512593
+        ],
+        [
+         172.60826,
+         -43.512705
+        ],
+        [
+         172.608355,
+         -43.512837
+        ],
+        [
+         172.608088,
+         -43.512949
+        ],
+        [
+         172.608136,
+         -43.513024
+        ],
+        [
+         172.606386,
+         -43.51337
+        ],
+        [
+         172.606356,
+         -43.512868
+        ],
+        [
+         172.608017,
+         -43.512532
+        ],
+        [
+         172.60845,
+         -43.512485
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": null,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1795737940000,
+      "IsPlanned": "Planned",
+      "LastEditDate": 1797186394000,
+      "Location": null,
+      "LocationSuburb": "Central City",
+      "NumberOfPropertiesAffected": 0,
+      "PlannedFinishTime": 1797436800000,
+      "PlannedStartTime": 1797411600000,
+      "RequestStatus": "Awaiting Approval",
+      "WaterShutOffID": 16931,
+      "WorkStatus": "Pending"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.636597,
+         -43.536608
+        ],
+        [
+         172.636693,
+         -43.536614
+        ],
+        [
+         172.636715,
+         -43.538006
+        ],
+        [
+         172.636604,
+         -43.538001
+        ],
+        [
+         172.636597,
+         -43.536608
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": null,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1796330467000,
+      "IsPlanned": "Planned",
+      "LastEditDate": 1796330848000,
+      "Location": null,
+      "LocationSuburb": "Merivale,Papanui",
+      "NumberOfPropertiesAffected": 63,
+      "PlannedFinishTime": 1797177600000,
+      "PlannedStartTime": 1797152400000,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 17068,
+      "WorkStatus": "Pending"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.61761,
+         -43.507779
+        ],
+        [
+         172.618022,
+         -43.510268
+        ],
+        [
+         172.617094,
+         -43.511033
+        ],
+        [
+         172.616097,
+         -43.511264
+        ],
+        [
+         172.615612,
+         -43.511453
+        ],
+        [
+         172.614476,
+         -43.511457
+        ],
+        [
+         172.6126,
+         -43.510268
+        ],
+        [
+         172.61761,
+         -43.507779
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": null,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1797449156000,
+      "IsPlanned": "Planned",
+      "LastEditDate": 1797449300000,
+      "Location": "Huia Street, Riccarton",
+      "LocationSuburb": "Riccarton",
+      "NumberOfPropertiesAffected": 32,
+      "PlannedFinishTime": 1799200800000,
+      "PlannedStartTime": 1799179200000,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 17297,
+      "WorkStatus": "Pending"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.591682,
+         -43.534863
+        ],
+        [
+         172.591616,
+         -43.534739
+        ],
+        [
+         172.591724,
+         -43.534608
+        ],
+        [
+         172.592888,
+         -43.534074
+        ],
+        [
+         172.592202,
+         -43.53528
+        ],
+        [
+         172.591877,
+         -43.534936
+        ],
+        [
+         172.591682,
+         -43.534863
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": null,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1797905545000,
+      "IsPlanned": "Planned",
+      "LastEditDate": 1797905545000,
+      "Location": null,
+      "LocationSuburb": "Mairehau,Shirley",
+      "NumberOfPropertiesAffected": 42,
+      "PlannedFinishTime": 1799892000000,
+      "PlannedStartTime": 1799870400000,
+      "RequestStatus": "Awaiting Approval",
+      "WaterShutOffID": 17403,
+      "WorkStatus": "Pending"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.653149,
+         -43.496266
+        ],
+        [
+         172.651308,
+         -43.496532
+        ],
+        [
+         172.650168,
+         -43.4957
+        ],
+        [
+         172.64914,
+         -43.495358
+        ],
+        [
+         172.648758,
+         -43.494935
+        ],
+        [
+         172.650124,
+         -43.495071
+        ],
+        [
+         172.651002,
+         -43.495781
+        ],
+        [
+         172.653093,
+         -43.496217
+        ],
+        [
+         172.653149,
+         -43.496266
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1798167396000,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1798167393000,
+      "IsPlanned": "Reactive",
+      "LastEditDate": 1798167393000,
+      "Location": "59 Baker Street",
+      "LocationSuburb": "New Brighton",
+      "NumberOfPropertiesAffected": 19,
+      "PlannedFinishTime": 1798171200000,
+      "PlannedStartTime": null,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 17443,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.716845,
+         -43.500421
+        ],
+        [
+         172.716845,
+         -43.500478
+        ],
+        [
+         172.716616,
+         -43.50048
+        ],
+        [
+         172.716598,
+         -43.501244
+        ],
+        [
+         172.715874,
+         -43.501191
+        ],
+        [
+         172.716041,
+         -43.499352
+        ],
+        [
+         172.716909,
+         -43.499387
+        ],
+        [
+         172.716845,
+         -43.500421
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1798595643000,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1798595641000,
+      "IsPlanned": "Reactive",
+      "LastEditDate": 1798600049000,
+      "Location": null,
+      "LocationSuburb": "Cashmere,Hoon Hay,Spreydon,Cracroft",
+      "NumberOfPropertiesAffected": 47,
+      "PlannedFinishTime": 1798606800000,
+      "PlannedStartTime": null,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 17500,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.618563,
+         -43.575026
+        ],
+        [
+         172.616411,
+         -43.573906
+        ],
+        [
+         172.617187,
+         -43.573524
+        ],
+        [
+         172.618663,
+         -43.571507
+        ],
+        [
+         172.618847,
+         -43.572798
+        ],
+        [
+         172.619575,
+         -43.574715
+        ],
+        [
+         172.618563,
+         -43.575026
+        ]
+       ],
+       [
+        [
+         172.618537,
+         -43.575034
+        ],
+        [
+         172.618563,
+         -43.575026
+        ],
+        [
+         172.618626,
+         -43.575034
+        ],
+        [
+         172.618686,
+         -43.575981
+        ],
+        [
+         172.618971,
+         -43.576149
+        ],
+        [
+         172.618931,
+         -43.576132
+        ],
+        [
+         172.619047,
+         -43.576426
+        ],
+        [
+         172.61866,
+         -43.576502
+        ],
+        [
+         172.618217,
+         -43.576012
+        ],
+        [
+         172.61804,
+         -43.574963
+        ],
+        [
+         172.618537,
+         -43.575034
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "ActualFinishTime": null,
+      "ActualStartTime": 1798604487000,
+      "ApplicationStatus": "Active",
+      "CreateDate": 1798604485000,
+      "IsPlanned": "Reactive",
+      "LastEditDate": 1798604485000,
+      "Location": null,
+      "LocationSuburb": "Scarborough",
+      "NumberOfPropertiesAffected": 135,
+      "PlannedFinishTime": 1798610400000,
+      "PlannedStartTime": null,
+      "RequestStatus": "Approved",
+      "WaterShutOffID": 17504,
+      "WorkStatus": "Started"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.769739,
+         -43.578802
+        ],
+        [
+         172.769751,
+         -43.578827
+        ],
+        [
+         172.768307,
+         -43.578165
+        ],
+        [
+         172.773966,
+         -43.575843
+        ],
+        [
+         172.774351,
+         -43.57965
+        ],
+        [
+         172.770572,
+         -43.581568
+        ],
+        [
+         172.769751,
+         -43.578827
+        ],
+        [
+         172.769744,
+         -43.5788
+        ],
+        [
+         172.769739,
+         -43.578802
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID",
+   "other_values": {
+    "LocalityName": [
+     "Kaituna Valley"
+    ]
+   }
+  }
+ }
+}

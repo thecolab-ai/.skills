@@ -1,0 +1,21 @@
+{
+ "Title": "Business performance benchmarker",
+ "PageDate": "2026-06-25 10:45:00",
+ "PageLink": "/experimental/business-performance-benchmarker/",
+ "PageBlocks": [
+  {
+   "ClassName": "DocumentBlock",
+   "Title": "Download data",
+   "BlockDocuments": [
+    {
+     "Title": "Benchmark ratios for all industries: 2025 – CSV",
+     "DocumentLink": "/assets/Uploads/Business-performance-benchmarker/benchmark_ratios_all_industries-2025-anzsic-class.csv"
+    },
+    {
+     "Title": "Financial data for all industries: 2025 – CSV",
+     "DocumentLink": "/assets/Uploads/Business-performance-benchmarker/financial_all_industries-2025.csv"
+    }
+   ]
+  }
+ ]
+}

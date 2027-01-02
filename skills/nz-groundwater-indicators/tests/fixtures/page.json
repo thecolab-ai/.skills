@@ -1,0 +1,68 @@
+{
+ "Title": "Groundwater quality: Data to 2024",
+ "PageDate": "2025-06-24 10:45:00",
+ "PageLink": "/indicators/groundwater-quality-data-to-2024/",
+ "PageBlocks": [
+  {
+   "ClassName": "IndicatorBlockDescriptionOnly",
+   "Title": "Groundwater quality: Data to 2024 – indicator block",
+   "Description": "Approximately half of groundwater monitoring sites (612 of 1197) exceeded maximum acceptable values for New Zealand drinking water on at least one occasion",
+   "Period": "Between April 2019 and March 2024"
+  },
+  {
+   "ClassName": "GraphTableBlock",
+   "Title": "GWQ data to 2024 – g1 – Percentage of sites that exceeded the maximum allowable value (MAV), 2019–2024",
+   "GraphHeading": "Percentage of sites that exceeded the maximum allowable value (MAV), 2019–2024",
+   "SeriesData": [
+    {
+     "GraphCsvData": "Measure,Cadmium (0 of 351),Copper (0 of 644),Lead (0 of 403),Nickel (0 of 227),Fluoride (2 of 812),Chromium (1 of 382),Aluminium (2 of 508),Boron (4 of 719),Nitrite (7 of 973),Arsenic (46 of 904),Manganese (127 of 1065),Nitrate (146 of 1173),E coli (450 of 998)\nPercent,0,0,0,0,0.2,0.3,0.4,0.6,0.7,5.1,11.9,12.4,45.1\n"
+    }
+   ]
+  },
+  {
+   "ClassName": "GraphTableBlock",
+   "Title": "GWQ data to 2024 – g2 – Percentage of sites that exceeded aesthetic value guidelines, 2019–2024",
+   "GraphHeading": "Percentage of sites that exceeded aesthetic value guidelines, 2019–2024",
+   "SeriesData": [
+    {
+     "GraphCsvData": "Measure,Copper (0 of 644),Sulphate (5 of 1170),Zinc (3 of 778),Aluminium (13 of 508),Chloride (33 of 1159),Sodium (33 of 1184),Ammonia (70 of 1144),Manganese (367 of 1065),Iron (291 of 753),Temperature (531 of 1174),pH (376 of 716)\nPercent,0,0.4,0.4,2.6,2.8,2.8,6.1,34.5,38.6,45.2,52.5\n"
+    }
+   ]
+  },
+  {
+   "ClassName": "TextBlock",
+   "Title": "Groundwater quality: Data to 2024 – key findings 3",
+   "Content": "Median groundwater concentrations were outside reference ranges between April 2019 and March 2024 at:</p>\n<ul>\n<li>42.7 percent of sites (431 of 1009) for nitrate</li>\n<li>13.8 percent of sites (138 of 1003) for bicarbonate</li>\n<li>less than 10 percent of sites for silica (76 of 813), calcium (65 of 984), magnesium (66 of 1014), potassium (59 of 1019), sodium (54 of 1020), iron (22 of 601), chloride (36 of 994), manganese (30 of 907), sulphate (31 of 1004), fluoride (12 of 398), bromide (4 of 322), dissolved reactive phosphorous (11 of 916), and ammonia (10 of 971).</li>\n</ul>"
+  },
+  {
+   "ClassName": "GraphTableBlock",
+   "Title": "GWQ data to 2024 – g3 – Percentage of sites outside reference ranges, 2019–2024",
+   "GraphHeading": "Percentage of sites outside reference ranges, 2019–2024",
+   "SeriesData": [
+    {
+     "GraphCsvData": "Measure,Ammonia (10 of 971),Bromide (4 of 322),Dissolved reactive phosphorous (11 of 916),Chloride (36 of 994),Sodium (54 of 1020),Potassium (59 of 1019),Fluoride (12 of 398),Sulphate (31 of 1004),Magnesium (66 of 1014),Calcium (65 of 984),Manganese (30 of 907),Iron (22 of 601),Silica (76 of 813),Bicarbonate (138 of 1003)\nAbove reference range,1,1.2,1.2,1.8,3.1,1.5,3,3.1,2.8,1.8,3.3,3.7,7.9,1.8\nBelow reference range,0,0,0,1.8,2.2,4.3,0,0,3.7,4.8,0,0,1.5,12\n"
+    }
+   ]
+  },
+  {
+   "ClassName": "TextBlock",
+   "Title": "Groundwater quality: Data to 2024 – key findings 4",
+   "Content": "<a href=\"/assets/Uploads/Environment-indicators-2025/Groundwater-quality-Data-to-2024/Download-data/trend-direction-all-measures-2004-2024.csv\">Trend direction, all measures, 2004–2024</a>"
+  },
+  {
+   "ClassName": "GraphTableBlock",
+   "Title": "GWQ data to 2024 – g4 – Average percentage rate of change per year, by measure, 2004–2024",
+   "GraphHeading": "Average percentage rate of change per year, by measure, 2004–2024",
+   "SeriesData": [
+    {
+     "GraphCsvData": "Measure,Min,Q1,Median,Q3,Max\nBromide (190),-1.43,-0,0,2.04,5\nCalcium (488),-1.61,-0,0.41,1.2,2.99\nChloride (562),-2.61,-0.48,0,1.11,3.42\nMagnesium (485),-1.87,-0,0.43,1.27,3.18\nManganese (392),0,0,0,-0,0\nNitrate (512),-5.06,-0.82,0.11,2.08,6.41\nSulphate (544),-3.67,-0.64,-0,1.55,4.69\n"
+    }
+   ]
+  },
+  {
+   "ClassName": "TextBlock",
+   "Title": "Groundwater quality: Data to 2024 – key findings 5",
+   "Content": "<table><caption>Maximum acceptable values for New Zealand drinking water used in this indicator&nbsp;</caption>\n<tbody>\n<tr>\n<th>\n<p><span>Groundwater quality measure</span><span>&nbsp;</span></p>\n</th>\n<th>\n<p><span>Maximum acceptable value (mg/L unless otherwise stated)</span><span>&nbsp;</span></p>\n</th>\n</tr>\n<tr>\n<td>\n<p><span>Aluminium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Arsenic</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.01</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Boron</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>2.4</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Cadmium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.004</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Chromium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.05</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Copper</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>2</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><em><span>E. coli</span></em><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>&lt;1 in 100 mL of sample</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Fluoride</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1.5</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Lead</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.01</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Manganese</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.4</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Nickel</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.08</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Nitrate-nitrogen*</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>11.3</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Nitrite</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>3</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td colspan=\"2\">\n<p><span>*Nitrate is measured and reported as the elemental nitrogen equivalent, described as nitrate-nitrogen.</span><span>&nbsp;</span></p>\n</td>\n</tr>\n</tbody>\n</table>\n<table><caption>Aesthetic values for New Zealand drinking water used in this indicator&nbsp;</caption>\n<tbody>\n<tr>\n<th>\n<p><span>Groundwater quality measure</span><span>&nbsp;</span></p>\n</th>\n<th>\n<p><span>Aesthetic value (mg/L unless otherwise stated)</span><span>&nbsp;</span></p>\n</th>\n</tr>\n<tr>\n<td>\n<p><span>Aluminium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.1</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Ammonia</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1.5</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Chloride</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>250</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Copper</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Iron</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.3</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Manganese</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.04</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>pH</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>7.0 to 8.5 (no units)</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Sodium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>200</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Sulphate</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>250</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Temperature</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>15°C</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Zinc</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1.5</span><span>&nbsp;</span></p>\n</td>\n</tr>\n</tbody>\n</table>\n<table><caption>Reference ranges cited in <a href=\"https://environment.govt.nz/publications/2024-update-of-the-national-groundwater-quality-indicator/\">2024 Update of national groundwater quality indicator</a> and used in this indicator</caption>\n<tbody>\n<tr>\n<th>\n<p><span>Groundwater quality measure</span><span>&nbsp;</span></p>\n</th>\n<th>\n<p><span>Reference range (mg/L)</span><span>&nbsp;</span></p>\n</th>\n</tr>\n<tr>\n<td>\n<p><span>Ammonia</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 6.01</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Bicarbonate</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>27.4 to 686&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Bromide</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 0.79&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Calcium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>4 to 170&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Chloride</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1.2 to 233.1</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Dissolved reactive phosphorus</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 0.88</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Fluoride</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.01 to 0.41&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Iron</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 10.23</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Magnesium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>1.2 to 27.9</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Manganese</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 1.05</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Nitrate-nitrogen*</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 1.97</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Potassium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0.65 to 12.49</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Silica</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>8 to 69.4&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Sodium</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>3 to 130&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td>\n<p><span>Sulphate</span><span>&nbsp;</span></p>\n</td>\n<td>\n<p><span>0 to 49&nbsp;</span><span>&nbsp;</span></p>\n</td>\n</tr>\n<tr>\n<td colspan=\"2\">\n<p><span>*Nitrate is measured and reported as the elemental nitrogen equivalent, described as nitrate-nitrogen.</span><span>&nbsp;</span></p>\n<p><span>Ranges are from </span><span>Daughney &amp; Reeves (2005) except for nitrate-nitrogen, which is from Daughney et al. (2023).</span><span>&nbsp;</span></p>\n</td>\n</tr>\n</tbody>\n</table>"
+  }
+ ]
+}

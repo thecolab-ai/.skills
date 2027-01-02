@@ -1,0 +1,74 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Injury statistics – work-related claims: 2025",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2025/",
+   "PageDate": "2026-09-23 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2024",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2024/",
+   "PageDate": "2025-10-17 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2023",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2023/",
+   "PageDate": "2024-09-24 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2022",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2022/",
+   "PageDate": "2023-09-25 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2021",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2021/",
+   "PageDate": "2022-08-18 10:45:00"
+  },
+  {
+   "Title": "Substantial drop in the number of work-related claims during COVID-19 lockdown ",
+   "PageLink": "/news/substantial-drop-in-the-number-of-work-related-claims-during-covid-19-lockdown/",
+   "PageDate": "2021-07-26 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2020",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2020/",
+   "PageDate": "2021-07-26 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2019",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2019/",
+   "PageDate": "2020-08-03 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2018",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2018/",
+   "PageDate": "2019-08-02 10:45:00"
+  },
+  {
+   "Title": "Farming, forestry, and fishing most risky for injury",
+   "PageLink": "/news/farming-forestry-and-fishing-most-risky-for-injury/",
+   "PageDate": "2019-08-02 10:45:00"
+  },
+  {
+   "Title": "Oldest and youngest workers have highest injury rates ",
+   "PageLink": "/news/oldest-and-youngest-workers-have-highest-injury-rates/",
+   "PageDate": "2018-08-02 10:45:00"
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2017",
+   "PageLink": "/information-releases/injury-statistics-work-related-claims-2017/",
+   "PageDate": "2018-08-02 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 2,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

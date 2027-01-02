@@ -1,0 +1,44 @@
+﻿Region,SectorGroup,SiteCount,BoilerCount,DemandGWhTotal,CapacityMWTotal,NaturalGasDemandGWh,NaturalGasCapacityMW,ByProductsDemandGWh,ByProductsCapacityMW,CoalDemandGWh,CoalCapacityMW,DieselDemandGWh,DieselCapacityMW,LPGDemandGWh,LPGCapacityMW,BiomassDemandGWh,BiomassCapacityMW,GeothermalDemandGWh,GeothermalCapacityMW
+Auckland,Metals,12,16,640.3986,84.226715,615.6611,79.32671,0.0,0.0,0.0,0.0,24.7375,4.9,0.0,0.0,0.0,0.0,0.0,0.0
+Auckland,Non-Metallic Minerals,≤2,≤2,5.475,1.0,5.475,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Bay of Plenty,Dairy Product Manufacturing,≤2,6,209.8371,57.0,209.8371,57.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Commercial,7,9,10.574552,10.588,0.0,0.0,0.0,0.0,6.833779,6.1,0.7918614,1.3,2.9489114,3.188,0.0,0.0,0.0,0.0
+Canterbury,Dairy Product Manufacturing,7,18,1059.6644,310.1,0.0,0.0,0.0,0.0,1019.09,288.48,11.38,4.02,29.194445,17.6,0.0,0.0,0.0,0.0
+Canterbury,Education,24,28,6.5016,18.56,0.0,0.0,0.0,0.0,2.386,8.93,2.4856,7.13,1.63,2.5,0.0,0.0,0.0,0.0
+Canterbury,"Food and Beverage Product Manufacturing (ex. Dairy, Meat)",10,11,131.36586,56.733,0.0,0.0,0.0,0.0,118.5625,28.1,7.8893566,21.633,4.914,7.0,0.0,0.0,0.0,0.0
+Canterbury,Government (Central/Local),5,9,28.261997,10.048,0.0,0.0,0.0,0.67,18.621998,5.6,9.64,3.778,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Healthcare,5,18,12.877667,20.01,0.0,0.0,0.0,0.0,0.0,0.0,4.0,5.81,8.877667,7.2,0.0,7.0,0.0,0.0
+Canterbury,Indoor Cropping,6,9,22.3811,11.2,0.0,0.0,5.3304,3.8,16.4507,6.8,0.6,0.6,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Meat Product Manufacturing,7,9,58.715622,25.751,0.0,0.0,0.0,2.4,37.186,14.3,6.029622,2.95,15.5,6.101,0.0,0.0,0.0,0.0
+Canterbury,Metals,≤2,≤2,0.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.5,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Mining,≤2,≤2,2.71,2.0,0.0,0.0,0.0,0.0,2.71,2.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Non-Metallic Minerals,≤2,≤2,43.92063,5.07,0.0,0.0,0.0,0.0,22.95433,2.67,20.9663,2.4,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Other Manufacturing,7,12,64.198746,20.7,0.0,0.0,3.12,6.0,50.731724,11.0,6.434,1.75,3.9130256,1.95,0.0,0.0,0.0,0.0
+Canterbury,"Petrochemicals, Chemicals, Polymers and Rubber Product Manufacturing",4,6,33.1201,11.991,0.0,0.0,0.0,0.0,0.0,0.0,3.0801,2.2,30.04,9.791,0.0,0.0,0.0,0.0
+Canterbury,Textiles,≤2,≤2,47.036,8.0,0.0,0.0,0.0,0.0,47.036,8.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Canterbury,Wood Product Manufacturing,≤2,3,41.296867,5.95,0.0,0.0,12.486667,1.9,28.8102,4.05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Commercial,≤2,≤2,7.641453,4.37,7.641453,4.37,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Dairy Product Manufacturing,4,17,344.04453,110.6,344.04453,110.6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Education,10,19,23.560402,15.153,23.560402,15.153,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,"Food and Beverage Product Manufacturing (ex. Dairy, Meat)",5,17,40.62278,19.2675,40.62278,19.2675,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Government (Central/Local),8,15,32.538467,16.226,32.538467,16.226,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Healthcare,3,5,36.21,22.7,36.21,22.5,0.0,0.0,0.0,0.0,0.0,0.2,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Indoor Cropping,≤2,≤2,29.200003,16.0,29.200003,16.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Meat Product Manufacturing,12,16,90.888054,36.75,90.888054,36.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Metals,≤2,≤2,1.02,0.5,1.02,0.5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Other Manufacturing,≤2,≤2,16.750002,8.034,16.750002,8.034,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,"Petrochemicals, Chemicals, Polymers and Rubber Product Manufacturing",≤2,≤2,3.5638504,10.7,0.0,0.0,0.0,0.0,0.0,0.0,3.5638504,10.7,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Textiles,≤2,3,3.6800003,3.6,3.6800003,3.6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Manawatū-Whanganui,Wood Product Manufacturing,4,12,224.52,38.65,14.22,4.95,171.0,16.5,0.0,0.0,2.3,1.0,37.0,16.2,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Commercial,≤2,≤2,0.016886,0.86,0.0,0.0,0.0,0.0,0.0,0.0,0.016886,0.86,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Dairy Product Manufacturing,≤2,≤2,51.75,7.0,0.0,0.0,0.0,0.0,51.75,7.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Education,9,12,5.12305,8.87,0.0,0.0,0.0,0.0,1.96,2.68,3.16305,6.19,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,"Food and Beverage Product Manufacturing (ex. Dairy, Meat)",8,16,26.358566,16.1254,0.0,0.0,0.0,0.0,15.119781,4.55,4.4661727,5.12,6.7726126,6.4554,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Government (Central/Local),≤2,4,5.4,4.9,0.0,0.0,0.0,0.0,3.3,2.4,2.1,2.5,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Healthcare,≤2,3,17.51,9.32,0.0,0.0,10.15,2.5,7.36,6.82,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Indoor Cropping,≤2,3,19.834173,6.83,0.0,0.0,0.0,0.0,11.834167,4.33,0.0,0.0,0.0,0.0,8.000007,2.5,0.0,0.0
+Nelson/Marlborough/Tasman,Meat Product Manufacturing,4,8,31.655931,15.0,0.0,0.0,0.0,0.0,0.0,0.0,31.655931,15.0,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Mining,≤2,≤2,2.28045,5.0,0.0,0.0,2.28045,5.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+Nelson/Marlborough/Tasman,Other Manufacturing,≤2,≤2,3.03924,3.2,0.0,0.0,0.0,0.0,0.0,0.0,3.03924,3.2,0.0,0.0,0.0,0.0,0.0,0.0
+Otago,Education,9,13,25.73,12.35,0.0,0.0,0.0,0.0,4.54,5.15,0.0,0.0,21.19,7.2,0.0,0.0,0.0,0.0
+Southland,Dairy Product Manufacturing,3,7,1027.73,180.0,0.0,0.0,0.0,0.0,1027.73,180.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0

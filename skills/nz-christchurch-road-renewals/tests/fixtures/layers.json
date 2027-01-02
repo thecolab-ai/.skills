@@ -1,0 +1,829 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Road/FeatureServer/3": {
+   "key": "RAMMRoadAssetsFWPID",
+   "fields": [
+    "LastEditDate",
+    "RAMMRoadAssetsFWPID",
+    "asset_type",
+    "end_m",
+    "financial_year",
+    "planning_status",
+    "proposed_material",
+    "road_id",
+    "start_m",
+    "system_id",
+    "treat_funct"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 79962,
+      "asset_type": "Carriageway",
+      "end_m": 2950,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "DYERS PASS RD 1",
+      "start_m": 2760,
+      "system_id": 2629,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.637102,
+         -43.585914
+        ],
+        [
+         172.637455,
+         -43.586215
+        ],
+        [
+         172.638399,
+         -43.585976
+        ],
+        [
+         172.638869,
+         -43.586303
+        ],
+        [
+         172.638689,
+         -43.58617
+        ],
+        [
+         172.63825,
+         -43.586058
+        ],
+        [
+         172.637288,
+         -43.586201
+        ],
+        [
+         172.637102,
+         -43.585914
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1797503574000,
+      "RAMMRoadAssetsFWPID": 184389,
+      "asset_type": "Carriageway",
+      "end_m": 525,
+      "financial_year": "2026/27",
+      "planning_status": "Works Completed",
+      "proposed_material": "Asphalt",
+      "road_id": "CASHMERE RD 1 EAST HENDERSONS RD",
+      "start_m": 462,
+      "system_id": 36,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.630335,
+         -43.567279
+        ],
+        [
+         172.629966,
+         -43.567471
+        ],
+        [
+         172.629695,
+         -43.567606
+        ],
+        [
+         172.629601,
+         -43.567506
+        ],
+        [
+         172.629871,
+         -43.567372
+        ],
+        [
+         172.630238,
+         -43.567181
+        ],
+        [
+         172.630335,
+         -43.567279
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1797503574000,
+      "RAMMRoadAssetsFWPID": 184700,
+      "asset_type": "Carriageway",
+      "end_m": 462,
+      "financial_year": "2026/27",
+      "planning_status": "Works Completed",
+      "proposed_material": "Asphalt",
+      "road_id": "CASHMERE RD 1 EAST HENDERSONS RD",
+      "start_m": 433,
+      "system_id": 39,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.630623,
+         -43.567121
+        ],
+        [
+         172.63049,
+         -43.567199
+        ],
+        [
+         172.630338,
+         -43.567278
+        ],
+        [
+         172.630239,
+         -43.567181
+        ],
+        [
+         172.63039,
+         -43.567103
+        ],
+        [
+         172.63052,
+         -43.567027
+        ],
+        [
+         172.630623,
+         -43.567121
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 184703,
+      "asset_type": "Carriageway",
+      "end_m": 2180,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Chip Seal",
+      "road_id": "DYERS PASS RD 1",
+      "start_m": 1812,
+      "system_id": 3149,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.631653,
+         -43.579765
+        ],
+        [
+         172.633501,
+         -43.581083
+        ],
+        [
+         172.634416,
+         -43.581245
+        ],
+        [
+         172.635145,
+         -43.581694
+        ],
+        [
+         172.634158,
+         -43.58131
+        ],
+        [
+         172.632931,
+         -43.580798
+        ],
+        [
+         172.631653,
+         -43.579765
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1797503574000,
+      "RAMMRoadAssetsFWPID": 184923,
+      "asset_type": "Carriageway",
+      "end_m": 751,
+      "financial_year": "2026/27",
+      "planning_status": "Works Completed",
+      "proposed_material": "Asphalt",
+      "road_id": "CASHMERE RD 1 EAST HENDERSONS RD",
+      "start_m": 525,
+      "system_id": 6925,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.629682,
+         -43.567645
+        ],
+        [
+         172.628836,
+         -43.567647
+        ],
+        [
+         172.62791,
+         -43.567712
+        ],
+        [
+         172.626878,
+         -43.567773
+        ],
+        [
+         172.628225,
+         -43.567461
+        ],
+        [
+         172.629197,
+         -43.567498
+        ],
+        [
+         172.629682,
+         -43.567645
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 185237,
+      "asset_type": "Pathway",
+      "end_m": 1412,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "CASHMERE RD 1 EAST HENDERSONS RD",
+      "start_m": 1254,
+      "system_id": 15,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.621238,
+         -43.569627
+        ],
+        [
+         172.620579,
+         -43.569881
+        ],
+        [
+         172.619986,
+         -43.570194
+        ],
+        [
+         172.619636,
+         -43.570396
+        ],
+        [
+         172.620337,
+         -43.569971
+        ],
+        [
+         172.620876,
+         -43.569721
+        ],
+        [
+         172.621238,
+         -43.569627
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 187329,
+      "asset_type": "Pathway",
+      "end_m": 348,
+      "financial_year": "2024/25",
+      "planning_status": "Works Completed",
+      "proposed_material": "Asphalt",
+      "road_id": "WAINONI RD",
+      "start_m": 225,
+      "system_id": 5994,
+      "treat_funct": "Treat Function"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.684498,
+         -43.51897
+        ],
+        [
+         172.683445,
+         -43.519755
+        ],
+        [
+         172.683431,
+         -43.519746
+        ],
+        [
+         172.684484,
+         -43.51896
+        ],
+        [
+         172.684498,
+         -43.51897
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 188635,
+      "asset_type": "Channel",
+      "end_m": 141,
+      "financial_year": "2025/26",
+      "planning_status": "Works Completed",
+      "proposed_material": "Concrete",
+      "road_id": "MARINE PDE 1 BEACH RD TO HAWKE ST",
+      "start_m": 0,
+      "system_id": 6374,
+      "treat_funct": "Treat Function"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.723799,
+         -43.487514
+        ],
+        [
+         172.723626,
+         -43.487065
+        ],
+        [
+         172.723445,
+         -43.486547
+        ],
+        [
+         172.723309,
+         -43.486312
+        ],
+        [
+         172.723395,
+         -43.486389
+        ],
+        [
+         172.723457,
+         -43.486545
+        ],
+        [
+         172.723799,
+         -43.487514
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1788953526000,
+      "RAMMRoadAssetsFWPID": 188636,
+      "asset_type": "Channel",
+      "end_m": 271,
+      "financial_year": "2025/26",
+      "planning_status": "Works Completed",
+      "proposed_material": "Concrete",
+      "road_id": "MARINE PDE 1 BEACH RD TO HAWKE ST",
+      "start_m": 149,
+      "system_id": 6375,
+      "treat_funct": "Treat Function"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.723822,
+         -43.487573
+        ],
+        [
+         172.724213,
+         -43.488637
+        ],
+        [
+         172.724215,
+         -43.488642
+        ],
+        [
+         172.724203,
+         -43.488644
+        ],
+        [
+         172.724201,
+         -43.48864
+        ],
+        [
+         172.72381,
+         -43.487575
+        ],
+        [
+         172.723808,
+         -43.487571
+        ],
+        [
+         172.72382,
+         -43.487568
+        ],
+        [
+         172.723822,
+         -43.487573
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1789731121000,
+      "RAMMRoadAssetsFWPID": 190019,
+      "asset_type": "Carriageway",
+      "end_m": 98,
+      "financial_year": "2028/29",
+      "planning_status": "Shortlist",
+      "proposed_material": "Chip Seal",
+      "road_id": "AUGUSTA ST",
+      "start_m": 29,
+      "system_id": 11165,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.7382,
+         -43.562687
+        ],
+        [
+         172.738075,
+         -43.562591
+        ],
+        [
+         172.738693,
+         -43.562164
+        ],
+        [
+         172.738819,
+         -43.562261
+        ],
+        [
+         172.7382,
+         -43.562687
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1798021968000,
+      "RAMMRoadAssetsFWPID": 190215,
+      "asset_type": "Pathway",
+      "end_m": 431,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "AUGUSTA ST",
+      "start_m": 10,
+      "system_id": 17675,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.739001,
+         -43.562153
+        ],
+        [
+         172.736761,
+         -43.563684
+        ],
+        [
+         172.736069,
+         -43.564047
+        ],
+        [
+         172.735048,
+         -43.564179
+        ],
+        [
+         172.735162,
+         -43.564033
+        ],
+        [
+         172.736221,
+         -43.563991
+        ],
+        [
+         172.737979,
+         -43.562823
+        ],
+        [
+         172.739001,
+         -43.562153
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1795170777000,
+      "RAMMRoadAssetsFWPID": 190270,
+      "asset_type": "Pathway",
+      "end_m": 1636,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "BUCHANANS RD",
+      "start_m": 1235,
+      "system_id": 17687,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.531777,
+         -43.531474
+        ],
+        [
+         172.530675,
+         -43.531152
+        ],
+        [
+         172.528927,
+         -43.530613
+        ],
+        [
+         172.52725,
+         -43.530089
+        ],
+        [
+         172.529509,
+         -43.530781
+        ],
+        [
+         172.531736,
+         -43.531445
+        ],
+        [
+         172.531777,
+         -43.531474
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1795170777000,
+      "RAMMRoadAssetsFWPID": 190271,
+      "asset_type": "Pathway",
+      "end_m": 1636,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "BUCHANANS RD",
+      "start_m": 1235,
+      "system_id": 17687,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.531777,
+         -43.531474
+        ],
+        [
+         172.530675,
+         -43.531152
+        ],
+        [
+         172.528927,
+         -43.530613
+        ],
+        [
+         172.52725,
+         -43.530089
+        ],
+        [
+         172.529509,
+         -43.530781
+        ],
+        [
+         172.531736,
+         -43.531445
+        ],
+        [
+         172.531777,
+         -43.531474
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1795170777000,
+      "RAMMRoadAssetsFWPID": 190272,
+      "asset_type": "Pathway",
+      "end_m": 1636,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "BUCHANANS RD",
+      "start_m": 1235,
+      "system_id": 17687,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.531777,
+         -43.531474
+        ],
+        [
+         172.530675,
+         -43.531152
+        ],
+        [
+         172.528927,
+         -43.530613
+        ],
+        [
+         172.52725,
+         -43.530089
+        ],
+        [
+         172.529509,
+         -43.530781
+        ],
+        [
+         172.531736,
+         -43.531445
+        ],
+        [
+         172.531777,
+         -43.531474
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1795170777000,
+      "RAMMRoadAssetsFWPID": 190273,
+      "asset_type": "Pathway",
+      "end_m": 1636,
+      "financial_year": "2026/27",
+      "planning_status": "Ready To Deliver",
+      "proposed_material": "Asphalt",
+      "road_id": "BUCHANANS RD",
+      "start_m": 1235,
+      "system_id": 17687,
+      "treat_funct": "Resurface"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.531777,
+         -43.531474
+        ],
+        [
+         172.530675,
+         -43.531152
+        ],
+        [
+         172.528927,
+         -43.530613
+        ],
+        [
+         172.52725,
+         -43.530089
+        ],
+        [
+         172.529509,
+         -43.530781
+        ],
+        [
+         172.531736,
+         -43.531445
+        ],
+        [
+         172.531777,
+         -43.531474
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "LastEditDate": 1798108391000,
+      "RAMMRoadAssetsFWPID": 190765,
+      "asset_type": "Entire Road Width",
+      "end_m": 266,
+      "financial_year": "2029/30",
+      "planning_status": "Shortlist",
+      "proposed_material": "Chip Seal",
+      "road_id": "CARRINGTON ST",
+      "start_m": 5,
+      "system_id": 3,
+      "treat_funct": "Full street reconstruction"
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.632354,
+         -43.507409
+        ],
+        [
+         172.630547,
+         -43.505469
+        ],
+        [
+         172.630654,
+         -43.50542
+        ],
+        [
+         172.632444,
+         -43.507351
+        ],
+        [
+         172.632354,
+         -43.507409
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

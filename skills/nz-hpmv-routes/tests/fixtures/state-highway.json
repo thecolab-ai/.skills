@@ -1,0 +1,142 @@
+{
+ "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Freight_HighProductivityMotorVehicleRoutes_MOUAgreed/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "State Highway",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "fullRoadName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "routeExtent",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "comments",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "roadType",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "routeName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "roadControllingAuthority",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "MOUStatus",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "codedValues": [
+      {
+       "name": "MOU Agreed",
+       "code": "MOU Agreed"
+      },
+      {
+       "name": "MOU In Discussion",
+       "code": "MOU In Discussion"
+      },
+      {
+       "name": "Non Approved",
+       "code": "Non Approved"
+      }
+     ]
+    }
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798138878742
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 2174690,
+    "fullRoadName": "002-0577/14.59",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "New Zealand Transport Agency",
+    "MOUStatus": "MOU Agreed",
+    "comments": "DO NOT CROSS Waikare Bailey Bridge at 577/14.62",
+    "routeName": null,
+    "roadType": "State Highway"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       177.00517,
+       -39.13128
+      ],
+      [
+       177.00525,
+       -39.13177
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2175773,
+    "fullRoadName": "005-0000",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "New Zealand Transport Agency",
+    "MOUStatus": "MOU Agreed",
+    "comments": null,
+    "routeName": null,
+    "roadType": "State Highway"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.76735,
+       -37.98516
+      ],
+      [
+       175.78641,
+       -37.99003
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2175774,
+    "fullRoadName": "005-0000",
+    "routeExtent": "Full length",
+    "roadControllingAuthority": "New Zealand Transport Agency",
+    "MOUStatus": "MOU Agreed",
+    "comments": null,
+    "routeName": null,
+    "roadType": "State Highway"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.78641,
+       -37.99003
+      ],
+      [
+       175.79839,
+       -37.99458
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,458 @@
+﻿Variable,Breakdown,Breakdown_category,Year,RD_Value,Status,Unit,Footnotes,Relative_Sampling_Error
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,"A_Agriculture, Forestry and Fishing",2021,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,"A_Agriculture, Forestry and Fishing",2022,94,,NZ Dollars (millions),12,40.5
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,"A_Agriculture, Forestry and Fishing",2023,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,"A_Agriculture, Forestry and Fishing",2024,196,,NZ Dollars (millions),12,34.9
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,"A_Agriculture, Forestry and Fishing",2025,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,B_Mining,2021,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,B_Mining,2022,4,,NZ Dollars (millions),3 and 12,107.2
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,B_Mining,2023,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,B_Mining,2024,9,,NZ Dollars (millions),3 and 12,17.6
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,B_Mining,2025,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,J_Information Media and Telecommunications,2021,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,J_Information Media and Telecommunications,2022,166,,NZ Dollars (millions),12,27.6
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,J_Information Media and Telecommunications,2023,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,J_Information Media and Telecommunications,2024,222,,NZ Dollars (millions),12,21.5
+_01_Total_RD_Expenditure,ANZSIC_1_Digit,J_Information Media and Telecommunications,2025,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,Published_Industry,01_Primary,2021,91,,NZ Dollars (millions),12,26
+_01_Total_RD_Expenditure,Published_Industry,01_Primary,2022,89,,NZ Dollars (millions),12,42.8
+_01_Total_RD_Expenditure,Published_Industry,01_Primary,2023,139,,NZ Dollars (millions),12,40.8
+_01_Total_RD_Expenditure,Published_Industry,01_Primary,2024,204,,NZ Dollars (millions),12,33.7
+_01_Total_RD_Expenditure,Published_Industry,01_Primary,2025,197,,NZ Dollars (millions),12,30.7
+_01_Total_RD_Expenditure,Published_Industry,02_Food_Manufacturing,2021,99,,NZ Dollars (millions),12,18.2
+_01_Total_RD_Expenditure,Published_Industry,02_Food_Manufacturing,2022,148,,NZ Dollars (millions),12,10.5
+_01_Total_RD_Expenditure,Published_Industry,02_Food_Manufacturing,2023,161,R,NZ Dollars (millions),12,13.9
+_01_Total_RD_Expenditure,Published_Industry,02_Food_Manufacturing,2024,234,R,NZ Dollars (millions),12,75.6
+_01_Total_RD_Expenditure,Published_Industry,02_Food_Manufacturing,2025,207,,NZ Dollars (millions),12,29.5
+_01_Total_RD_Expenditure,Published_Industry,03_Beverage and tobacco manufacturing,2021,11,,NZ Dollars (millions),3 and 12,13.9
+_01_Total_RD_Expenditure,Published_Industry,03_Beverage and tobacco manufacturing,2022,9,,NZ Dollars (millions),3 and 12,10.8
+_01_Total_RD_Expenditure,Published_Industry,03_Beverage and tobacco manufacturing,2023,11,,NZ Dollars (millions),3 and 12,12.5
+_01_Total_RD_Expenditure,Published_Industry,03_Beverage and tobacco manufacturing,2024,11,,NZ Dollars (millions),3 and 12,12.4
+_01_Total_RD_Expenditure,Published_Industry,03_Beverage and tobacco manufacturing,2025,13,,NZ Dollars (millions),3 and 12,12.2
+_01_Total_RD_Expenditure,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2021,14,,NZ Dollars (millions),3 and 12,26.8
+_01_Total_RD_Expenditure,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2022,12,,NZ Dollars (millions),3 and 12,17.1
+_01_Total_RD_Expenditure,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2023,19,,NZ Dollars (millions),3 and 12,25.7
+_01_Total_RD_Expenditure,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2024,17,,NZ Dollars (millions),3 and 12,17.8
+_01_Total_RD_Expenditure,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2025,16,,NZ Dollars (millions),3 and 12,27.1
+_01_Total_RD_Expenditure,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2021,90,,NZ Dollars (millions),12,28.7
+_01_Total_RD_Expenditure,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2022,64,,NZ Dollars (millions),12,18.4
+_01_Total_RD_Expenditure,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2023,72,,NZ Dollars (millions),12,13.7
+_01_Total_RD_Expenditure,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2024,77,,NZ Dollars (millions),12,16.3
+_01_Total_RD_Expenditure,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2025,98,,NZ Dollars (millions),12,21.4
+_01_Total_RD_Expenditure,Published_Industry,06_Non-metallic mineral product manufacturing,2021,6,,NZ Dollars (millions),3 and 12,17.3
+_01_Total_RD_Expenditure,Published_Industry,06_Non-metallic mineral product manufacturing,2022,5,,NZ Dollars (millions),3 and 12,32.6
+_01_Total_RD_Expenditure,Published_Industry,06_Non-metallic mineral product manufacturing,2023,8,,NZ Dollars (millions),3 and 12,37.2
+_01_Total_RD_Expenditure,Published_Industry,06_Non-metallic mineral product manufacturing,2024,9,,NZ Dollars (millions),3 and 12,13.4
+_01_Total_RD_Expenditure,Published_Industry,06_Non-metallic mineral product manufacturing,2025,9,,NZ Dollars (millions),3 and 12,12.7
+_01_Total_RD_Expenditure,Published_Industry,07_Metal product manufacturing,2021,72,,NZ Dollars (millions),12,19.3
+_01_Total_RD_Expenditure,Published_Industry,07_Metal product manufacturing,2022,69,,NZ Dollars (millions),12,13.5
+_01_Total_RD_Expenditure,Published_Industry,07_Metal product manufacturing,2023,102,,NZ Dollars (millions),12,15.4
+_01_Total_RD_Expenditure,Published_Industry,07_Metal product manufacturing,2024,127,,NZ Dollars (millions),12,19.9
+_01_Total_RD_Expenditure,Published_Industry,07_Metal product manufacturing,2025,89,,NZ Dollars (millions),12,13.7
+_01_Total_RD_Expenditure,Published_Industry,08_Machinery and equipment manufacturing,2021,461,,NZ Dollars (millions),12,10
+_01_Total_RD_Expenditure,Published_Industry,08_Machinery and equipment manufacturing,2022,538,,NZ Dollars (millions),12,8.2
+_01_Total_RD_Expenditure,Published_Industry,08_Machinery and equipment manufacturing,2023,640,,NZ Dollars (millions),12,8.1
+_01_Total_RD_Expenditure,Published_Industry,08_Machinery and equipment manufacturing,2024,716,,NZ Dollars (millions),12,9.5
+_01_Total_RD_Expenditure,Published_Industry,08_Machinery and equipment manufacturing,2025,690,,NZ Dollars (millions),12,7.8
+_01_Total_RD_Expenditure,Published_Industry,09_Other manufacturing,2021,21,,NZ Dollars (millions),12,33.1
+_01_Total_RD_Expenditure,Published_Industry,09_Other manufacturing,2022,30,,NZ Dollars (millions),12,37.9
+_01_Total_RD_Expenditure,Published_Industry,09_Other manufacturing,2023,29,,NZ Dollars (millions),12,16.1
+_01_Total_RD_Expenditure,Published_Industry,09_Other manufacturing,2024,34,,NZ Dollars (millions),12,14.9
+_01_Total_RD_Expenditure,Published_Industry,09_Other manufacturing,2025,35,,NZ Dollars (millions),12,18.7
+_01_Total_RD_Expenditure,Published_Industry,10_Wholesale trade,2021,188,,NZ Dollars (millions),12,17
+_01_Total_RD_Expenditure,Published_Industry,10_Wholesale trade,2022,192,,NZ Dollars (millions),12,10.5
+_01_Total_RD_Expenditure,Published_Industry,10_Wholesale trade,2023,223,,NZ Dollars (millions),12,13.8
+_01_Total_RD_Expenditure,Published_Industry,10_Wholesale trade,2024,173,,NZ Dollars (millions),12,11
+_01_Total_RD_Expenditure,Published_Industry,10_Wholesale trade,2025,206,,NZ Dollars (millions),12,29
+_01_Total_RD_Expenditure,Published_Industry,11_Scientific research and technical services,2021,202,,NZ Dollars (millions),12,20.8
+_01_Total_RD_Expenditure,Published_Industry,11_Scientific research and technical services,2022,320,,NZ Dollars (millions),12,11.6
+_01_Total_RD_Expenditure,Published_Industry,11_Scientific research and technical services,2023,382,,NZ Dollars (millions),12,12.6
+_01_Total_RD_Expenditure,Published_Industry,11_Scientific research and technical services,2024,465,,NZ Dollars (millions),12,20.7
+_01_Total_RD_Expenditure,Published_Industry,11_Scientific research and technical services,2025,420,,NZ Dollars (millions),12,10
+_01_Total_RD_Expenditure,Published_Industry,12_Computer services,2021,968,,NZ Dollars (millions),12,10.3
+_01_Total_RD_Expenditure,Published_Industry,12_Computer services,2022,1063,,NZ Dollars (millions),12,11.8
+_01_Total_RD_Expenditure,Published_Industry,12_Computer services,2023,1081,,NZ Dollars (millions),12,12.6
+_01_Total_RD_Expenditure,Published_Industry,12_Computer services,2024,1157,,NZ Dollars (millions),12,12.9
+_01_Total_RD_Expenditure,Published_Industry,12_Computer services,2025,1126,,NZ Dollars (millions),12,10.2
+_01_Total_RD_Expenditure,Published_Industry,13_Other services,2021,645,,NZ Dollars (millions),4 and 12,11.2
+_01_Total_RD_Expenditure,Published_Industry,13_Other services,2022,643,,NZ Dollars (millions),4 and 12,15.4
+_01_Total_RD_Expenditure,Published_Industry,13_Other services,2023,821,R,NZ Dollars (millions),4 and 12,20.7
+_01_Total_RD_Expenditure,Published_Industry,13_Other services,2024,851,R,NZ Dollars (millions),4 and 12,17.9
+_01_Total_RD_Expenditure,Published_Industry,13_Other services,2025,980,,NZ Dollars (millions),4 and 12,14.7
+_01_Total_RD_Expenditure,Published_Industry,14_Scientific research,2021,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,14_Scientific research,2022,800,,NZ Dollars (millions),3 and 12,0
+_01_Total_RD_Expenditure,Published_Industry,14_Scientific research,2023,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,14_Scientific research,2024,936,,NZ Dollars (millions),3 and 12,0
+_01_Total_RD_Expenditure,Published_Industry,14_Scientific research,2025,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,15_Other government research,2021,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,15_Other government research,2022,100,,NZ Dollars (millions),3 and 12,20.3
+_01_Total_RD_Expenditure,Published_Industry,15_Other government research,2023,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,15_Other government research,2024,103,,NZ Dollars (millions),3 and 12,28.4
+_01_Total_RD_Expenditure,Published_Industry,15_Other government research,2025,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,16_Higher Education,2021,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,16_Higher Education,2022,1254,,NZ Dollars (millions),3 and 12,0
+_01_Total_RD_Expenditure,Published_Industry,16_Higher Education,2023,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Published_Industry,16_Higher Education,2024,1349,,NZ Dollars (millions),3 and 12,0
+_01_Total_RD_Expenditure,Published_Industry,16_Higher Education,2025,...,,NZ Dollars (millions),3 and 12,...
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2016,1602,,NZ Dollars (millions),1 and 12,6.3
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2018,2134,,NZ Dollars (millions),1 and 12,12
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2019,2427,,NZ Dollars (millions),1 and 12,6.2
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2020,2731,,NZ Dollars (millions),1 and 12,6
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2021,2867,,NZ Dollars (millions),1 and 12,5.1
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2022,3182,,NZ Dollars (millions),1 and 12,5.6
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2023,3690,R,NZ Dollars (millions),1 and 12,6.5
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2024,4073,R,NZ Dollars (millions),1 and 12,7.6
+_01_Total_RD_Expenditure,Sector,01_Business Sector,2025,4088,,NZ Dollars (millions),1 and 12,5.5
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2016,658,,NZ Dollars (millions),1 and 2 and 3 and 12,3.6
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2018,828,,NZ Dollars (millions),1 and 2 and 3 and 12,8
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2019,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2020,802,,NZ Dollars (millions),1 and 2 and 3 and 12,3.1
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2022,900,,NZ Dollars (millions),1 and 2 and 3 and 12,2.3
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2024,1038,,NZ Dollars (millions),1 and 2 and 3 and 12,2.8
+_01_Total_RD_Expenditure,Sector,02_Government Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2016,877,,NZ Dollars (millions),1 and 2 and 3 and 12,0
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2018,960,,NZ Dollars (millions),1 and 2 and 3 and 12,0
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2019,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2020,1202,,NZ Dollars (millions),1 and 2 and 3 and 12,0
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2022,1254,,NZ Dollars (millions),1 and 2 and 3 and 12,0
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2024,1349,,NZ Dollars (millions),1 and 2 and 3 and 12,0
+_01_Total_RD_Expenditure,Sector,03_Higher Education Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12,...
+_01_Total_RD_Expenditure,Total,Total,2016,3136,,NZ Dollars (millions),12,3.3
+_01_Total_RD_Expenditure,Total,Total,2018,3922,,NZ Dollars (millions),12,6.7
+_01_Total_RD_Expenditure,Total,Total,2019,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,Total,Total,2020,4734,,NZ Dollars (millions),12,3.5
+_01_Total_RD_Expenditure,Total,Total,2021,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,Total,Total,2022,5336,,NZ Dollars (millions),12,3.3
+_01_Total_RD_Expenditure,Total,Total,2023,...,,NZ Dollars (millions),12,...
+_01_Total_RD_Expenditure,Total,Total,2024,6460,R,NZ Dollars (millions),12,4.8
+_01_Total_RD_Expenditure,Total,Total,2025,...,,NZ Dollars (millions),12,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2020,1515,,NZ Dollars (millions),1 and 12 and 28,5.4
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2021,1688,,NZ Dollars (millions),1 and 12 and 28,5.4
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2022,1983,,NZ Dollars (millions),1 and 12 and 28,6.2
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2023,2249,R,NZ Dollars (millions),1 and 12 and 28,6.8
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2024,2336,R,NZ Dollars (millions),1 and 12 and 28,8.8
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,01_Business Sector,2025,2390,,NZ Dollars (millions),1 and 12 and 28,5.9
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2020,314,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,3.9
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2022,343,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,3.6
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2024,382,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,3.9
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,02_Government Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2020,620,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,0
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2022,697,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,0
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2024,725,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,0
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Sector,03_Higher Education Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2020,2449,,NZ Dollars (millions),12 and 28,3.4
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2021,...,,NZ Dollars (millions),12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2022,3023,,NZ Dollars (millions),12 and 28,4.1
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2023,...,,NZ Dollars (millions),12 and 28,...
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2024,3442,R,NZ Dollars (millions),12 and 28,6
+_02_Current_and_Capital_Expenditure:_Wages_and_Salaries,Total,Total,2025,...,,NZ Dollars (millions),12 and 28,...
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,01_Primary,2024,102,,Number of enterprises,6 and 12 and 13,10.7
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,01_Primary,2025,111,,Number of enterprises,6 and 12 and 13,8.9
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,02_Food_Manufacturing,2024,120,,Number of enterprises,6 and 12 and 13,7
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,02_Food_Manufacturing,2025,114,,Number of enterprises,6 and 12 and 13,7.6
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,03_Beverage and tobacco manufacturing,2024,21,,Number of enterprises,3 and 6 and 12 and 13,18.5
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,03_Beverage and tobacco manufacturing,2025,30,,Number of enterprises,3 and 6 and 12 and 13,14.4
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2024,30,,Number of enterprises,3 and 6 and 12 and 13,12.3
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2025,30,,Number of enterprises,3 and 6 and 12 and 13,11.8
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2024,123,,Number of enterprises,6 and 12 and 13,6.2
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2025,123,,Number of enterprises,6 and 12 and 13,6.4
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,06_Non-metallic mineral product manufacturing,2024,15,,Number of enterprises,3 and 6 and 12 and 13,26.3
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,06_Non-metallic mineral product manufacturing,2025,15,,Number of enterprises,3 and 6 and 12 and 13,18.6
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,07_Metal product manufacturing,2024,75,,Number of enterprises,6 and 12 and 13,6.5
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,07_Metal product manufacturing,2025,60,,Number of enterprises,6 and 12 and 13,7.4
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,08_Machinery and equipment manufacturing,2024,237,,Number of enterprises,6 and 12 and 13,3.7
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,08_Machinery and equipment manufacturing,2025,240,,Number of enterprises,6 and 12 and 13,3.5
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,09_Other manufacturing,2024,81,,Number of enterprises,6 and 12 and 13,7.3
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,09_Other manufacturing,2025,63,,Number of enterprises,6 and 12 and 13,9
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,10_Wholesale trade,2024,201,,Number of enterprises,6 and 12 and 13,6
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,10_Wholesale trade,2025,201,,Number of enterprises,6 and 12 and 13,5.8
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,11_Scientific research and technical services,2024,222,,Number of enterprises,6 and 12 and 13,4.8
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,11_Scientific research and technical services,2025,204,,Number of enterprises,6 and 12 and 13,4.9
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,12_Computer services,2024,432,,Number of enterprises,6 and 12 and 13,3.6
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,12_Computer services,2025,429,,Number of enterprises,6 and 12 and 13,3.5
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,13_Other services,2024,627,,Number of enterprises,4 and 6 and 12 and 13,3.6
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,13_Other services,2025,648,,Number of enterprises,4 and 6 and 12 and 13,3.2
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,14_Scientific research,2024,9,,Number of enterprises,3 and 6 and 12 and 13,0
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,14_Scientific research,2025,...,,Number of enterprises,3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,15_Other government research,2024,33,,Number of enterprises,3 and 6 and 12 and 13,14.2
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,15_Other government research,2025,...,,Number of enterprises,3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,16_Higher Education,2024,9,,Number of enterprises,3 and 6 and 12 and 13,0
+_05_Number_of_enterprises_performing_internal_RD,Published_Industry,16_Higher Education,2025,...,,Number of enterprises,3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2020,2316,,Number of enterprises,1 and 6 and 12 and 13,1.7
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2021,2343,,Number of enterprises,1 and 6 and 12 and 13,1.6
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2022,2340,,Number of enterprises,1 and 6 and 12 and 13,1.8
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2023,2286,,Number of enterprises,1 and 6 and 12 and 13,1.8
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2024,2283,,Number of enterprises,1 and 6 and 12 and 13,1.7
+_05_Number_of_enterprises_performing_internal_RD,Sector,01_Business Sector,2025,2265,,Number of enterprises,1 and 6 and 12 and 13,1.6
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2020,45,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,11
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2021,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2022,42,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,8.6
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2023,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2024,45,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,11.2
+_05_Number_of_enterprises_performing_internal_RD,Sector,02_Government Sector,2025,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2020,9,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,0
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2021,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2022,6,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,0
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2023,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2024,9,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,0
+_05_Number_of_enterprises_performing_internal_RD,Sector,03_Higher Education Sector,2025,...,,Number of enterprises,1 and 2 and 3 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,01_Zero employees,2024,213,,Number of enterprises,5 and 6 and 12 and 13,6.5
+_05_Number_of_enterprises_performing_internal_RD,Size,01_Zero employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,02_1 to 9 employees,2024,666,,Number of enterprises,5 and 6 and 12 and 13,3.1
+_05_Number_of_enterprises_performing_internal_RD,Size,02_1 to 9 employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,03_10 to 19 employees,2024,393,,Number of enterprises,5 and 6 and 12 and 13,3.9
+_05_Number_of_enterprises_performing_internal_RD,Size,03_10 to 19 employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,04_20 to 49 employees,2024,432,,Number of enterprises,5 and 6 and 12 and 13,3.7
+_05_Number_of_enterprises_performing_internal_RD,Size,04_20 to 49 employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,05_50 to 99 employees,2024,252,,Number of enterprises,5 and 6 and 12 and 13,4.5
+_05_Number_of_enterprises_performing_internal_RD,Size,05_50 to 99 employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Size,06_100 or more employees,2024,378,,Number of enterprises,5 and 6 and 12 and 13,3.2
+_05_Number_of_enterprises_performing_internal_RD,Size,06_100 or more employees,2025,...,,Number of enterprises,5 and 6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2020,2367,,Number of enterprises,6 and 12 and 13,1.6
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2021,...,,Number of enterprises,6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2022,2391,,Number of enterprises,6 and 12 and 13,1.8
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2023,...,,Number of enterprises,6 and 12 and 13,...
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2024,2337,,Number of enterprises,6 and 12 and 13,1.6
+_05_Number_of_enterprises_performing_internal_RD,Total,Total,2025,...,,Number of enterprises,6 and 12 and 13,...
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2020,344,,NZ Dollars (millions),1 and 12 and 28,18.5
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2021,336,,NZ Dollars (millions),1 and 12 and 28,14.9
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2022,375,,NZ Dollars (millions),1 and 12 and 28,17.6
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2023,472,,NZ Dollars (millions),1 and 12 and 28,14.5
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2024,640,,NZ Dollars (millions),1 and 12 and 28,25.7
+_09_Source_of_Funds:_Overseas,Sector,01_Business Sector,2025,755,,NZ Dollars (millions),1 and 12 and 28,14.9
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2020,42,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,17.1
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2022,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2024,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09_Source_of_Funds:_Overseas,Sector,02_Government Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2020,40,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,0
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2022,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2024,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09_Source_of_Funds:_Overseas,Sector,03_Higher Education Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09_Source_of_Funds:_Overseas,Total,Total,2020,426,,NZ Dollars (millions),12 and 28,15
+_09_Source_of_Funds:_Overseas,Total,Total,2021,...,,NZ Dollars (millions),12 and 28,...
+_09_Source_of_Funds:_Overseas,Total,Total,2022,450,,NZ Dollars (millions),12 and 28,14.7
+_09_Source_of_Funds:_Overseas,Total,Total,2023,...,,NZ Dollars (millions),12 and 28,...
+_09_Source_of_Funds:_Overseas,Total,Total,2024,741,,NZ Dollars (millions),12 and 28,22.2
+_09_Source_of_Funds:_Overseas,Total,Total,2025,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2020,261,,NZ Dollars (millions),1 and 12 and 28,22.4
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2021,273,,NZ Dollars (millions),1 and 12 and 28,16.1
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2022,C,,NZ Dollars (millions),1 and 12 and 28,C
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2023,402,,NZ Dollars (millions),1 and 12 and 28,13.6
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2024,C,,NZ Dollars (millions),1 and 12 and 28,C
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,01_Business Sector,2025,659,,NZ Dollars (millions),1 and 12 and 28,15
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2020,28,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,17.2
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2022,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2024,C,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,C
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,02_Government Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2020,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2021,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2022,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2023,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2024,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Sector,03_Higher Education Sector,2025,...,,NZ Dollars (millions),1 and 2 and 3 and 12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2020,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2021,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2022,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2023,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2024,...,,NZ Dollars (millions),12 and 28,...
+_09a_Source_of_Funds:_Overseas:_Overseas_organisation_in_the_same_group,Total,Total,2025,...,,NZ Dollars (millions),12 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,01_Primary,2024,780,,Number of employees,14 and 28,31.6
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,01_Primary,2025,570,,Number of employees,14 and 28,31.8
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,02_Food_Manufacturing,2024,910,R,Number of employees,14 and 28,62.7
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,02_Food_Manufacturing,2025,780,,Number of employees,14 and 28,13.6
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,03_Beverage and tobacco manufacturing,2024,80,,Number of employees,3 and 14 and 28,9.9
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,03_Beverage and tobacco manufacturing,2025,80,,Number of employees,3 and 14 and 28,12.5
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2024,110,,Number of employees,3 and 14 and 28,14.7
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,"04_Textiles, clothing, footwear, and leather manufacturing",2025,100,,Number of employees,3 and 14 and 28,17.1
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2024,360,,Number of employees,14 and 28,11.6
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,"05_Petroleum, coal, chemical, and associated product",2025,450,,Number of employees,14 and 28,14.9
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,06_Non-metallic mineral product manufacturing,2024,60,,Number of employees,3 and 14 and 28,58.3
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,06_Non-metallic mineral product manufacturing,2025,80,,Number of employees,3 and 14 and 28,72.9
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,07_Metal product manufacturing,2024,290,,Number of employees,14 and 28,15.7
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,07_Metal product manufacturing,2025,260,,Number of employees,14 and 28,16.1
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,08_Machinery and equipment manufacturing,2024,3700,,Number of employees,14 and 28,8.3
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,08_Machinery and equipment manufacturing,2025,3800,,Number of employees,14 and 28,6.8
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,09_Other manufacturing,2024,170,,Number of employees,14 and 28,12.8
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,09_Other manufacturing,2025,180,,Number of employees,14 and 28,12.1
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,10_Wholesale trade,2024,880,,Number of employees,14 and 28,13.3
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,10_Wholesale trade,2025,810,,Number of employees,14 and 28,29.8
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,11_Scientific research and technical services,2024,2400,,Number of employees,14 and 28,22.6
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,11_Scientific research and technical services,2025,1700,,Number of employees,14 and 28,14.3
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,12_Computer services,2024,7000,,Number of employees,14 and 28,11.5
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,12_Computer services,2025,6300,,Number of employees,14 and 28,10.2
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,13_Other services,2024,4300,R,Number of employees,4 and 14 and 28,19.4
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,13_Other services,2025,4700,,Number of employees,4 and 14 and 28,14.1
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,14_Scientific research,2024,2800,,Number of employees,3 and 14 and 28,0
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,14_Scientific research,2025,...,,Number of employees,3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,15_Other government research,2024,720,,Number of employees,3 and 14 and 28,13.7
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,15_Other government research,2025,...,,Number of employees,3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,16_Higher Education,2024,17000,,Number of employees,3 and 14 and 28,0
+_25_Personnel_by_Occupation:_FTE:_Total,Published_Industry,16_Higher Education,2025,...,,Number of employees,3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2020,17000,,Number of employees,1 and 14 and 28,5.6
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2021,19000,,Number of employees,1 and 14 and 28,4.9
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2022,20000,,Number of employees,1 and 14 and 28,6
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2023,21000,,Number of employees,1 and 14 and 28,5.8
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2024,21000,,Number of employees,1 and 14 and 28,7
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,01_Business Sector,2025,19000,,Number of employees,1 and 14 and 28,5.3
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2020,3600,,Number of employees,1 and 2 and 3 and 14 and 28,4.8
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2021,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2022,3800,,Number of employees,1 and 2 and 3 and 14 and 28,2.8
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2023,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2024,3500,,Number of employees,1 and 2 and 3 and 14 and 28,2.8
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,02_Government Sector,2025,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2020,18000,,Number of employees,1 and 2 and 3 and 14 and 28,0
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2021,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2022,15000,,Number of employees,1 and 2 and 3 and 14 and 28,0
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2023,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2024,17000,,Number of employees,1 and 2 and 3 and 14 and 28,0
+_25_Personnel_by_Occupation:_FTE:_Total,Sector,03_Higher Education Sector,2025,...,,Number of employees,1 and 2 and 3 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,01_Zero employees,2024,780,,Number of employees,5 and 14 and 28,58.9
+_25_Personnel_by_Occupation:_FTE:_Total,Size,01_Zero employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,02_1 to 9 employees,2024,1800,,Number of employees,5 and 14 and 28,6.6
+_25_Personnel_by_Occupation:_FTE:_Total,Size,02_1 to 9 employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,03_10 to 19 employees,2024,1800,,Number of employees,5 and 14 and 28,8.8
+_25_Personnel_by_Occupation:_FTE:_Total,Size,03_10 to 19 employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,04_20 to 49 employees,2024,3000,,Number of employees,5 and 14 and 28,8.8
+_25_Personnel_by_Occupation:_FTE:_Total,Size,04_20 to 49 employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,05_50 to 99 employees,2024,2400,,Number of employees,5 and 14 and 28,11.4
+_25_Personnel_by_Occupation:_FTE:_Total,Size,05_50 to 99 employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Size,06_100 or more employees,2024,32000,,Number of employees,5 and 14 and 28,3.2
+_25_Personnel_by_Occupation:_FTE:_Total,Size,06_100 or more employees,2025,...,,Number of employees,5 and 14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2020,39000,,Number of employees,14 and 28,2.5
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2021,...,,Number of employees,14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2022,38000,,Number of employees,14 and 28,3.1
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2023,...,,Number of employees,14 and 28,...
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2024,42000,,Number of employees,14 and 28,3.5
+_25_Personnel_by_Occupation:_FTE:_Total,Total,Total,2025,...,,Number of employees,14 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2020,753,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.7
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2021,747,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.6
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2022,768,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.9
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2023,771,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.9
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2024,726,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.6
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,01_Business Sector,2025,747,,Number of enterprises,1 and 6 and 13 and 27 and 28,3.4
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2020,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2021,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2022,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2023,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2024,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,02_Government Sector,2025,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2020,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2021,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2022,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2023,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2024,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Sector,03_Higher Education Sector,2025,...,,Number of enterprises,1 and 2 and 3 and 6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2020,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2021,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2022,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2023,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2024,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_41_Main_reason_for_carrying_out_or_funding_RD:_To_maintain_position_in_the_market,Total,Total,2025,...,,Number of enterprises,6 and 13 and 27 and 28,...
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2016,0.13,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2017,0.15,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2018,0.15,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2019,0.17,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2020,0.21,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2021,0.21,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2022,0.22,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2023,0.25,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2017,0.94,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2019,0.91,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2021,0.88,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2023,0.91,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2016,2.94,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2017,3.23,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2018,3.43,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2019,3.5,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2020,3.58,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2021,3.64,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2022,3.85,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2023,3.91,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2024,4.17,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2016,0.63,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2018,0.73,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2019,0.79,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2020,0.84,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2021,0.87,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2022,0.89,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2023,0.94,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2024,0.98,R,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2025,0.95,,Percentage of GDP,1 and 12 and 32,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2016,1.65,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2017,1.69,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2018,1.76,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2019,1.82,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2020,1.94,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2021,1.95,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2022,1.96,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2023,1.98,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2024,2,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2016,1.2,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2017,1.12,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2018,1.08,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2019,1.15,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2020,1.37,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2021,1.24,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2022,1.16,R,Percentage of GDP,33 and 34,..
+_92_Business_Sector_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2023,1.32,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2016,0.53,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2017,0.56,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2018,0.49,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2019,0.48,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2020,0.54,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2021,0.52,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2022,0.55,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Argentina,2023,0.6,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2017,1.79,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2019,1.79,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2021,1.66,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Australia,2023,1.68,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2016,3.79,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2017,4.07,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2018,4.27,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2019,4.36,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2020,4.52,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2021,4.6,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2022,4.85,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2023,4.94,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Korea,2024,5.13,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2016,1.23,R,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2018,1.35,R,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2019,...,,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2020,1.46,R,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2021,...,,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2022,1.49,R,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2023,...,,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2024,1.55,R,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,New Zealand,2025,...,,Percentage of GDP,12 and 32,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2016,2.36,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2017,2.4,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2018,2.47,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2019,2.54,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2020,2.7,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2021,2.68,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2022,2.67,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2023,2.7,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,OECD - Total,2024,2.72,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2016,2.07,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2017,1.9,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2018,1.81,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2019,1.89,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2020,2.16,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2021,1.94,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2022,1.81,R,Percentage of GDP,33 and 34,..
+_95_Total_RD_Expenditure_as_a_proportion_of_GDP,Country,Singapore,2023,2.03,R,Percentage of GDP,33 and 34,..

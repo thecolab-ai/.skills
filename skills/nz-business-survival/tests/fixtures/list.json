@@ -1,0 +1,29 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "New Zealand business demography statistics: At February 2026",
+   "PageLink": "/information-releases/new-zealand-business-demography-statistics-at-february-2026/",
+   "PageDate": "2026-10-30 10:45:00"
+  },
+  {
+   "Title": "New Zealand business demography statistics: At February 2025",
+   "PageLink": "/information-releases/new-zealand-business-demography-statistics-at-february-2025/",
+   "PageDate": "2025-10-30 10:45:00"
+  },
+  {
+   "Title": "Nearly 1,000 more big businesses now than two decades ago",
+   "PageLink": "/news/nearly-1000-more-big-businesses-now-than-two-decades-ago/",
+   "PageDate": "2020-10-29 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 2,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

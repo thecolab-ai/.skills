@@ -1,0 +1,10 @@
+﻿"site","site_classification","council","airshed","pollutant","likelihood","slope","lower_ci","upper_ci"
+"Glen Eden","Residential","Auckland Council","Glen Eden","NO2","Indeterminate",-0.107,-0.214,0.032
+"Henderson","Residential","Auckland Council","Henderson","NO2","Decreasing",-0.485,-0.62,-0.336
+"Masterton West","Residential","Greater Wellington Regional Council","Masterton","NO2","Decreasing",-0.217,-0.249,-0.188
+"Patumāhoe","Background","Auckland Council","Patumāhoe","NO2","Indeterminate",-0.006,-0.083,0.094
+"Penrose","Residential","Auckland Council","Penrose","NO2","Decreasing",-0.9,-1.089,-0.744
+"Queen St","Traffic","Auckland Council","Auckland CBD","NO2","Decreasing",-2.606,-3.755,-1.557
+"Takapuna","Traffic","Auckland Council","Takapuna","NO2","Decreasing",-0.686,-0.855,-0.508
+"Upper Hutt at Savage Park","Residential","Greater Wellington Regional Council","Upper Hutt","NO2","Decreasing",-0.217,-0.27,-0.161
+"Wellington Central","Traffic","Greater Wellington Regional Council","Wellington City","NO2","Decreasing",-0.581,-0.643,-0.5

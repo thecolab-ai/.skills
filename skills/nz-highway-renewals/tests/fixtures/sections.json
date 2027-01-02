@@ -1,0 +1,184 @@
+{
+ "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/ForwardWorks_ProgrammeDetails_view/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "ForwardWorks_ProgrammeDetails",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "lane",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "locFrom",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "locTo",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "laneLength",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "sectionID",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "SH",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "RS",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "treatmentCategory",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "dateLoaded",
+    "type": "esriFieldTypeDate"
+   },
+   {
+    "name": "financialYear",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "networkName",
+    "type": "esriFieldTypeString"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1796059479435
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 40824,
+    "lane": "All",
+    "locFrom": 930,
+    "locTo": 1417,
+    "laneLength": 974,
+    "sectionID": 368,
+    "SH": "35",
+    "RS": "321",
+    "treatmentCategory": "Pavement Rehabilitation",
+    "dateLoaded": 1796058837016,
+    "financialYear": "28/29",
+    "networkName": "TAIRAWHITI"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       178.07313,
+       -38.68376
+      ],
+      [
+       178.07074,
+       -38.68771
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 40835,
+    "lane": "All",
+    "locFrom": 4136,
+    "locTo": 4361,
+    "laneLength": 450,
+    "sectionID": 368,
+    "SH": "35",
+    "RS": "321",
+    "treatmentCategory": "Pavement Rehabilitation",
+    "dateLoaded": 1796058837025,
+    "financialYear": "27/28",
+    "networkName": "TAIRAWHITI"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       178.04911,
+       -38.67817
+      ],
+      [
+       178.04732,
+       -38.67675
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 40837,
+    "lane": "All",
+    "locFrom": 4361,
+    "locTo": 4596,
+    "laneLength": 470,
+    "sectionID": 368,
+    "SH": "35",
+    "RS": "321",
+    "treatmentCategory": "Pavement Rehabilitation",
+    "dateLoaded": 1796058837026,
+    "financialYear": "27/28",
+    "networkName": "TAIRAWHITI"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       178.04732,
+       -38.67675
+      ],
+      [
+       178.0451,
+       -38.67554
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 40839,
+    "lane": "All",
+    "locFrom": 4596,
+    "locTo": 4642,
+    "laneLength": 92,
+    "sectionID": 368,
+    "SH": "35",
+    "RS": "321",
+    "treatmentCategory": "Pavement Rehabilitation",
+    "dateLoaded": 1796058837028,
+    "financialYear": "27/28",
+    "networkName": "TAIRAWHITI"
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       178.04511,
+       -38.67554
+      ],
+      [
+       178.04466,
+       -38.67531
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

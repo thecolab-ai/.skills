@@ -1,0 +1,100 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     178.439285278,
+     -37.520290375
+    ]
+   },
+   "properties": {
+    "publicID": "2026p980567",
+    "time": "2026-12-29T19:26:33.926Z",
+    "depth": 10,
+    "magnitude": 2.4242047132647255,
+    "mmi": 3,
+    "locality": "10 km north-east of Te Araroa",
+    "quality": "deleted"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     175.07333374,
+     -39.883888245
+    ]
+   },
+   "properties": {
+    "publicID": "2026p978526",
+    "time": "2026-12-29T01:18:41.501Z",
+    "depth": 10,
+    "magnitude": 2.2157152851240536,
+    "mmi": 3,
+    "locality": "5 km north of Whanganui",
+    "quality": "deleted"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     165.266311646,
+     -47.260658264
+    ]
+   },
+   "properties": {
+    "publicID": "2026p976927",
+    "time": "2026-12-28T11:06:32.436Z",
+    "depth": 33,
+    "magnitude": 4.583607216956125,
+    "mmi": 3,
+    "locality": "130 km north-west of Snares Islands",
+    "quality": "best"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     175.307754517,
+     -39.242347717
+    ]
+   },
+   "properties": {
+    "publicID": "2026p966368",
+    "time": "2026-12-24T13:21:13.315Z",
+    "depth": 13.316264152526855,
+    "magnitude": 4.112463543991554,
+    "mmi": 4,
+    "locality": "20 km north-west of Ohakune",
+    "quality": "best"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     168.378494263,
+     -44.355358124
+    ]
+   },
+   "properties": {
+    "publicID": "2026p960497",
+    "time": "2026-12-22T09:13:13.651Z",
+    "depth": 5,
+    "magnitude": 4.383144555553328,
+    "mmi": 3,
+    "locality": "50 km north-east of Milford Sound",
+    "quality": "best"
+   }
+  }
+ ]
+}

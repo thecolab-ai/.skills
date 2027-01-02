@@ -1,0 +1,37 @@
+{
+ "Title": "Agricultural production statistics: Year to June 2022 (final)",
+ "PageDate": "2023-05-22 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Agricultural production statistics: Year to June 2022 (final) -- download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Agricultural production statistics: Year to June 2022 (final) – revised",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2022-final/Download-data/agricultural-production-statistics-year-to-June-2022-final-revised.xlsx"
+    },
+    {
+     "Title": "Agricultural production statistics: Year to June 2022 (final) – farm practice counts by region, territorial authority, and farm type",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2022-final/Download-data/agricultural-production-statistics-year-to-june-2022-final-farm-practice-counts-by-region-territorial-authority-and-farm-type.xlsx"
+    },
+    {
+     "Title": "Agricultural production statistics: Year to June 2022 (final) – Māori-owned farms – revised",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2022-final/Download-data/agricultural-production-statistics-year-to-june-2022-final-maori-owned-farms-revised.xlsx"
+    },
+    {
+     "Title": "Agricultural production statistics: Year to June 2022 (final) – results by regional council, territorial authority, and farm type – revised",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2022-final/Download-data/agricultural-production-statistics-year-to-june-2022-final-results-by-regional-territorial-authority-and-farm-type-revised.xlsx"
+    },
+    {
+     "Title": "Agricultural production statistics: Year to June 2022 (final) – farm counts by farm size, region, territorial authority, and farm type",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2022-final/Download-data/agricultural-production-statistics-year-to-june-2022-final-farm-counts-by-farm-size-region-territorial-authority-and-farm-type.xlsx"
+    }
+   ]
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2022 (final) -- next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2><p><em>Agricultural production statistics: June 2023 (provisional)</em> will be released on 6 December 2023.</p>"
+  }
+ ]
+}

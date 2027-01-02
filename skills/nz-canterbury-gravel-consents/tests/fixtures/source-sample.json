@@ -1,0 +1,575 @@
+{
+ "area": {
+  "layer": {
+   "name": "Consented Activities - Gravel Excavation Area (Active)",
+   "geometryType": "esriGeometryPolygon",
+   "maxRecordCount": 1000,
+   "fields": [
+    {
+     "name": "ConsentNo",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ConsentType",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ConsentStatus",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Location",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "fmDate",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Expires",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "RiverLocationDesc",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "MaxSiteVolumePerYear",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "MaxConsentVolumePerYear",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "MaxVolumeOverConsentLife",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "CeaseExcavationDate",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "GIS_TerritorialAuthority",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "GIS_Catchment",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "LINK",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 9986,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Hanmer River Site A",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 500,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 5000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462000 - Hanmer River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 9991,
+     "ConsentNo": "CRC222649",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Nape Nape Road, Hurunui",
+     "RiverLocationDesc": "Blythe River",
+     "fmDate": 1654560000000,
+     "Expires": 1830211200000,
+     "CeaseExcavationDate": 1827532800000,
+     "MaxSiteVolumePerYear": 2000,
+     "MaxConsentVolumePerYear": 2000,
+     "MaxVolumeOverConsentLife": 10000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6520000 - Blyth River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC222649"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10021,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Percival River Site A",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 5000,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 25000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462100 - Percival River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10023,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Percival River B",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 400,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 2000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462100 - Percival River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10037,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Dog Stream B",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 2000,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 4000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462120 - Dog Stream",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10044,
+     "ConsentNo": "CRC137341",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Lake Pukaki",
+     "RiverLocationDesc": "Lake Pukaki",
+     "fmDate": 1375315200000,
+     "Expires": 2479852800000,
+     "CeaseExcavationDate": 2480457600000,
+     "MaxSiteVolumePerYear": 3000,
+     "MaxConsentVolumePerYear": 3000,
+     "MaxVolumeOverConsentLife": 3000,
+     "GIS_TerritorialAuthority": "Mackenzie District",
+     "GIS_Catchment": "7117100 - Lake Pukaki",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC137341"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10092,
+     "ConsentNo": "CRC222649",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Nape Nape Road, Hurunui",
+     "RiverLocationDesc": "Blythe River",
+     "fmDate": 1654560000000,
+     "Expires": 1830211200000,
+     "CeaseExcavationDate": 1827532800000,
+     "MaxSiteVolumePerYear": 2000,
+     "MaxConsentVolumePerYear": 2000,
+     "MaxVolumeOverConsentLife": 10000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6520000 - Blyth River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC222649"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10106,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Dog Stream A",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 400,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 4000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462120 - Dog Stream",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10124,
+     "ConsentNo": "CRC231354",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Cooks Road, Waimakariri River",
+     "RiverLocationDesc": "Waimakariri RIver - Cooks Road",
+     "fmDate": 1658361600000,
+     "Expires": 1830211200000,
+     "CeaseExcavationDate": 1797811200000,
+     "MaxSiteVolumePerYear": 10000,
+     "MaxConsentVolumePerYear": 10000,
+     "MaxVolumeOverConsentLife": 50000,
+     "GIS_TerritorialAuthority": "Selwyn District, Waimakariri District",
+     "GIS_Catchment": "6640000 - Waimakariri River, 6650100 - Waimakariri Water Race",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC231354"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10143,
+     "ConsentNo": "CRC137341",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Lake Pukaki",
+     "RiverLocationDesc": "Lake Pukaki",
+     "fmDate": 1375315200000,
+     "Expires": 2479852800000,
+     "CeaseExcavationDate": 2480457600000,
+     "MaxSiteVolumePerYear": 21000,
+     "MaxConsentVolumePerYear": 10000,
+     "MaxVolumeOverConsentLife": 10000,
+     "GIS_TerritorialAuthority": "Mackenzie District",
+     "GIS_Catchment": "7117100 - Lake Pukaki",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC137341"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10649,
+     "ConsentNo": "CRC272175",
+     "ConsentType": "Permitted Activity (s13)",
+     "ConsentStatus": "Application in Process",
+     "Location": "Ashley River, d/s of SH1 Bridge",
+     "RiverLocationDesc": "Ashley River, d/s of SH1 Bridge",
+     "fmDate": null,
+     "Expires": null,
+     "CeaseExcavationDate": 1841097600000,
+     "MaxSiteVolumePerYear": 39600,
+     "MaxConsentVolumePerYear": 39600,
+     "MaxVolumeOverConsentLife": 39600,
+     "GIS_TerritorialAuthority": "Waimakariri District",
+     "GIS_Catchment": "6620000 - Ashley River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC272175"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10718,
+     "ConsentNo": "CRC272696",
+     "ConsentType": "Permitted Activity (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Eyre River, d/s of Wolffs Road",
+     "RiverLocationDesc": "Eyre River, d/s of Wolffs Road",
+     "fmDate": 1797379200000,
+     "Expires": 1844726400000,
+     "CeaseExcavationDate": 1844726400000,
+     "MaxSiteVolumePerYear": 500,
+     "MaxConsentVolumePerYear": 500,
+     "MaxVolumeOverConsentLife": 500,
+     "GIS_TerritorialAuthority": "Waimakariri District",
+     "GIS_Catchment": "6650200 - Waimakariri Water Race",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC272696"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10724,
+     "ConsentNo": "CRC272697",
+     "ConsentType": "Permitted Activity (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Hinds River, d/s of Boundary Road",
+     "RiverLocationDesc": "Hinds River, d/s of Boundary Road",
+     "fmDate": 1797811200000,
+     "Expires": 1845158400000,
+     "CeaseExcavationDate": 1845158400000,
+     "MaxSiteVolumePerYear": 2000,
+     "MaxConsentVolumePerYear": 2000,
+     "MaxVolumeOverConsentLife": 2000,
+     "GIS_TerritorialAuthority": "Ashburton District",
+     "GIS_Catchment": "6910000 - Hinds River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC272697"
+    }
+   }
+  ]
+ },
+ "point": {
+  "layer": {
+   "name": "Consented Activities - Gravel Excavation (Active)",
+   "geometryType": "esriGeometryPoint",
+   "maxRecordCount": 1000,
+   "fields": [
+    {
+     "name": "ConsentNo",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ConsentType",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ConsentStatus",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Location",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "fmDate",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Expires",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "RiverLocationDesc",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "MaxSiteVolumePerYear",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "MaxConsentVolumePerYear",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "MaxVolumeOverConsentLife",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "CeaseExcavationDate",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "GIS_TerritorialAuthority",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "GIS_Catchment",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "LINK",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 30267,
+     "ConsentNo": "CRC102960",
+     "ConsentType": "De Minimis (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Omara Road, MILFORD",
+     "RiverLocationDesc": "Ophihi River at Omara Road end",
+     "fmDate": null,
+     "Expires": null,
+     "CeaseExcavationDate": 1283212800000,
+     "MaxSiteVolumePerYear": 100,
+     "MaxConsentVolumePerYear": 100,
+     "MaxVolumeOverConsentLife": 100,
+     "GIS_TerritorialAuthority": "Timaru District",
+     "GIS_Catchment": "6960000 - Opihi River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC102960"
+    },
+    "geometry": {
+     "x": 171.32047801795648,
+     "y": -44.26878879829207
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30273,
+     "ConsentNo": "CRC102803",
+     "ConsentType": "De Minimis (s13)",
+     "ConsentStatus": "Issued - Inactive",
+     "Location": "Omara Road, TEMUKA",
+     "RiverLocationDesc": "Opihi River at Omara Road end",
+     "fmDate": null,
+     "Expires": null,
+     "CeaseExcavationDate": 1283212800000,
+     "MaxSiteVolumePerYear": 300,
+     "MaxConsentVolumePerYear": 50,
+     "MaxVolumeOverConsentLife": 100,
+     "GIS_TerritorialAuthority": "Timaru District",
+     "GIS_Catchment": "6960000 - Opihi River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC102803"
+    },
+    "geometry": {
+     "x": 171.3237238702801,
+     "y": -44.26919566535859
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30278,
+     "ConsentNo": "CRC231354",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Cooks Road, Waimakariri River",
+     "RiverLocationDesc": "Waimakariri RIver - Cooks Road",
+     "fmDate": 1658361600000,
+     "Expires": 1830211200000,
+     "CeaseExcavationDate": 1797811200000,
+     "MaxSiteVolumePerYear": 10000,
+     "MaxConsentVolumePerYear": 10000,
+     "MaxVolumeOverConsentLife": 50000,
+     "GIS_TerritorialAuthority": "Selwyn District",
+     "GIS_Catchment": "6640000 - Waimakariri River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC231354"
+    },
+    "geometry": {
+     "x": 172.19075859921338,
+     "y": -43.445345493639685
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30293,
+     "ConsentNo": "CRC140869",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Percival River, Hanmer River & Dog Stream, HANMER",
+     "RiverLocationDesc": "Hanmer River Site B",
+     "fmDate": 1380672000000,
+     "Expires": 1866585600000,
+     "CeaseExcavationDate": 1858636800000,
+     "MaxSiteVolumePerYear": 500,
+     "MaxConsentVolumePerYear": 8500,
+     "MaxVolumeOverConsentLife": 5000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6462000 - Hanmer River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC140869"
+    },
+    "geometry": {
+     "x": 172.84085034449905,
+     "y": -42.56670164699021
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30305,
+     "ConsentNo": "CRC173153",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Lake Coleridge Power Station, ACHERON RIVER",
+     "RiverLocationDesc": "Acheron River - 0.5km d/s of dam",
+     "fmDate": 1477612800000,
+     "Expires": 1955404800000,
+     "CeaseExcavationDate": 1387411200000,
+     "MaxSiteVolumePerYear": 0,
+     "MaxConsentVolumePerYear": 0,
+     "MaxVolumeOverConsentLife": 0,
+     "GIS_TerritorialAuthority": "Selwyn District",
+     "GIS_Catchment": "6850500 - Acheron River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC173153"
+    },
+    "geometry": {
+     "x": 171.63670325226767,
+     "y": -43.355714593220334
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30307,
+     "ConsentNo": "CRC992622",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Stony Creek, BEAUTIFUL VALLEY",
+     "RiverLocationDesc": "",
+     "fmDate": 934416000000,
+     "Expires": 2038780800000,
+     "CeaseExcavationDate": 2030832000000,
+     "MaxSiteVolumePerYear": 2,
+     "MaxConsentVolumePerYear": 0,
+     "MaxVolumeOverConsentLife": 0,
+     "GIS_TerritorialAuthority": "Timaru District",
+     "GIS_Catchment": "6960283 - Stoney Creek",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC992622"
+    },
+    "geometry": {
+     "x": 171.01075805411503,
+     "y": -44.0731292947084
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30318,
+     "ConsentNo": "CRC971678",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "State Highway 1, Btwn Tirohanga & Okarahiao Streams, KAIKOURA",
+     "RiverLocationDesc": "Irongate Stream",
+     "fmDate": 874627200000,
+     "Expires": 1979078400000,
+     "CeaseExcavationDate": 1971129600000,
+     "MaxSiteVolumePerYear": 0,
+     "MaxConsentVolumePerYear": 0,
+     "MaxVolumeOverConsentLife": 0,
+     "GIS_TerritorialAuthority": "Kaikoura District",
+     "GIS_Catchment": "6280000 - Irongate Stream",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC971678"
+    },
+    "geometry": {
+     "x": 173.74704696238268,
+     "y": -42.299245655546486
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30335,
+     "ConsentNo": "CRC222649",
+     "ConsentType": "Land Use Consent (s13)",
+     "ConsentStatus": "Issued - Active",
+     "Location": "Nape Nape Road, Hurunui",
+     "RiverLocationDesc": "Blythe River",
+     "fmDate": 1654560000000,
+     "Expires": 1830211200000,
+     "CeaseExcavationDate": 1827532800000,
+     "MaxSiteVolumePerYear": 2000,
+     "MaxConsentVolumePerYear": 2000,
+     "MaxVolumeOverConsentLife": 10000,
+     "GIS_TerritorialAuthority": "Hurunui District",
+     "GIS_Catchment": "6520000 - Blyth River",
+     "LINK": "http://ecan.govt.nz/data/consent-search/consentdetails/CRC222649"
+    },
+    "geometry": {
+     "x": 173.2372945543869,
+     "y": -42.926471558683176
+    }
+   }
+  ]
+ }
+}

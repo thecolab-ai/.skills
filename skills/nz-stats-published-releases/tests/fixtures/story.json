@@ -1,0 +1,31 @@
+{
+ "Title": "Fuel prices fall in November",
+ "PageDate": "2026-12-18 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Fuel prices fall in November – 1",
+   "ClassName": "TextBlock",
+   "Content": "<p>Petrol and diesel prices both decreased in November 2026, compared with October 2026, according to figures released by Stats NZ today.</p><p>Petrol prices were down 7.8 percent, while diesel prices were down 7.3 percent.</p>"
+  },
+  {
+   "Title": "SPI Nov 26 – G1 – Petrol prices, index number, November 2016–November 2026",
+   "ClassName": "GraphTableBlock",
+   "GraphHeading": "Petrol prices, index number, November 2016–November 2026"
+  },
+  {
+   "Title": "SPI Nov 26 – G2 – Diesel prices, index number, November 2016–November 2026",
+   "ClassName": "GraphTableBlock",
+   "GraphHeading": "Diesel prices, index number, November 2016–November 2026"
+  },
+  {
+   "Title": "Fuel prices fall in November – 2",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Domestic airfares down in November 2026</h2><p>Domestic airfares fell 6.7 percent in November 2026, compared with October 2026.</p><p>This follows a 13.6 percent rise in October 2026, compared with the previous month.</p><p>Annually, domestic airfares increased 16.9 percent in November 2026, compared with November 2025. This follows a 33.5 percent increase in the year ended October 2026.</p><h2>Annual food prices increase 3.2 percent</h2><p>Food prices increased 3.2 percent in the year ended November 2026, following a 2.3 percent increase in the year ended October 2026.</p>"
+  },
+  {
+   "Title": "Selected price indexes – media enquiries",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Media enquiries</h2><p>Trimmed contact</p>"
+  }
+ ]
+}

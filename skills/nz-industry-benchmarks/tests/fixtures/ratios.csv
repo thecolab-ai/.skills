@@ -1,0 +1,37 @@
+Industry_Division,Industry_ANZSIC_class_name,Ratio,Industry_ANZSIC_class_code,Value_min_range,Value_max_range,Value_median,Sizeband_name,Sizeband_min,Sizeband_max
+Accommodation and food services,Accommodation,Stock turnover per annum,H440000,n/a,n/a,n/a,Large,683001,10000000
+Accommodation and food services,Accommodation,Gross profit ratio,H440000,n/a,n/a,n/a,Large,683001,10000000
+Accommodation and food services,Accommodation,Salaries and wages / turnover ratio,H440000,0.09,0.27,0.19,Large,683001,10000000
+Accommodation and food services,Accommodation,Gross profit ratio,H440000,n/a,n/a,n/a,Medium,268001,683000
+Accommodation and food services,Accommodation,Stock turnover per annum,H440000,n/a,n/a,n/a,Medium,268001,683000
+Accommodation and food services,Accommodation,Salaries and wages / turnover ratio,H440000,0,0.21,0.09,Medium,268001,683000
+Accommodation and food services,Accommodation,Gross profit ratio,H440000,n/a,n/a,n/a,Micro,60000,120000
+Accommodation and food services,Accommodation,Salaries and wages / turnover ratio,H440000,0,0,0,Micro,60000,120000
+Accommodation and food services,Accommodation,Stock turnover per annum,H440000,n/a,n/a,n/a,Micro,60000,120000
+Accommodation and food services,Accommodation,Gross profit ratio,H440000,n/a,n/a,n/a,Small,120001,268000
+Accommodation and food services,Accommodation,Salaries and wages / turnover ratio,H440000,0,0.01,0,Small,120001,268000
+Accommodation and food services,Accommodation,Stock turnover per annum,H440000,n/a,n/a,n/a,Small,120001,268000
+Accommodation and food services,Cafes and restaurants,Stock turnover per annum,H451100,20,57,34,Large,972001,10000000
+Accommodation and food services,Cafes and restaurants,Gross profit ratio,H451100,0.62,0.71,0.67,Large,972001,10000000
+Accommodation and food services,Cafes and restaurants,Salaries and wages / turnover ratio,H451100,0.27,0.42,0.36,Large,972001,10000000
+Accommodation and food services,Cafes and restaurants,Gross profit ratio,H451100,0.59,0.7,0.65,Medium,506001,972000
+Accommodation and food services,Cafes and restaurants,Stock turnover per annum,H451100,18,56,32,Medium,506001,972000
+Accommodation and food services,Cafes and restaurants,Salaries and wages / turnover ratio,H451100,0.24,0.42,0.34,Medium,506001,972000
+Accommodation and food services,Cafes and restaurants,Gross profit ratio,H451100,0.52,0.71,0.62,Micro,60000,249000
+Accommodation and food services,Cafes and restaurants,Salaries and wages / turnover ratio,H451100,0,0.3,0.11,Micro,60000,249000
+Accommodation and food services,Cafes and restaurants,Stock turnover per annum,H451100,9,38,20,Micro,60000,249000
+Accommodation and food services,Cafes and restaurants,Gross profit ratio,H451100,0.58,0.69,0.64,Small,249001,506000
+Accommodation and food services,Cafes and restaurants,Salaries and wages / turnover ratio,H451100,0.16,0.39,0.29,Small,249001,506000
+Accommodation and food services,Cafes and restaurants,Stock turnover per annum,H451100,14,45,26,Small,249001,506000
+Manufacturing,Meat processing,Stock turnover per annum,C111100,n/a,n/a,n/a,Large,1037001,10000000
+Manufacturing,Meat processing,Gross profit ratio,C111100,0.26,0.87,0.45,Large,1037001,10000000
+Manufacturing,Meat processing,Salaries and wages / turnover ratio,C111100,0.07,0.44,0.18,Large,1037001,10000000
+Manufacturing,Meat processing,Gross profit ratio,C111100,0.56,0.86,0.84,Medium,246001,1037000
+Manufacturing,Meat processing,Stock turnover per annum,C111100,2,26,12,Medium,246001,1037000
+Manufacturing,Meat processing,Salaries and wages / turnover ratio,C111100,0,0.34,0.21,Medium,246001,1037000
+Manufacturing,Meat processing,Gross profit ratio,C111100,0.71,0.97,0.84,Micro,60000,123000
+Manufacturing,Meat processing,Salaries and wages / turnover ratio,C111100,0,0,0,Micro,60000,123000
+Manufacturing,Meat processing,Stock turnover per annum,C111100,n/a,n/a,n/a,Micro,60000,123000
+Manufacturing,Meat processing,Gross profit ratio,C111100,0.79,0.95,0.85,Small,123001,246000
+Manufacturing,Meat processing,Salaries and wages / turnover ratio,C111100,0,0.27,0,Small,123001,246000
+Manufacturing,Meat processing,Stock turnover per annum,C111100,n/a,n/a,n/a,Small,123001,246000

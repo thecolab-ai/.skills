@@ -1,0 +1,26 @@
+{
+ "Title": "Agricultural production statistics: Year to June 2024 (final)",
+ "PageDate": "2025-05-05 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Agricultural production statistics: Year to June 2024 (final) -- revision note 9 May 2025",
+   "ClassName": "TextBlock",
+   "Content": "<div style=\"background-color: #f6f6f6; border-left: #ec6607 3px solid; padding: 30px;\">\n<p><strong>12 May 2025</strong>: We have updated Table 13 in the downloadable Excel file below so that it now only refers to irrigated land.</p>\n</div>"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2024 (final) - download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Agricultural production statistics: Year to June 2024 (final)",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2024-final/Download-data/agricultural-production-statistics-year-to-june-2024-final.xlsx"
+    }
+   ]
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2024 (final) - next release",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release&nbsp;</h2>\n<p><em>Agricultural production statistics: Year to June 2025 (final)</em> will be released in the second quarter of 2026.</p>"
+  }
+ ]
+}

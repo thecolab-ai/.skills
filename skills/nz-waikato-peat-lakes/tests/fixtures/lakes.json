@@ -1,0 +1,54 @@
+{
+ "url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_HEALTHY_RIV_FMU_LAKE/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "HEALTHY_RIV_FMU_LAKE",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "FMU_LAKE_NAME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "FMU_LAKE_TYPE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "AREA_HA",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "ORDER_RANK",
+    "type": "esriFieldTypeSmallInteger"
+   },
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1685028497206
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 17,
+    "FMU_LAKE_NAME": "Ngaroto",
+    "FMU_LAKE_TYPE": "Peat",
+    "AREA_HA": 1873.6449,
+    "ORDER_RANK": 2
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 18,
+    "FMU_LAKE_NAME": "Ngarotoiti",
+    "FMU_LAKE_TYPE": "Peat",
+    "AREA_HA": 495.3117,
+    "ORDER_RANK": 1
+   }
+  }
+ ]
+}

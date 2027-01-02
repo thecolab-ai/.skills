@@ -1,0 +1,33 @@
+year,resource,variable,units,magnitude,source,data_value,flag
+2007,Hydro,Closing stock,Dollars,Thousands,Environmental Accounts,7019763,R
+2007,Hydro,Generation,Gigawatt hours,Actual,MBIE,24252,R
+2007,Hydro,Gigawatt hours,Number,Percent,MBIE,57,R
+2007,Hydro,Opening stock,Dollars,Thousands,Environmental Accounts,,F
+2007,Hydro,Other changes,Dollars,Thousands,Environmental Accounts,,F
+2007,Hydro,Resource rent,Dollars,Thousands,Environmental Accounts,561581,R
+2007,Renewable,Closing stock,Dollars,Thousands,Environmental Accounts,8326704,R
+2007,Renewable,Generation,Gigawatt hours,Actual,MBIE,28767,R
+2007,Renewable,Gigawatt hours,Number,Percent,MBIE,68,R
+2007,Renewable,Opening stock,Dollars,Thousands,Environmental Accounts,,F
+2007,Renewable,Other changes,Dollars,Thousands,Environmental Accounts,,F
+2007,Renewable,Resource rent,Dollars,Thousands,Environmental Accounts,666136,R
+2007,Renewable,Resource rent,Number,Percent,Environmental Accounts,68,R
+2007,Total generation,Generation,Gigawatt hours,Actual,MBIE,42178,R
+2007,Total generation,Prices,Number,Average,Electricity Authority,42,F
+2007,Total generation,Resource rent,Dollars,Thousands,Environmental Accounts,976700,F
+2024,Hydro,Closing stock,Dollars,Thousands,Environmental Accounts,8047202,P
+2024,Hydro,Generation,Gigawatt hours,Actual,MBIE,26074,P
+2024,Hydro,Gigawatt hours,Number,Percent,MBIE,59,P
+2024,Hydro,Opening stock,Dollars,Thousands,Environmental Accounts,9277954,P
+2024,Hydro,Other changes,Dollars,Thousands,Environmental Accounts,-1230751,P
+2024,Hydro,Resource rent,Dollars,Thousands,Environmental Accounts,643776,P
+2024,Renewable,Closing stock,Dollars,Thousands,Environmental Accounts,11877775,P
+2024,Renewable,Generation,Gigawatt hours,Actual,MBIE,38486,P
+2024,Renewable,Gigawatt hours,Number,Percent,MBIE,88,P
+2024,Renewable,Opening stock,Dollars,Thousands,Environmental Accounts,13404338,P
+2024,Renewable,Other changes,Dollars,Thousands,Environmental Accounts,-1526564,P
+2024,Renewable,Resource rent,Dollars,Thousands,Environmental Accounts,950222,P
+2024,Renewable,Resource rent,Number,Percent,Environmental Accounts,88,P
+2024,Total generation,Generation,Gigawatt hours,Actual,MBIE,43902,P
+2024,Total generation,Prices,Number,Average,Electricity Authority,116,P
+2024,Total generation,Resource rent,Dollars,Thousands,Environmental Accounts,1083953,P

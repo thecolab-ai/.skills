@@ -1,0 +1,39 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Petrol and diesel imports rise in September 2026 quarter",
+   "PageLink": "/news/petrol-and-diesel-imports-rise-in-september-2026-quarter/",
+   "PageDate": "2026-12-02 10:45:00"
+  },
+  {
+   "Title": "International trade: September 2026 quarter",
+   "PageLink": "/information-releases/international-trade-september-2026-quarter/",
+   "PageDate": "2026-12-02 10:45:00"
+  },
+  {
+   "Title": "International trade: June 2026 quarter",
+   "PageLink": "/information-releases/international-trade-june-2026-quarter/",
+   "PageDate": "2026-09-03 10:45:00"
+  },
+  {
+   "Title": "International trade: March 2026 quarter",
+   "PageLink": "/information-releases/international-trade-march-2026-quarter/",
+   "PageDate": "2026-06-03 10:45:00"
+  },
+  {
+   "Title": "Higher meat export prices boost terms of trade",
+   "PageLink": "/news/higher-meat-export-prices-boost-terms-of-trade/",
+   "PageDate": "2025-03-03 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 5,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

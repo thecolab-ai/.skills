@@ -1,0 +1,139 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Communication/FeatureServer/0": {
+   "fields": [
+    "IncidentType",
+    "ReportDateNZST",
+    "ReportID",
+    "drvSnapSendSolveID"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "IncidentType": "Water Leak",
+      "ReportDateNZST": 1798606446000,
+      "ReportID": 9573059,
+      "drvSnapSendSolveID": 587431
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Water Leak",
+      "ReportDateNZST": 1798608626000,
+      "ReportID": 9573273,
+      "drvSnapSendSolveID": 587440
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Overgrown Vegetation",
+      "ReportDateNZST": 1798610847000,
+      "ReportID": 9573473,
+      "drvSnapSendSolveID": 587443
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Overgrown Vegetation",
+      "ReportDateNZST": 1798615256000,
+      "ReportID": 9573942,
+      "drvSnapSendSolveID": 587484
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Graffiti on a fence, building or structure",
+      "ReportDateNZST": 1798616858000,
+      "ReportID": 9574140,
+      "drvSnapSendSolveID": 587487
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Graffiti on a fence, building or structure",
+      "ReportDateNZST": 1798616654000,
+      "ReportID": 9574116,
+      "drvSnapSendSolveID": 587489
+     }
+    },
+    {
+     "attributes": {
+      "IncidentType": "Water Leak",
+      "ReportDateNZST": 1798618392000,
+      "ReportID": 9574281,
+      "drvSnapSendSolveID": 587502
+     }
+    }
+   ],
+   "other_values": {
+    "IncidentType": [
+     "Dumped Rubbish",
+     "General - Abandoned Trolley ",
+     "Rubbish and Bins - General"
+    ]
+   },
+   "statistics": {
+    "fields": [
+     {
+      "name": "IncidentType"
+     },
+     {
+      "name": "reports"
+     }
+    ],
+    "features": [
+     {
+      "attributes": {
+       "IncidentType": "Water Leak",
+       "reports": 3
+      }
+     },
+     {
+      "attributes": {
+       "IncidentType": "Overgrown Vegetation",
+       "reports": 2
+      }
+     },
+     {
+      "attributes": {
+       "IncidentType": "Graffiti on a fence, building or structure",
+       "reports": 2
+      }
+     }
+    ]
+   },
+   "key": "drvSnapSendSolveID"
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}
