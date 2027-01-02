@@ -1,15 +1,16 @@
 # Source notes
 
-The register is a server-rendered search page. Parameters used: `q` (blank to load the full register, words for `--loose`), `size` (500, which
-returned all 439 responses in one page on 30 December 2026), `sort=recent` and `page`. The site also takes
+The register is a server-rendered search page. Parameters used are `q` (blank for the full register, words
+for `--loose`), `size` (500, which returned all 439 responses in one page on 30 December 2026),
+`sort=recent` and `page`. The site also takes
 `filters[category]` and `filters[sub_category]`; the skill filters the full list itself instead, and
 the counts agree (10 consumer credit, 6 grocery).
 
 - `<filter-page>` carries `:total` and the category list in `:data-filters`.
 - Each response is an `li.download-document-result` with a title, `RESPONSE DATE`, `RESPONSE REFERENCE`,
   one or two categories, and a link to the document.
-- With no matches the page has `:total="0"` and "No results found." Both must be there before the skill
-  reports an empty answer.
+- The skill accepts an empty site search only when the page gives both `:total="0"` and "No results found."
+  A local search reports zero matches after checking the register entries.
 - The site ignores unknown categories by returning nothing, so the skill checks the name against the page's list.
 - An out-of-range page has the right total and no items. The skill then reports a partial list.
 - Dates run from 10 July 2018. References are written several ways: `OIA 26.039`, `20.101`,
