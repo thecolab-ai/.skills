@@ -7,6 +7,7 @@ import io
 import json
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -76,7 +77,9 @@ class FireSeason(unittest.TestCase):
         self.assertIn("gas BBQs and heaters", ban["allowed"])
 
     def test_only_current_temporary_zones_are_reported(self):
-        _, payload = self.data("status", *GLENTANNER, temporary=FIXTURE["temporary"])
+        with mock.patch.object(cli, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 12, 22, tzinfo=timezone.utc)
+            _, payload = self.data("status", *GLENTANNER, temporary=FIXTURE["temporary"])
         self.assertEqual([t["zone"] for t in payload["results"][0]["temporary_zones"]], ["RANGITATAHUTS"])
 
     def test_no_zone_is_unknown_not_open(self):
