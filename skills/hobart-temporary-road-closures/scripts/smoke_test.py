@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline source fixtures and a bounded live lookup."""
 from contextlib import redirect_stdout
+from datetime import datetime
 import io
 import json
 from pathlib import Path
@@ -30,7 +31,11 @@ def check_fixture():
     page = (FIXTURES / "notices.html").read_text()
     extra = ("<html><h1>Hobart Waterfront summer road closures</h1><h2>December</h2>"
              "<h2>New Years Eve</h2><p><strong>1 pm to 1 am</strong></p></html>")
-    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=replies(page, extra)):
+    # On its final day the New Year's Eve notice has yet to expire.
+    fixture_now = datetime(2027, 1, 1)
+    with (patch.object(cli, "datetime", wraps=datetime) as clock,
+          patch.object(cli.nzfetch, "fetch_bytes", side_effect=replies(page, extra))):
+        clock.now.return_value = fixture_now
         code, data = invoke()
         assert code == 0 and data["meta"]["listed"] == 3
         first, second, third = data["results"]
@@ -38,9 +43,9 @@ def check_fixture():
         assert first["issues"][0].startswith("Times differ")
         assert "Dates out of order" in second["issues"] and "Wednesday disagrees" in second["issues"][0]
         assert third["issues"] == ["No complete calendar dates"]
-    assert cli.warnings("14 June", cli.datetime.now().date())[0].startswith("Year omitted")
-    assert cli.warnings("31 June 2026", cli.datetime.now().date())[0].startswith("Invalid")
-    assert "All fully dated references have passed" in cli.warnings("1 May 2020", cli.datetime.now().date())
+    assert cli.warnings("14 June", fixture_now.date())[0].startswith("Year omitted")
+    assert cli.warnings("31 June 2026", fixture_now.date())[0].startswith("Invalid")
+    assert "All fully dated references have passed" in cli.warnings("31 December 2026", fixture_now.date())
     with patch.object(cli.nzfetch, "fetch_bytes", side_effect=replies(page, extra) * 2):
         assert invoke("--search", "unknown")[0] == 2
         assert invoke("--search", "ship")[1]["meta"]["returned"] == 1

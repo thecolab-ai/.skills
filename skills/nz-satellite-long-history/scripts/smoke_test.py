@@ -13,7 +13,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.response
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -93,6 +93,7 @@ def ask(service, *argv):
     return code, out.getvalue(), err.getvalue()
 
 
+@patch.object(cli.nztime, "now", new=lambda: datetime(2026, 12, 23, tzinfo=cli.nztime.NZ))
 def fixture_checks():
     passed = []
 

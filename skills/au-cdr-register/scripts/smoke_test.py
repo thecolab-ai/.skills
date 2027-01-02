@@ -3,6 +3,7 @@
 import io
 import json
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -21,7 +22,9 @@ def run(*args):
 
 def fixtures():
     sample = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.json").read_text())
-    with patch.object(cli.nzfetch, "fetch_json") as fetch:
+    with (patch.object(cli.nzfetch, "fetch_json") as fetch,
+          patch.object(cli, "datetime", wraps=datetime) as clock):
+        clock.now.return_value = datetime(2026, 12, 1, tzinfo=timezone.utc)
         for bad in (("bad",), ("holders", "--industry", "invalid"), ("holders", " "),
                     ("recipients", "--industry", "banking")):
             assert run(*bad)[0] == 2
