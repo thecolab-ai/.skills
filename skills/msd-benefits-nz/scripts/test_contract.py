@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
 import contextlib
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -138,6 +139,7 @@ def run(msd: FakeMSD, *argv: str) -> tuple[int, dict, str]:
     cli = _load_cli()
     out, err = io.StringIO(), io.StringIO()
     with mock.patch.object(cli.nzfetch, "fetch_bytes", side_effect=msd), \
+            mock.patch.object(cli, "today", return_value=dt.date(2026, 12, 22)), \
             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             code = cli.main([*argv, "--json"])
@@ -320,8 +322,6 @@ def test_workbook_reader_fails_closed() -> None:
 
 
 def test_stale_release_is_flagged() -> None:
-    import datetime as dt
-
     cli = _load_cli()
     with mock.patch.object(cli, "today", return_value=dt.date(2026, 12, 22)):
         assert cli.staleness("Sep_26", 6) == []

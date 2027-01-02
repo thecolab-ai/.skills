@@ -1010,7 +1010,8 @@ def fixture_checks():
             with zipfile.ZipFile(invalid_bytes, 'w') as z:
                 for n, content in tables.items():
                     z.writestr(n, content.replace(b'101-202', b'\xff', 1) if n == 'routes.txt' else content)
-            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(invalid_bytes.getvalue())):
+            with (mock.patch.object(cli, 'nz_today', return_value=cli.date(2026, 12, 22)),
+                  mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(invalid_bytes.getvalue()))):
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout):
                     code = cli.main(['routes', '--feed', 'at', '--refresh', '--cache-dir', str(cached), '--json'])

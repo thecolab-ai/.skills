@@ -3,6 +3,7 @@
 import io
 import json
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,7 +33,9 @@ def invoke(args, source, expected, final=cli.BASE):
         return result
 
 
-def check():
+@patch.object(cli, "datetime", wraps=datetime)
+def check(clock):
+    clock.now.return_value = datetime(2026, 12, 23)
     alerts = check_fixtures()
     args = ["pty ltd"]
     invoke(args, [], 6)
