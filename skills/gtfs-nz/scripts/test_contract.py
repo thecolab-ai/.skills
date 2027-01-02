@@ -377,6 +377,7 @@ def daylight_saving_checks(source, check, tmp):
     check(True, 'calendar days around both changes match a scan of every service date')
 
 
+@mock.patch.object(cli, 'nz_today', new=lambda: cli.date(2026, 10, 8))
 def fixture_checks():
     source = json.loads((FIXTURES / 'source-sample.json').read_text())
     f = cli.Feed(FIXTURES / 'at-sample.zip', 'at', source['retrieved_at'], cached=True)
@@ -564,7 +565,8 @@ def fixture_checks():
                     with contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as failed:
                         code = cli.main([*argv, '--cache-dir', fresh])
                     check(code == wanted and 'cannot be read' in shown.getvalue() + failed.getvalue(), f'damaged shapes.txt: {" ".join(argv)} is exit {wanted} and says so')
-            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())) as transport:
+            # The subprocesses below reuse this refreshed cache without the nz_today patch.
+            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes('99991231'))) as transport:
                 test = cli.get_feed('at', cached, max_age=0)
                 try:
                     check(not test.cached and transport.call_args.kwargs['timeout'] == 10, 'expired cache downloads with 10 s timeout')
