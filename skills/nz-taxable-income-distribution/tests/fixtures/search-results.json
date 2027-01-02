@@ -1,0 +1,57 @@
+[
+ {
+  "title": "Tax - Wage/salary distributions for individual customers 2009–2025",
+  "type": "table",
+  "url": "/table/3b89UOqYkn3Evaxh",
+  "csv_url": "/table/3b89UOqYkn3Evaxh/download",
+  "dataset": {
+   "name": "Tax Statistics: Wage and salary distributions for individuals September 2025",
+   "date_released": "October 06, 2025",
+   "url": "https://figure.nz/table/3b89UOqYkn3Evaxh/download-source-dataset"
+  }
+ },
+ {
+  "title": "Tax - Income distribution for individuals 2024",
+  "type": "table",
+  "url": "/table/R9wuqbMnwiIW7PA2",
+  "csv_url": "/table/R9wuqbMnwiIW7PA2/download",
+  "dataset": {
+   "name": "Tax Statistics: Taxable income distribution of individuals September 2025",
+   "date_released": "March 04, 2026",
+   "url": "https://figure.nz/table/R9wuqbMnwiIW7PA2/download-source-dataset"
+  }
+ },
+ {
+  "title": "Tax - Income distribution for individuals making more than $300,000 2024",
+  "type": "table",
+  "url": "/table/VVUIcmOzJVrtIiOP",
+  "csv_url": "/table/VVUIcmOzJVrtIiOP/download",
+  "dataset": {
+   "name": "Tax Statistics: Taxable income distribution of individuals September 2025",
+   "date_released": "March 04, 2026",
+   "url": "https://figure.nz/table/VVUIcmOzJVrtIiOP/download-source-dataset"
+  }
+ },
+ {
+  "title": "Tax - Income distribution of individuals by age group 2024",
+  "type": "table",
+  "url": "/table/WmVu4SiKXzD5HBF2",
+  "csv_url": "/table/WmVu4SiKXzD5HBF2/download",
+  "dataset": {
+   "name": "Tax Statistics: Taxable income distribution of individuals September 2025",
+   "date_released": "March 04, 2026",
+   "url": "https://figure.nz/table/WmVu4SiKXzD5HBF2/download-source-dataset"
+  }
+ },
+ {
+  "title": "Tax - Income distribution of individual customers by age group 2019–2024",
+  "type": "table",
+  "url": "/table/LsBrZYIBBfUIPKUq",
+  "csv_url": "/table/LsBrZYIBBfUIPKUq/download",
+  "dataset": {
+   "name": "Tax Statistics: Taxable income distribution of individuals September 2025",
+   "date_released": "March 04, 2026",
+   "url": "https://figure.nz/table/LsBrZYIBBfUIPKUq/download-source-dataset"
+  }
+ }
+]

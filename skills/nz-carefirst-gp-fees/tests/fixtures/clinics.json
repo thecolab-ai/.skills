@@ -1,0 +1,120 @@
+[
+ {
+  "modified_gmt": "2026-02-24T23:20:45",
+  "slug": "urgent-care",
+  "link": "https://carefirst.co.nz/clinic/urgent-care/",
+  "title": {
+   "rendered": "Carefirst Urgent Care"
+  },
+  "acf": {
+   "address": "99 Tukapa Street, Westown, New Plymouth",
+   "phone": "(06) 7539505",
+   "office_hours": [
+    {
+     "day": "Monday to Friday",
+     "time": "8:30am to 5:00pm"
+    }
+   ]
+  }
+ },
+ {
+  "modified_gmt": "2026-03-23T02:42:35",
+  "slug": "carefirst-bell-block",
+  "link": "https://carefirst.co.nz/clinic/carefirst-bell-block/",
+  "title": {
+   "rendered": "Carefirst Bell Block"
+  },
+  "acf": {
+   "address": "69 Corbett Road, Bell Block, New Plymouth",
+   "phone": "06 968 1440",
+   "office_hours": [
+    {
+     "day": "Monday - Friday",
+     "time": "8:30am - 5:00pm"
+    },
+    {
+     "day": "Saturday & Sunday",
+     "time": "Closed"
+    }
+   ]
+  }
+ },
+ {
+  "modified_gmt": "2026-08-07T04:24:28",
+  "slug": "carefirst-moturoa",
+  "link": "https://carefirst.co.nz/clinic/carefirst-moturoa/",
+  "title": {
+   "rendered": "Carefirst Moturoa"
+  },
+  "acf": {
+   "address": "486 Saint Aubyn Street, Moturoa, New Plymouth 4310",
+   "phone": "(06) 751 0390",
+   "office_hours": [
+    {
+     "day": "Monday - Friday",
+     "time": "8:30am - 5pm"
+    },
+    {
+     "day": "Saturday",
+     "time": "Closed"
+    },
+    {
+     "day": "Saturday",
+     "time": "Closed"
+    }
+   ]
+  }
+ },
+ {
+  "modified_gmt": "2026-05-19T21:24:47",
+  "slug": "carefirst-merrilands",
+  "link": "https://carefirst.co.nz/clinic/carefirst-merrilands/",
+  "title": {
+   "rendered": "Carefirst Merrilands"
+  },
+  "acf": {
+   "address": "Merrilands Shopping Centre, Mangorei Road, New Plymouth 4312",
+   "phone": "(06) 758 8773",
+   "office_hours": [
+    {
+     "day": "Monday - Friday",
+     "time": "8:30am - 5pm"
+    },
+    {
+     "day": "Saturday",
+     "time": "Closed"
+    },
+    {
+     "day": "Sunday",
+     "time": "Closed"
+    }
+   ]
+  }
+ },
+ {
+  "modified_gmt": "2026-08-07T04:26:22",
+  "slug": "carefirst-westown",
+  "link": "https://carefirst.co.nz/clinic/carefirst-westown/",
+  "title": {
+   "rendered": "Carefirst Westown"
+  },
+  "acf": {
+   "address": "99 Tukapa Street, Westown, New Plymouth",
+   "phone": "(06) 753 9505",
+   "office_hours": [
+    {
+     "day": "Monday - Friday",
+     "time": "8:30am - 5:00pm"
+    },
+    {
+     "day": "Saturday",
+     "time": "Closed"
+    },
+    {
+     "day": "Sunday",
+     "time": "Closed"
+    }
+   ]
+  }
+ }
+]

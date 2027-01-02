@@ -1,0 +1,497 @@
+{
+ "areas": {
+  "layer": {
+   "name": "Motiti Protection Area (Operative 11 Aug 2021)",
+   "geometryType": "esriGeometryPolygon",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1776824372680,
+    "schemaLastEditDate": 1776824372680,
+    "dataLastEditDate": 1776824372680
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "ProtectionAreaName",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaID",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 401,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 402,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 403,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2"
+    }
+   }
+  ],
+  "shapes": [
+   {
+    "type": "Feature",
+    "id": 401,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 401
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 402,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 402
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 403,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 403
+    }
+   }
+  ]
+ },
+ "points": {
+  "layer": {
+   "name": "Motiti Protection Area - Reference Points (Operative 11 Aug 2021)",
+   "geometryType": "esriGeometryPoint",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1776824369852,
+    "schemaLastEditDate": 1776824369852,
+    "dataLastEditDate": 1776824369852
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "ProtectionAreaID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaPointID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaUniqueID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Lat_DD",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Long_DD",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Lat_DDM",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Long_DDM",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Lat_DMS",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Long_DMS",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "X_NZTM",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Y_NZTM",
+     "type": "esriFieldTypeInteger"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 401,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "1",
+     "ProtectionAreaUniqueID": "MPA1-1",
+     "Lat_DD": -37.52420631,
+     "Long_DD": 176.41649222,
+     "Lat_DDM": "-37° 31.45237833'",
+     "Long_DDM": "+176° 24.98953300'",
+     "Lat_DMS": "-37° 31' 27.14269960\"",
+     "Long_DMS": "+176° 24' 59.37198009\"",
+     "X_NZTM": 1901933,
+     "Y_NZTM": 5841486
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 402,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "2",
+     "ProtectionAreaUniqueID": "MPA1-2",
+     "Lat_DD": -37.5268898,
+     "Long_DD": 176.44205564,
+     "Lat_DDM": "-37° 31.61338782'",
+     "Long_DDM": "+176° 26.52333847'",
+     "Lat_DMS": "-37° 31' 36.80326911\"",
+     "Long_DMS": "+176° 26' 31.40030830\"",
+     "X_NZTM": 1904182,
+     "Y_NZTM": 5841106
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 403,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "3",
+     "ProtectionAreaUniqueID": "MPA1-3",
+     "Lat_DD": -37.58145369,
+     "Long_DD": 176.42547453,
+     "Lat_DDM": "-37° 34.88722109'",
+     "Long_DDM": "+176° 25.52847187'",
+     "Lat_DMS": "-37° 34' 53.23326516\"",
+     "Long_DMS": "+176° 25' 31.70831226\"",
+     "X_NZTM": 1902495,
+     "Y_NZTM": 5835103
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 404,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "4",
+     "ProtectionAreaUniqueID": "MPA1-4",
+     "Lat_DD": -37.60071903,
+     "Long_DD": 176.3617565,
+     "Lat_DDM": "-37° 36.04314178'",
+     "Long_DDM": "+176° 21.70538994'",
+     "Lat_DMS": "-37° 36' 02.58850654\"",
+     "Long_DMS": "+176° 21' 42.32339643\"",
+     "X_NZTM": 1896790,
+     "Y_NZTM": 5833169
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 405,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "6",
+     "ProtectionAreaUniqueID": "MPA1-6",
+     "Lat_DD": -37.580159,
+     "Long_DD": 176.34604175,
+     "Lat_DDM": "-37° 34.80953995'",
+     "Long_DDM": "+176° 20.76250505'",
+     "Lat_DMS": "-37° 34' 48.57239719\"",
+     "Long_DMS": "+176° 20' 45.75030309\"",
+     "X_NZTM": 1895484,
+     "Y_NZTM": 5835500
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 406,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "1",
+     "ProtectionAreaUniqueID": "MPA2-1",
+     "Lat_DD": -37.5866174,
+     "Long_DD": 176.52782867,
+     "Lat_DDM": "-37° 35.19704419'",
+     "Long_DDM": "+176° 31.66971994'",
+     "Lat_DMS": "-37° 35' 11.82265132\"",
+     "Long_DMS": "+176° 31' 40.18319630\"",
+     "X_NZTM": 1911515,
+     "Y_NZTM": 5834195
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 407,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "2",
+     "ProtectionAreaUniqueID": "MPA2-2",
+     "Lat_DD": -37.59670753,
+     "Long_DD": 176.55140293,
+     "Lat_DDM": "-37° 35.80245184'",
+     "Long_DDM": "+176° 33.08417560'",
+     "Lat_DMS": "-37° 35' 48.14711066\"",
+     "Long_DMS": "+176° 33' 05.05053630\"",
+     "X_NZTM": 1913555,
+     "Y_NZTM": 5832997
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 408,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "5",
+     "ProtectionAreaUniqueID": "MPA2-5",
+     "Lat_DD": -37.60802631,
+     "Long_DD": 176.51014436,
+     "Lat_DDM": "-37° 36.48157863'",
+     "Long_DDM": "+176° 30.60866141'",
+     "Lat_DMS": "-37° 36' 28.89471776\"",
+     "Long_DMS": "+176° 30' 36.51968454\"",
+     "X_NZTM": 1909864,
+     "Y_NZTM": 5831877
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 409,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "3",
+     "ProtectionAreaUniqueID": "MPA2-3",
+     "Lat_DD": -37.62145247,
+     "Long_DD": 176.53032625,
+     "Lat_DDM": "-37° 37.28714825'",
+     "Long_DDM": "+176° 31.81957519'",
+     "Lat_DMS": "-37° 37' 17.22889495\"",
+     "Long_DMS": "+176° 31' 49.17451167\"",
+     "X_NZTM": 1911590,
+     "Y_NZTM": 5830320
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 410,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "1",
+     "ProtectionAreaUniqueID": "MPA3-1",
+     "Lat_DD": -37.64836415,
+     "Long_DD": 176.56854293,
+     "Lat_DDM": "-37° 38.90184882'",
+     "Long_DDM": "+176° 34.11257568'",
+     "Lat_DMS": "-37° 38' 54.11092905\"",
+     "Long_DMS": "+176° 34' 06.75454050\"",
+     "X_NZTM": 1914851,
+     "Y_NZTM": 5827205
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 411,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "2",
+     "ProtectionAreaUniqueID": "MPA3-2",
+     "Lat_DD": -37.67195047,
+     "Long_DD": 176.58775614,
+     "Lat_DDM": "-37° 40.31702838'",
+     "Long_DDM": "+176° 35.26536867'",
+     "Lat_DMS": "-37° 40' 19.02170255\"",
+     "Long_DMS": "+176° 35' 15.92212010\"",
+     "X_NZTM": 1916446,
+     "Y_NZTM": 5824522
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 412,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "4",
+     "ProtectionAreaUniqueID": "MPA3-4",
+     "Lat_DD": -37.68746655,
+     "Long_DD": 176.54022923,
+     "Lat_DDM": "-37° 41.24799319'",
+     "Long_DDM": "+176° 32.41375379'",
+     "Lat_DMS": "-37° 41' 14.87959142\"",
+     "Long_DMS": "+176° 32' 24.82522756\"",
+     "X_NZTM": 1912188,
+     "Y_NZTM": 5822960
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 413,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "5",
+     "ProtectionAreaUniqueID": "MPA3-5",
+     "Lat_DD": -37.68477993,
+     "Long_DD": 176.51372893,
+     "Lat_DDM": "-37° 41.08679600'",
+     "Long_DDM": "+176° 30.82373566'",
+     "Lat_DMS": "-37° 41' 05.20776011\"",
+     "Long_DMS": "+176° 30' 49.42413968\"",
+     "X_NZTM": 1909861,
+     "Y_NZTM": 5823346
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 414,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "6",
+     "ProtectionAreaUniqueID": "MPA3-6",
+     "Lat_DD": -37.66950443,
+     "Long_DD": 176.51710902,
+     "Lat_DDM": "-37° 40.17026581'",
+     "Long_DDM": "+176° 31.02654103'",
+     "Lat_DMS": "-37° 40' 10.21594833\"",
+     "Long_DMS": "+176° 31' 01.59246193\"",
+     "X_NZTM": 1910223,
+     "Y_NZTM": 5825030
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 415,
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "5",
+     "ProtectionAreaUniqueID": "MPA1-5",
+     "Lat_DD": -37.59138161,
+     "Long_DD": 176.35005101,
+     "Lat_DDM": "-37° 35.48289641'",
+     "Long_DDM": "+176° 21.00306049'",
+     "Lat_DMS": "-37° 35' 28.97378438\"",
+     "Long_DMS": "+176° 21' 00.18362960\"",
+     "X_NZTM": 1895794,
+     "Y_NZTM": 5834242
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 416,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "6",
+     "ProtectionAreaUniqueID": "MPA2-6",
+     "Lat_DD": -37.59840331,
+     "Long_DD": 176.51198046,
+     "Lat_DDM": "-37° 35.90419850'",
+     "Long_DDM": "+176° 30.71882751'",
+     "Lat_DMS": "-37° 35' 54.25190972\"",
+     "Long_DMS": "+176° 30' 43.12965039\"",
+     "X_NZTM": 1910066,
+     "Y_NZTM": 5832939
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 417,
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "4",
+     "ProtectionAreaUniqueID": "MPA2-4",
+     "Lat_DD": -37.61630538,
+     "Long_DD": 176.51516264,
+     "Lat_DDM": "-37° 36.97832301'",
+     "Long_DDM": "+176° 30.90975852'",
+     "Lat_DMS": "-37° 36' 58.69938049\"",
+     "Long_DMS": "+176° 30' 54.58551105\"",
+     "X_NZTM": 1910273,
+     "Y_NZTM": 5830942
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 418,
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "3",
+     "ProtectionAreaUniqueID": "MPA3-3",
+     "Lat_DD": -37.68332046,
+     "Long_DD": 176.57308419,
+     "Lat_DDM": "-37° 40.99922756'",
+     "Long_DDM": "+176° 34.38505127'",
+     "Lat_DMS": "-37° 40' 59.95365346\"",
+     "Long_DMS": "+176° 34' 23.10307631\"",
+     "X_NZTM": 1915103,
+     "Y_NZTM": 5823310
+    }
+   }
+  ]
+ }
+}

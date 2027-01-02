@@ -1,0 +1,89 @@
+{
+ "NaturalHazard_TsunamiInundation_MaxDepth_2mWave_2025/FeatureServer/0": {
+  "layer": {
+   "name": "Tsunami Inundation Max Depth 2m Wave 2025",
+   "serviceItemId": "eb8cc28ec47e4ee7a2b67938127a1da3",
+   "editingInfo": {
+    "lastEditDate": 1780522135157,
+    "schemaLastEditDate": 1776825265177,
+    "dataLastEditDate": 1776825265177
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Zone",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 261,
+     "Zone": "Red"
+    }
+   }
+  ]
+ },
+ "NaturalHazard_TsunamiInundation_MaxDepth_5mWave_2025/FeatureServer/0": {
+  "layer": {
+   "name": "Tsunami Inundation Max Depth 5m Wave 2025",
+   "serviceItemId": "1a3eeabcb74a439ba9b01a2655b7a97b",
+   "editingInfo": {
+    "lastEditDate": 1780522459099,
+    "schemaLastEditDate": 1776824546855,
+    "dataLastEditDate": 1776824546855
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Zone",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 7,
+     "Zone": "Orange"
+    }
+   }
+  ]
+ },
+ "NaturalHazard_TsunamiInundation_MaxDepth_2500ARI_2025/FeatureServer/0": {
+  "layer": {
+   "name": "Tsunami Inundation Max Depth 2500 ARI 2025",
+   "serviceItemId": "02206a4b5db742959d174bee857cf1ad",
+   "editingInfo": {
+    "lastEditDate": 1780522205433,
+    "schemaLastEditDate": 1776720694598,
+    "dataLastEditDate": 1776720694598
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Zone",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 10,
+     "Zone": "Yellow"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "Data": [
+  {
+   "LocationId": 144,
+   "LocX": 170.12904055,
+   "LocY": -45.96882825,
+   "Location": "Lake Waipori at Waipori Pump",
+   "LocationIdentifier": "EM150",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  },
+  {
+   "LocationId": 10523,
+   "LocX": 168.811201263272,
+   "LocY": -44.9776891224809,
+   "Location": "Lake Hayes at Mid Lake EPI",
+   "LocationIdentifier": "EV286",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  },
+  {
+   "LocationId": 10524,
+   "LocX": 168.811201263272,
+   "LocY": -44.9776891224809,
+   "Location": "Lake Hayes at Mid Lake HYP",
+   "LocationIdentifier": "EV287",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  },
+  {
+   "LocationId": 10539,
+   "LocX": 170.093407751598,
+   "LocY": -46.0209206173513,
+   "Location": "Lake Waihola at End of jetty",
+   "LocationIdentifier": "EV337",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  },
+  {
+   "LocationId": 10796,
+   "LocX": 169.097773117032,
+   "LocY": -44.6575084395887,
+   "Location": "Lake Wanaka Open Water EPI",
+   "LocationIdentifier": "FA815",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  },
+  {
+   "LocationId": 10809,
+   "LocX": 168.811201263272,
+   "LocY": -44.9776891224809,
+   "Location": "Lake Hayes at Mid Lake 10m",
+   "LocationIdentifier": "FA864",
+   "LocType": "Environmental Monitoring",
+   "LocationFolder": "All Locations.Environmental",
+   "Classification": "-",
+   "Background": "#FFFFFF",
+   "Sequence": 0
+  }
+ ],
+ "Total": 6
+}

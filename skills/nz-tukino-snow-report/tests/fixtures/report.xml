@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report type="SingleField">
+	<date>2026-10-20</date>
+	<time>08:25</time>
+	<skiarea>
+		<id>1</id>
+		<name>Tukino</name>
+		<date>2026-10-20</date>
+		<time>08:25</time>
+		<status>
+			<code>4</code>
+			<label>Closed For Season</label>
+			<openingdate></openingdate>
+			<updatetime></updatetime>
+		</status>
+		<weather>
+			<code>1</code>
+			<brief>Sunny</brief>
+			<wind>Calm</wind>
+			<temperature>11</temperature>
+			<visibility>Unlimited</visibility>
+			<detail></detail>
+		</weather>
+		<snow>
+			<base>0</base>
+			<upperbase>0</upperbase>
+			<detail></detail>
+			<latestfall>1</latestfall>
+			<latestfalldate>2026-09-03</latestfalldate>
+		</snow>
+		<road>
+			<code>0</code>
+			<brief>Open (4WD)</brief>
+			<detail>As the Tukino Skifield is now CLOSED FOR THE SEASON, the gate on the Tukino Access Road will be locked.   If you wish to access the Tukino Skifield when the Tukino Skifield is CLOSED,  you will need a key to the gate on the Tukino Access Road. In ADVANCE of your visit, either email club@example.invalid or phone 06-000 0000 (and leave a message) and we will tell you where you can pick up a loan key.   
+Please treat this gate as a Farm Gate. Each time you go through the gate, if it is open leave it open, and if it is locked please lock the gate behind you.</detail>
+		</road>
+		<facilities>
+			<facilitytype>
+				<id>1</id>
+				<name>Park / Pipe</name>
+				<facility>
+					<id>3</id>
+					<name>Cat Skiing</name>
+					<status>
+						<code>0</code>
+						<label>Closed</label>
+					</status>
+					<brief/>
+				</facility>
+			</facilitytype>
+			<facilitytype>
+				<id>2</id>
+				<name>Lifts</name>
+				<facility>
+					<id>1</id>
+					<name>Whangaehu Tow</name>
+					<status>
+						<code>0</code>
+						<label>Closed</label>
+					</status>
+					<brief/>
+				</facility>
+				<facility>
+					<id>2</id>
+					<name>Aorangi Tow</name>
+					<status>
+						<code>0</code>
+						<label>Closed</label>
+					</status>
+					<brief/>
+				</facility>
+				<facility>
+					<id>5</id>
+					<name>Banana Gully Portable Tow</name>
+					<status>
+						<code>0</code>
+						<label>Closed</label>
+					</status>
+					<brief/>
+				</facility>
+			</facilitytype>
+			<facilitytype>
+				<id>3</id>
+				<name>Cafes</name>
+				<facility>
+					<id>4</id>
+					<name>Ticket Office - Shop</name>
+					<status>
+						<code>0</code>
+						<label>Closed</label>
+					</status>
+					<brief/>
+				</facility>
+			</facilitytype>
+		</facilities>
+		<information>Tukino is now CLOSED FOR THE SEASON. We look forward to seeing you all again next season (2027). </information>
+	</skiarea>
+</report>

@@ -1,0 +1,96 @@
+{
+ "community": [
+  {
+   "title": "Intensive supervision sentences given to offenders in New Zealand",
+   "subtitle": "Year ended June 2014–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/eeNqWY9VMjS05H8T-OKYORcZ2ZJ49IUzE"
+  },
+  {
+   "title": "Supervision sentences given to offenders in New Zealand",
+   "subtitle": "Year ended June 2014–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/eeNqWY9VMjS05H8T-CxO9qT2ucUaJFVc9"
+  },
+  {
+   "title": "Community detention sentences given to offenders in New Zealand",
+   "subtitle": "Year ended June 2014–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/eeNqWY9VMjS05H8T-S3vu8RO9EKxLCnQh"
+  },
+  {
+   "title": "Community work sentences given to offenders in New Zealand",
+   "subtitle": "Year ended June 2014–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/eeNqWY9VMjS05H8T-P53zKcu0EMeBOWf5"
+  },
+  {
+   "title": "Home detention sentences given to offenders in New Zealand",
+   "subtitle": "Year ended June 2014–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/eeNqWY9VMjS05H8T-frtRqfB7h8OJTtHb"
+  },
+  {
+   "title": "Community sentences given to offenders in New Zealand",
+   "subtitle": "By type, year ended June 2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/f7P0LyUBCK2Rp0q7"
+  },
+  {
+   "title": "Community sentences given to offenders in New Zealand",
+   "subtitle": "By main offence, year ended June 2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/SH8BRQJkwVEKUJmH"
+  },
+  {
+   "title": "Community sentences given to offenders in New Zealand",
+   "subtitle": "By age and sex of the offender, year ended June 2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/tMjdikR2RlO3BZl5"
+  },
+  {
+   "title": "Community sentences given to offenders in New Zealand",
+   "subtitle": "By sex, year ended June 1999–2024, number of sentences started",
+   "type": "chart_instance",
+   "url": "/chart/p0qUesEmKiehHHvN"
+  }
+ ],
+ "post-prison": [
+  {
+   "title": "Community orders issued to people who have been in prison or detention in New Zealand",
+   "subtitle": "By type, year ended June 2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/JH0ltXOOxqmHs44l"
+  },
+  {
+   "title": "Extended supervision orders issued in New Zealand",
+   "subtitle": "By main offence, year ended June 2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/tzV0PHzNEVZwlr6R-Nc4F3KdBJaoUmurs"
+  },
+  {
+   "title": "Parole orders issued in New Zealand",
+   "subtitle": "By main offence, year ended June 2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/tzV0PHzNEVZwlr6R-u0XrAsMnhtMLpaV3"
+  },
+  {
+   "title": "Post-detention condition orders issued in New Zealand",
+   "subtitle": "By main offence, year ended June 2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/tzV0PHzNEVZwlr6R-VfKClwDuN1QMoQvW"
+  },
+  {
+   "title": "Release on condition orders issued in New Zealand",
+   "subtitle": "By main offence, year ended June 2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/tzV0PHzNEVZwlr6R-WeLZYHOyAufhh59R"
+  },
+  {
+   "title": "Community orders issued to people who have been in prison or detention in New Zealand",
+   "subtitle": "By sex, year ended June 2003–2024, number of orders started",
+   "type": "chart_instance",
+   "url": "/chart/QCHtzneebWcdoMZm"
+  }
+ ]
+}

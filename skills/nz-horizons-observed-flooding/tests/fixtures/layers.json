@@ -1,0 +1,689 @@
+{
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/14": {
+  "layer": {
+   "name": "1976 Observed Flooding Extent",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897049242,
+    "schemaLastEditDate": 1773897049242,
+    "dataLastEditDate": 1773897049242
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/13": {
+  "layer": {
+   "name": "1988 Observed Flooding Extent",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897049588,
+    "schemaLastEditDate": 1773897049588,
+    "dataLastEditDate": 1773897049588
+   },
+   "fields": [
+    {
+     "name": "FID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "FID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/2": {
+  "layer": {
+   "name": "1990/2004 Observed Flooding Extent - Whanganui",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897049776,
+    "schemaLastEditDate": 1773897049776,
+    "dataLastEditDate": 1773897049776
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Event",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Source",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "Event": "10 July 1998",
+     "Source": "Vid 1 Flight"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4,
+     "Event": "17 Feb 2004",
+     "Source": "SPOT"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5,
+     "Event": "29 Oct 1998",
+     "Source": "Vid 2 Flight"
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/3": {
+  "layer": {
+   "name": "1990 Observed Flooding Extent - Whanganui",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897049948,
+    "schemaLastEditDate": 1773897049948,
+    "dataLastEditDate": 1773897049948
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Name_2",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "Name_2": "1990 Wanganui Chron & 1990 flo"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "Name_2": "1990 Flood WDC photos"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4,
+     "Name_2": "1990 Flood WDC photos"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5,
+     "Name_2": "1990 Flood WDC photos"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 20,
+     "Name_2": "1990 flood WDC photos"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 21,
+     "Name_2": "1990 flood WDC photos"
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/12": {
+  "layer": {
+   "name": "20001000 Observed Flooding Extent - Mangatainoka",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897050182,
+    "schemaLastEditDate": 1773897050182,
+    "dataLastEditDate": 1773897050182
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/10": {
+  "layer": {
+   "name": "20050106 Observed Flooding Extent - Mana",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897050322,
+    "schemaLastEditDate": 1773897050322,
+    "dataLastEditDate": 1773897050322
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/9": {
+  "layer": {
+   "name": "20051004 Observed Flooding Extent - SH57a",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897050511,
+    "schemaLastEditDate": 1773897050511,
+    "dataLastEditDate": 1773897050511
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/8": {
+  "layer": {
+   "name": "20080108 Observed Flooding Extent - WaikawaManukau",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897050856,
+    "schemaLastEditDate": 1773897050856,
+    "dataLastEditDate": 1773897050856
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/6": {
+  "layer": {
+   "name": "20100918 Observed Flooding Extent - MakowhaiStream",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897051075,
+    "schemaLastEditDate": 1773897051075,
+    "dataLastEditDate": 1773897051075
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/7": {
+  "layer": {
+   "name": "20100906 Observed Flooding Extent - MangahaoSH2",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897051252,
+    "schemaLastEditDate": 1773897051252,
+    "dataLastEditDate": 1773897051252
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/5": {
+  "layer": {
+   "name": "20131015 Observed Flooding Extent - Whangaehu",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897051472,
+    "schemaLastEditDate": 1773897051472,
+    "dataLastEditDate": 1773897051472
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Catchment",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "Catchment": "Whangaehu - Above Bridge"
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/18": {
+  "layer": {
+   "name": "20150620 Observed Flooding Extent",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897052882,
+    "schemaLastEditDate": 1773897052882,
+    "dataLastEditDate": 1773897052882
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "method",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 10,
+     "method": "from recon flight video",
+     "Name": "Wanganui"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 40,
+     "method": "Keeper",
+     "Name": "Keeper"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 42,
+     "method": " ",
+     "Name": " "
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/17": {
+  "layer": {
+   "name": "20230214 Observed Flooding Extent",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897053274,
+    "schemaLastEditDate": 1773897053274,
+    "dataLastEditDate": 1773897053274
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Type",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "status",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 26,
+     "status": "Indicative - from Satellite photo",
+     "Type": "Flood extent"
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/11": {
+  "layer": {
+   "name": "20040216 Observed Flooding Extent",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897053822,
+    "schemaLastEditDate": 1773897053822,
+    "dataLastEditDate": 1773897053822
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Catchmt_1",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Catchmt_2",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Type_2",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 448,
+     "Type_2": "In Channel",
+     "Catchmt_1": "Manawatu",
+     "Catchmt_2": "Oroua"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 450,
+     "Type_2": "out of channel",
+     "Catchmt_1": "Manawatu",
+     "Catchmt_2": " "
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 454,
+     "Type_2": "out of channel",
+     "Catchmt_1": "Oroua",
+     "Catchmt_2": "Oroua"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 505,
+     "Type_2": "out of channel",
+     "Catchmt_1": "Oroua",
+     "Catchmt_2": "Oroua"
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/1": {
+  "layer": {
+   "name": "2024 Photo Data Limit",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897054041,
+    "schemaLastEditDate": 1773897054041,
+    "dataLastEditDate": 1773897054041
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 26
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 28
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 52
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/0": {
+  "layer": {
+   "name": "20240216 Breach",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897054200,
+    "schemaLastEditDate": 1773897054200,
+    "dataLastEditDate": 1773897054200
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 4
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/4": {
+  "layer": {
+   "name": "20241014 Observed Flooding Extent - Feilding",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897054386,
+    "schemaLastEditDate": 1773897054386,
+    "dataLastEditDate": 1773897054386
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/19": {
+  "layer": {
+   "name": "20251014 Observed Flooding Extent - Taumarunui",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897054747,
+    "schemaLastEditDate": 1773897054747,
+    "dataLastEditDate": 1773897054747
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/22": {
+  "layer": {
+   "name": "20260216 Observed Flooding Extent - TeArakura",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897054934,
+    "schemaLastEditDate": 1773897054934,
+    "dataLastEditDate": 1773897054934
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1
+    }
+   }
+  ]
+ },
+ "NaturalHazards_ObservedFloodingExtent/FeatureServer/21": {
+  "layer": {
+   "name": "Indicative Flooding Extents",
+   "serviceItemId": "e98fcfef8c0843d8ac567bc6b39ea8ff",
+   "editingInfo": {
+    "lastEditDate": 1773897060653,
+    "schemaLastEditDate": 1773897060653,
+    "dataLastEditDate": 1773897060653
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "SOURCE",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "CREATED",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "TYPE",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 69,
+     "TYPE": "Flood",
+     "SOURCE": "1:50,000",
+     "CREATED": 820886400000
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 84,
+     "TYPE": "Flood",
+     "SOURCE": "1:50,000",
+     "CREATED": 820886400000
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 102,
+     "TYPE": "Flood",
+     "SOURCE": "1:50,000",
+     "CREATED": 820886400000
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 209,
+     "TYPE": "Flood",
+     "SOURCE": "1:50,000",
+     "CREATED": 865296000000
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 454,
+     "TYPE": "Contr",
+     "SOURCE": "1:50,000",
+     "CREATED": 862790400000
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 462,
+     "TYPE": "Flood",
+     "SOURCE": "1:50,000",
+     "CREATED": 820886400000
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,46 @@
+[
+ {
+  "title": "Corrections - Annual sentenced prisoner throughput for Year ended June 1999–2024",
+  "type": "table",
+  "url": "/table/a92lzpRKmyZ4b4lR",
+  "csv_url": "/table/a92lzpRKmyZ4b4lR/download",
+  "dataset": {
+   "name": "Prison and Community-Sentence Population: Annual Sentenced Prisoner Throughput for the latest Fiscal Years YE June 2024",
+   "date_released": "October 24, 2024",
+   "url": "https://figure.nz/table/a92lzpRKmyZ4b4lR/download-source-dataset"
+  }
+ },
+ {
+  "title": "Corrections - Annual community sentence offender population for Year ended June 1999–2024",
+  "type": "table",
+  "url": "/table/ZbzBiaY38uOKeAMI",
+  "csv_url": "/table/ZbzBiaY38uOKeAMI/download",
+  "dataset": {
+   "name": "Prison and Community-Sentence Population: Annual Community Sentence Offender Population for the latest Fiscal Years YE June 2024",
+   "date_released": "October 24, 2024",
+   "url": "https://figure.nz/table/ZbzBiaY38uOKeAMI/download-source-dataset"
+  }
+ },
+ {
+  "title": "Corrections - Annual remand prisoner throughput for Year ended June 1999–2024",
+  "type": "table",
+  "url": "/table/uT7tAqLVTIYFB1Bi",
+  "csv_url": "/table/uT7tAqLVTIYFB1Bi/download",
+  "dataset": {
+   "name": "Prison and Community-Sentence Population: Annual Remand Prisoner Throughput for the latest Fiscal Years YE June 2024",
+   "date_released": "October 24, 2024",
+   "url": "https://figure.nz/table/uT7tAqLVTIYFB1Bi/download-source-dataset"
+  }
+ },
+ {
+  "title": "Corrections - Annual post-prison offender population for Year ended June 2003–2024",
+  "type": "table",
+  "url": "/table/J69cspHClVrokedo",
+  "csv_url": "/table/J69cspHClVrokedo/download",
+  "dataset": {
+   "name": "Prison and Community-Sentence Population: Annual Post-prison Offender Population for the latest Fiscal Years YE June 2024",
+   "date_released": "October 24, 2024",
+   "url": "https://figure.nz/table/J69cspHClVrokedo/download-source-dataset"
+  }
+ }
+]

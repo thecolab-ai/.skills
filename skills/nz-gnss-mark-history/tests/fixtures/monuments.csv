@@ -1,0 +1,4 @@
+Mark,Domes Number,Mark Type,Type,Ground Relationship,Foundation Type,Foundation Depth,Start Date,End Date,Bedrock,Geology
+AUCK,50209M001,Forced Centering,Pillar,-1.28,Reinforced Concrete,2,1995-09-18T00:00:00Z,9999-01-01T00:00:00Z,Limestone,From Sitelog: The Strata Are Superficially Folded.  Basement Is Jurassic Greywacke At About 200-300 M Depth.
+JTGT,,Forced Centering,Steel Mast,-2.6,Wooden Pier,0,2025-02-20T00:00:00Z,9999-01-01T00:00:00Z,,
+WGTN,50208M003,Forced Centering,Pillar,-0.609,Reinforced Concrete,2,1996-05-17T00:00:00Z,9999-01-01T00:00:00Z,Greywacke,

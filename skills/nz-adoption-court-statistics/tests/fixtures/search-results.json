@@ -1,0 +1,46 @@
+[
+ {
+  "title": "Justice - Adoption applications filed, by court 2016–2025",
+  "type": "table",
+  "url": "/table/N6mKukKlOO83cR2o",
+  "csv_url": "/table/N6mKukKlOO83cR2o/download",
+  "dataset": {
+   "name": "Justice Statistics: Children adopted 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/N6mKukKlOO83cR2o/download-source-dataset"
+  }
+ },
+ {
+  "title": "Justice - Adoption applications granted, by court 2016–2025",
+  "type": "table",
+  "url": "/table/SB9NU3HBAhd6N39J",
+  "csv_url": "/table/SB9NU3HBAhd6N39J/download",
+  "dataset": {
+   "name": "Justice Statistics: Children adopted 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/SB9NU3HBAhd6N39J/download-source-dataset"
+  }
+ },
+ {
+  "title": "Justice - Adoption applications outcomes 2016–2025",
+  "type": "table",
+  "url": "/table/QLEBzFXkMOFqJhJy",
+  "csv_url": "/table/QLEBzFXkMOFqJhJy/download",
+  "dataset": {
+   "name": "Justice Statistics: Children adopted 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/QLEBzFXkMOFqJhJy/download-source-dataset"
+  }
+ },
+ {
+  "title": "Justice - Adoption applications granted, by gender and age of child 2016–2025",
+  "type": "table",
+  "url": "/table/CeH2YskFLPnSkrec",
+  "csv_url": "/table/CeH2YskFLPnSkrec/download",
+  "dataset": {
+   "name": "Justice Statistics: Children adopted 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/CeH2YskFLPnSkrec/download-source-dataset"
+  }
+ }
+]

@@ -1,0 +1,268 @@
+{
+ "Food_Premise/FeatureServer/0": {
+  "layer": {
+   "name": "Food_Premise_Table",
+   "serviceItemId": "3cba290b4e7e457e83830a46c4051c92",
+   "editingInfo": {
+    "lastEditDate": 1798142316359,
+    "schemaLastEditDate": 1668101997907,
+    "dataLastEditDate": 1798142316359
+   },
+   "fields": [
+    {
+     "name": "FID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Account_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Food_Premise_Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Status",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Premise_Type",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Verification_Frequency_Description",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "FID": 2,
+     "Account_Number": "272.1900.00000002.001",
+     "Food_Premise_Name": "Four Square Pukete",
+     "Status": "Inactive",
+     "Premise_Type": "Dairy or Supermarket",
+     "Verification_Frequency_Description": null
+    }
+   },
+   {
+    "attributes": {
+     "FID": 1288,
+     "Account_Number": "272.2016.00003592.001",
+     "Food_Premise_Name": "Domino'S  Pizza Davies Corner",
+     "Status": "Active",
+     "Premise_Type": "Takeaway",
+     "Verification_Frequency_Description": "18 Monthly                              "
+    }
+   },
+   {
+    "attributes": {
+     "FID": 6793,
+     "Account_Number": "272.1900.00000002.001",
+     "Food_Premise_Name": "Four Square Pukete",
+     "Status": "Inactive",
+     "Premise_Type": "Dairy or Supermarket",
+     "Verification_Frequency_Description": null
+    }
+   },
+   {
+    "attributes": {
+     "FID": 16152,
+     "Account_Number": "272.1900.00001420.001",
+     "Food_Premise_Name": "Thai Classic",
+     "Status": "Active",
+     "Premise_Type": "Eatinghouse",
+     "Verification_Frequency_Description": "18 Monthly                              "
+    }
+   },
+   {
+    "attributes": {
+     "FID": 548,
+     "Account_Number": "272.1900.00001678.001",
+     "Food_Premise_Name": "Dinsdale Bakehouse And Café",
+     "Status": "Inactive",
+     "Premise_Type": "Bakery or Cake Kitchen",
+     "Verification_Frequency_Description": null
+    }
+   },
+   {
+    "attributes": {
+     "FID": 54,
+     "Account_Number": "272.1900.00000092.001",
+     "Food_Premise_Name": "Mcdonalds Chartwell",
+     "Status": "Active",
+     "Premise_Type": "Delicatessen",
+     "Verification_Frequency_Description": "12 Monthly                              "
+    }
+   }
+  ]
+ },
+ "Food_Premise_Verification/FeatureServer/0": {
+  "layer": {
+   "name": "Food_Premise_Verification_Table",
+   "serviceItemId": "a570cb2be81c4c3a9f058d14eb045b0e",
+   "editingInfo": {
+    "lastEditDate": 1798142364642,
+    "schemaLastEditDate": 1668102069777,
+    "dataLastEditDate": 1798142364642
+   },
+   "fields": [
+    {
+     "name": "FID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Food_Premise_Account_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Action_Code",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Action_Description",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Completed_Date",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Inspected_Date",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Result_Code",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Result_Description",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "FID": 36296,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPAA",
+     "Action_Description": "Annual Audit                  ",
+     "Completed_Date": 1602161400000,
+     "Inspected_Date": 1602161400000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 37284,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPAA",
+     "Action_Description": "Annual Audit                  ",
+     "Completed_Date": 1651661340000,
+     "Inspected_Date": 1651661400000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 38700,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPFA",
+     "Action_Description": "Follow Up Audit               ",
+     "Completed_Date": 1603110960000,
+     "Inspected_Date": null,
+     "Result_Code": "COMP",
+     "Result_Description": "* Completed"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 55733,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPSA",
+     "Action_Description": "Scheduled Audit               ",
+     "Completed_Date": 1708353480000,
+     "Inspected_Date": 1706625480000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 57245,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPSA",
+     "Action_Description": "Scheduled Audit               ",
+     "Completed_Date": 1752493740000,
+     "Inspected_Date": 1751279400000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 61153,
+     "Food_Premise_Account_Number": "272.1900.00001420.001",
+     "Action_Code": "FPSA",
+     "Action_Description": "Scheduled Audit               ",
+     "Completed_Date": 1798035480000,
+     "Inspected_Date": 1797505200000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 29776,
+     "Food_Premise_Account_Number": "272.2016.00003592.001",
+     "Action_Code": "ALDG",
+     "Action_Description": "Application Lodged            ",
+     "Completed_Date": 1455184482000,
+     "Inspected_Date": null,
+     "Result_Code": "COMP",
+     "Result_Description": "* Completed"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 33639,
+     "Food_Premise_Account_Number": "272.2016.00003592.001",
+     "Action_Code": "FPAA",
+     "Action_Description": "Annual Audit                  ",
+     "Completed_Date": 1461853080000,
+     "Inspected_Date": 1461160200000,
+     "Result_Code": "272C",
+     "Result_Description": "Food Premise Task Complete"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 33653,
+     "Food_Premise_Account_Number": "272.2016.00003592.001",
+     "Action_Code": "FPAA",
+     "Action_Description": "Annual Audit                  ",
+     "Completed_Date": 1462876200000,
+     "Inspected_Date": 1461160800000,
+     "Result_Code": "272C",
+     "Result_Description": "Food Premise Task Complete"
+    }
+   },
+   {
+    "attributes": {
+     "FID": 33999,
+     "Food_Premise_Account_Number": "272.2016.00003592.001",
+     "Action_Code": "FPAA",
+     "Action_Description": "Annual Audit                  ",
+     "Completed_Date": 1489056600000,
+     "Inspected_Date": 1489056600000,
+     "Result_Code": "AAO ",
+     "Result_Description": "Audit - Acceptable Outcome"
+    }
+   }
+  ]
+ }
+}

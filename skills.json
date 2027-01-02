@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-30",
-  "skill_count": 1956,
+  "skill_count": 2061,
   "skills": [
     {
       "name": "abel-tasman-wilsons",
@@ -27033,6 +27033,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-abortion-services-statistics",
+      "description": "How many abortions were provided in New Zealand each year, from the Ministry of Health's abortion services annual reports: the national total, counts by district where the service was provided, counts by district where the person lived (early medical, surgical, later medical), and early medical abortions through national telehealth (DECIDE), regional telehealth or in person. Use for yearly abortion statistics, by district or by type. Totals only. Does not find a clinic or give medical, legal or safe-area information, and has no monthly figures.",
+      "path": "skills/nz-abortion-services-statistics",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/publications/abortion-services-new-zealand-annual-report-2026",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-acc-work-levies",
       "description": "Look up New Zealand ACC Work Account levy rates per $100 of earnings by five-digit classification unit or industry name for 2025/26 to 2027/28. No BIC mapping, personal classification, CoverPlus Extra, invoice calculation or advice.",
       "path": "skills/nz-acc-work-levies",
@@ -27077,6 +27102,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.stats.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-adoption-court-statistics",
+      "description": "Look up how many adoption applications were filed and granted at each New Zealand court and nationally, each June year since 2016, from Ministry of Justice figures. Use for \"how many adoptions were there last year\", \"adoption applications at Wellington or Manukau court\", \"are adoptions falling\", \"how many applications were not granted\" or \"age and gender of adopted children\". Each application is one child. Not overseas (intercountry) adoptions, pet adoptions, foster or Oranga Tamariki care, how to adopt, individual cases or a court's success rate.",
+      "path": "skills/nz-adoption-court-statistics",
+      "category": "government",
+      "source_owner": "Ministry of Justice, republished by Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/N6mKukKlOO83cR2o",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -27370,6 +27420,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-annual-crash-statistics",
+      "description": "Count New Zealand road crashes and people killed or hurt in past years, from the Ministry of Transport's Annual Crash Statement (1990 to 2024). Gives fatal, serious and minor crashes in each holiday period (Christmas, Easter, Matariki, King's Birthday, Labour Weekend), by weekday or weekend, and by road type, for the country, a region or a district, plus casualties by age, gender and travel mode. Use for the Easter road crashes in Waikato, or how many cyclists were injured. Not for this year's road toll, single crashes or locations, causes, or live traffic.",
+      "path": "skills/nz-annual-crash-statistics",
+      "category": "transport",
+      "source_owner": "Ministry of Transport",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/WWP1J23wQ0YjyNX6",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-ap-shows",
       "description": "Find New Zealand A&P shows and other Royal Agricultural Society calendar events by month, town or title, with listed dates, venue, address, category and published NAIT number. No entry, gate times, live status or results.",
       "path": "skills/nz-ap-shows",
@@ -27391,6 +27466,31 @@
         "www.ras.org.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-apprentice-participation",
+      "description": "Count apprentices in New Zealand each year since 2016 by where they work and what they are training in, from the Ministry of Education. Gives apprentices for the country, a region or a district, and by field of study such as building, electrical, automotive or hospitality, nationally over time or by region for the newest year. Use for how many apprentices work in Canterbury, or how many are training in building. Not for apprenticeship vacancies, pay, how to become an apprentice, completions, single employers, or trainees who are not apprentices.",
+      "path": "skills/nz-apprentice-participation",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/EtCpz2JJEjiPv47V",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -28133,6 +28233,81 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-bay-of-plenty-geothermal-bores",
+      "description": "Look up geothermal bores on Bay of Plenty Regional Council's bore register: depth, casing, recorded temperature, use, drilling date and whether a bore is listed as active, shut, grouted or decommissioned. Use for geothermal or hot-water bores around Rotorua, Lake Rotoiti or Kawerau by bore reference (RR347), geothermal field, place on the map or nearest to a point. Does not cover cold or warm water bores, water take consents (use nz-water-takes), live temperatures, geysers, drilling permission, or other regions such as Taupō.",
+      "path": "skills/nz-bay-of-plenty-geothermal-bores",
+      "category": "energy",
+      "source_owner": "Bay of Plenty Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/WellBoreLocations/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-bay-of-plenty-lake-marks",
+      "description": "Find the buoys, beacons and poles, and the water ski access lanes, water ski areas and personal water craft (jet ski) areas, that Bay of Plenty Regional Council maps at a place: the Rotorua lakes, Tauranga and Ohiwa harbours and the coast. Search by coordinates, lake, bay or type of mark. No speed limits or bylaw rulings, navigation advice, boat ramps, swimming water quality or lakes outside the Bay of Plenty.",
+      "path": "skills/nz-bay-of-plenty-lake-marks",
+      "category": "transport",
+      "source_owner": "Bay of Plenty Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/MaritimeNavigationalAidAccela/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-bay-of-plenty-tsunami-models",
+      "description": "Check whether a point in the Bay of Plenty, New Zealand falls inside each of three modelled tsunami flooding extents published by the regional council from GNS Science work: a 2 m wave, a 5 m wave and a 2,500-year event. Use for \"is my house in Papamoa inside the 5 m tsunami model?\" or \"which tsunami scenarios reach this part of Whakatāne?\". Does not give water depth, tsunami warnings, evacuation zones or routes (use nz-hazard-layers or Civil Defence for zones), past tsunamis, or anywhere outside the Bay of Plenty.",
+      "path": "skills/nz-bay-of-plenty-tsunami-models",
+      "category": "environment",
+      "source_owner": "Bay of Plenty Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/NaturalHazard_TsunamiInundation_MaxDepth_2500ARI_2025/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "high",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-bcito-fees",
       "description": "Look up BCITO New Zealand construction apprenticeship fees by trade for non-commercial use. Returns the published first-year, later-year and strand tables where listed. No total cost, payments or enrolment.",
       "path": "skills/nz-bcito-fees",
@@ -28286,6 +28461,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-benefit-paydays",
+      "description": "When New Zealand benefits and pensions are paid: the next NZ Super (superannuation) and Veteran's Pension payment dates, the fortnightly payday calendar for a year, and the pay days Work and Income moves for public holidays such as Christmas, New Year, Easter, Anzac Day, King's Birthday and Labour weekend, with its office closures and early income declaration deadlines. Not for payment amounts or rates, someone's own weekly pay day or payment status, Working for Families or IRD payment dates, or StudyLink payments.",
+      "path": "skills/nz-benefit-paydays",
+      "category": "social-policy",
+      "source_owner": "Work and Income, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.workandincome.govt.nz/eligibility/seniors/superannuation/payment-dates",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.workandincome.govt.nz",
+        "map.workandincome.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-bestsellers",
       "description": "Check New Zealand weekly book bestseller rankings from Booksellers NZ and NielsenIQ BookData. Find the published top five for NZ or international fiction, non-fiction and children’s books by title, author or ISBN. No stock, unit sales or current shop prices.",
       "path": "skills/nz-bestsellers",
@@ -28332,6 +28533,31 @@
         "www.betterburger.co.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-bettr-online-gp-fees",
+      "description": "What a Bettr online doctor appointment costs in New Zealand by phone or video: prices for under 14s, teenagers and adults, enrolled or casual, with or without a Community Services Card, and overseas visitors, plus the night and public holiday surcharge and opening hours. Bettr is the 24/7 telehealth service of Tāmaki Health. No bookings, wait times, medical advice, or other GP or telehealth providers.",
+      "path": "skills/nz-bettr-online-gp-fees",
+      "category": "health",
+      "source_owner": "Bettr Online Doctors (Tāmaki Health)",
+      "source_type": "commercial",
+      "source_url": "https://www.bettr.co.nz/pricing/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.bettr.co.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -28700,6 +28926,31 @@
         "www.customs.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-border-protection-notices",
+      "description": "Look up New Zealand Customs border protection notices: whether a brand, trade mark, copyright work, character or geographical indication has a notice lodged with Customs against counterfeit or pirated imports, who holds it, and the accepted, re-accepted and expiry dates and goods classes printed in it. Use for questions such as whether Lacoste, Nike or Disney has a Customs border notice and when it expires. Not a trade mark register search, not a ruling on whether goods are fake or may be imported, and not other prohibited or restricted imports.",
+      "path": "skills/nz-border-protection-notices",
+      "category": "government",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/business/import/import-prohibited-and-restricted-imports/intellectual-property-rights-and-border-protection-notices",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -29229,6 +29480,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-cancer-screening-rates",
+      "description": "What percentage of eligible New Zealanders are up to date with breast, bowel and cervical cancer screening, by year and by ethnic group (Māori, Pacific, Asian, European/Other), from the Ministry of Health's annual Health and Independence Report. Use for mammogram, smear or HPV test and bowel test kit coverage or participation rates, whether screening is rising or falling, and gaps between groups. National figures only, no districts, clinics or GP practices. Does not cover cancer cases, deaths or survival, personal eligibility, or how to book a test.",
+      "path": "skills/nz-cancer-screening-rates",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/about-us/corporate-publications/health-and-independence-reports",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-canterbury-gravel-consents",
       "description": "Look up gravel extraction consents and permitted gravel takes in Canterbury rivers on Environment Canterbury's (ECan) register, by river, district, consent number or near a point: the site, status, largest recorded volumes, start, expiry and stop-digging dates, and a link to the consent. Use it for \"who may take shingle or gravel from this river, until when\" without holder names. Not for quarries on dry land, other regions, consent conditions, or how much was really taken.",
       "path": "skills/nz-canterbury-gravel-consents",
@@ -29325,6 +29601,31 @@
         "www.carepark.co.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-carefirst-gp-fees",
+      "description": "Carefirst doctors in New Plymouth, Taranaki: what a GP visit, casual walk-in urgent care visit, ACC visit or prescription costs by age and Community Services Card, which clinics say they welcome new patients, clinic addresses and opening hours, and where to go after hours. Covers Merrilands, Bell Block, Moturoa, Westown and Carefirst Urgent Care only. No bookings, wait times, medical advice or other practices.",
+      "path": "skills/nz-carefirst-gp-fees",
+      "category": "health",
+      "source_owner": "Carefirst (New Plymouth)",
+      "source_type": "official",
+      "source_url": "https://carefirst.co.nz/fees/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "carefirst.co.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -29849,6 +30150,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-citizenship-grants",
+      "description": "Count people granted New Zealand citizenship each year since 1949, in total or by country of birth, from Department of Internal Affairs figures. Use for how many people born in India, the UK, Samoa or another country became New Zealand citizens last year, how that changed, and which countries of birth had most new citizens. Not for citizenship by descent, applications, refusals, waiting times, how to apply, previous nationality, visas, residence or migration.",
+      "path": "skills/nz-citizenship-grants",
+      "category": "government",
+      "source_owner": "Department of Internal Affairs",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/tynV0S5RiKdKWke8",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-climate-history",
       "description": "Observed weather history at New Zealand stations from NOAA, no key: daily rain and maximum, minimum and mean temperature at 15 stations, some back to the 1940s, and hourly temperature, humidity, wind and rain reports at about 50, including Queenstown, Dunedin, Nelson, Hamilton and Napier. Use for how cold it got last winter, the temperature on a past date, or how much rain a station recorded. Always shows how many days have data. Not a forecast, not live conditions (records lag 1 to 2 weeks), and not every town; use nz-point-weather for forecasts or a modelled value anywhere.",
       "path": "skills/nz-climate-history",
@@ -30149,6 +30475,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-corrections-sentence-starts",
+      "description": "Look up how many prison sentences, custodial remands, community sentences (home detention, community work, supervision) and post-prison orders (parole, release conditions) started in New Zealand each June year, 1999 to 2024, with offence, sentence length, age, sex and ethnicity. Use for \"how many people were sent to prison in 2024\", \"how many people started home detention\", \"remands for burglary\", \"how many short prison sentences\" or \"parole orders by offence\". Counts new periods started, not people held now. Not the current prison population, court convictions, crime reports, named offenders or reoffending rates.",
+      "path": "skills/nz-corrections-sentence-starts",
+      "category": "government",
+      "source_owner": "Department of Corrections and Stats NZ, republished by Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/a92lzpRKmyZ4b4lR",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-council",
       "description": "Query NZ council events and public recreation facilities (pools, leisure centres) for Auckland, Wellington, Christchurch, Rotorua, Hamilton, Dunedin, and 10 other NZ council areas. Optional --browser mode uses CloakBrowser for public pages that direct HTTP cannot fetch. Not for rates, consents, payments, or bookings.",
       "path": "skills/nz-council",
@@ -30411,6 +30762,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-court-reparations",
+      "description": "How much court-ordered reparation offenders still owe victims in New Zealand and how much was collected each year, plus the Collections Unit's total unpaid fines, new fines and receipts, for each year ended June since 2016. Use for questions such as how much reparation is unpaid, how much was paid last year, or how big the court fines debt is. National totals only: not one person's fine, reparation or payment, how to pay or enforce an order, ACC, or sentencing.",
+      "path": "skills/nz-court-reparations",
+      "category": "government",
+      "source_owner": "Ministry of Justice, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/uqFp2mNxDIk8sPAs",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-credit-card-balances",
       "description": "Look up New Zealand credit card debt, seasonally adjusted balances, growth, overdue advances, limits, utilisation and interest rates by month from RBNZ C12. Distinguishes month-end business and personal balances from daily averages for personal cards. No individual accounts or bank offers.",
       "path": "skills/nz-credit-card-balances",
@@ -30562,6 +30938,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-customs-craft-names",
+      "description": "Check the exact ship, vessel or aircraft name or flight number that New Zealand Customs has on its craft names list, for an import or export entry. Use for questions such as is MAERSK WELLINGTON or NZ1 on the Customs craft list, how is this ship's name spelt for Customs, or which registered names start with a word. The list is updated daily. Not for ship arrivals, schedules, flight status, vessel tracking, IMO numbers or container tracking.",
+      "path": "skills/nz-customs-craft-names",
+      "category": "trade",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/business/import/lodge-your-import-entry/craft-names-and-flight-numbers",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-customs-exchange-rates",
       "description": "Look up New Zealand Customs exchange rates for imported goods by currency code and clearance date across the two published fortnights. Use for Customs rates in foreign currency per NZ dollar, including effective dates. Excludes bank quotes, historical archives and duty calculations.",
       "path": "skills/nz-customs-exchange-rates",
@@ -30583,6 +30984,31 @@
         "www.customs.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-customs-location-codes",
+      "description": "Look up the New Zealand Customs Location of Goods codes used in Trade Single Window entries: which TF (transitional facility), CCA or port code a freight depot, container yard, airport or port uses, whose premises a code such as 2740 or NZAKL is, and whether it gets delivery notifications by email, messaging or not at all. Covers approved premises nationwide with address and city. Not for supplier codes, client codes, vessel names, tariff codes or cargo tracking.",
+      "path": "skills/nz-customs-location-codes",
+      "category": "trade",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/business/trade-single-window-tsw/location-of-goods-codes",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -32490,6 +32916,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-diabetes-prevalence",
+      "description": "How common diabetes is in New Zealand: the estimated rate per 1,000 people in each of 20 health districts and nationally (newest year), and how the national rate has changed since 2014 for each age group and ethnic group. Use for diabetes rate in my district, is diabetes rising, or diabetes by age or ethnicity. From the Virtual Diabetes Register as published in the Health and Independence Report. Type 1 and type 2 are not separated. Does not give suburb, clinic or district trend figures, diabetes complications or treatment, or health advice.",
+      "path": "skills/nz-diabetes-prevalence",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/about-us/corporate-publications/health-and-independence-reports",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-disability-allowance-costs",
       "description": "What Work and Income (WINZ/MSD) says Disability Allowance can and can't pay for, and the proof needed: equipment hire, mobility parking permits, taxis and Total Mobility, private car cents-per-kilometre rates, medical alarms, power and heating, medical fees, prescriptions, gardening, counselling, special foods. Use for \"does Disability Allowance cover...\" or \"what receipts do I need\". Returns the official policy text with its date. Not for the weekly maximum rate or income limits (use winz-rates-nz), applying, or deciding what one person can get.",
       "path": "skills/nz-disability-allowance-costs",
@@ -32709,6 +33160,32 @@
         "www.doc.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-doc-drone-zones",
+      "description": "Look up the drone zone (green, orange or red) that the Department of Conservation publishes for public conservation land, separately for recreational, commercial and research flying, by latitude and longitude, place name or conservation unit number. Use for \"what DOC drone zone is Aoraki/Mount Cook, Tongariro or Cathedral Cove?\" Does not cover airspace, aerodromes or Civil Aviation rules, council parks, private land, temporary closures, or whether a flight or permit is approved.",
+      "path": "skills/nz-doc-drone-zones",
+      "category": "outdoors",
+      "source_owner": "Department of Conservation",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/Drone_Zones/FeatureServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com",
+        "www.doc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -32947,6 +33424,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-domestic-tertiary-enrolments",
+      "description": "How many domestic students were enrolled at a New Zealand university, polytechnic or wānanga, by qualification level (certificates, bachelor's, master's, doctorates) and by ethnic group, for each calendar year since 2016. Use for questions such as how many domestic bachelor's students the University of Auckland had last year, which university has the most domestic students, or how many Māori students study at Ara. Not for international students (nz-international-students), subjects or courses, single private training establishments, workplace training, completions, fees or student loans.",
+      "path": "skills/nz-domestic-tertiary-enrolments",
+      "category": "government",
+      "source_owner": "Ministry of Education, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/ivFVQB4WnSXttlXS",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-donation-tax-credits",
       "description": "How much New Zealanders give to charity through donation tax credit claims (the donation rebate): number of claims, amount donated, credit paid and average credit for each tax year since 2004, and donations to schools, religious and other organisations, by the donor's income band, and through payroll giving. Use for questions such as how much people donated last year, or how much went to churches or schools. Not for checking whether a charity has donee status (charities-services-nz has the register), claiming or working out your own credit, or donations nobody claimed for.",
       "path": "skills/nz-donation-tax-credits",
@@ -33122,6 +33624,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-dunedin-cruise-buses",
+      "description": "Find the extra Orbus Route 14 buses between Port Chalmers and Dunedin city on cruise ship days, with departure times in each direction, by date or ship. Also shows visits where the council says no extra buses are needed and days it expects to be busiest. Use for cruise passengers, Port Chalmers commuters and ship-day bus questions. Does not cover the normal Route 14 timetable, live bus tracking, fares, ship arrival times, or private shuttles.",
+      "path": "skills/nz-dunedin-cruise-buses",
+      "category": "transport",
+      "source_owner": "Otago Regional Council",
+      "source_type": "official",
+      "source_url": "https://www.orc.govt.nz/orbus/travel-with-us/using-the-bus/cruise-ships",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.orc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-dwights",
       "description": "Browse Dwights Outdoors New Zealand tent, tramping and camping gear collection pages for NZD sale and regular prices, from prices and online availability flags. No size, branch or member stock lookup.",
       "path": "skills/nz-dwights",
@@ -33194,6 +33721,33 @@
         "wfs.geonet.org.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-earthquake-mechanisms",
+      "description": "How the fault moved in a New Zealand earthquake: GeoNet moment tensor (focal mechanism, CMT) solutions with strike, dip and rake for both nodal planes, centroid depth, moment magnitude (Mw) and seismic moment. Find one by GeoNet public ID, date, magnitude or distance from a point, from August 2003, mostly magnitude 4 and up. For recent quake lists, shaking and felt reports use geonet-nz. No fault names, forecasts or place-name search.",
+      "path": "skills/nz-earthquake-mechanisms",
+      "category": "environment",
+      "source_owner": "GeoNet (Earth Sciences New Zealand)",
+      "source_type": "official",
+      "source_url": "https://github.com/GeoNet/data/tree/main/moment-tensor",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "raw.githubusercontent.com",
+        "github.com",
+        "www.geonet.org.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -33295,6 +33849,31 @@
         "www.education.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-ece-prior-participation",
+      "description": "Look up what share of New Zealand children starting school had regularly attended early childhood education (ECE) in the six months before, from the Ministry of Education. Gives the published rate and the numbers who did, did not or are unknown, for the country, a region, a district or an Auckland local board, by ethnicity, and nationally by gender and school equity index. Use for how many new entrants in Hamilton went to preschool, kindergarten or kōhanga reo. Not for finding a centre, current ECE enrolments, fees, vacancies, hours or licensing.",
+      "path": "skills/nz-ece-prior-participation",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/4LFkoWXxRLJ57djP",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -33597,6 +34176,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-emergency-water-sites",
+      "description": "Find where Porirua City Council and Wellington City Council plan to keep or hand out emergency drinking water after an earthquake or other disaster: tap stand sites, supply reserves, reservoirs, mobile tanks and emergency tanks, with their listed capacity and activation stage. Use for \"where is the emergency water near Whitby, Titahi Bay or Johnsonville?\" or \"which Porirua sites are for the public and which are reserve storage?\". Does not show whether water is available or safe to drink now, cover Lower Hutt, Upper Hutt, Kāpiti or the rest of New Zealand, or list everyday drinking fountains (use nz-water-refills).",
+      "path": "skills/nz-emergency-water-sites",
+      "category": "environment",
+      "source_owner": "Porirua City Council and Wellington City Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/kIwRm3UCyRHYbM8a/ArcGIS/rest/services/PCC_Community_Emergency_Water_Distribution/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "high",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-emission-factors",
       "description": "Official New Zealand carbon emission factors from the Ministry for the Environment, looked up by activity: kg CO2-e per litre of petrol or diesel, per kWh of electricity by year, per dairy cow, sheep or kg of nitrogen fertiliser, per km driven or flown, per tonne-km of freight, per kg of waste, and refrigerants. Use when someone asks which factor to use or how much CO2 an activity emits per unit. Not a footprint calculator, and not for the Emissions Trading Scheme or product life-cycle claims.",
       "path": "skills/nz-emission-factors",
@@ -33641,6 +34245,56 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.climatecommission.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-employer-hiring-support",
+      "description": "Government help for New Zealand employers to hire, train or keep staff, from Work and Income (MSD): Flexi-wage, Apprenticeship Boost, Mana in Mahi, Skills for Industry, Mainstream programmes, in-work support and workplace modifications for a disabled worker. Gives the published wage subsidy, monthly payment or grant amount with its GST basis and duration, who can get it, who applies and how. Not for deciding whether a business or person qualifies, subsidy calculations, applications, minimum wage or employment law, or benefits for job seekers.",
+      "path": "skills/nz-employer-hiring-support",
+      "category": "employment",
+      "source_owner": "Work and Income, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.workandincome.govt.nz/employers/subsidies-training-and-other-help",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.workandincome.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-enable-equipment-processing",
+      "description": "How far Enable New Zealand has got with disability equipment requests: the date its team is up to for Disability Support Services (DSS) priority 1 equipment requests under review, the date it is up to for successful equipment trials going to purchase order, and what it says about Band 1 equipment. Use for \"what date is Enable up to?\" or \"is Enable still working through November wheelchair requests?\". Covers Enable's area, New Zealand south of the Bombay Hills. Not for one person's request, how long a wait will be, housing or vehicle modifications, who qualifies, needs assessment (NASC), hiring equipment, or the area north of the Bombay Hills, which another provider covers.",
+      "path": "skills/nz-enable-equipment-processing",
+      "category": "health",
+      "source_owner": "Enable New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.enable.co.nz/access-support/equipment/get-equipment/disability-support-services-processing-times",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.enable.co.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -33798,6 +34452,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-ets-prices",
+      "description": "New Zealand carbon price: what one New Zealand Unit (NZU, the ETS carbon credit) traded for on a date, the latest recorded secondary-market price, monthly average prices and individual emsTradepoint trades since 2021. Prices in NZ dollars from May 2010, published with a lag of days to weeks. No live quotes, forecasts, government auction results or other countries' carbon prices.",
+      "path": "skills/nz-ets-prices",
+      "category": "finance",
+      "source_owner": "Theecanmole (NZU price datasets)",
+      "source_type": "community",
+      "source_url": "https://github.com/theecanmole/nzu",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "raw.githubusercontent.com",
+        "github.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-evo-cycles",
       "description": "Check an Evo Cycles New Zealand product URL for showroom and logistics centre stock indicators by size or colour for bikes and accessories. Includes low stock flags. Excludes prices, quantities, reservations and pickup guarantees.",
       "path": "skills/nz-evo-cycles",
@@ -33844,6 +34524,31 @@
         "services.arcgis.com"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-excise-due-dates",
+      "description": "Look up when New Zealand Customs says an excise entry (excise return) and excise payment are due for a month goods were removed: brewery, winery, distillery, fuel and tobacco licensees, on monthly, six-monthly or annual cycles. Gives the published due dates, flags dates that Customs has printed wrongly, and shows the published rules on cycles, nil returns and late penalties. Not for excise rates or amounts, GST or income tax due dates, or import entry deadlines.",
+      "path": "skills/nz-excise-due-dates",
+      "category": "business",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/business/excise/entry-lodgement-timing",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -34840,6 +35545,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-gambling-expenditure",
+      "description": "Look up how much New Zealanders lose on gambling each financial year from 2011, in total and for pokies (gaming machines outside casinos), Lotto and other NZ Lotteries games, the TAB and casinos, plus turnover and prizes paid. Department of Internal Affairs figures in NZD millions. National only. No figures by district, venue, society or casino, no quarterly pokie data, odds, online overseas gambling or harm statistics.",
+      "path": "skills/nz-gambling-expenditure",
+      "category": "government",
+      "source_owner": "Department of Internal Affairs",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/sDPYkBevnoh0ZIrF",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-gambling-support",
+      "description": "Find free gambling help in New Zealand: counselling and support services for problem gambling (pokies, TAB, online betting) by region, with phone, free text number, email, address, hours, and whether the listing mentions phone, video, face-to-face, text or live chat support. Covers the services Health New Zealand funds, as listed on Safer Gambling Aotearoa, including the 24/7 Gambling Helpline, PGF Services, Mapu Maia and Asian Family Services. Not for appointment availability or booking, treatment advice, gambling venues or pokie statistics, or other addictions.",
+      "path": "skills/nz-gambling-support",
+      "category": "health",
+      "source_owner": "Health New Zealand | Te Whatu Ora",
+      "source_type": "official",
+      "source_url": "https://www.safergambling.org.nz/api/services/list",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.safergambling.org.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-game-development-rebate",
       "description": "Look up which New Zealand game studios received the Game Development Sector Rebate (GDSR) each year since 2024, the published dollar band, yearly totals, the 20 percent rebate rules and registration and application dates. Individual payments are only published as bands, two years later. No eligibility checks, rebate calculations or company details.",
       "path": "skills/nz-game-development-rebate",
@@ -34859,6 +35614,32 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.nzonair.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-gaming-machine-proceeds",
+      "description": "Look up how much money is lost on pokies (gaming machines) in New Zealand pubs, clubs and TABs each quarter, and how many venues and machines are licensed, from Department of Internal Affairs figures. Covers districts, regions, 20 of Auckland's 21 local boards, and the country, since March 2015. Use for how much was spent on pokies in Porirua last quarter, or how many pokie machines Rotorua has. Not for casinos, Lotto, online or sports betting, a named venue's takings, grants paid from pokie profits, or problem gambling help.",
+      "path": "skills/nz-gaming-machine-proceeds",
+      "category": "government",
+      "source_owner": "Department of Internal Affairs",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/CEjIc6u8kRue3lQY",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz",
+        "www.dia.govt.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -35041,6 +35822,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-genesis-bottled-gas-prices",
+      "description": "Genesis Energy bottled gas (LPG) prices in New Zealand: what a 45kg gas bottle refill costs, the monthly bottle rental, urgent delivery, lost cylinder, reconnection, late payment and card fees, and the PowerHome credit per bottle. Published household list prices including GST. No piped gas or electricity rates, 9kg swaps, delivery times, bills, account data or other LPG suppliers.",
+      "path": "skills/nz-genesis-bottled-gas-prices",
+      "category": "utilities",
+      "source_owner": "Genesis Energy Limited",
+      "source_type": "commercial",
+      "source_url": "https://www.genesisenergy.co.nz/for-home/products/bottled-gas/plans-pricing",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.genesisenergy.co.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-genesis-hydro",
       "description": "Look up Genesis hydro lake levels, river and spill flows, hourly rainfall, turbidity and seven-day figures around Tongariro, Waikaremoana and Tekapo in New Zealand. Filter by site or power scheme. No forecasts, release schedules or safety assessments.",
       "path": "skills/nz-genesis-hydro",
@@ -35187,6 +35993,32 @@
         "gillbrothers.co.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-gnss-mark-history",
+      "description": "Equipment and monument history of New Zealand GNSS (GPS) survey reference stations such as AUCK, WGTN or TAUP: which antenna, antenna height, receiver and monument were installed at a mark on a date, with published coordinates and datum. Covers GeoNet and LINZ PositioNZ continuous stations. Find marks by code, name or distance. Not for ordinary geodetic survey marks, property boundaries, coordinate conversion, RINEX data or whether a station is working now.",
+      "path": "skills/nz-gnss-mark-history",
+      "category": "environment",
+      "source_owner": "GeoNet (Earth Sciences New Zealand)",
+      "source_type": "official",
+      "source_url": "https://github.com/GeoNet/delta",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "raw.githubusercontent.com",
+        "github.com"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -35520,6 +36352,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-hamilton-food-inspections",
+      "description": "Look up when a Hamilton, New Zealand café, restaurant, takeaway, dairy, caterer or other registered food business was last inspected or audited by the city council, and the exact result recorded, with its earlier audits. Use for \"when was this Hamilton takeaway last audited?\", \"did this café pass its food audit?\" or whether a food registration is active, by trading name. Does not cover food safety grades or ratings, whether a place is safe to eat at, addresses, menus or opening hours, liquor licences, businesses audited by MPI or a private verifier, or places outside Hamilton City.",
+      "path": "skills/nz-hamilton-food-inspections",
+      "category": "council",
+      "source_owner": "Hamilton City Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/Food_Premise_Verification/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-hansard",
       "description": "Search official New Zealand Hansard from 2003 on: what MPs said in the House, debates on a topic or bill, an MP's speeches, and oral questions with ministers' answers. Gives the full text of a debate with each speaker as published. Does not cover written questions, party votes, bill status, or select committee hearings.",
       "path": "skills/nz-hansard",
@@ -35566,6 +36423,31 @@
         "www.hardtofind.co.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-hawkes-bay-flood-history",
+      "description": "Check whether a Hawke's Bay location is inside the area the five local councils mapped as flooded in Cyclone Gabrielle (February 2023, the NIWE event), and how it was observed. Use for \"was this address, orchard or suburb flooded in Gabrielle?\" in Napier, Hastings, Wairoa, Esk Valley or Central Hawke's Bay, given a latitude and longitude. Does not cover flood depth, whether a building flooded, future flood risk, land categories, insurance, or flooding outside Hawke's Bay.",
+      "path": "skills/nz-hawkes-bay-flood-history",
+      "category": "environment",
+      "source_owner": "Hawke's Bay Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/hWByVnSkh6ElzHkf/arcgis/rest/services/Flood_Extent_Observations_gdb/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -35676,6 +36558,31 @@
         "jobs.tewhatuora.govt.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-health-releases",
+      "description": "Find what New Zealand's Ministry of Health (Manatū Hauora) has published: news releases, reports, Official Information Act (OIA) responses, Cabinet papers and the monthly lists of briefings and advice sent to health ministers. Use to ask what the Ministry released lately on a topic such as aged care, vaping or mental health, to find an older release, to get a page's dates and PDF links, or to see which briefings a minister received in a month and which titles were withheld. Not for Health New Zealand (Te Whatu Ora), Medsafe or Pharmac publications, other departments, open consultations, or the text inside PDFs.",
+      "path": "skills/nz-health-releases",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/information-releases",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -36008,6 +36915,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-homeschooling-numbers",
+      "description": "Look up how many children are homeschooled (home educated) in New Zealand, nationally or in a district, city or region, for each 1 July from 1998, with national counts by age, gender, ethnicity and years in homeschooling. Ministry of Education counts at 1 July. No single families, home education exemption applications, reasons for leaving school, Te Kura enrolments or school rolls.",
+      "path": "skills/nz-homeschooling-numbers",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/0zV4Vmt8SrMesuhB",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-horizons-observed-flooding",
+      "description": "Check which past floods Horizons Regional Council mapped at a location in the Manawatū-Whanganui region, from 1976 to 2026, with the event date and how each outline was made. Use for \"has this place in Feilding, Whanganui, Palmerston North, Taumarunui or Rangitīkei flooded before?\", old flood footprints, or the 2004, 2015 and 2026 floods, given a latitude and longitude. Does not cover flood depth, modelled 200-year or future flood risk (use nz-hazard-layers), whether a building flooded, live river levels, warnings, or places outside the Horizons region.",
+      "path": "skills/nz-horizons-observed-flooding",
+      "category": "environment",
+      "source_owner": "Horizons Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/ArcGIS/rest/services/NaturalHazards_ObservedFloodingExtent/FeatureServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-host-standard-costs",
       "description": "Look up Inland Revenue's New Zealand standard costs per boarder or home-stay student per week and per short-stay room per night for homeowners and other hosts. Includes the published income year and conditions. No tax calculation, flatmate costs or eligibility decisions.",
       "path": "skills/nz-host-standard-costs",
@@ -36054,6 +37011,31 @@
         "www.hud.govt.nz"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-housing-affordability",
+      "description": "How affordable housing is in New Zealand and each council area, from official figures: how many times the median household income a typical home costs (house price-to-income ratio, quarterly since 2001), whether renting, saving a deposit or paying a mortgage has got easier or harder, and what share of renting households spend 30%, 40% or 50% of income on rent. Use for 'house price to income ratio in Queenstown', 'has rent become more affordable in Hamilton' or 'rental stress in Rotorua'. Not house sale prices (nz-house-prices), current rents (rental-bond-nz), borrowing power, mortgage or budget sums, or advice on buying.",
+      "path": "skills/nz-housing-affordability",
+      "category": "housing",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/stats-and-insights/local-housing-statistics/about-the-local-housing-statistics-dashboard",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -36484,6 +37466,106 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-iponz-exhibitions",
+      "description": "Was a New Zealand trade show, field days, science fair, student design show or other industrial or international exhibition officially notified in the IPONZ Journal, with its location, notified period, Journal number and publication date. Search about 700 notifications since 2001 by event name, place, event year or Journal issue. Not an events calendar or ticket guide, and no view on whether showing an invention or design there protects it or affects a patent.",
+      "path": "skills/nz-iponz-exhibitions",
+      "category": "government",
+      "source_owner": "Intellectual Property Office of New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.iponz.govt.nz/about-iponz/the-journal/notified-industrial-or-international-exhibitions/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.iponz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-iponz-fees",
+      "description": "What IPONZ charges for a New Zealand trade mark, patent or design: application, search and preliminary advice, examination, renewal, maintenance, excess claims, opposition, hearing and restoration fees, plus international PCT patent filing and search fees. Amounts in NZD excluding GST with the conditions IPONZ prints beside them. No totals worked out, no attorney costs, no plant variety right or geographical indication fees, no examination waiting times.",
+      "path": "skills/nz-iponz-fees",
+      "category": "government",
+      "source_owner": "Intellectual Property Office of New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.iponz.govt.nz/get-ip/trade-marks/fees/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.iponz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-iponz-journal",
+      "description": "When the next IPONZ Journal is published, the publication and registration dates listed for a Journal issue number, the calendar for a year, and links to the last six general information PDFs. Covers New Zealand patent, trade mark and design Journal issues 1598 (August 2012) onward. Dates only: no search for individual trade marks, patents or designs advertised in it, no opposition deadlines worked out, and not the New Zealand Gazette or the Plant Variety Rights Journal.",
+      "path": "skills/nz-iponz-journal",
+      "category": "government",
+      "source_owner": "Intellectual Property Office of New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.iponz.govt.nz/about-iponz/the-journal/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.iponz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-iponz-timeframes",
+      "description": "How long IPONZ says it is currently taking to examine a New Zealand trade mark, patent or design application, first examination report waits by patent technology, the filing date its trade mark examiners have reached, and reply times for correspondence, oppositions and hearing decisions. Also plant variety rights and geographical indications. Published estimates only: no status of an individual application, no due dates worked out, no fees and no advice on expediting.",
+      "path": "skills/nz-iponz-timeframes",
+      "category": "government",
+      "source_owner": "Intellectual Property Office of New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.iponz.govt.nz/support/timeframes/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.iponz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-iqa",
       "description": "Look up New Zealand NZQA International Qualification Assessment (IQA) average wait and January 2027 fee announcement for overseas qualifications, including Teaching and Skill Shortage List add-ons. No eligibility decisions or individual application tracking.",
       "path": "skills/nz-iqa",
@@ -36505,6 +37587,31 @@
         "www2.nzqa.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-ird-scam-examples",
+      "description": "Inland Revenue (IRD) New Zealand scam examples and the numbers it texts and calls from. Use for 'is 5678 really IRD?', 'does IRD text from this number?', 'which phone numbers does IRD call from?' or 'what do fake IRD tax refund emails look like?'. Returns IRD's published list and descriptions only. Does not judge whether a message is real, report scams, or cover other agencies' scams or tax rates.",
+      "path": "skills/nz-ird-scam-examples",
+      "category": "finance",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.ird.govt.nz/managing-my-tax/scams/latest-scams",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -36819,6 +37926,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-kiwisaver-participation",
+      "description": "Look up how many KiwiSaver members actually contribute, what contribution rate they are on (3%, 3.5%, 4%, 6%, 8%, 10% or none), and how many qualified for the full, part or no government contribution by age or income group. Inland Revenue national counts for years ended 30 June. No membership totals by age, dollars paid in, withdrawals, savings suspensions, providers, fund returns, one person's account or advice on a rate.",
+      "path": "skills/nz-kiwisaver-participation",
+      "category": "government",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/datasets",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-kiwisaver-suspensions",
       "description": "Look up New Zealand KiwiSaver savings suspension counts by month, ordinary or financial hardship type and duration in months. Inland Revenue statistics only. Excludes withdrawals and individual accounts.",
       "path": "skills/nz-kiwisaver-suspensions",
@@ -36840,6 +37972,31 @@
         "www.ird.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-kiwisaver-transfers",
+      "description": "Look up how many times KiwiSaver members switched provider: transfers between scheme providers by month from July 2021 and by year ended 30 June from 2012, from Inland Revenue. National counts only. Does not say which providers gained or lost members, money moved, fund switches within one provider, withdrawals, fees, returns or how to switch.",
+      "path": "skills/nz-kiwisaver-transfers",
+      "category": "government",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/datasets",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -36998,6 +38155,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-landonline-status",
+      "description": "Read LINZ's published notices about Landonline outages, planned maintenance and holiday closures in New Zealand. Use for: is Landonline down or closed, when is Landonline back, when does it reopen after Christmas, is land record search unavailable, what are Landonline's normal hours. Reads announcements only: it cannot test whether Landonline is working, and does not cover fees, processing times, known bugs or land records themselves.",
+      "path": "skills/nz-landonline-status",
+      "category": "property",
+      "source_owner": "Toitū Te Whenua Land Information New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.linz.govt.nz/products-services/landonline",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.linz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-laptops",
       "description": "Check the NZ Laptops homepage sale for New Zealand refurbished and off-lease computers, NZD price and stock count. Look up a product ID for seller condition notes, faults and warranty wording. Excludes the full catalogue and diagnostics.",
       "path": "skills/nz-laptops",
@@ -37069,6 +38251,31 @@
         "kete-lbp.mbie.govt.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-legal-aid-statistics",
+      "description": "Count New Zealand legal aid grants and spending by June year, from Ministry of Justice tables. Gives criminal, family, civil and Waitangi Tribunal grants for the country or a region, what was spent nationally on each type, and grants by the applicant's age or gender. Use for how many legal aid grants were made in Auckland, or what legal aid costs a year. Not for who qualifies, how to apply, finding a lawyer, spending by region, payments to law firms, or duty lawyer and Public Defence Service costs.",
+      "path": "skills/nz-legal-aid-statistics",
+      "category": "government",
+      "source_owner": "Ministry of Justice",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/ExQyzzwnd1vXSSio",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -37364,6 +38571,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-linz-camping-areas",
+      "description": "Look up the five free LINZ camping areas in New Zealand: Bendigo, Lowburn, Jacksons Inlet and Champagne Gully around Lake Dunstan and Cromwell, and Pines Camp by Lake Pukaki. Use for: how many nights can I stay, are tents allowed, are there toilets, are self-contained vans allowed, where is it, are fires allowed. Not DOC campsites, council freedom camping, bookings or whether a site is full.",
+      "path": "skills/nz-linz-camping-areas",
+      "category": "recreation",
+      "source_owner": "Toitū Te Whenua Land Information New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.linz.govt.nz/products-services/camping-areas/camping-areas-central-otago-and-south-canterbury",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.linz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-linz-fees",
       "description": "Look up New Zealand LINZ survey and title fees for Landonline searches, title lodgement, new titles and cadastral survey plans. Compare published manual and electronic fees including GST. No instrument code schedule, fee calculations, document orders or title records.",
       "path": "skills/nz-linz-fees",
@@ -37408,6 +38640,56 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "services.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-local-business-openings-closures",
+      "description": "Look up how many business locations opened or closed in a New Zealand district, city, region or the whole country each year from 2001, by industry such as retail, construction or cafes and restaurants, and how many employees they had. Stats NZ business births and deaths, years ended February. No names of businesses, reasons, liquidations or insolvencies, how many businesses exist now, suburbs or towns, or figures by month.",
+      "path": "skills/nz-local-business-openings-closures",
+      "category": "business",
+      "source_owner": "Stats NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/EnyQ08QUJe57D9zc",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-local-early-learning-participation",
+      "description": "How many children's enrolments early childhood education (ECE) services have in a New Zealand district, city, region or Auckland local board, for each June census from 2000: daycare, kindergarten, playcentre, kōhanga reo and home-based care together. Use for questions such as how many ECE enrolments Timaru has, or how early learning numbers in Manurewa have changed. Not for a named service, its ERO reports or spaces, fees or subsidies, school rolls, participation rates, or counts by age, ethnicity or service type.",
+      "path": "skills/nz-local-early-learning-participation",
+      "category": "government",
+      "source_owner": "Ministry of Education, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/C5OJ2c9d1z9KuIP1",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -37540,6 +38822,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "services.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-local-school-leaver-destinations",
+      "description": "What school leavers from a New Zealand district, city, region or Auckland local board do in their first year after school: how many start a degree, a certificate or diploma, go to university, polytechnic, wānanga, a private provider or industry training, or do not enrol in tertiary study. Yearly since 2015. Use for questions such as how many Timaru school leavers go to university, or what share of Northland leavers do no further study. Not for a named school, NCEA or school-leaving results, jobs, which university they went to, or whether they finished the course.",
+      "path": "skills/nz-local-school-leaver-destinations",
+      "category": "government",
+      "source_owner": "Ministry of Education, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/hO8mysjpvPKaETRX",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -37773,6 +39080,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-marlborough-planned-outages",
+      "description": "Planned power cuts in Marlborough: is the power going off on my street in Blenheim, Seddon, Renwick, Picton, Rarangi, Canvastown or the Marlborough Sounds, on what day, between what hours, how many customers and why. Reads the Marlborough Lines list of upcoming planned outages. No unplanned or live faults, no restoration times, no address or ICP check, and no other lines companies.",
+      "path": "skills/nz-marlborough-planned-outages",
+      "category": "utilities",
+      "source_owner": "Marlborough Lines Limited",
+      "source_type": "commercial",
+      "source_url": "https://www.marlboroughlines.co.nz/upcoming-planned-outages",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.marlboroughlines.co.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-marsden-fund",
       "description": "Search New Zealand Marsden Fund research awards for 2024–2026 by project ID, panel code, title or participating organisation. Get project funding in NZD excluding GST, panel codes and organisations. Excludes funding applications, investigator profiles and allocations to individual institutions.",
       "path": "skills/nz-marsden-fund",
@@ -37894,6 +39226,31 @@
         "www.massey.ac.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-maternity-service-activity",
+      "description": "Where and how people give birth in New Zealand, by health district of residence, for each calendar year since 2008: home births, primary birthing units and hospitals; caesareans (elective and emergency), forceps, vacuum and spontaneous births; and whether a midwife or other lead maternity carer (LMC) or the hospital gave primary care. Use for questions such as the caesarean rate in Canterbury or how many people have home births. Not for a named hospital or midwife, finding a birthing unit (nz-birthing-units), waiting lists, stillbirths, or medical advice.",
+      "path": "skills/nz-maternity-service-activity",
+      "category": "health",
+      "source_owner": "Te Whatu Ora - Health New Zealand, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/Z01AVVAA8iA6cE4A",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -38023,6 +39380,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-medical-alarm-prices",
+      "description": "Weekly prices of medical alarms (personal or panic alarms, pendants for older or disabled people) in New Zealand from the suppliers accredited by MSD, for use with a Disability Allowance: ADT, VitalCall, Freedom and St John. Gives the in-home and anywhere alarm price per week, the price of an extra alarm at the same address, supplier phone, email and website, and Work and Income's published rules on what it pays for. Not for suppliers that are not accredited, purchase prices, product features, recommendations, or deciding whether someone qualifies.",
+      "path": "skills/nz-medical-alarm-prices",
+      "category": "health",
+      "source_owner": "Work and Income, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.workandincome.govt.nz/eligibility/health-and-disability/medical-alarms",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.workandincome.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-medical-council-fees",
       "description": "Look up New Zealand Medical Council fees for doctor and physician associate registration, practising certificates, NZREX Clinical and other services. Returns NZD with and without GST, not eligibility or a calculated bill.",
       "path": "skills/nz-medical-council-fees",
@@ -38073,6 +39455,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-medicinal-cannabis-supply",
+      "description": "How many packs of medicinal cannabis (CBD, THC or combined products) were supplied in New Zealand each month since 2017, from supplier reports to Medsafe published by the Ministry of Health. Use for medicinal cannabis volumes, whether CBD or THC supply is growing, and month or year comparisons. Counts unapproved products supplied under section 29 only. Does not give patient, prescription or dose numbers, prices, product names, approved medicines such as Sativex, licence holders, or advice on getting or using medicinal cannabis.",
+      "path": "skills/nz-medicinal-cannabis-supply",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/regulation-legislation/medicinal-cannabis/information-for-industry/data-on-the-supply-of-unapproved-medicinal-cannabis-products",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-medicine-supply",
       "description": "Search New Zealand Pharmac medicine supply notices by title and type, including shortages, brand changes and discontinuations. Get update dates and notice links. No pharmacy stock, treatment advice or funding decisions.",
       "path": "skills/nz-medicine-supply",
@@ -38119,6 +39526,31 @@
         "www.medsafe.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-mental-health-service-activity",
+      "description": "Look up how many people New Zealand's specialist mental health and addiction services saw each year from 2013, with contacts and bed nights, by team type such as inpatient, community, eating disorder, maternal, forensic, or alcohol and drug, and by district or NGO provider. Health New Zealand national counts for years ended June. No GP care, waiting times, free beds, single districts or hospitals, suicide or seclusion figures, or help finding a service.",
+      "path": "skills/nz-mental-health-service-activity",
+      "category": "health",
+      "source_owner": "Health New Zealand",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/fjhmwpPZFx1fkAp5",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -38478,6 +39910,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-motiti-protection-areas",
+      "description": "Get the official boundaries and GPS reference points of the Motiti Protection Area in the Bay of Plenty: Ōtaiti (Astrolabe Reef), Okarapu, Brewis Shoal, Schooner Rocks and Motunau (Plate Island). Also names any of these areas mapped at a latitude and longitude. No fishing rules, permission decisions, navigation advice, marine reserves or other closures.",
+      "path": "skills/nz-motiti-protection-areas",
+      "category": "environment",
+      "source_owner": "Bay of Plenty Regional Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/Regional_Coastal_Environment_Plan_Operative/FeatureServer/128",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com",
+        "www.boprc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-mp-expenses",
       "description": "Look up what a New Zealand MP spent on travel and accommodation each quarter, as published by Parliament: Wellington and other accommodation, domestic and international travel, VIP transport, and inter-parliamentary travel. Use for 'how much did my MP spend on flights last quarter', MPs' expenses by member or party, and the published grand totals from July 2014 on. Does not cover ministers' travel (released by Internal Affairs), MP salaries or allowances, or single trips and receipts.",
       "path": "skills/nz-mp-expenses",
@@ -38678,6 +40136,57 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-msd-release-calendar",
+      "description": "When New Zealand's Ministry of Social Development (MSD) will next publish its benefit numbers and housing register figures: the official release timetable for the Monthly Benefits Update, the Monthly Housing Update (Social Housing Register and emergency housing) and the quarterly Benefit Fact Sheets, plus which month or quarter is out now. Use for 'when do the December benefit numbers come out' or 'what does MSD publish in January'. Not the figures themselves (use msd-benefits-nz or public-housing-nz), not benefit payment dates, and not Stats NZ releases (use nz-stats-release-calendar).",
+      "path": "skills/nz-msd-release-calendar",
+      "category": "social-policy",
+      "source_owner": "Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.msd.govt.nz/about-msd-and-our-work/publications-resources/statistics/index.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "12h",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.msd.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-msd-service-news",
+      "description": "The latest news and service announcements from Work and Income and StudyLink (Ministry of Social Development): what has changed or been proposed for benefits, student allowances and student loans, new MyMSD features, processing delays, rate changes from 1 April and holiday notices, with the publication date and full text of each notice. Use for \"what's new at Work and Income?\" or \"has StudyLink announced anything about student hardship?\". Not for current benefit or allowance rates, the next pay day, deciding who qualifies, a person's own application, or other ministries' news.",
+      "path": "skills/nz-msd-service-news",
+      "category": "social-policy",
+      "source_owner": "Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.workandincome.govt.nz/about-work-and-income/news",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.workandincome.govt.nz",
+        "www.studylink.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-msd-service-performance",
       "description": "How fast and how accurately New Zealand's Ministry of Social Development (MSD, Work and Income, StudyLink) processes benefits, from its newest annual report: average working days from first contact to first benefit payment, share of benefit, NZ Super, student loan and student allowance assessments done accurately or within five days, client satisfaction, overpayment debt, public housing register timeliness, and about 100 other published measures with the standard, the result and the year before. National yearly results. Not how long one person will wait, not benefit numbers (use msd-benefits-nz), not rates or eligibility.",
       "path": "skills/nz-msd-service-performance",
@@ -38849,6 +40358,31 @@
         "www.myfoodbag.co.nz"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-name-suppression-statistics",
+      "description": "How many people and charges get name suppression in New Zealand courts, by interim or final suppression, offence type, charge outcome, sentence, gender, ethnicity and age, for each year ended June since 2016. Use for questions such as how many people were granted name suppression last year, how often it is final, or how many sexual offence charges had suppression. Totals only: never names, cases or whether a particular person has suppression. Not for legal advice on applying or breaching, Youth Court cases, or victims' and witnesses' suppression.",
+      "path": "skills/nz-name-suppression-statistics",
+      "category": "government",
+      "source_owner": "Ministry of Justice, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/INcMnYzWp2NDizH8",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -39669,6 +41203,108 @@
       ],
       "last_verified": "2026-12-23",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-ors-students",
+      "description": "Count New Zealand school students funded through the Ongoing Resourcing Scheme (ORS), the Ministry of Education's support for the highest learning-support needs, by district, Auckland local board or region, and by high or very high need. Also national counts by age, gender and ethnicity, yearly since 2005. Use for how many ORS students are in my district and how that changed. Not for whether a child qualifies, how to apply, individual schools, funding amounts, or other learning support.",
+      "path": "skills/nz-ors-students",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/DSyZb3quJZjETB3H",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-otago-lake-depth-samples",
+      "description": "Get Otago Regional Council lab samples taken at different depths in Otago's big lakes: Hayes, Wānaka, Wakatipu, Hāwea and Dunstan. Covers nitrate, ammoniacal nitrogen, dissolved reactive phosphorus and pH in the upper layer, the deep layer or at 10 m, with the latest sample or its history back to about 2016. Use for lake nutrient and water quality questions by depth. No swimming grades, algae warnings, lake levels, temperature, clarity, chlorophyll, trends or other regions.",
+      "path": "skills/nz-otago-lake-depth-samples",
+      "category": "government",
+      "source_owner": "Otago Regional Council",
+      "source_type": "official",
+      "source_url": "https://envdata.orc.govt.nz/AQWebPortal",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "envdata.orc.govt.nz",
+        "www.orc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-otago-live-rivers-rainfall",
+      "description": "Get the latest Otago river levels, river flows, lake levels and rainfall totals from Otago Regional Council, such as the Taieri, Pomahaka, Manuherikia, Shotover, Kakanui, Cardrona or Water of Leith, by site or catchment. Gives water level, flow, above or below median, and rain over the last 1, 2, 6, 24 and 48 hours and 7 days, each with its reading time. Provisional readings, not flood warnings, forecasts, river history or safety advice. Partner-owned stations such as Lake Wānaka are named but not returned.",
+      "path": "skills/nz-otago-live-rivers-rainfall",
+      "category": "environment",
+      "source_owner": "Otago Regional Council",
+      "source_type": "official",
+      "source_url": "https://www.orc.govt.nz/environment/water-care/water-data",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.orc.govt.nz",
+        "envdata.orc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-otago-toxic-algae",
+      "description": "List the toxic algae (cyanobacteria) warnings Otago Regional Council currently posts for lakes, dams, lagoons and river stretches, such as Lake Waihola, Butchers Dam or the Fraser River, with the date each was issued or updated. Also lists the council's known hotspots separately. Use for dog walking, swimming or stock water questions in Otago. A place that is not listed is not an all-clear. No lab results, E. coli or swim-spot grades, warning history, or areas outside Otago.",
+      "path": "skills/nz-otago-toxic-algae",
+      "category": "health",
+      "source_owner": "Otago Regional Council",
+      "source_type": "official",
+      "source_url": "https://www.orc.govt.nz/environment/water-care/toxic-algae-warnings",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.orc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -40740,6 +42376,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-progressive-home-ownership",
+      "description": "Which government-supported rent-to-buy, shared ownership (shared equity) and leasehold providers have delivered homes in New Zealand, where, and how many homes are contracted and settled. Covers the Progressive Home Ownership fund by provider, plus the Kāinga Ora First Home Partner totals and whether each still takes applications. Use for 'rent to buy providers in Hamilton', 'has Habitat for Humanity settled homes in Nelson' or 'is First Home Partner still open'. Not homes for sale now, eligibility decisions, mortgage or repayment sums, First Home Loans, KiwiSaver withdrawals or private rent-to-own offers.",
+      "path": "skills/nz-progressive-home-ownership",
+      "category": "housing",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/our-work/progressive-home-ownership-fund",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-property-brokers",
       "description": "Find residential rentals advertised by Property Brokers in New Zealand by region, with displayed addresses, weekly NZD rents, bedroom, bathroom and garage counts and listing links. Covers only this agency. No confirmed availability, rental applications or market averages.",
       "path": "skills/nz-property-brokers",
@@ -41068,6 +42729,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-public-works-notices",
+      "description": "Search LINZ's register of Public Works Act notices in New Zealand: government land being taken (compulsory acquisition) for roads, schools and other public projects. Use for: is the government taking land at this address or for this project, what does the notice say, which land parcels and how many hectares, when was it published, which section of the Act. Not legal advice, objection deadlines, compensation, council notices, or the wider New Zealand Gazette.",
+      "path": "skills/nz-public-works-notices",
+      "category": "government",
+      "source_owner": "Toitū Te Whenua Land Information New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.linz.govt.nz/our-work/crown-property-management/public-works-act-notices",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "high",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.linz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-q-card-fees",
       "description": "Look up New Zealand Q Mastercard and Q Card standard interest rates and credit fees, including account, establishment, cash advance and international transaction fees where listed. Excludes promotional offers, default fees, calculations and personal credit terms.",
       "path": "skills/nz-q-card-fees",
@@ -41089,6 +42775,31 @@
         "www.qcard.co.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-queenstown-trail-segments",
+      "description": "Look up how wide a Queenstown Lakes walking or cycling trail is, what it is surfaced with, how long each section is and what cycling grade the council records. Covers council-managed tracks in Queenstown, Wānaka, Arrowtown, Hāwea and nearby, such as the Kawarau Gorge, Twin Rivers and Wharehuanui trails and bike park runs. No trail closures, conditions, safety, accessibility ratings, route planning or DOC tracks.",
+      "path": "skills/nz-queenstown-trail-segments",
+      "category": "outdoors",
+      "source_owner": "Queenstown Lakes District Council",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/ArcGIS/rest/services/QLDC_Parks_Assets/FeatureServer/26",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -41197,6 +42908,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-rdti-research-providers",
+      "description": "Find organisations Inland Revenue has approved for New Zealand's R&D Tax Incentive (RDTI): approved research providers by research area or name, and R&D certifiers with approved or ceased status. Use for 'which approved research providers do AI or software?', 'is Callaghan an approved research provider?' or 'is KPMG an approved R&D certifier?'. Not for who received credits, whether R&D is eligible, laboratory accreditation or contact details.",
+      "path": "skills/nz-rdti-research-providers",
+      "category": "government",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.ird.govt.nz/research-and-development/tax-incentive/contractors-certifiers-approved-research-providers-and-rdti-credit-recipients/approved-research-providers/list",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-real-estate-licences",
       "description": "Search New Zealand’s REA public register for real estate agents, salespeople and agencies. Look up licence status by name or get licence class and expiry by number. Excludes contact details and disciplinary history.",
       "path": "skills/nz-real-estate-licences",
@@ -41272,6 +43008,33 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-recreational-fishing-zones",
+      "description": "Check whether a fishing or diving spot is inside a Hauraki Gulf high protection area or seafloor protection area (the 2025 Act) or the Motiti Protection Area reefs off Tauranga (Astrolabe, Schooner Rocks, Plate Island). Use for \"is this spot in a no-fishing zone, near The Noises, Kawau, Tiritiri, Little Barrier, the Aldermens or Astrolabe Reef?\" by latitude and longitude, and to list the areas and Motiti corner coordinates. Does not cover marine reserves (use nz-marine-reserves), bag or size limits, rāhui, shellfish or fisheries closures, cable zones, or other regions, and never says fishing is allowed.",
+      "path": "skills/nz-recreational-fishing-zones",
+      "category": "recreation",
+      "source_owner": "Department of Conservation",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/DOC_HaurakiGulf_TikapaMoana_MarineProtectionAct_HFV/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com",
+        "www.doc.govt.nz",
+        "www.boprc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-recycling-locator",
       "description": "Find New Zealand reuse and recycling drop-offs by material and location, including Habitat reuse stores, Christchurch collection depots and Auckland community recycling centres, plus text search of repair cafés and Tyrewise collection sites. Use when locating material collection services or searching local repair events. TROW stock and Zero Waste membership markers are unsupported and are not fetched.",
       "path": "skills/nz-recycling-locator",
@@ -41310,6 +43073,81 @@
       ],
       "last_verified": "2026-10-12",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-refugee-claims",
+      "description": "New Zealand refugee and protection (asylum) claims: how many people claimed, how many claims were decided, approved or declined, and the approval rate Immigration New Zealand publishes, for each year ended June since 2016, plus claims and approvals by nationality. Use for questions such as how many asylum claims NZ received last year, the refugee approval rate, or which nationalities claim most. Not for quota refugees or where they settle, family sponsorship queues (nz-refugee-family-support-queue), individual cases, processing times or immigration advice.",
+      "path": "skills/nz-refugee-claims",
+      "category": "government",
+      "source_owner": "Immigration New Zealand, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/tFcbPdhfrCfVpfdN",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-refugee-family-support-queue",
+      "description": "How many people are waiting under New Zealand's Refugee Family Support Category, which lets former refugees sponsor family: undecided registrations and residence applications by tier on one published date, plus invitations to apply, residence visas granted and arrivals by nationality for each year ended June since 2016. Use for questions such as how long the refugee family reunification queue is or how many Tier Two families were invited. Not for waiting times, whether or when someone will be invited, asylum claims (nz-refugee-claims), the refugee quota, or immigration advice.",
+      "path": "skills/nz-refugee-family-support-queue",
+      "category": "government",
+      "source_owner": "Immigration New Zealand, via Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/AlKLBJqU2Y5YHSlJ",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-refugee-resettlement",
+      "description": "Count refugees arriving and settling in New Zealand each year to June since 2015-16, from Immigration New Zealand. Gives quota refugees settled in each of 13 places such as Christchurch, Nelson or Invercargill, and arrivals by nationality through the refugee quota, family support and community sponsorship. Use for how many refugees settled in my city last year, or how many came from Syria. Not for asylum claims or appeals, visa rules or how to apply, support services, other migrants, refugees who later moved, or nationality by place.",
+      "path": "skills/nz-refugee-resettlement",
+      "category": "government",
+      "source_owner": "Immigration New Zealand",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/XkEVpFM8QOIbtEqe",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -41382,6 +43220,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.eeca.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-regional-public-workforce",
+      "description": "Look up how many public servants work in each New Zealand region, and how many people work there in health, education, local government, state-owned enterprises, other government bodies and the private sector, each year from 2000. Use for \"how many public servants are in Wellington\", \"how many health workers in Otago\", \"council staff in Waikato\", \"is the Public Service moving out of Wellington\" or \"public versus private jobs in Northland\". Public Service Commission counts. Not staff by department, salaries, job vacancies, a single council's or hospital's staff, or unemployment.",
+      "path": "skills/nz-regional-public-workforce",
+      "category": "government",
+      "source_owner": "Public Service Commission Te Kawa Mataaho",
+      "source_type": "official",
+      "source_url": "https://www.publicservice.govt.nz/data/workforce-data/public-sector-composition/regional-workforce",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.publicservice.govt.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -41612,6 +43475,33 @@
         "www.health.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-retrolens",
+      "description": "Find historic New Zealand aerial photographs that cover a property or place, from Retrolens: the date each frame was taken, survey, run, photo number, scale, colour or black and white, and links to the thumbnail and frame details. Use for \"are there old aerial photos of this address from the 1940s or 1960s?\", past land use, or looking up a Retrolens or Crown survey frame. Needs a latitude and longitude. Does not cover satellite or current imagery, georeferenced mosaics (use nz-stac), ground-level photos, or high-resolution downloads.",
+      "path": "skills/nz-retrolens",
+      "category": "heritage",
+      "source_owner": "Retrolens (Te Uru Kahika)",
+      "source_type": "mixed",
+      "source_url": "https://services1.arcgis.com/ligOmcZkuYGDjlNm/arcgis/rest/services/Retrolens_Refresh_Data/FeatureServer/1",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com",
+        "files.interpret.co.nz",
+        "retrolens.co.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -42114,6 +44004,106 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-school-employment-support",
+      "description": "Which organisations help disabled, neurodivergent or unwell New Zealanders into work, by region: the contracted providers of Employment Service in Schools, the pilot that helps secondary students with a disability or health condition move from school to a job, and Work and Income's wider list of Employment Service and Mainstream providers for after school, with websites and phone numbers. Also the published rules on who can take part and how to apply, and when the school pilot ends. Not for deciding who qualifies, making a referral, funding or ORS, disability support services or NASC, Youth Service, or job listings.",
+      "path": "skills/nz-school-employment-support",
+      "category": "social-policy",
+      "source_owner": "Work and Income, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.workandincome.govt.nz/work/find-jobs/how-to-choose-the-right-job/employment-service-in-schools",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.workandincome.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-school-retention",
+      "description": "Look up what percentage, and how many, New Zealand school leavers stayed at school to age 17, by region and leaving year from 2015. Ministry of Education retention figures for Northland, Auckland, Canterbury and the other regions, or all of New Zealand. No single schools, districts, ethnicity or gender breakdowns, NCEA results, attendance or current rolls.",
+      "path": "skills/nz-school-retention",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/S95Ii0XJeDDSNmYm",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-school-roll-history",
+      "description": "Count students and schools in New Zealand on 1 July each year since 1996, from the Ministry of Education. Gives the total school roll and number of schools for the country, a region, a district or an Auckland local board, and national counts by year level, age, ethnicity, gender, school type, authority (state, integrated, private, charter) and equity index band. Use for how many students or schools Hamilton has, or how rolls have changed. Not for one school's roll, finding a school, zones, class sizes, attendance, results, or roll forecasts.",
+      "path": "skills/nz-school-roll-history",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/j7qQUtTShcAw5N5R",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-school-stand-downs",
+      "description": "Look up yearly stand-downs from New Zealand schools: the number of cases and the age-standardised rate per 1,000 students, from the Ministry of Education. Covers the country, each region, district and Auckland local board since 2000, and national figures by ethnicity, gender, reason and school equity index. Use for how many students were stood down in Waikato, or whether stand-downs are rising. Not for suspensions, exclusions, expulsions, one school's record, private schools, or advice on being stood down.",
+      "path": "skills/nz-school-stand-downs",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/NhzacdYKNl0k600b",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-schools",
       "description": "Look up New Zealand schools from Ministry of Education data: search the school directory, find schools near a point, and see which mapped school enrolment zones cover a set of coordinates or whether a school has a zone at all. Use for 'what school zones is this place in', 'is this address in zone for' (needs coordinates), 'does this school have a zone', school rolls and locations. Does not rank schools, look up addresses, or confirm a place at a school.",
       "path": "skills/nz-schools",
@@ -42236,6 +44226,31 @@
         "selectcommittees.parliament.nz"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-sentencing-by-offence",
+      "description": "Look up what sentences adults convicted of an offence got in New Zealand courts in the latest year: how many people got prison, home detention, community work, supervision or a fine for theft, burglary, assault, drink driving, drugs, fraud and other offences, or their age group and gender. Stats NZ yearly counts of people. No earlier years, sentence lengths, maximum penalties, likely sentence in a case, single courts or judges, named people, or crimes reported to police.",
+      "path": "skills/nz-sentencing-by-offence",
+      "category": "justice",
+      "source_owner": "Stats NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/H1VoRYQpm4kKVU7S",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -42591,6 +44606,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-social-housing-build-pipeline",
+      "description": "How many new government-funded social homes in each New Zealand region are approved, finished (delivered) or expected, from the housing ministry's monthly Budget 2024 and Budget 2025 delivery dashboard, with earlier months back to September 2025. Can also give the Māori housing programme on the same dashboard. Use for 'how many new social homes are being built in Auckland', 'how many have been delivered in Hawke's Bay' or 'social housing pipeline by region'. Not Kāinga Ora's own building or existing state houses, the housing waiting list, named projects or addresses, private building consents, or how to get a house.",
+      "path": "skills/nz-social-housing-build-pipeline",
+      "category": "housing",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/sitemap.xml",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-solar-estimate",
       "description": "Estimate how much electricity solar panels would make at a New Zealand location (latitude and longitude), by year and month, for a given size, roof slope and direction, using the European Commission's free PVGIS model. Use for 'how much power would 5 kW of panels make in Nelson', 'is a west-facing roof much worse', 'how little will I get in June'. Returns the model's figures and assumptions only: no shading from trees, savings, payback or advice. For how many homes have solar use nz-electricity.",
       "path": "skills/nz-solar-estimate",
@@ -42663,6 +44703,31 @@
         "southislandwaves.co.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-southern-notified-consents",
+      "description": "List publicly notified resource consent applications with Otago Regional Council and the stage each has reached: open for submissions, submissions closed, awaiting hearing, being heard, decision pending or released, or archived. Also gives the purpose, location, submission deadline and documents for one case, such as a landfill, mine or wastewater discharge. Otago Regional Council only. Not Southland, whose website refuses automated requests, and not city or district council building and land use consents.",
+      "path": "skills/nz-southern-notified-consents",
+      "category": "government",
+      "source_owner": "Otago Regional Council",
+      "source_type": "official",
+      "source_url": "https://www.orc.govt.nz/consents-and-compliance/current-notified-applications",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.orc.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -42973,6 +45038,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-stop-smoking-services",
+      "description": "Find a stop smoking (quit smoking) service in New Zealand by region or town: phone, email, website, branches and what the listing says it offers, such as home visits, workplace visits, face-to-face, group, phone, text or video support and nicotine patches, gum or lozenges (NRT). Covers the local services and Quitline listed by Smokefree Aotearoa, Health New Zealand. Not for appointments or referrals, medical or vaping advice, smoking statistics, or tobacco and vape retailers.",
+      "path": "skills/nz-stop-smoking-services",
+      "category": "health",
+      "source_owner": "Health New Zealand | Te Whatu Ora",
+      "source_type": "official",
+      "source_url": "https://www.smokefree.org.nz/api/services/list",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.smokefree.org.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-storylines-books",
       "description": "Look up titles and credits on New Zealand's 2024–2026 Storylines Notable Book lists for children and young adults by category, title or contributor. Includes te reo Māori and published age labels. No personal recommendations, prices or stock.",
       "path": "skills/nz-storylines-books",
@@ -43076,6 +45166,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-student-hardship-rates",
+      "description": "StudyLink student hardship payment rates in New Zealand: how much Jobseeker Support Student Hardship (the summer or study break benefit for students) and the student Emergency Benefit pay a week, after and before tax, for single students by age, sole parents and couples. Also the published tables of how much earnings reduce it, and the wording of the rules on who can get it, the stand-down and the 18-19 parental income test. Not for Student Allowance, Student Loan, other Work and Income benefits, applications or working out what one person will get.",
+      "path": "skills/nz-student-hardship-rates",
+      "category": "finance",
+      "source_owner": "StudyLink, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.studylink.govt.nz/products/rates/jobseeker-support-student-hardship-rates.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.studylink.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-student-loan-limits",
+      "description": "How much you can borrow on a New Zealand Student Loan through StudyLink: the maximum weekly living costs, course-related costs for books, laptops and equipment, the pilot training fee cap, the establishment fee, and the lifetime 7 EFTS limit with its published extensions. Also the wording of each loan rule and the 1 April living costs change. Not for Student Allowance rates, hardship payments, loan balances, repayments, interest or working out what one person will get.",
+      "path": "skills/nz-student-loan-limits",
+      "category": "finance",
+      "source_owner": "StudyLink, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.studylink.govt.nz/products/a-z-products/student-loan/index.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.studylink.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-student-loan-statistics",
       "description": "Compare New Zealand and overseas student loan borrower counts, nominal balances, repayments and overdue amounts by quarter, plus median balance, compliance and overdue penalties and interest. Inland Revenue statistics only. No account lookup or personal payment rules.",
       "path": "skills/nz-student-loan-statistics",
@@ -43126,6 +45266,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-studylink-deadlines",
+      "description": "When to apply for StudyLink, and when StudyLink pays students around New Zealand public holidays. Answers whether 16 December is the last day to apply for a Student Loan or Student Allowance, when to declare income over Christmas, New Year, Waitangi, Easter, Anzac, King's Birthday, Matariki or Labour weekend, which pay days move, and when StudyLink offices and contact centres are closed. Also lists and reads StudyLink news notices. Not for payment amounts, the state of someone's application, university enrolment deadlines or Work and Income pay dates.",
+      "path": "skills/nz-studylink-deadlines",
+      "category": "education",
+      "source_owner": "StudyLink, Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.studylink.govt.nz/about-studylink/news/index.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.studylink.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-studylink-uptake",
       "description": "How many students in New Zealand get a Student Allowance or borrow through the Student Loan scheme (StudyLink), and how many dollars: fees, course-related costs, living costs, accommodation, averages, and students who get both. Year to date compared with the same months of earlier years back to 1999, with breakdowns by provider type (university, Te Pūkenga/polytechnic, wānanga, private), age, gender, ethnicity, residence and circumstances. Not repayments, balances or interest (IRD), not eligibility, payment rates or one person's application, not figures for a named university.",
       "path": "skills/nz-studylink-uptake",
@@ -43170,6 +45335,56 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.comcom.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-summerfruit-export-loadings",
+      "description": "New Zealand cherry, apricot, nectarine, peach and plum export loadings in kilograms from Summerfruit NZ: how much was loaded this week, season to date, how that compares with last season, and which countries or regions it went to (Taiwan, China, Vietnam, Pacific and others). Current season and any earlier season the industry body still links. Use for questions about cherry exports, stonefruit or summerfruit shipments and export destinations. Not total harvest or production, orchard prices, returns, forecasts or other fruit, and not customs trade value (use nz-overseas-trade).",
+      "path": "skills/nz-summerfruit-export-loadings",
+      "category": "farming",
+      "source_owner": "Summerfruit New Zealand",
+      "source_type": "community",
+      "source_url": "https://www.summerfruitnz.co.nz/industry/market-data",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "6h",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.summerfruitnz.co.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-summerfruit-season-reports",
+      "description": "What Summerfruit NZ's latest season reports say about cherry, apricot, peach, nectarine and plum growing conditions in Central Otago and Hawke's Bay: fruit set, crop load, maturity, how early or late the harvest looks, growing degree days, rainfall and evapotranspiration. Lists the dated bulletins, quotes the passages for a region or topic, and reads the rainfall and evapotranspiration table for the named weather stations. Use for how the summerfruit or stonefruit season is going. Not live weather, forecasts, irrigation or harvest advice, prices or export kilograms (use nz-summerfruit-export-loadings).",
+      "path": "skills/nz-summerfruit-season-reports",
+      "category": "farming",
+      "source_owner": "Summerfruit New Zealand",
+      "source_type": "community",
+      "source_url": "https://www.summerfruitnz.co.nz/industry",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.summerfruitnz.co.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -43295,6 +45510,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "maps.herengaanuku.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-sustaining-tenancies",
+      "description": "Find which organisations provide Sustaining Tenancies support in a New Zealand town or region: government-funded help for tenants in private rentals or public housing who are at risk of losing their home. Use for 'who can help me keep my rental in Porirua', 'I might be evicted, who supports tenants in Hamilton' or 'which areas does LinkPeople cover'. Returns the housing ministry's published providers and places, and how tenants get referred. No phone numbers, eligibility decisions, vacancies, legal advice, emergency housing or rent money.",
+      "path": "skills/nz-sustaining-tenancies",
+      "category": "social-services",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/funding-and-support/accessing-sustaining-tenancies",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -43545,6 +45785,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-taxable-income-distribution",
+      "description": "Look up how many New Zealand taxpayers are in each taxable income band, with the taxable income and income tax reported for that band, from Inland Revenue figures for 2001 to 2024. Use for \"how many people earn over $200,000\", \"how much tax do people on $60,000 pay in total\", \"what income puts you in the top 10% or top 1%\", \"income by age group\" or \"total personal income tax by year\". Covers individuals nationally by March tax year. Not household income, regions, sex, ethnicity, wages alone, tax rates or a personal tax calculation.",
+      "path": "skills/nz-taxable-income-distribution",
+      "category": "statistics",
+      "source_owner": "Inland Revenue, republished by Figure.NZ",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/R9wuqbMnwiIW7PA2",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -43828,6 +46093,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-tertiary-completions",
+      "description": "Count students who completed a tertiary qualification in New Zealand, from the Ministry of Education: by university, polytechnic or wānanga, by level such as bachelors, masters or doctorates, by broad field such as health or IT, and domestic or international, each year since 2016. Use for how many people graduated with a bachelors from Otago last year, or how many IT masters AUT awarded. Not for enrolments, completion or pass rates, graduate jobs or pay, single private providers, named courses, school qualifications such as NCEA, micro-credentials or on-job training.",
+      "path": "skills/nz-tertiary-completions",
+      "category": "education",
+      "source_owner": "Ministry of Education",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/d2qpxVX8krxtbmvn",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-the-meat-box",
       "description": "Check New Zealand online butcher The Meat Box for NZD prices and listed availability of beef, chicken, lamb, pork, seafood, small goods, meat boxes and specials. Look up a product's displayed pack size. Excludes delivery, subscriptions and checkout.",
       "path": "skills/nz-the-meat-box",
@@ -43849,6 +46139,31 @@
         "www.themeatbox.co.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-tide-constituents",
+      "description": "Look up the tidal harmonic constants (tide constituents) LINZ publishes for 56 New Zealand ports and harbours: amplitude in centimetres and phase for M2, S2, N2, K1, O1 and others, and which years were measured. Use for: harmonic constants for my harbour, M2 amplitude at Auckland, input for a tide model or program. Not tide times, heights, predictions, live sea levels, surf or navigation.",
+      "path": "skills/nz-tide-constituents",
+      "category": "public-data",
+      "source_owner": "Toitū Te Whenua Land Information New Zealand",
+      "source_type": "official",
+      "source_url": "https://www.linz.govt.nz/products-services/data/types-linz-data/sea-level-data/tide-constituents",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.linz.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -44168,6 +46483,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-transitional-housing",
+      "description": "How many transitional housing places are contracted in New Zealand, a region or a council area, and how many homeless households are housed by, or waiting for, Housing First and Rapid Rehousing. Also households in Sustaining Tenancies. Monthly official counts since 2017 from the government housing dashboard. Use for 'how many transitional housing places does Hamilton have', 'how many people are waiting for Housing First in Auckland' or 'has rapid rehousing grown'. Not vacancies, how to get a place, provider contacts, or the state house waiting list and emergency housing motels (use public-housing-nz).",
+      "path": "skills/nz-transitional-housing",
+      "category": "housing",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/stats-and-insights/the-government-housing-dashboard/further-information",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-transpower-interruptions",
       "description": "Yearly reliability of New Zealand's national grid, as Transpower reports it to the Commerce Commission: planned and unplanned interruptions, unserved energy (MWh), unavailability and momentary outages for each named transmission circuit, transformer, capacitor bank or HVDC pole since 2015, plus national loss-of-supply events, system minutes and causes. Use for 'how many times did the Henderson to Maungatapere line trip last year', 'which transmission circuits had unplanned interruptions', 'what caused grid interruptions'. Years end 30 June and are published about a year later. Not for a power cut now, planned outages ahead, your local lines company, or grid load and generation.",
       "path": "skills/nz-transpower-interruptions",
@@ -44239,6 +46579,31 @@
         "www.travellerdeclaration.govt.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-traveller-medicines",
+      "description": "Show what New Zealand Customs says about bringing medicine into New Zealand when you travel: prescription tablets, controlled drugs such as strong painkillers or ADHD medicine, pseudoephedrine cold and flu medicine, and traditional or herbal medicine. Gives the published wording on what to declare, how many months' supply, original packaging and the prescription or doctor's letter to carry. Not for whether a named drug is a controlled drug, medicines sent by post, taking medicine to other countries, or duty-free limits.",
+      "path": "skills/nz-traveller-medicines",
+      "category": "travel",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/travel-to-and-from-new-zealand/prohibited-and-restricted-items",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -44368,6 +46733,32 @@
         "services7.arcgis.com",
         "www.arcgis.com",
         "www.civildefence.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-tukino-snow-report",
+      "description": "Read the latest snow report for Tukino Skifield on the eastern side of Mt Ruapehu, New Zealand. Use for: is Tukino open, are the Whangaehu, Aorangi or Banana Gully rope tows running, snow base and latest snowfall, is the Tukino Access Road open, is it 4WD only, is the gate locked. Not Whakapapa or Turoa, not a weather or avalanche forecast, not passes or lodge bookings.",
+      "path": "skills/nz-tukino-snow-report",
+      "category": "recreation",
+      "source_owner": "Tukino Mountain Clubs Association",
+      "source_type": "commercial",
+      "source_url": "https://tukino.frenchsta.gg/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "tukino.frenchsta.gg",
+        "www.tukino.org"
       ],
       "last_verified": "2026-12-30",
       "health": "healthy",
@@ -44551,6 +46942,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-urban-land-indicators",
+      "description": "What newly built homes sell for per square metre in each New Zealand council area, what they cost to build per square metre, and the government's published price-cost ratio, by houses, units and apartments, yearly from 2002. Also how much more land is worth just inside town than just outside it (rural-urban differential) in 24 larger council areas. Use for 'new build price per square metre in Queenstown', 'construction cost per m2 in Christchurch' or 'is land pushing up house prices in Tauranga'. Not a building quote, the price of one property, all house sales (nz-house-prices), sections for sale, or zoning rules.",
+      "path": "skills/nz-urban-land-indicators",
+      "category": "housing",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/stats-and-insights/urban-land-dashboard/data-download",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-urban-sales",
       "description": "Check Urban Sales New Zealand furniture prices, product and package dimensions, stock labels and dispatch messages for sofas, beds, desks and other furniture. No delivery estimates to an address, shipping costs or fit calculations.",
       "path": "skills/nz-urban-sales",
@@ -44617,6 +47033,31 @@
       ],
       "last_verified": "2026-12-22",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-vaping-compliance",
+      "description": "How many vape and tobacco shop checks, under-18 test purchases (controlled purchase operations) and infringement fines were recorded in New Zealand, by quarter and year since 2024, from the Ministry of Health's vaping compliance page. Use for questions about enforcement of vaping and smokefree sales rules, retailer inspections, or how activity compares with last year. National totals only. Does not name shops, cover regions, list prosecutions, work out a compliance rate or explain the law on selling vapes.",
+      "path": "skills/nz-vaping-compliance",
+      "category": "health",
+      "source_owner": "Ministry of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.govt.nz/regulation-legislation/vaping-herbal-smoking-and-smokeless-tobacco/compliance-monitoring",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -44702,6 +47143,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-venue-capacities",
+      "description": "Which New Zealand venues can hold a given number of people: the cocktail (standing), dining (seated), theatre and meeting capacities and number of spaces listed for about 320 venues on NZ Venues (nzvenues.co.nz). Use to find or compare wedding, conference, function or party venues by region and group size, or to look up one venue's capacity. Not availability, hire prices, contacts, room-by-room figures, legal occupancy limits or council halls, and only venues advertised on that site.",
+      "path": "skills/nz-venue-capacities",
+      "category": "events",
+      "source_owner": "NZ Venues (Fable NZ Ltd)",
+      "source_type": "commercial",
+      "source_url": "https://nzvenues.co.nz/capacities",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "nzvenues.co.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-vineyard-area",
       "description": "Look up New Zealand Winegrowers' latest national vineyard snapshot by region. Returns predicted planted and producing hectares, national shares, vineyard count, national variety mix, snapshot year and register year. No harvest tonnage, yields or winery listings.",
       "path": "skills/nz-vineyard-area",
@@ -44723,6 +47189,56 @@
         "www.nzwine.com"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-visa-decisions",
+      "description": "Look up how many New Zealand work, student and residence visa applications were approved or declined in each calendar year from 2016, by nationality, visa category (substream) and work visa type such as Accredited Employer or a Working Holiday scheme. Immigration New Zealand counts of applications, not people. No visitor visas, processing times, fees, eligibility, refugee claims, single applications or approval advice.",
+      "path": "skills/nz-visa-decisions",
+      "category": "government",
+      "source_owner": "Immigration New Zealand",
+      "source_type": "official",
+      "source_url": "https://figure.nz/table/AbXsa5O2L8PtY53s",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "figure.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-visiting-yacht-clearance",
+      "description": "List the New Zealand ports and marinas Customs approves for yachts and small craft arriving from or leaving for overseas (Opua, Marsden Cove, Westhaven, Picton, Lyttelton and others), with dated notices such as Nelson or Tauranga being unavailable, and the published steps: advance notice of arrival (NZCS 340), C1B and C2B forms, notice hours, temporary import entry (TIE) and stay limits. Not for cruise ships, commercial shipping, marina bookings, weather, tides or domestic boating.",
+      "path": "skills/nz-visiting-yacht-clearance",
+      "category": "travel",
+      "source_owner": "New Zealand Customs Service",
+      "source_type": "official",
+      "source_url": "https://www.customs.govt.nz/travel-to-and-from-new-zealand/travel-by-sea/travel-to-and-from-new-zealand-by-small-craft",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.customs.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -44777,6 +47293,58 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-volcano-alert-history",
+      "description": "Past volcanic alert levels and aviation colour codes for New Zealand volcanoes: what level Whakaari/White Island, Ruapehu, Tongariro, Taupō or another volcano was at on a date, and when it changed. GeoNet records from 1994 (alert levels) and 2009 (aviation codes). For the level right now, bulletins or eruptions as they happen use geonet-nz. No safety, access or travel advice.",
+      "path": "skills/nz-volcano-alert-history",
+      "category": "environment",
+      "source_owner": "GeoNet (Earth Sciences New Zealand)",
+      "source_type": "official",
+      "source_url": "https://github.com/GeoNet/data/tree/main/volcanic-alert-levels",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "raw.githubusercontent.com",
+        "github.com"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-volcano-cameras",
+      "description": "Get links to the latest GeoNet volcano camera pictures and when each was taken, for Ruapehu, Ngauruhoe, Tongariro and Te Maari, Taranaki, Whakaari/White Island and Raoul Island. Also lists the last hours of pictures from one camera. Use for what a volcano looks like now, webcam photos or steam and plume pictures. Does not interpret pictures or give volcanic alert levels, eruption forecasts, ashfall, ski field cameras, or volcanoes without a GeoNet camera.",
+      "path": "skills/nz-volcano-cameras",
+      "category": "environment",
+      "source_owner": "GeoNet",
+      "source_type": "official",
+      "source_url": "https://www.geonet.org.nz/volcano/cameras",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "images.geonet.org.nz",
+        "www.geonet.org.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-volcano-eruptions",
       "description": "Search the Smithsonian Global Volcanism Program catalogue of historical New Zealand eruptions by volcano or reported start year. Includes uncertain events, date ranges and qualifiers, volcanic explosivity index (VEI) and evidence. No live volcano alerts, risk levels or forecasts.",
       "path": "skills/nz-volcano-eruptions",
@@ -44798,6 +47366,32 @@
         "webservices.volcano.si.edu"
       ],
       "last_verified": "2026-12-27",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-volcano-soil-gas",
+      "description": "Soil gas surveys at New Zealand volcanoes and geothermal areas: where GeoNet scientists measured carbon dioxide (CO2), hydrogen sulphide (H2S) or methane coming through the ground, and the readings and ground temperatures they recorded. Covers Tongariro, Ngauruhoe, Ruapehu, Taupō, Rotorua, Ōkataina, Moutohorā/Whale Island, Raoul and Motutapu, 2002 onward. Occasional field surveys only. No live gas levels, plume data, Whakaari surveys or safety advice.",
+      "path": "skills/nz-volcano-soil-gas",
+      "category": "environment",
+      "source_owner": "GeoNet (Earth Sciences New Zealand)",
+      "source_type": "official",
+      "source_url": "https://github.com/GeoNet/data/tree/main/soil-gas",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "raw.githubusercontent.com",
+        "github.com"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -45490,6 +48084,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-working-for-families-statistics",
+      "description": "Look up how many New Zealand families got Working for Families tax credits each tax year from 2001, the average and total entitlement in dollars, by credit (Family Tax Credit, In-Work, Best Start, Minimum Family), by family income band and by number of children. Inland Revenue national statistics. No payment rates or thresholds, estimates of what one family would get, regions, ethnicity, benefits or how to apply.",
+      "path": "skills/nz-working-for-families-statistics",
+      "category": "government",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/working-for-families-statistics-datasets",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-workplace-exposure-standards",
       "description": "Look up New Zealand workplace exposure standards (WES: 8-hour TWA, 15-minute STEL, ceiling, in ppm and mg/m³) and biological exposure indices (BEI) that WorkSafe publishes for a chemical, dust, fume or gas, by name, other name or CAS number. Use for questions such as the exposure limit for silica dust, wood dust, welding fume, carbon monoxide or acetone at work, or the blood lead index. Gives the notations (carcinogen, skin, sensitiser), notes and the edition in force. Does not assess a workplace, convert units, interpret air tests, or cover other countries' limits, prescribed asbestos rules, or safety data sheets.",
       "path": "skills/nz-workplace-exposure-standards",
@@ -45561,6 +48180,31 @@
         "yha.co.nz"
       ],
       "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-youth-service-providers",
+      "description": "Find which Youth Service provider covers a suburb, town or region in New Zealand and how to contact it. Youth Service (MSD) gives 16 to 19 year olds, including young parents, a youth coach: people on Youth Payment (YP) or Young Parent Payment (YPP), or not in education, employment or training (NEET). Gives areas covered, office address, phone, email, website and any limit such as NEET only. Not for payment rates or eligibility, applications, youth health or counselling services, or general job help.",
+      "path": "skills/nz-youth-service-providers",
+      "category": "social-policy",
+      "source_owner": "Ministry of Social Development",
+      "source_type": "official",
+      "source_url": "https://www.youthservice.govt.nz/find-your-nearest-provider",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.youthservice.govt.nz"
+      ],
+      "last_verified": "2026-12-30",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

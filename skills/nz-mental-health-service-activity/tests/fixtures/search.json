@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "HzAUDLV9RTPLuAdN",
+  "type": "table",
+  "title": "Mental Health - People seen by mental health and addiction services by age group, gender, ethnic group and activity type 2013–2025",
+  "provider": {
+   "name": "Te Whatu Ora - Health New Zealand"
+  },
+  "dataset": {
+   "name": "Mental Health and Addiction: Clients 2024/25",
+   "date_released": "May 07, 2026",
+   "url": "https://figure.nz/table/HzAUDLV9RTPLuAdN/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://tewhatuora.shinyapps.io/mental-health-and-addiction-web-tool/",
+    "data_treatment": "Ethnic group: In order to report a single ethnicity for each person, responses have been prioritised according to a list published by Stats NZ.",
+    "limitations_of_data": "Some organisations had breaks in reporting and/or incomplete data in PRIMHD in the 2019/20 year. A few NGOs started and/or stopped reporting during 2019/20 so not all organisations have data for the whole time period. Additionally, reporting for some organisations was affected due to level 4 lockdown for COVID-19, affecting records particularly for the period of April and May 2020.\n\nIt is known that some of Hawke's Bay District Health Board's PRIMHD data is over-reported (duplicated) for the 2019/20 year, so figures may be high in these data tables. For this reason please use Hawke's Bay data with caution. Nelson Marlborough DHB moved to a new patient management system in early 2018. This led to some changes in data reporting patterns in 2019/20. For this reason please use Nelson Marlborough data with caution.\n\nIn 2008, DHBs began reporting to PRIMHD. In addition, from this date an increasing number of NGOs began reporting to the PRIMHD database. Shifts or patterns in the data after 2008 may reflect the gradual adaptation of non-governmental organisations into the PRIMHD collection in addition to, or instead of, any trend in mental health and addiction service use or outcomes. This point is illustrated by the artificial trend within the chart below in which the crude rate of clients seen by NGOs in 2017/18 was nine times that reported in 2008/09. Although NGO data is still incomplete, the Ministry of Health considers it complete enough for comparison across time from 1 July 2012 onwards.\n\nMental health and addiction services for older people are funded as mental health and addiction services in the Northern and Midland regions. In the Southern and Central regions they are funded as disability support services. PRIMHD mainly captures mental health and addiction services, and occasionally captures data on disability support services. This means data on health care users aged over 65 (including psychogeriatric services) is incomplete.",
+    "specified_exclusions": "This dataset does not have information on:\n- the provision of primary mental health care, such as care provided by general practitioners\n- secondary mental health services funded by other government departments e.g. funded by the Ministry of Social Development\n- problem gambling\n- people with a mental illness who do not access services.\t\t\t\t\t\t\t\t\t\t\t-",
+    "definition_of_terms": "Mental health: A state of wellbeing in which the individual realises his or her own abilities, can cope with the normal stresses of life, can work productively and fruitfully, and is able to make a contribution to his or her community (World Health Organization 2012).\nAddiction, drug or alcohol: Repeated use of a psychoactive substance or substances, to the extent that the user is periodically or chronically intoxicated, shows a compulsion to take the preferred substance (or substances), has great difficulty in voluntarily ceasing or modifying substance use, and exhibits determination to obtain psychoactive substances by almost any means. Also known as alcohol and drug dependence (World Health Organization 2012).\nPeople seen: Users of mental health and addiction services. The person does not need to be physically present to be counted for example telephone contact with a clinician. People seen in more than one financial year are counted in each relevant year."
+   }
+  }
+ },
+ {
+  "url_slug": "e5lByc0kXbcRDWhA",
+  "type": "table",
+  "title": "Health - Mental health care of adults by health district 2022–2025",
+  "provider": {
+   "name": "Ministry of Health"
+  },
+  "dataset": {
+   "name": "New Zealand Health Survey: Regional Data Release - Adults - Mental health care 2026",
+   "date_released": "April 16, 2026",
+   "url": "https://figure.nz/table/e5lByc0kXbcRDWhA/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://www.health.govt.nz/publications/regional-data-release-new-zealand-health-survey",
+    "data_treatment": "All results presented in this data are weighted so that they are representative of the total population of adults 15+.\nThe dataset includes unadjusted prevalence figures for most indicators, estimated number of people, and 95% confidence intervals. \nIndicators are provided by age group, gender, ethnic group (total response ethnicity, ie where people who belong to more than one ethnic group are counted once in each of the ethnic groups they identify with) and neighbourhood deprivation (area-based measure of socioeconomic position or deprivation).\n\nSample sizes for small regions are not sufficient to produce reliable estimates for single years. However, reliable regional level statistics can be produced by pooling annual data to improve the range and statistical quality of analyses that can be undertaken at that level. Pooling annual NZHS data sets can also improve the statistical precision of estimates for Māori and ethnic minorities (including Pacific and Asian ethnic groups).",
+    "limitations_of_data": "Values with high error margins are not shown in the chart(s) above.",
+    "specified_exclusions": "Not included in the survey were: people living in institutions (such as for long-term hospital care, hospital- and dementia-level care in aged-care facilities, and in prisons), the homeless, short-term visitors and tourists.",
+    "definition_of_terms": "Unadjusted results: reflect the actual percentage (or mean) for the specified population in each time period. It is important to note that differences in the population structure may explain some of the variations between DHBs."
+   }
+  }
+ },
+ {
+  "url_slug": "fjhmwpPZFx1fkAp5",
+  "type": "table",
+  "title": "Mental Health - People seen by mental health and addiction services by service provider and team type 2013–2025",
+  "provider": {
+   "name": "Te Whatu Ora - Health New Zealand"
+  },
+  "dataset": {
+   "name": "Mental Health and Addiction: Clients 2024/25",
+   "date_released": "May 07, 2026",
+   "url": "https://figure.nz/table/fjhmwpPZFx1fkAp5/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://tewhatuora.shinyapps.io/mental-health-and-addiction-web-tool/",
+    "data_treatment": "Ethnic group: In order to report a single ethnicity for each person, responses have been prioritised according to a list published by Stats NZ.",
+    "limitations_of_data": "Some organisations had breaks in reporting and/or incomplete data in PRIMHD in the 2019/20 year. A few NGOs started and/or stopped reporting during 2019/20 so not all organisations have data for the whole time period. Additionally, reporting for some organisations was affected due to level 4 lockdown for COVID-19, affecting records particularly for the period of April and May 2020.\n\nIt is known that some of Hawke's Bay District Health Board's PRIMHD data is over-reported (duplicated) for the 2019/20 year, so figures may be high in these data tables. For this reason please use Hawke's Bay data with caution. Nelson Marlborough DHB moved to a new patient management system in early 2018. This led to some changes in data reporting patterns in 2019/20. For this reason please use Nelson Marlborough data with caution.\n\nIn 2008, DHBs began reporting to PRIMHD. In addition, from this date an increasing number of NGOs began reporting to the PRIMHD database. Shifts or patterns in the data after 2008 may reflect the gradual adaptation of non-governmental organisations into the PRIMHD collection in addition to, or instead of, any trend in mental health and addiction service use or outcomes. This point is illustrated by the artificial trend within the chart below in which the crude rate of clients seen by NGOs in 2017/18 was nine times that reported in 2008/09. Although NGO data is still incomplete, the Ministry of Health considers it complete enough for comparison across time from 1 July 2012 onwards.\n\nMental health and addiction services for older people are funded as mental health and addiction services in the Northern and Midland regions. In the Southern and Central regions they are funded as disability support services. PRIMHD mainly captures mental health and addiction services, and occasionally captures data on disability support services. This means data on health care users aged over 65 (including psychogeriatric services) is incomplete.",
+    "specified_exclusions": "This dataset does not have information on:\n- the provision of primary mental health care, such as care provided by general practitioners\n- secondary mental health services funded by other government departments e.g. funded by the Ministry of Social Development\n- problem gambling\n- people with a mental illness who do not access services.\t\t\t\t\t\t\t\t\t\t\t-",
+    "definition_of_terms": "Mental health: A state of wellbeing in which the individual realises his or her own abilities, can cope with the normal stresses of life, can work productively and fruitfully, and is able to make a contribution to his or her community (World Health Organization 2012).\nAddiction, drug or alcohol: Repeated use of a psychoactive substance or substances, to the extent that the user is periodically or chronically intoxicated, shows a compulsion to take the preferred substance (or substances), has great difficulty in voluntarily ceasing or modifying substance use, and exhibits determination to obtain psychoactive substances by almost any means. Also known as alcohol and drug dependence (World Health Organization 2012).\nPeople seen: Users of mental health and addiction services. The person does not need to be physically present to be counted for example telephone contact with a clinician. People seen in more than one financial year are counted in each relevant year."
+   }
+  }
+ }
+]
