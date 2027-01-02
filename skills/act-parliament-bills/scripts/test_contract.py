@@ -1,4 +1,5 @@
 """Offline checks with synthetic Word rows in the observed five-table layout."""
+from datetime import datetime
 import io
 import json
 from pathlib import Path
@@ -40,8 +41,12 @@ def package(change=("unused", "")):
 
 def check(page=PAGE, raw=None, args=()):
     reply = raw if isinstance(raw, Exception) else (raw or package(), {}, LINK)
-    with patch.object(cli.nzfetch, "fetch_text", side_effect=[page]), patch.object(
-            cli.nzfetch, "fetch_bytes", side_effect=[reply]), patch.object(cli.time, "sleep") as delay:
+    with (patch.object(cli.nzfetch, "fetch_text", side_effect=[page]),
+          patch.object(cli.nzfetch, "fetch_bytes", side_effect=[reply]),
+          patch.object(cli.time, "sleep") as delay,
+          patch.object(cli, "datetime", wraps=datetime) as clock):
+        # Keep the report stale and the deliberately future dates beyond the fixture clock.
+        clock.now.return_value = datetime(2026, 6, 1)
         result = cli.run([*args, "--json"])
         if result["results"]:
             delay.assert_called_once_with(20)

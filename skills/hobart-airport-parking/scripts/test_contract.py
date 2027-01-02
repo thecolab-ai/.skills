@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check pricing columns, source age and error envelopes offline."""
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -104,8 +105,10 @@ if __name__ == "__main__":
     assert cli.plain("Hawke’s Bay – Café") == cli.plain("Hawkes Bay - Cafe")
     assert cli.plain("  ’ ") == ""
     report = audit_skill(Path(__file__).resolve().parents[1])
-    check_walks()
-    checks()
+    with patch.object(cli, "datetime", wraps=datetime) as clock:
+        clock.now.return_value = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        check_walks()
+        checks()
     report["checks"].append("parking_prices")
     print(json.dumps(report))
     raise SystemExit(0 if report["ok"] else 1)

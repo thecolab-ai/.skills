@@ -61,7 +61,9 @@ def check_members():
     assert "Levy" not in lookup(PAGE.replace("<h3>Waste", levy + "<h3>Waste"), "domestic")["results"][0]["conditions"]
 
 
-def checks():
+@patch.object(cli, "datetime", wraps=cli.datetime)
+def checks(clock):
+    clock.now.return_value = NOW
     fixture()
     check_members()
     url = cli.URL

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the published table shape then check all live rates."""
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
@@ -23,7 +24,11 @@ def call(*args):
 
 
 def fixture():
-    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(PAGE.encode(), "text/html", cli.URL)):
+    with (
+        patch.object(cli, "datetime", wraps=datetime) as clock,
+        patch.object(cli.nzfetch, "fetch_bytes", return_value=(PAGE.encode(), "text/html", cli.URL)),
+    ):
+        clock.now.return_value = datetime(2026, 12, 1, tzinfo=timezone.utc)
         code, data = call()
     assert not code and not data["meta"]["partial"]
     valet, saver = data["results"]

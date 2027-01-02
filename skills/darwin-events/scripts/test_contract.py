@@ -80,7 +80,8 @@ def checks():
     for suffix, code in (("/?" + end + "&" + start, 0), ("?" + start, 6), ("", 6),
                          ("?" + start + "&" + end + "&page=1", 6)):
         with patch.object(cli.nzfetch, "fetch_bytes", return_value=(empty.encode(), "", cli.PAGE + suffix)), \
-                redirect_stdout(io.StringIO()) as out:
+                patch.object(cli, "datetime", wraps=datetime) as clock, redirect_stdout(io.StringIO()) as out:
+            clock.now.return_value = datetime(2026, 12, 23, tzinfo=cli.ZONE)
             assert cli.main([*date_args, "--json"]) == code, out.getvalue()
     for bad in ("", PAGE[:-8], PAGE.replace("2027-01-08", "2027-01-09"), PAGE.replace("07 Jan", "09 Jan"),
                 PAGE.replace("09:30", "10:30"), PAGE.replace("whats-on/", "unexpected/"),
