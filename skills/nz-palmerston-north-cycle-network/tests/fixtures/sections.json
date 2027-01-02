@@ -1,0 +1,196 @@
+{
+ "url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services/TRANSPORT_CYCLENETWORK/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "OD_TRANSPORT_CYCLENETWORK",
+  "geometryType": "esriGeometryPolyline",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "ROAD_NAME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "STATUS",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "COMMENTS",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "FAC_TYPE_DESC",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "START_LOC",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "END_LOC",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "MAP_SYMBOLOGY",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "CONDITION_STATUS",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "Shape__Length",
+    "type": "esriFieldTypeDouble"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798562757510
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 1,
+    "ROAD_NAME": "RUAHINE ST",
+    "START_LOC": "FEATHERSTON ST",
+    "END_LOC": "TREMAINE AV",
+    "STATUS": "Existing",
+    "FAC_TYPE_DESC": "Buffered cycle lane",
+    "MAP_SYMBOLOGY": "Buffered cycle lane",
+    "COMMENTS": null,
+    "CONDITION_STATUS": null,
+    "Shape__Length": 823.2567507077518
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.62382,
+       -40.34202
+      ],
+      [
+       175.61896,
+       -40.3356
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 98,
+    "ROAD_NAME": "ALBERT ST",
+    "START_LOC": "RIVERSTONE GR",
+    "END_LOC": "ALBERT ST ACCESS",
+    "STATUS": "Existing",
+    "FAC_TYPE_DESC": "Quiet streets",
+    "MAP_SYMBOLOGY": "Quiet residential street",
+    "COMMENTS": "Very low volume - parking only",
+    "CONDITION_STATUS": null,
+    "Shape__Length": 133.35774407952766
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.6404,
+       -40.37143
+      ],
+      [
+       175.64122,
+       -40.37244
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 100,
+    "ROAD_NAME": "RUAHINE ST",
+    "START_LOC": "FEATHERSTON ST",
+    "END_LOC": "MAIN ST",
+    "STATUS": "Existing",
+    "FAC_TYPE_DESC": "Cycle lane",
+    "MAP_SYMBOLOGY": "Cycle lane",
+    "COMMENTS": null,
+    "CONDITION_STATUS": null,
+    "Shape__Length": 821.8470507234459
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.62392,
+       -40.34198
+      ],
+      [
+       175.62884,
+       -40.34835
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 139,
+    "ROAD_NAME": null,
+    "START_LOC": null,
+    "END_LOC": null,
+    "STATUS": "Existing",
+    "FAC_TYPE_DESC": "Shared path",
+    "MAP_SYMBOLOGY": "Shared path",
+    "COMMENTS": "Existing footpath to remain; do not include in cycleway lengths",
+    "CONDITION_STATUS": null,
+    "Shape__Length": 60.324380617868556
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.61924,
+       -40.34029
+      ],
+      [
+       175.61863,
+       -40.34057
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 156,
+    "ROAD_NAME": "Ruahine St",
+    "START_LOC": null,
+    "END_LOC": null,
+    "STATUS": "Existing",
+    "FAC_TYPE_DESC": "Shared path",
+    "MAP_SYMBOLOGY": "Shared path",
+    "COMMENTS": null,
+    "CONDITION_STATUS": null,
+    "Shape__Length": 25.135309772537763
+   },
+   "geometry": {
+    "paths": [
+     [
+      [
+       175.62197,
+       -40.33966
+      ],
+      [
+       175.6222,
+       -40.33967
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

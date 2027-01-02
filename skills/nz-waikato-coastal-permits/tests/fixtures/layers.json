@@ -1,0 +1,384 @@
+{
+ "WDP_AUTH_ACTIVE_RESOURCE_CONSENTS_EXT/FeatureServer/0": {
+  "info": {
+   "name": "AUTH_ACTIVE_RESOURCE_CONSENTS_EXT",
+   "serviceItemId": "65aec83c68294b28b9e7dca376228904",
+   "objectIdField": "OBJECTID",
+   "geometryType": "esriGeometryPoint",
+   "editingInfo": {
+    "lastEditDate": 1798556000675,
+    "schemaLastEditDate": 1798555798438,
+    "dataLastEditDate": 1798556000675
+   },
+   "fields": [
+    {
+     "name": "OBJECTID"
+    },
+    {
+     "name": "AUTHORISATIONIRISID"
+    },
+    {
+     "name": "APPLICATIONIRISID"
+    },
+    {
+     "name": "AUTHORISATION_TYPE"
+    },
+    {
+     "name": "ACTIVITY_TYPE"
+    },
+    {
+     "name": "ACTIVITY_SUBTYPE"
+    },
+    {
+     "name": "PRIMARY_INDUSTRY_PURPOSE"
+    },
+    {
+     "name": "STATUS"
+    },
+    {
+     "name": "S124STATUS"
+    },
+    {
+     "name": "SUBLAYER"
+    },
+    {
+     "name": "COMMENCEMENT_DATE"
+    },
+    {
+     "name": "EXPIRY_DATE"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 7,
+     "AUTHORISATIONIRISID": "AUTH133674.01.01",
+     "APPLICATIONIRISID": "APP133674",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Ground water take",
+     "PRIMARY_INDUSTRY_PURPOSE": "Agricultural farming - dairy",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Water Take - Ground",
+     "COMMENCEMENT_DATE": 1442966400000,
+     "EXPIRY_DATE": 1916956800000
+    },
+    "geometry": {
+     "x": 175.52574772276276,
+     "y": -37.541900455111
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 12,
+     "AUTHORISATIONIRISID": "AUTH130076.01.01",
+     "APPLICATIONIRISID": "APP130076",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Surface water take",
+     "PRIMARY_INDUSTRY_PURPOSE": "Water supply - municipal/community",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Water Take - Surface",
+     "COMMENCEMENT_DATE": 1383091200000,
+     "EXPIRY_DATE": 1856476800000
+    },
+    "geometry": {
+     "x": 175.22481486730976,
+     "y": -38.189248771134814
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 25,
+     "AUTHORISATIONIRISID": "AUTH100752.01.01",
+     "APPLICATIONIRISID": "APP100752_01",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Dam",
+     "PRIMARY_INDUSTRY_PURPOSE": "Construction - other",
+     "STATUS": "Current",
+     "S124STATUS": "Not Applicable",
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 893203200000,
+     "EXPIRY_DATE": 1994544000000
+    },
+    "geometry": {
+     "x": 176.144011506761,
+     "y": -38.393530110701846
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 62,
+     "AUTHORISATIONIRISID": "AUTH132908.02.01",
+     "APPLICATIONIRISID": "APP132908",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Dam",
+     "PRIMARY_INDUSTRY_PURPOSE": "Inland water - Flood protection",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 1407888000000,
+     "EXPIRY_DATE": 2512425600000
+    },
+    "geometry": {
+     "x": 175.78009047922214,
+     "y": -38.06171362058739
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 1088,
+     "AUTHORISATIONIRISID": "AUTH134911.05.01",
+     "APPLICATIONIRISID": "APP134911",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Reclamation",
+     "PRIMARY_INDUSTRY_PURPOSE": "Inland water - Structure",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 1425254400000,
+     "EXPIRY_DATE": null
+    },
+    "geometry": {
+     "x": 175.30944917778456,
+     "y": -37.15722276235159
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 1447,
+     "AUTHORISATIONIRISID": "AUTH130251.01.01",
+     "APPLICATIONIRISID": "APP130251",
+     "AUTHORISATION_TYPE": "Certificate Of Compliance",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Discharge to water",
+     "PRIMARY_INDUSTRY_PURPOSE": "Mining - other (Inactive)",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 1380585600000,
+     "EXPIRY_DATE": null
+    },
+    "geometry": {
+     "x": 174.43482340507956,
+     "y": -38.686591072684266
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16563,
+     "AUTHORISATIONIRISID": "AUTH140110.01.01",
+     "APPLICATIONIRISID": "APP140110",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Occupation",
+     "PRIMARY_INDUSTRY_PURPOSE": "Coastal - mooring",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Occupation",
+     "COMMENCEMENT_DATE": 1715731200000,
+     "EXPIRY_DATE": 2016921600000
+    },
+    "geometry": {
+     "x": 175.71216512651648,
+     "y": -36.83577541118143
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 18139,
+     "AUTHORISATIONIRISID": "AUTH140110.01.01",
+     "APPLICATIONIRISID": "APP140110",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Occupation",
+     "PRIMARY_INDUSTRY_PURPOSE": "Coastal - mooring",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Occupation",
+     "COMMENCEMENT_DATE": 1715731200000,
+     "EXPIRY_DATE": 2016921600000
+    },
+    "geometry": {
+     "x": 175.7121817977097,
+     "y": -36.8357754090945
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 22684,
+     "AUTHORISATIONIRISID": "AUTH147245.01.01",
+     "APPLICATIONIRISID": "APP147245",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Disturbance",
+     "PRIMARY_INDUSTRY_PURPOSE": "Supply services - gas/power/phone",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 1776729600000,
+     "EXPIRY_DATE": 1934409600000
+    },
+    "geometry": {
+     "x": 175.71176238276985,
+     "y": -36.83171135386413
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 22685,
+     "AUTHORISATIONIRISID": "AUTH147245.01.01",
+     "APPLICATIONIRISID": "APP147245",
+     "AUTHORISATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Disturbance",
+     "PRIMARY_INDUSTRY_PURPOSE": "Supply services - gas/power/phone",
+     "STATUS": "Current",
+     "S124STATUS": null,
+     "SUBLAYER": "Coastal - Other",
+     "COMMENCEMENT_DATE": 1776729600000,
+     "EXPIRY_DATE": 1934409600000
+    },
+    "geometry": {
+     "x": 175.70811524047937,
+     "y": -36.83270133175174
+    }
+   }
+  ]
+ },
+ "APPLICATION_ACTIVITIES_LODGED_POINT_EXT/FeatureServer/0": {
+  "info": {
+   "name": "APPLICATION_ACTIVITIES_LODGED_POINT_EXT",
+   "serviceItemId": "597f2ef844dc4ba787ec1ac0a6d00956",
+   "objectIdField": "OBJECTID",
+   "geometryType": "esriGeometryPoint",
+   "editingInfo": {
+    "lastEditDate": 1798556019366,
+    "schemaLastEditDate": 1798556003984,
+    "dataLastEditDate": 1798556019366
+   },
+   "fields": [
+    {
+     "name": "OBJECTID"
+    },
+    {
+     "name": "APPIRISID"
+    },
+    {
+     "name": "ACTIRISOBJECTID"
+    },
+    {
+     "name": "APPLICATION_TYPE"
+    },
+    {
+     "name": "ACTIVITY_TYPE"
+    },
+    {
+     "name": "ACTIVITY_SUBTYPE"
+    },
+    {
+     "name": "LODGED_DATE"
+    },
+    {
+     "name": "PRIMARY_PURPOSE"
+    },
+    {
+     "name": "SUBLAYER"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 26,
+     "APPIRISID": "APP103960_01",
+     "ACTIRISOBJECTID": 295561,
+     "APPLICATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Dam",
+     "PRIMARY_PURPOSE": "Water supply - municipal/community",
+     "SUBLAYER": "Coastal - Other",
+     "LODGED_DATE": 964742400000
+    },
+    "geometry": {
+     "x": 175.60800849182414,
+     "y": -37.1108511811037
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 37,
+     "APPIRISID": "APP118338_01",
+     "ACTIRISOBJECTID": 232941,
+     "APPLICATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Water Permit",
+     "ACTIVITY_SUBTYPE": "Dam",
+     "PRIMARY_PURPOSE": "Horticulture/cropping",
+     "SUBLAYER": "Coastal - Other",
+     "LODGED_DATE": 1208476800000
+    },
+    "geometry": {
+     "x": 174.97334734806134,
+     "y": -37.19530271384779
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 1265,
+     "APPIRISID": "APP148509",
+     "ACTIRISOBJECTID": 1451860,
+     "APPLICATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Structure",
+     "PRIMARY_PURPOSE": "Coastal - protection",
+     "SUBLAYER": "Coastal - Other",
+     "LODGED_DATE": 1766102400000
+    },
+    "geometry": {
+     "x": 175.46122723057206,
+     "y": -36.627364007860876
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 1267,
+     "APPIRISID": "APP147245",
+     "ACTIRISOBJECTID": 1451655,
+     "APPLICATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Occupation",
+     "PRIMARY_PURPOSE": "Supply services - gas/power/phone",
+     "SUBLAYER": "Coastal - Occupation",
+     "LODGED_DATE": 1765929600000
+    },
+    "geometry": {
+     "x": 175.71176238276985,
+     "y": -36.83171135386413
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 1269,
+     "APPIRISID": "APP147245",
+     "ACTIRISOBJECTID": 1401277,
+     "APPLICATION_TYPE": "Resource Consent",
+     "ACTIVITY_TYPE": "Coastal Permit",
+     "ACTIVITY_SUBTYPE": "Disturbance",
+     "PRIMARY_PURPOSE": "Supply services - gas/power/phone",
+     "SUBLAYER": "Coastal - Other",
+     "LODGED_DATE": 1765929600000
+    },
+    "geometry": {
+     "x": 175.71176238276985,
+     "y": -36.83171135386413
+    }
+   }
+  ]
+ }
+}

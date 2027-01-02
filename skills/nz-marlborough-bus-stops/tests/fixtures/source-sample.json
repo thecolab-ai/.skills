@@ -1,0 +1,479 @@
+{
+ "stops": {
+  "layer": {
+   "name": "Bus Stops",
+   "geometryType": "esriGeometryPoint",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1798412423897,
+    "schemaLastEditDate": 1798412423234,
+    "dataLastEditDate": 1798412423897
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Id",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Location",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "RouteName",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BusStopLocation",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "Id": 1,
+     "Location": "Blenheim",
+     "RouteName": "North/South/Picton-Blenheim",
+     "BusStopLocation": "Countdown, Seymour St"
+    },
+    "geometry": {
+     "x": 173.95433957099033,
+     "y": -41.513894456569545
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "Id": 2,
+     "Location": "Blenheim",
+     "RouteName": "North",
+     "BusStopLocation": "Seymour Square"
+    },
+    "geometry": {
+     "x": 173.95452621098752,
+     "y": -41.511453013756814
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "Id": 4,
+     "Location": "Blenheim",
+     "RouteName": "South",
+     "BusStopLocation": "117 Scott St"
+    },
+    "geometry": {
+     "x": 173.95745307296855,
+     "y": -41.5220241597687
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4,
+     "Id": 8,
+     "Location": "Blenheim",
+     "RouteName": "South",
+     "BusStopLocation": "Countdown, Redwoodtown"
+    },
+    "geometry": {
+     "x": 173.9548419639375,
+     "y": -41.52986748793921
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30,
+     "Id": 5,
+     "Location": "Blenheim",
+     "RouteName": "North",
+     "BusStopLocation": "Countdown, Springlands"
+    },
+    "geometry": {
+     "x": 173.93568970865667,
+     "y": -41.50917674196772
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 35,
+     "Id": 16,
+     "Location": "Blenheim",
+     "RouteName": "North/Picton-Blenheim",
+     "BusStopLocation": "Railway Station"
+    },
+    "geometry": {
+     "x": 173.95975694033368,
+     "y": -41.50875300713449
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 38,
+     "Id": 1,
+     "Location": "Waikawa",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Waikawa Bay"
+    },
+    "geometry": {
+     "x": 174.0476829841367,
+     "y": -41.26675596612488
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 39,
+     "Id": 2,
+     "Location": "Picton",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Queen Charlotte College"
+    },
+    "geometry": {
+     "x": 174.02397392624692,
+     "y": -41.28003637712067
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 40,
+     "Id": 3,
+     "Location": "Picton",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Wellington St"
+    },
+    "geometry": {
+     "x": 174.00805877786837,
+     "y": -41.28945556877453
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 41,
+     "Id": 5,
+     "Location": "Picton",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Nelson Square"
+    },
+    "geometry": {
+     "x": 174.00186220442302,
+     "y": -41.29666951344008
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 42,
+     "Id": 6,
+     "Location": "Spring Creek",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Spring Creek (10 Ferry Rd)"
+    },
+    "geometry": {
+     "x": 173.96338281214602,
+     "y": -41.46019118750021
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 43,
+     "Id": 8,
+     "Location": "Blenheim",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Stadium 2000"
+    },
+    "geometry": {
+     "x": 173.9586585674371,
+     "y": -41.51562845352258
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 44,
+     "Id": 4,
+     "Location": "Picton",
+     "RouteName": "Picton-Blenheim",
+     "BusStopLocation": "Picton i-SITE"
+    },
+    "geometry": {
+     "x": 174.0051552123058,
+     "y": -41.288193184986696
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 45,
+     "Id": null,
+     "Location": "Default Class Value",
+     "RouteName": "North/South",
+     "BusStopLocation": "Blenheim Library"
+    },
+    "geometry": {
+     "x": 173.958107733422,
+     "y": -41.51204400716654
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 46,
+     "Id": null,
+     "Location": "Default Class Value",
+     "RouteName": "South",
+     "BusStopLocation": "165 Hospital Rd"
+    },
+    "geometry": {
+     "x": 173.96130704270627,
+     "y": -41.53370005645258
+    }
+   }
+  ]
+ },
+ "lines": {
+  "layer": {
+   "name": "Bus Routes",
+   "geometryType": "esriGeometryPolyline",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1798412420143,
+    "schemaLastEditDate": 1798412413122,
+    "dataLastEditDate": 1798412420143
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "RouteName",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "RouteName": "South"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "RouteName": "Picton"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "RouteName": "Picton"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4,
+     "RouteName": "Picton"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5,
+     "RouteName": "Picton"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 6,
+     "RouteName": "Picton"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 7,
+     "RouteName": "North"
+    }
+   }
+  ],
+  "shapes": [
+   {
+    "type": "Feature",
+    "id": 1,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        173.953915847675,
+        -41.5159794357617
+       ],
+       [
+        173.953954818724,
+        -41.515962205835
+       ],
+       [
+        173.954040402606,
+        -41.515906663168
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 1
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 2,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        174.047572349888,
+        -41.2673963987489
+       ],
+       [
+        174.047654240091,
+        -41.2669223552814
+       ],
+       [
+        174.047682982943,
+        -41.2667559661357
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 2
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 3,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        173.965638353805,
+        -41.4820246906966
+       ],
+       [
+        173.96563036542,
+        -41.4821385040426
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 3
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 4,
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       173.954429894947,
+       -41.5135680848488
+      ],
+      [
+       173.953052173681,
+       -41.5135150700536
+      ],
+      [
+       173.95294694699,
+       -41.5151151284254
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 4
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 5,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        173.964387292514,
+        -41.4953688846765
+       ],
+       [
+        173.964255492215,
+        -41.4957150748831
+       ],
+       [
+        173.963417041316,
+        -41.4976594550423
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 5
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 6,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        174.0048073399,
+        -41.2870830585726
+       ],
+       [
+        174.00531784749,
+        -41.2867074661742
+       ],
+       [
+        174.005370103346,
+        -41.2866536244019
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 6
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 7,
+    "geometry": {
+     "type": "MultiLineString",
+     "coordinates": [
+      [
+       [
+        173.954844848059,
+        -41.5153670342361
+       ],
+       [
+        173.954776817874,
+        -41.5152894537503
+       ],
+       [
+        173.954448016643,
+        -41.5150512898418
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "OBJECTID": 7
+    }
+   }
+  ]
+ }
+}

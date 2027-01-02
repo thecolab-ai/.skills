@@ -1,0 +1,44 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Research and development survey: 2025",
+   "PageLink": "/information-releases/research-and-development-survey-2025/",
+   "PageDate": "2026-04-23 10:45:00"
+  },
+  {
+   "Title": "Research and development survey: 2024",
+   "PageLink": "/information-releases/research-and-development-survey-2024/",
+   "PageDate": "2025-04-23 10:45:00"
+  },
+  {
+   "Title": "New Zealand business sector R&D expenditure reaches $3.7 billion",
+   "PageLink": "/news/new-zealand-business-sector-r-and-d-expenditure-reaches-3-7-billion/",
+   "PageDate": "2024-04-26 10:45:00"
+  },
+  {
+   "Title": "Research and development survey: 2023",
+   "PageLink": "/information-releases/research-and-development-survey-2023/",
+   "PageDate": "2024-04-26 10:45:00"
+  },
+  {
+   "Title": "Business R&D spend to continue in spite of COVID-19",
+   "PageLink": "/news/business-r-and-d-spend-to-continue-in-spite-of-covid-19/",
+   "PageDate": "2021-04-16 10:45:00"
+  },
+  {
+   "Title": "Business R&D expenditure doubles between 2012 and 2019",
+   "PageLink": "/news/business-r-and-d-expenditure-doubles-between-2012-and-2019/",
+   "PageDate": "2020-04-17 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 2,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

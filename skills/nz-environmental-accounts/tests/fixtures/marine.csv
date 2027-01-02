@@ -1,0 +1,27 @@
+year,category,variable,units,magnitude,source,data_value,flag
+2008,Marine services,Cont. to ME Wage and salary earners,Proportion,Actual,LEED,4.5,F
+2024,Marine services,Cont. to ME Wage and salary earners,Proportion,Actual,LEED,4,P
+2008,Marine services,Contribution to marine economy GDP,Proportion,Actual,Environmental Accounts,,F
+2024,Marine services,Contribution to marine economy GDP,Proportion,Actual,Environmental Accounts,5.5,P
+2008,Marine services,Contribution to marine economy earnings,Proportion,Actual,LEED,5.3,F
+2024,Marine services,Contribution to marine economy earnings,Proportion,Actual,LEED,4.7,P
+2008,Marine services,Contribution to total GDP,Proportion,Actual,Environmental Accounts,,F
+2024,Marine services,Contribution to total GDP,Proportion,Actual,Environmental Accounts,0.1,P
+2008,Marine services,GDP,Dollars,Thousands,Environmental Accounts,,F
+2024,Marine services,GDP,Dollars,Thousands,Environmental Accounts,283387,P
+2008,Marine services,Gross earnings,Dollars,Thousands,LEED,80915,F
+2024,Marine services,Gross earnings,Dollars,Thousands,LEED,126896,P
+2008,Marine services,Mean earnings,Dollars,Actual,LEED,48250,R
+2024,Marine services,Mean earnings,Dollars,Actual,LEED,83594,P
+2008,Marine services,Wage and salary earners,Number,Actual,LEED,1677,R
+2024,Marine services,Wage and salary earners,Number,Actual,LEED,1518,P
+2008,Total marine economy,Contribution to total GDP,Proportion,Actual,Environmental Accounts,2.2,F
+2024,Total marine economy,Contribution to total GDP,Proportion,Actual,Environmental Accounts,1.2,P
+2008,Total marine economy,GDP,Dollars,Thousands,Environmental Accounts,4187783,F
+2024,Total marine economy,GDP,Dollars,Thousands,Environmental Accounts,5168839,P
+2008,Total marine economy,Gross earnings,Dollars,Thousands,LEED,1540028,F
+2024,Total marine economy,Gross earnings,Dollars,Thousands,LEED,2674078,P
+2008,Total marine economy,Mean earnings,Dollars,Actual,LEED,41355,R
+2024,Total marine economy,Mean earnings,Dollars,Actual,LEED,70513,P
+2008,Total marine economy,Wage and salary earners,Number,Actual,LEED,37239,R
+2024,Total marine economy,Wage and salary earners,Number,Actual,LEED,37923,P

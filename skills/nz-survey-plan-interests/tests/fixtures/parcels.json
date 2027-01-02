@@ -1,0 +1,120 @@
+{
+ "1": [
+  {
+   "attributes": {
+    "OBJECTID": 1,
+    "id": 8567568,
+    "appellation": "Area AA DP 577035",
+    "affected_surveys": "DP 577035, DP 577035/B, DP 577035/C, DP 577035/D, LT 577035, LT 577035/A",
+    "parcel_intent": "Easement",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "North Auckland",
+    "titles": null,
+    "survey_area": null,
+    "calc_area": 26,
+    "SHAPE_Length": 21.0
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 2,
+    "id": 8567600,
+    "appellation": "Area Z DP 577035",
+    "affected_surveys": "DP 577035/B",
+    "parcel_intent": "Easement",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "North Auckland",
+    "titles": null,
+    "survey_area": null,
+    "calc_area": 9,
+    "SHAPE_Length": 12.0
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 3,
+    "id": 8454656,
+    "appellation": "Area B DP 577035",
+    "affected_surveys": null,
+    "parcel_intent": "Easement",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "North Auckland",
+    "titles": null,
+    "survey_area": null,
+    "calc_area": 73,
+    "SHAPE_Length": 40.0
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 4,
+    "id": 9999991,
+    "appellation": "Area A DP 5770351",
+    "affected_surveys": "DP 5770351",
+    "parcel_intent": "Easement",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "North Auckland",
+    "titles": null,
+    "survey_area": null,
+    "calc_area": 5,
+    "SHAPE_Length": 9.0
+   }
+  }
+ ],
+ "2": [
+  {
+   "attributes": {
+    "OBJECTID": 1,
+    "id": 8757417,
+    "appellation": "Area D DP 577035",
+    "affected_surveys": "DP 577035",
+    "parcel_intent": "Easement",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "Otago",
+    "titles": null,
+    "survey_area": null,
+    "calc_area": null,
+    "SHAPE_Length": 15.73932778950597
+   }
+  }
+ ],
+ "4": [
+  {
+   "attributes": {
+    "OBJECTID": 3914,
+    "id": 3057836,
+    "appellation": "Lot 2 DP 5667",
+    "affected_surveys": "DP 5667",
+    "parcel_intent": "DCDB",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "Otago",
+    "titles": null,
+    "survey_area": 812,
+    "calc_area": 812,
+    "Shape_Length": 114.1
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 30398,
+    "id": 3218023,
+    "appellation": "Lot 1 DP 5667",
+    "affected_surveys": "DP 5667",
+    "parcel_intent": "DCDB",
+    "topology_type": "Secondary",
+    "statutory_actions": null,
+    "land_district": "Southland",
+    "titles": null,
+    "survey_area": 640,
+    "calc_area": 643,
+    "Shape_Length": 117.6
+   }
+  }
+ ]
+}

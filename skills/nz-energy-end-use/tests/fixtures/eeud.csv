@@ -1,0 +1,30 @@
+SectorGroup,Sector,SectorANZSIC,FuelGroup,Fuel,TechnologyGroup,Technology,EnduseGroup,EndUse,Transport,EnergyValue (Terajoules - TJ),PeriodEndDate
+"Agriculture, Forestry and Fishing",Dairy Cattle Farming,A016,Fossil Fuels,Petrol,Mobile Motors,Internal Combustion Engine (Land Transport),Mobile Motive Power,"Motive Power, Mobile",Non-Transport,649.964855,31/12/2024
+Industrial,NULL,B-E,Fossil Fuels,Coal,NULL,NULL,NULL,NULL,Non-Transport,252.842139,31/12/2024
+Industrial,NULL,B-E,Fossil Fuels,Diesel,NULL,NULL,NULL,NULL,Non-Transport,379.660234,31/12/2024
+Industrial,NULL,B-E,Fossil Fuels,Natural Gas,NULL,NULL,NULL,NULL,Non-Transport,104.466559,31/12/2024
+Industrial,NULL,B-E,Electricity,Electricity,NULL,NULL,NULL,NULL,Non-Transport,259.360953,31/12/2024
+Industrial,Printing,C16,Fossil Fuels,Natural Gas,Heat/Cooling Devices,Burner (Direct Heat),Heating/Cooling,"Low Temperature Heat (<100 C), Space Heating",Non-Transport,45.250635,31/12/2024
+Industrial,Printing,C16,Electricity,Electricity,Electronics and Lights,Lights,Electronics and Lighting,Lighting,Non-Transport,NULL,31/12/2024
+Industrial,Printing,C16,Electricity,Electricity,Heat/Cooling Devices,Resistance Heater,Heating/Cooling,"Low Temperature Heat (<100 C), Space Heating",Non-Transport,NULL,31/12/2024
+Industrial,Printing,C16,Electricity,Electricity,Stationary Motors,Electric Motor,Stationary Motive Power,"Motive Power, Stationary",Non-Transport,NULL,31/12/2024
+Residential,Residential,Z001,Electricity,Electricity,Heat/Cooling Devices,Heat Pump (for Heating),Heating/Cooling,"Low Temperature Heat (<100 C), Space Heating",Non-Transport,4671.165808,31/12/2024
+Residential,Residential,Z001,Electricity,Electricity,Heat/Cooling Devices,Heat Pump (for Cooling),Heating/Cooling,Space Cooling,Non-Transport,1197.109079,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Bus,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,47.78543319,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Light Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,1.280944257,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Medium Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,3.075878561,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Heavy Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,1.914285958,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Light Passenger Vehicle,Plug-In Hybrid Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,76.67397403,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Light Passenger Vehicle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,364.8955182,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Light Commercial Vehicle,Plug-In Hybrid Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,0,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Light Commercial Vehicle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,491.8031835,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Motorcycle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Other,0.6115277,31/12/2024
+Transport,Road Transport,Z002,Electricity,Electricity,Bus,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,28.1752856,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Light Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,0.947716939,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Medium Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,2.550799812,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Heavy Truck,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Heavy Vehicles,1.852084489,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Light Passenger Vehicle,Plug-In Hybrid Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,65.95234711,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Light Passenger Vehicle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,273.2454336,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Light Commercial Vehicle,Plug-In Hybrid Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,0,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Light Commercial Vehicle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Light Vehicles,368.2779519,31/12/2023
+Transport,Road Transport,Z002,Electricity,Electricity,Motorcycle,Battery Electric Vehicle,Mobile Motive Power,"Motive Power, Mobile",Other,0.590882434,31/12/2023

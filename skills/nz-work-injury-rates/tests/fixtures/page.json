@@ -1,0 +1,33 @@
+{
+ "Title": "Injury statistics – work-related claims: 2025",
+ "PageDate": "2026-09-23 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "ISWRC 25 Download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Injury statistics – work-related claims: 2025 – final tables for 2023",
+     "DocumentLink": "/assets/Uploads/Injury-statistics-work-related-claims/Injury-statistics-work-related-claims-2025/Download-data/injury-statistics-work-related-claims-2025-final-tables-for-2023.xlsx"
+    },
+    {
+     "Title": "Injury statistics – work-related claims: 2025 – final tables for 2024",
+     "DocumentLink": "/assets/Uploads/Injury-statistics-work-related-claims/Injury-statistics-work-related-claims-2025/Download-data/injury-statistics-work-related-claims-2025-final-tables-for-2024.xlsx"
+    },
+    {
+     "Title": "Injury statistics – work-related claims: 2025 – provisional tables for 2025",
+     "DocumentLink": "/assets/Uploads/Injury-statistics-work-related-claims/Injury-statistics-work-related-claims-2025/Download-data/injury-statistics-work-related-claims-2025-provisional-tables-for-2025.xlsx"
+    },
+    {
+     "Title": "Injury statistics – work-related claims: 2025 – trends tables for 2002–2025",
+     "DocumentLink": "/assets/Uploads/Injury-statistics-work-related-claims/Injury-statistics-work-related-claims-2025/Download-data/injury-statistics-work-related-claims-2025-trends-tables-for-2002-2025.xlsx"
+    }
+   ]
+  },
+  {
+   "Title": "Injury statistics – work-related claims: 2025 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2>\n<p><em>Injury statistics – work-related claims: 2026</em> will be released in September 2027.</p>"
+  }
+ ]
+}

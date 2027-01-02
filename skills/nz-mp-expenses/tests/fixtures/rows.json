@@ -1,0 +1,362 @@
+{
+ "2026-09": [
+  [
+   1,
+   {
+    "3": "Members Expense Disclosure - July to September 2026"
+   }
+  ],
+  [
+   3,
+   {
+    "3": "Party",
+    "4": "Member",
+    "5": "Accommodation",
+    "7": "Travel",
+    "10": "Grand Total",
+    "11": "Inter-Parliamentary Office of the Clerk"
+   }
+  ],
+  [
+   4,
+   {
+    "0": "New Cost Centre",
+    "1": "Name",
+    "5": "Wellington",
+    "6": "Non Wellington",
+    "7": "International",
+    "8": "Domestic",
+    "9": "VIP Transport"
+   }
+  ],
+  [
+   5,
+   {
+    "0": "1281",
+    "1": "Takuta Ferris",
+    "3": "Independent",
+    "4": "Ferris, Tākuta",
+    "5": 1087.0,
+    "6": 1917.0,
+    "7": " -   ",
+    "8": 12762.0,
+    "9": " -   ",
+    "10": 15766.0,
+    "11": " -   "
+   }
+  ],
+  [
+   6,
+   {
+    "0": "1434",
+    "1": "Mariameno Kapa-Kingi",
+    "3": "Independent",
+    "4": "Kapa-Kingi, Mariameno ",
+    "5": 9800.0,
+    "6": 7374.0,
+    "7": " -   ",
+    "8": 14399.0,
+    "9": " -   ",
+    "10": 31573.0,
+    "11": " -   "
+   }
+  ],
+  [
+   7,
+   {
+    "0": "1125",
+    "1": "Mark Cameron",
+    "3": "ACT",
+    "4": "Cameron, Mark",
+    "5": 9800.0,
+    "6": " - ",
+    "7": " - ",
+    "8": 50.0,
+    "9": " - ",
+    "10": 9850.0,
+    "11": " - "
+   }
+  ],
+  [
+   8,
+   {
+    "0": "1137",
+    "1": "Karen Chhour",
+    "4": "Chhour, Karen ",
+    "5": " - ",
+    "6": " - ",
+    "7": " - ",
+    "8": " - ",
+    "9": " - ",
+    "10": " - ",
+    "11": " - "
+   }
+  ],
+  [
+   11,
+   {
+    "0": "1519",
+    "1": "Cameron Luxton",
+    "4": "Luxton, Cameron ",
+    "5": 5901.0,
+    "6": 1563.0,
+    "7": " - ",
+    "8": 15426.0,
+    "9": " - ",
+    "10": 22889.0,
+    "11": " - "
+   }
+  ],
+  [
+   12,
+   {
+    "0": "1867",
+    "1": "Laura McClure",
+    "4": "McClure, Laura ",
+    "5": 9800.0,
+    "6": 905.0,
+    "7": " - ",
+    "8": 19615.0,
+    "9": " - ",
+    "10": 30319.0,
+    "11": 26394.0
+   }
+  ],
+  [
+   18,
+   {
+    "3": "ACT Total",
+    "5": 42100.0,
+    "6": 7349.0,
+    "7": 721.0,
+    "8": 69863.0,
+    "9": " -   ",
+    "10": 120033.0,
+    "11": 26394.0
+   }
+  ],
+  [
+   19,
+   {
+    "0": "1002",
+    "1": "Steve Abel",
+    "3": "Green",
+    "4": "Abel, Steve ",
+    "5": 9800.0,
+    "6": 1157.0,
+    "7": " - ",
+    "8": 12181.0,
+    "9": " - ",
+    "10": 23139.0,
+    "11": " - "
+   }
+  ],
+  [
+   126,
+   {
+    "0": "1036",
+    "1": "Jamie Arbuckle",
+    "3": "NZ First",
+    "4": "Arbuckle, Jamie",
+    "5": 9800.0,
+    "6": 1167.0,
+    "7": " - ",
+    "8": 16199.0,
+    "9": " - ",
+    "10": 27167.0,
+    "11": " - "
+   }
+  ],
+  [
+   128,
+   {
+    "0": "1293",
+    "1": "Andy Foster",
+    "4": "Foster, Andy (4)",
+    "5": 9800.0,
+    "6": 2875.0,
+    "7": " - ",
+    "8": 28150.0,
+    "9": " - ",
+    "10": 40824.0,
+    "11": " - "
+   }
+  ],
+  [
+   132,
+   {
+    "0": "1684",
+    "1": "Winston Peters",
+    "4": "Peters, Winston ",
+    "5": " - ",
+    "6": " - ",
+    "7": " - ",
+    "8": " - ",
+    "9": " - ",
+    "10": " - ",
+    "11": " - "
+   }
+  ],
+  [
+   134,
+   {
+    "3": "NZ First Total",
+    "5": 27281.0,
+    "6": 5728.0,
+    "7": " -   ",
+    "8": 60186.0,
+    "9": " -   ",
+    "10": 93195.0,
+    "11": " -   "
+   }
+  ],
+  [
+   136,
+   {
+    "3": "Grand Total",
+    "5": 775454.0,
+    "6": 117318.0,
+    "7": 49142.0,
+    "8": 1273115.0,
+    "9": 27403.0,
+    "10": 2242432.0,
+    "11": 197846.0
+   }
+  ],
+  [
+   138,
+   {
+    "3": "1) The Speaker, Deputy Speaker, and Leader of the Opposition are eligible for VIP Transport services. "
+   }
+  ],
+  [
+   139,
+   {
+    "3": "2) The Speaker and Deputy Speaker are entitled to a higher Wellington accommodation allowance."
+   }
+  ],
+  [
+   140,
+   {
+    "3": "3) Wellington accommodation total includes costs that relate to a previous quarter and processed in the current quarter."
+   }
+  ],
+  [
+   141,
+   {
+    "3": "4) Domestic travel total includes costs that relate to a previous quarter and processed in the current quarter."
+   }
+  ],
+  [
+   142,
+   {
+    "3": "5) International or IPR travel total includes costs that relate to a previous quarter and processed in the current quarter."
+   }
+  ],
+  [
+   143,
+   {
+    "3": "6) VIP Transport total includes costs that relate to a previous quarter and processed in the current quarter."
+   }
+  ],
+  [
+   144,
+   {
+    "3": "7) The variance reflects a credit relating to costs recognised in a previous quarter."
+   }
+  ]
+ ],
+ "2016-03": [
+  [
+   1,
+   {
+    "0": "Members Expense Disclosure - January to March 2016"
+   }
+  ],
+  [
+   2,
+   {}
+  ],
+  [
+   3,
+   {
+    "0": "Party",
+    "1": "Member",
+    "2": "Accommodation",
+    "4": "Travel",
+    "6": "Subtotal  Parliamentary  Service",
+    "7": "Inter Parliamentary - Office of the Clerk"
+   }
+  ],
+  [
+   4,
+   {
+    "2": "Wellington",
+    "3": "Non Wellington",
+    "4": "Air",
+    "5": "Surface"
+   }
+  ],
+  [
+   5,
+   {}
+  ],
+  [
+   6,
+   {
+    "0": "Act",
+    "1": "Seymour, David",
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 654.5,
+    "6": 654.5,
+    "7": 0.0
+   }
+  ],
+  [
+   138,
+   {
+    "0": "United Future",
+    "1": "Dunne, Peter",
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 0.0,
+    "6": 0.0,
+    "7": 0.0
+   }
+  ],
+  [
+   139,
+   {
+    "0": "United Future Total",
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 0.0,
+    "6": 0.0,
+    "7": 0.0
+   }
+  ],
+  [
+   141,
+   {
+    "0": "Grand Total",
+    "2": 407332.0,
+    "3": 65445.0,
+    "4": 569330.91,
+    "5": 358016.0,
+    "6": 1400124.0,
+    "7": 104396.0
+   }
+  ],
+  [
+   143,
+   {
+    "0": "(1)",
+    "1": "Non-Wellington Accommodation and Surface Travel costs relate to the period prior to Hon Collins being a member of the Executive. They are disclosed in the current quarter due to the timing of transactions being processed."
+   }
+  ]
+ ]
+}

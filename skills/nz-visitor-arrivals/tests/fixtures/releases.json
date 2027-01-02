@@ -1,0 +1,34 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "International travel: October 2026",
+   "PageLink": "/information-releases/international-travel-october-2026/",
+   "PageDate": "2026-12-10 10:45:00"
+  },
+  {
+   "Title": "International travel: September 2026",
+   "PageLink": "/information-releases/international-travel-september-2026/",
+   "PageDate": "2026-11-12 10:45:00"
+  },
+  {
+   "Title": "Visitor arrivals exceed 3.7 million in September",
+   "PageLink": "/news/visitor-arrivals-exceed-3-7-million-in-september/",
+   "PageDate": "2026-11-12 10:45:00"
+  },
+  {
+   "Title": "International travel: August 2026",
+   "PageLink": "/information-releases/international-travel-august-2026/",
+   "PageDate": "2026-10-14 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 16,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

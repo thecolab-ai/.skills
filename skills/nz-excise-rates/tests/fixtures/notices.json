@@ -1,0 +1,48 @@
+{
+ "totalResults": 5,
+ "pageNumber": 1,
+ "pageSize": 100,
+ "categoriesDisplay": null,
+ "results": [
+  {
+   "id": 22155,
+   "title": "New excise and excise-equivalent duty rates for tobacco products from 1 January 2027",
+   "description": "From 1 January 2027, excise and excise-equivalent duty rates for tobacco products will increase by 3.71 percent.",
+   "publishDate": "03 Dec 2026",
+   "url": "/about-us/news/important-notices/new-excise-and-excise-equivalent-duty-rates-for-tobacco-products-from-1-january-2027",
+   "isExternalLink": false
+  },
+  {
+   "id": 22085,
+   "title": "Synthetic Greenhouse Gas (Goods) Levy rate changes from 1 January 2027",
+   "description": "From 1 January 2027, Synthetic Greenhouse Gas (Goods) Levy rates will decrease to reflect the updated carbon price for 2027.",
+   "publishDate": "17 Nov 2026",
+   "url": "/about-us/news/important-notices/synthetic-greenhouse-gas-goods-levy-rate-changes-from-1-january-2027",
+   "isExternalLink": false
+  },
+  {
+   "id": 21856,
+   "title": "Ethyl Alcohol and other goods imported for manufacture",
+   "description": "Goods subject to excise-equivalent duty cannot be imported duty-free for further manufacture if the importer intends to offer these goods for sale to manufacturers post-import.",
+   "publishDate": "01 Sep 2026",
+   "url": "/about-us/news/important-notices/ethyl-alcohol-and-other-goods-imported-for-manufacture",
+   "isExternalLink": false
+  },
+  {
+   "id": 21587,
+   "title": "New Ministry of Health Pae Ora (Healthy Futures) Alcohol Levy rates from 1 July 2026",
+   "description": "The annual adjustment to the Pae Ora levy rates on alcoholic beverages will take effect on 1 July 2026.",
+   "publishDate": "22 Jun 2026",
+   "url": "/about-us/news/important-notices/new-ministry-of-health-pae-ora-healthy-futures-alcohol-levy-rates-from-1-july-2026",
+   "isExternalLink": false
+  },
+  {
+   "id": 21566,
+   "title": "New excise duty rates for alcohol from 1 July 2026",
+   "description": "The annual adjustment to the excise and excise-equivalent duty rates on alcoholic beverages will take place on 1 July 2026.",
+   "publishDate": "05 Jun 2026",
+   "url": "/about-us/news/important-notices/new-excise-duty-rates-for-alcohol-from-1-july-2026",
+   "isExternalLink": false
+  }
+ ]
+}

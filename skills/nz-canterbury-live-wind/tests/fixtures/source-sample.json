@@ -1,0 +1,133 @@
+{
+ "layer": {
+  "name": "Air Quality Monitoring Site (Live)",
+  "geometryType": "esriGeometryPoint",
+  "maxRecordCount": 1000,
+  "fields": [
+   {
+    "name": "station",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "date_time",
+    "type": "esriFieldTypeDate"
+   },
+   {
+    "name": "windspeed_kph",
+    "type": "esriFieldTypeSingle"
+   },
+   {
+    "name": "winddirection",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "windcardinal",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "ESRI_OID",
+    "type": "esriFieldTypeOID"
+   }
+  ]
+ },
+ "features": [
+  {
+   "attributes": {
+    "ESRI_OID": 1,
+    "station": "Woolston",
+    "date_time": 1798615800000,
+    "windspeed_kph": 15,
+    "winddirection": 102.0,
+    "windcardinal": "E"
+   },
+   "geometry": {
+    "x": 172.68180667559463,
+    "y": -43.55681185108505
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 2,
+    "station": "StAlbans",
+    "date_time": 1605674400000,
+    "windspeed_kph": 0,
+    "winddirection": -9999.0,
+    "windcardinal": "N"
+   },
+   "geometry": {
+    "x": 172.63379396584375,
+    "y": -43.51164696209114
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 3,
+    "station": "Ashburton",
+    "date_time": 1762294200000,
+    "windspeed_kph": 12,
+    "winddirection": 43.0,
+    "windcardinal": "NE"
+   },
+   "geometry": {
+    "x": 171.75579410150732,
+    "y": -43.912438427435646
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 4,
+    "station": "Geraldine",
+    "date_time": 1798615800000,
+    "windspeed_kph": 5,
+    "winddirection": 89.0,
+    "windcardinal": "E"
+   },
+   "geometry": {
+    "x": 171.2408697056301,
+    "y": -44.10014266681554
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 5,
+    "station": "Kaiapoi",
+    "date_time": 1798615800000,
+    "windspeed_kph": 13,
+    "winddirection": 115.0,
+    "windcardinal": "SE"
+   },
+   "geometry": {
+    "x": 172.65184315362004,
+    "y": -43.38474168439729
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 6,
+    "station": "Rangiora",
+    "date_time": 1798615800000,
+    "windspeed_kph": 3,
+    "winddirection": 183.0,
+    "windcardinal": "S"
+   },
+   "geometry": {
+    "x": 172.59556733037252,
+    "y": -43.30711755488095
+   }
+  },
+  {
+   "attributes": {
+    "ESRI_OID": 7,
+    "station": "Washdyke",
+    "date_time": 1555299600000,
+    "windspeed_kph": 12,
+    "winddirection": 72.0,
+    "windcardinal": "E"
+   },
+   "geometry": {
+    "x": 171.23572057377746,
+    "y": -44.35664951183708
+   }
+  }
+ ]
+}

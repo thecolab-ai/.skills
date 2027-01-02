@@ -1,0 +1,33 @@
+{
+ "Title": "Research and development survey: 2025",
+ "PageDate": "2026-04-23 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Research and development survey: 2025 – download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Research and development survey: 2025",
+     "DocumentLink": "/assets/Uploads/Research-and-development-survey/Research-and-development-survey-2025/Download-data/research-and-development-survey-2025.xlsx"
+    },
+    {
+     "Title": "Research and development survey: 2025 – relative sampling errors",
+     "DocumentLink": "/assets/Uploads/Research-and-development-survey/Research-and-development-survey-2025/Download-data/research-and-development-survey-2025-rse.xlsx"
+    },
+    {
+     "Title": "Research and development survey: 2025 – CSV",
+     "DocumentLink": "/assets/Uploads/Research-and-development-survey/Research-and-development-survey-2025/Download-data/research-and-development-survey-2025.csv"
+    },
+    {
+     "Title": "Research and development survey: 2025 – CSV notes",
+     "DocumentLink": "/assets/Uploads/Research-and-development-survey/Research-and-development-survey-2025/Download-data/research-and-development-survey-2025-csv-notes.csv"
+    }
+   ]
+  },
+  {
+   "Title": "Research and development survey: 2025 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2>\n<p><em>Research and development survey: 2026</em> (all three sectors collection) will be released in 2027.</p>"
+  }
+ ]
+}

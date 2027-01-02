@@ -1,0 +1,535 @@
+[
+ {
+  "title": [
+   {
+    "value": "SAAB SF340A and Cessna 510 Citation, runway incident, Whanganui, 27 November 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-12-15T23:04:46+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2026-011"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-11-27"
+   }
+  ],
+  "field_published_date": [],
+  "field_incident_id": [
+   {
+    "value": "AO-2026-011"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -39.963475587063,
+    "lng": 175.02453765,
+    "value": "-39.963475587063, 175.02453765"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "The Commission is investigating a serious incident on 27 November 2026 at Whanganui Aerodrome. "
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 12,
+    "url": "/taxonomy/term/12"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission is investigating a serious incident on 27 November 2026 at Whanganui Aerodrome. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Airbus AS350-B3 helicopter, ZK-IJW Collision with terrain Mt Aspiring National Park, 24 kilometres west of Makarora 17 May 2026"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-11-27T03:03:41+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2026-002"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2026-05-17"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-09-10"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "AO-2026-002"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -44.24,
+    "lng": 168.92,
+    "value": "-44.24, 168.92"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "The Commission’s Interim Report sets out facts established so far. On completion of its inquiry, the Commission’s final report will present analysis, discuss safety issues and (if any) make recommendations for the sector to avoid similar accidents in the future. "
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 14,
+    "url": "/taxonomy/term/14"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 4849,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-09/AO-2026-002%20Final%20Interim%20Report_0.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission has released an Interim Report as part of its ongoing investigation into a helicopter striking terrain and crash on Mercury Peak in Mt Aspiring National Park on 17 May 2026.  \r\n"
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Robinson R66, impacted ground, Makara, 16 November 2025 "
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-11-27T03:09:56+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2025-011"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2025-11-16"
+   }
+  ],
+  "field_published_date": [],
+  "field_incident_id": [
+   {
+    "value": "AO-2025-011 "
+   }
+  ],
+  "field_incident_location": [],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "The Commission is investigating an accident in which a Robinson R66 helicopter crashed on coastal land near the Makara Wind Farm, to the West of Wellington. The reported circumstances were that activation of the helicopter’s Emergency Locator Transmitter alerted emergency services. The pilot was recovered by the Westpac helicopter and taken to Wellington Hospital. The helicopter, registration ZK-IXT was operated by SCN Helicopters Limited. \r\n"
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 15,
+    "url": "/taxonomy/term/15"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 259,
+    "url": "/taxonomy/term/259"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The Commission is investigating an accident in which a Robinson R66 helicopter crashed on coastal land near the Makara Wind Farm, to the West of Wellington. The reported circumstances were that activation of the helicopter’s Emergency Locator Transmitter alerted emergency services. The pilot was recovered by the Westpac helicopter and taken to Wellington Hospital. The helicopter, registration ZK-IXT was operated by SCN Helicopters Limited. \r\n"
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Airbus A320-271N neo, ZK-NHA Uncommanded engine shutdown Wellington–Sydney en route, 1 December 2024"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-12-14T01:54:35+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2024-007"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2024-12-01"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2026-12-10"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "AO-2024-007"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -38.985556,
+    "lng": 169.838056,
+    "value": "-38.985556, 169.838056"
+   }
+  ],
+  "field_interim_report": [
+   {
+    "target_id": 5449,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-12/AO-2024-007%20Interim%20Factual%20Report.pdf"
+   }
+  ],
+  "field_interim_report_date": [
+   {
+    "value": "2025-12-04"
+   }
+  ],
+  "field_introduction": [
+   {
+    "value": "An Airbus A320 engine shut down in flight because in the cockpit a fire management switch self-activated. The Air New Zealand A320 crew diverted and landed safely at Auckland.  The Commission found that design weaknesses very likely increased the risk of this incident happening. TAIC also found that checks of the exterior of the fire switch panel can miss faulty switches that are vulnerable to self-release. So faulty fire switches that have been inspected according to instructions may still be in service.  "
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 5553,
+    "url": "https://taic.org.nz/sites/default/files/reports/2026-12/AO-2024-007%20Final%20Report_0.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "An Airbus A320 engine shut down in flight because in the cockpit a fire management switch self-activated. The Air New Zealand A320 crew diverted and landed safely at Auckland.  The Commission found that design weaknesses very likely increased the risk of this incident happening. "
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Airbus A320-232, ZK-OXJ and drone, air proximity incident over South Auckland, 7 NM east of Auckland International Airport"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2026-11-26T22:25:50+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2024-003"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2024-04-02"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2025-06-12"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "AO-2024-003"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -36.972814,
+    "lng": 174.927971,
+    "value": "-36.972814, 174.927971"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [
+   {
+    "value": "TAIC report on near-collision between passenger jet and drone highlights need for better identification and control of drones and operators.\r\n\r\nTAIC investigation found drone reported by aircraft crew would have been in breach of current rules, but neither drone nor operator could be identified.  \r\n\r\nTAIC recommends developing rules reflecting technology developments and international best practices."
+   }
+  ],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 312,
+    "url": "https://taic.org.nz/sites/default/files/inquiry/documents/AO-2024-003%20Final%20Report.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "In the early evening of 2 April 2024, the crew of an Air New Zealand Airbus A320 reported seeing what they described as a drone while at 2000 feet on the final approach for runway 23L at Auckland. As a result of the drone sighting, and for the safety of other aircraft, Air Traffic Control closed that portion of the Auckland airspace for 15 minutes, resulting in delays to other inbound aircraft."
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Hughes 500D Helicopter, ZK-HSR, engine power loss resulted in heavy river landing, Makarora River, Otago, 13 July 2007"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2017-07-23T15:49:49+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-2007-007"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "2007-07-13"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "2008-03-20"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "AO-2007-007"
+   }
+  ],
+  "field_incident_location": [],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "[A preliminary investigation showed that the circumstances were not likely to have significant implications for transport safety. Consistent with section 13 of the TAIC Act the Commission discontinued the investigation and no report was published.]"
+   }
+  ]
+ },
+ {
+  "title": [
+   {
+    "value": "Robinson R22 Beta ZK-HBW, insufficient power available for high-altitude landing, near Slaty Peak Richmond Range Nelson, 23 December 1990"
+   }
+  ],
+  "changed": [
+   {
+    "value": "2017-09-21T16:37:34+00:00"
+   }
+  ],
+  "path": [
+   {
+    "alias": "/inquiry/ao-1990-013t"
+   }
+  ],
+  "field_date": [
+   {
+    "value": "1990-12-23"
+   }
+  ],
+  "field_published_date": [
+   {
+    "value": "1992-06-30"
+   }
+  ],
+  "field_incident_id": [
+   {
+    "value": "AO-1990-013T"
+   }
+  ],
+  "field_incident_location": [
+   {
+    "lat": -41.485081,
+    "lng": 173.363378,
+    "value": "-41.485081, 173.363378"
+   }
+  ],
+  "field_interim_report": [],
+  "field_interim_report_date": [],
+  "field_introduction": [],
+  "field_investigation_stage": [
+   {
+    "target_id": 16,
+    "url": "/taxonomy/term/16"
+   }
+  ],
+  "field_jurisdiction": [
+   {
+    "target_id": 11,
+    "url": "/taxonomy/term/11"
+   }
+  ],
+  "field_mode": [
+   {
+    "target_id": 9,
+    "url": "/taxonomy/term/9"
+   }
+  ],
+  "field_report": [
+   {
+    "target_id": 436,
+    "url": "https://taic.org.nz/sites/default/files/inquiry/documents/90-013T.pdf"
+   }
+  ],
+  "field_status": [
+   {
+    "target_id": 260,
+    "url": "/taxonomy/term/260"
+   }
+  ],
+  "field_summary": [
+   {
+    "value": "The pilot was transporting a tramper and his gear to a mountain hut situated at an elevation of about 4750 feet.  There was no helipad so he elected to land on a nearby tussock covered saddle.  In the final stages of a shallow approach the pilot realised that main rotor rpm had decayed.  Full throttle failed to restore rpm, and as the pilot considered he was committed to land, he increased collective but was unable to prevent a heavy touchdown.  The helicopter pitched nosedown and fell on to its right side.  Neither occupant was injured."
+   }
+  ]
+ }
+]

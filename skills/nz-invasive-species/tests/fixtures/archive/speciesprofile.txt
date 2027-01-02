@@ -1,0 +1,12 @@
+id	isInvasive	habitat
+165007	null	terrestrial
+165047	null	freshwater|brackish|marine
+165266	invasive	freshwater
+165373	null	marine
+165491	invasive	terrestrial
+165530	invasive	terrestrial
+165569	null	terrestrial
+165576	null	marine
+165577	null	marine
+165781	invasive	terrestrial
+165789	invasive	terrestrial

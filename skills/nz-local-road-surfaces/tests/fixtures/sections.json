@@ -1,0 +1,242 @@
+{
+ "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/National_Road_Centreline_Road_Controlling_Authority_data/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "ODP_RCA_Attributes",
+  "geometryType": "esriGeometryMultipoint",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "alphaModifiedDate",
+    "type": "esriFieldTypeDate"
+   },
+   {
+    "name": "assetRCAID",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "assetRoadID",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "carriagewayEnd",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "carriagewayStart",
+    "type": "esriFieldTypeInteger"
+   },
+   {
+    "name": "endName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "fullRoadName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "ONRCClass",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "startName",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "surfaceType",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "width",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "TAName",
+    "type": "esriFieldTypeString"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798294983895
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 10032,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 2217,
+    "carriagewayEnd": 4715,
+    "startName": "END OF SEAL",
+    "endName": "START OF SEAL",
+    "surfaceType": "Unsealed",
+    "width": 4.9,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1788393600000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.97074,
+      -38.62742
+     ],
+     [
+      176.98835,
+      -38.62134
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 49839,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 120,
+    "carriagewayEnd": 890,
+    "startName": "SPEED DERESTRICTION (THRESHOLD SIGN)",
+    "endName": "END OF SEAL",
+    "surfaceType": "Thin Surfaced Flexible",
+    "width": 5.6,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1788393600000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.96096,
+      -38.61379
+     ],
+     [
+      176.96671,
+      -38.61895
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 94680,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 890,
+    "carriagewayEnd": 1980,
+    "startName": "END OF SEAL",
+    "endName": "START OF SEAL",
+    "surfaceType": "Unsealed",
+    "width": 5.1,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1788393600000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.96671,
+      -38.61895
+     ],
+     [
+      176.96887,
+      -38.62625
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 106602,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 2049,
+    "carriagewayEnd": 2217,
+    "startName": "BRIDGE #166",
+    "endName": "END OF SEAL",
+    "surfaceType": "Thin Surfaced Flexible",
+    "width": 7.5,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1788393600000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.96961,
+      -38.62637
+     ],
+     [
+      176.97074,
+      -38.62742
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 109453,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 0,
+    "carriagewayEnd": 120,
+    "startName": "SISTER ANNIE ROAD (POWERPOLE LHS)",
+    "endName": "SPEED DERESTRICTION (THRESHOLD SIGN)",
+    "surfaceType": "Thin Surfaced Flexible",
+    "width": 5.6,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1769040000000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.95987,
+      -38.61318
+     ],
+     [
+      176.96096,
+      -38.61379
+     ]
+    ]
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 116359,
+    "TAName": "Whakatane District",
+    "assetRCAID": "Local Authority",
+    "fullRoadName": "WAIKAREMOANA ROAD",
+    "carriagewayStart": 1980,
+    "carriagewayEnd": 2049,
+    "startName": "START OF SEAL",
+    "endName": "BRIDGE #166",
+    "surfaceType": "Thin Surfaced Flexible",
+    "width": 5.8,
+    "ONRCClass": "Primary Collector",
+    "alphaModifiedDate": 1788393600000,
+    "assetRoadID": 652
+   },
+   "geometry": {
+    "points": [
+     [
+      176.96887,
+      -38.62625
+     ],
+     [
+      176.96961,
+      -38.62637
+     ]
+    ]
+   }
+  }
+ ]
+}

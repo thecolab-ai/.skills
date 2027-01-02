@@ -1,0 +1,272 @@
+DISC_YR,SCH_REF,SCHEDULE,SECTION,CATEGORY,SUB_CATEGORY,DESCRIPTION,OBS_YR,FCAST_YR,UNITS,VALUE,VERSION
+2025,9,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 0.05 system minutes,NA,2024,NA,No.,9,2026.06.v1
+2025,9,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 0.05 system minutes,NA,2025,NA,No.,9,2026.06.v1
+2025,10,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 1 system minute,NA,2024,NA,No.,1,2026.06.v1
+2025,10,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 1 system minute,NA,2025,NA,No.,2,2026.06.v1
+2025,11,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVAC circuit unavailability (%),NA,2024,NA,proportion,6e-4,2026.06.v1
+2025,11,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVAC circuit unavailability (%),NA,2025,NA,proportion,3.4e-4,2026.06.v1
+2025,12,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVDC bi-pole unavailability (%)*,NA,2024,NA,proportion,6.6e-4,2026.06.v1
+2025,12,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVDC bi-pole unavailability (%)*,NA,2025,NA,proportion,0.00646,2026.06.v1
+2025,13,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Total impact of interruptions (measured in system minutes),NA,2025,NA,system minutes,5.77,2026.06.v1
+2025,13,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Total impact of interruptions (measured in system minutes),NA,2024,NA,system minutes,2.53,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Transpower Unplanned,2025,NA,system minutes,NA,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Transpower Unplanned,2024,NA,system minutes,NA,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Transpower Unplanned,2025,NA,system minutes,NA,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Transpower Unplanned,2024,NA,system minutes,NA,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Transpower Unplanned,2025,NA,system minutes,NA,2026.06.v1
+2025,266,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Transpower Unplanned,2024,NA,system minutes,NA,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Environment,2025,NA,system minutes,2.47,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Environment,2024,NA,system minutes,0,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Environment,2024,NA,system minutes,0.11,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Environment,2024,NA,system minutes,0.11,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Environment,2025,NA,system minutes,2.74,2026.06.v1
+2025,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Environment,2025,NA,system minutes,0.27,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Equipment,2025,NA,system minutes,0.49,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Equipment,2025,NA,system minutes,0,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Equipment,2024,NA,system minutes,0.23,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Equipment,2025,NA,system minutes,0.49,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Equipment,2024,NA,system minutes,0.23,2026.06.v1
+2025,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Equipment,2024,NA,system minutes,0,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Human error,2024,NA,system minutes,0.47,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Human error,2025,NA,system minutes,0,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Human error,2024,NA,system minutes,2.02,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Human error,2025,NA,system minutes,0.42,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Human error,2025,NA,system minutes,0.42,2026.06.v1
+2025,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Human error,2024,NA,system minutes,1.55,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Miscellaneous,2025,NA,system minutes,1.75,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Miscellaneous,2025,NA,system minutes,0.03,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Miscellaneous,2025,NA,system minutes,1.72,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Miscellaneous,2024,NA,system minutes,0.07,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Miscellaneous,2024,NA,system minutes,0.07,2026.06.v1
+2025,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Miscellaneous,2024,NA,system minutes,0,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Not Known,2024,NA,system minutes,0,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Not Known,2025,NA,system minutes,0.38,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Not Known,2024,NA,system minutes,0.09,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Not Known,2025,NA,system minutes,0,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Not Known,2024,NA,system minutes,0.09,2026.06.v1
+2025,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Not Known,2025,NA,system minutes,0.38,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Total Unplanned,2024,NA,system minutes,0.9700000000000001,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Total Unplanned,2024,NA,system minutes,2.5199999999999996,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Total Unplanned,2025,NA,system minutes,1.5899999999999999,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Total Unplanned,2025,NA,system minutes,5.78,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Total Unplanned,2025,NA,system minutes,4.19,2026.06.v1
+2025,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Total Unplanned,2024,NA,system minutes,1.55,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Transpower Planned,2024,NA,system minutes,1.82,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Transpower Planned,2025,NA,system minutes,1.75,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Transpower Planned,2025,NA,system minutes,1.75,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Transpower Planned,2024,NA,system minutes,1.82,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Transpower Planned,2025,NA,system minutes,0,2026.06.v1
+2025,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Transpower Planned,2024,NA,system minutes,0,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Total Transpower Planned and Unplanned,2024,NA,system minutes,2.79,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying Events,Total Transpower Planned and Unplanned,2025,NA,system minutes,3.34,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Total Transpower Planned and Unplanned,2024,NA,system minutes,4.34,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Total Transpower Planned and Unplanned,2025,NA,system minutes,4.19,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant Events,Total Transpower Planned and Unplanned,2024,NA,system minutes,1.55,2026.06.v1
+2025,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual Performance,Total Transpower Planned and Unplanned,2025,NA,system minutes,7.53,2026.06.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2025,NA,MWh,2.43,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-1,2025,NA,proportion,0,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-1,2025,NA,No.,1,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-1,2025,NA,proportion,21.82,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2025,NA,MWh,0,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-1,2025,NA,No.,4,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-1,2025,NA,No.,1,2026.05.v1
+2025,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-1,2025,NA,No.,0,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2025,NA,MWh,2.43,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2025,NA,MWh,0,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-2,2025,NA,No.,1,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-2,2025,NA,proportion,0,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-2,2025,NA,proportion,22.85,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-2,2025,NA,No.,4,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-2,2025,NA,No.,1,2026.05.v1
+2025,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-2,2025,NA,No.,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HWA-SFD-1,2025,NA,proportion,0.61,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HWA-SFD-1,2025,NA,No.,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HWA-SFD-1,2025,NA,proportion,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2025,NA,MWh,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HWA-SFD-1,2025,NA,No.,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HWA-SFD-1,2025,NA,No.,1,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2025,NA,MWh,0,2026.05.v1
+2025,85,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HWA-SFD-1,2025,NA,No.,0,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 220,Index Measures for Asset Category,2025,NA,proportion,0.05,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 220,Index Measures for Asset Category,2025,NA,proportion,0.88,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 220,Index Measures for Asset Category,2025,NA,No.,0,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 220,Index Measures for Asset Category,2025,NA,MWh,0,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 220,Index Measures for Asset Category,2025,NA,MWh,9.87,2026.05.v1
+2025,143,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 220,Index Measures for Asset Category,2025,NA,No.,0.13,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 220,OTA-PEN-6,2025,NA,No.,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 220,OTA-PEN-6,2025,NA,proportion,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2025,NA,MWh,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 220,OTA-PEN-6,2025,NA,No.,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2025,NA,MWh,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 220,OTA-PEN-6,2025,NA,No.,0,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 220,OTA-PEN-6,2025,NA,proportion,1.97,2026.05.v1
+2025,261,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 220,OTA-PEN-6,2025,NA,No.,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2025,NA,proportion,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - Filter,S1.20DB72-FB5,2025,NA,No.,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2025,NA,proportion,4.84,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - Filter,S1.20DB72-FB5,2025,NA,No.,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2025,NA,MWh,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - Filter,S1.20DB72-FB5,2025,NA,No.,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - Filter,S1.20DB72-FB5,2025,NA,No.,0,2026.05.v1
+2025,391,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2025,NA,MWh,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - REA,PAK-REA-R582,2025,NA,MWh,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - REA,PAK-REA-R582,2025,NA,No.,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - REA,PAK-REA-R582,2025,NA,No.,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - REA,PAK-REA-R582,2025,NA,No.,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - REA,PAK-REA-R582,2025,NA,No.,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - REA,PAK-REA-R582,2025,NA,proportion,1360.9,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - REA,PAK-REA-R582,2025,NA,MWh,0,2026.05.v1
+2025,423,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - REA,PAK-REA-R582,2025,NA,proportion,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2025,NA,MWh,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - SCM,HAY-SC2,2025,NA,No.,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - SCM,HAY-SC2,2025,NA,No.,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - SCM,HAY-SC2,2025,NA,proportion,2.29,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2025,NA,MWh,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - SCM,HAY-SC2,2025,NA,No.,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - SCM,HAY-SC2,2025,NA,No.,0,2026.05.v1
+2025,431,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - SCM,HAY-SC2,2025,NA,proportion,0.01,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,HVDC - HVDC,HVDC-POLE2,2025,NA,No.,0,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,HVDC - HVDC,HVDC-POLE2,2025,NA,MWh,0,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,HVDC - HVDC,HVDC-POLE2,2025,NA,No.,0,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,HVDC - HVDC,HVDC-POLE2,2025,NA,MWh,0,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,HVDC - HVDC,HVDC-POLE2,2025,NA,proportion,0.33,2026.05.v1
+2025,550,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,HVDC - HVDC,HVDC-POLE2,2025,NA,proportion,4.05,2026.05.v1
+2024,9,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 0.05 system minutes,NA,2024,NA,No.,9,2025.05.v1
+2024,10,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Number of loss of supply events greater than 1 system minute,NA,2024,NA,No.,1,2025.05.v1
+2024,11,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVAC circuit unavailability (%),NA,2024,NA,proportion,6e-4,2025.05.v1
+2024,12,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Unplanned HVDC bi-pole unavailability (%),NA,2024,NA,proportion,6.6e-4,2025.05.v1
+2024,13,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(i): Grid Output Historical and Forecast Measures and Targets,Actual performance,Total impact of interruptions (measured in system minutes),NA,2024,NA,system minutes,2.53,2025.05.v1
+2024,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Environment,2024,NA,system minutes,0.11,2025.05.v1
+2024,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Environment,2024,NA,system minutes,0.11,2025.05.v1
+2024,267,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Environment,2024,NA,system minutes,0,2025.05.v1
+2024,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Equipment,2024,NA,system minutes,0,2025.05.v1
+2024,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Equipment,2024,NA,system minutes,0.23,2025.05.v1
+2024,268,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Equipment,2024,NA,system minutes,0.23,2025.05.v1
+2024,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Human error,2024,NA,system minutes,0.47,2025.05.v1
+2024,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Human error,2024,NA,system minutes,2.02,2025.05.v1
+2024,269,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Human error,2024,NA,system minutes,1.55,2025.05.v1
+2024,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Miscellaneous,2024,NA,system minutes,0,2025.05.v1
+2024,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Miscellaneous,2024,NA,system minutes,0.07,2025.05.v1
+2024,270,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Miscellaneous,2024,NA,system minutes,0.07,2025.05.v1
+2024,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Not Known,2024,NA,system minutes,0,2025.05.v1
+2024,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Not Known,2024,NA,system minutes,0.09,2025.05.v1
+2024,271,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Not Known,2024,NA,system minutes,0.09,2025.05.v1
+2024,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Total Unplanned,2024,NA,system minutes,1.55,2025.05.v1
+2024,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Total Unplanned,2024,NA,system minutes,2.53,2025.05.v1
+2024,272,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Total Unplanned,2024,NA,system minutes,0.98,2025.05.v1
+2024,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Transpower Planned,2024,NA,system minutes,1.82,2025.05.v1
+2024,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Transpower Planned,2024,NA,system minutes,1.82,2025.05.v1
+2024,274,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Transpower Planned,2024,NA,system minutes,0,2025.05.v1
+2024,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Underlying events,Total Transpower Planned and Unplanned,2024,NA,system minutes,2.8,2025.05.v1
+2024,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Annual performance,Total Transpower Planned and Unplanned,2024,NA,system minutes,4.35,2025.05.v1
+2024,276,SCHEDULE G4: QUALITY GRID OUTPUTS,G4(iii): Unplanned Interruption Causes,Unplanned interruption causes,Significant events,Total Transpower Planned and Unplanned,2024,NA,system minutes,1.55,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2024,NA,MWh,0,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-1,2024,NA,proportion,27.08,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-1,2024,NA,No.,0,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-1,2024,NA,proportion,0,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-1,2024,NA,No.,2,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-1,2024,NA,No.,0,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-1,2024,NA,No.,0,2025.05.v1
+2024,77,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2024,NA,MWh,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-2,2024,NA,proportion,28.14,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-2,2024,NA,No.,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-2,2024,NA,No.,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-2,2024,NA,No.,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-2,2024,NA,proportion,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-2,2024,NA,No.,1,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2024,NA,MWh,0,2025.05.v1
+2024,78,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2024,NA,MWh,0,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HWA-SFD-1,2024,NA,proportion,1.77,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2024,NA,MWh,0,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HWA-SFD-1,2024,NA,No.,1,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HWA-SFD-1,2024,NA,proportion,0.03,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HWA-SFD-1,2024,NA,No.,0,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HWA-SFD-1,2024,NA,No.,0,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HWA-SFD-1,2024,NA,No.,0,2025.05.v1
+2024,84,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2024,NA,MWh,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 220,OTA-PEN-6,2024,NA,No.,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 220,OTA-PEN-6,2024,NA,No.,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2024,NA,MWh,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 220,OTA-PEN-6,2024,NA,No.,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 220,OTA-PEN-6,2024,NA,No.,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2024,NA,MWh,0,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 220,OTA-PEN-6,2024,NA,proportion,5.57,2025.05.v1
+2024,263,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 220,OTA-PEN-6,2024,NA,proportion,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2024,NA,MWh,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - Filter,S1.20DB72-FB5,2024,NA,No.,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - Filter,S1.20DB72-FB5,2024,NA,No.,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2024,NA,proportion,0.64,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - Filter,S1.20DB72-FB5,2024,NA,No.,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2024,NA,MWh,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2024,NA,proportion,0,2025.05.v1
+2024,392,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - Filter,S1.20DB72-FB5,2024,NA,No.,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2024,NA,MWh,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2024,NA,MWh,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - SCM,HAY-SC2,2024,NA,No.,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - SCM,HAY-SC2,2024,NA,proportion,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - SCM,HAY-SC2,2024,NA,No.,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - SCM,HAY-SC2,2024,NA,proportion,2.61,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - SCM,HAY-SC2,2024,NA,No.,0,2025.05.v1
+2024,426,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - SCM,HAY-SC2,2024,NA,No.,0,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,HVDC - HVDC,HVDC-POLE2,2024,NA,MWh,0,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,HVDC - HVDC,HVDC-POLE2,2024,NA,No.,0,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,HVDC - HVDC,HVDC-POLE2,2024,NA,proportion,5.91,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,HVDC - HVDC,HVDC-POLE2,2024,NA,proportion,0.028,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,HVDC - HVDC,HVDC-POLE2,2024,NA,No.,0,2025.05.v1
+2024,531,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,HVDC - HVDC,HVDC-POLE2,2024,NA,MWh,0,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-1,2019,NA,No.,4,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-1,2019,NA,proportion,0.37,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2019,NA,MWh,77.15,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-1,2019,NA,No.,2,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-1,2019,NA,No.,0,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-1,2019,NA,proportion,31.56,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-1,2019,NA,No.,0,2025.05.v1
+2019,73,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-1,2019,NA,MWh,0,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HEN-MPE-2,2019,NA,No.,2,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HEN-MPE-2,2019,NA,proportion,0.37,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HEN-MPE-2,2019,NA,proportion,29.93,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HEN-MPE-2,2019,NA,No.,0,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2019,NA,MWh,77.15,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HEN-MPE-2,2019,NA,MWh,0,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HEN-MPE-2,2019,NA,No.,2,2025.05.v1
+2019,76,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HEN-MPE-2,2019,NA,No.,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2019,NA,MWh,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 110,HWA-SFD-1,2019,NA,No.,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 110,HWA-SFD-1,2019,NA,proportion,1.9,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 110,HWA-SFD-1,2019,NA,MWh,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 110,HWA-SFD-1,2019,NA,No.,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 110,HWA-SFD-1,2019,NA,No.,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 110,HWA-SFD-1,2019,NA,No.,0,2025.05.v1
+2019,83,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 110,HWA-SFD-1,2019,NA,proportion,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,CCT - 220,OTA-PEN-6,2019,NA,proportion,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,CCT - 220,OTA-PEN-6,2019,NA,No.,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,CCT - 220,OTA-PEN-6,2019,NA,No.,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2019,NA,MWh,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,CCT - 220,OTA-PEN-6,2019,NA,No.,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,CCT - 220,OTA-PEN-6,2019,NA,proportion,11.97,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,CCT - 220,OTA-PEN-6,2019,NA,MWh,0,2025.05.v1
+2019,243,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,CCT - 220,OTA-PEN-6,2019,NA,No.,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2019,NA,proportion,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - Filter,S1.20DB72-FB5,2019,NA,No.,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - Filter,S1.20DB72-FB5,2019,NA,No.,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2019,NA,MWh,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - Filter,S1.20DB72-FB5,2019,NA,proportion,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - Filter,S1.20DB72-FB5,2019,NA,No.,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - Filter,S1.20DB72-FB5,2019,NA,MWh,0,2025.05.v1
+2019,360,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - Filter,S1.20DB72-FB5,2019,NA,No.,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2019,NA,MWh,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2019,NA,MWh,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - SCM,HAY-SC2,2019,NA,proportion,2.07,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - SCM,HAY-SC2,2019,NA,proportion,0,2025.05.v1
+2019,395,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Interruptions <1 min,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Planned Interruptions,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number of Outages <1 Min,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2019,NA,MWh,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Unplanned Unavailability %,Shunt - SCM,HAY-SC2,2019,NA,proportion,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unavailability %,Shunt - SCM,HAY-SC2,2019,NA,proportion,0.08,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Number Unplanned Interruptions,Shunt - SCM,HAY-SC2,2019,NA,No.,0,2025.05.v1
+2019,505,SCHEDULE G5: QUALITY INTERCONNECTION,G5(i): Interconnection Asset Report,Planned Unserved Energy MWh,Shunt - SCM,HAY-SC2,2019,NA,MWh,0,2025.05.v1

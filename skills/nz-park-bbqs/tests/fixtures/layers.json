@@ -1,0 +1,794 @@
+{
+ "note": "Trimmed real records. Christchurch City Council, CC BY 4.0. Contains data sourced from Queenstown Lakes District Council, licensed under CC BY 4.0.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Furniture/FeatureServer/3": {
+   "key": "BarbecueID",
+   "fields": [
+    "AssetLongDescription",
+    "BarbecueID",
+    "CoinOperated",
+    "Fueltype",
+    "NumberOfCookingPlates",
+    "Ownership",
+    "ServiceStatus",
+    "Shelter",
+    "SiteName",
+    "SurveyDate"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AssetLongDescription": "",
+      "BarbecueID": 1478,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1201172400000
+     },
+     "geometry": {
+      "x": 172.649472,
+      "y": -43.623007
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "",
+      "BarbecueID": 95396,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": 1,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0157 - Spencer Park",
+      "SurveyDate": 1286190000000
+     },
+     "geometry": {
+      "x": 172.706606,
+      "y": -43.431472
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "",
+      "BarbecueID": 95450,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": 1,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0157 - Spencer Park",
+      "SurveyDate": 1285844400000
+     },
+     "geometry": {
+      "x": 172.707172,
+      "y": -43.431831
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "",
+      "BarbecueID": 95496,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": 1,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0157 - Spencer Park",
+      "SurveyDate": 1285930800000
+     },
+     "geometry": {
+      "x": 172.707666,
+      "y": -43.431516
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BarbecueID": 310725,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": 1,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1563451200000
+     },
+     "geometry": {
+      "x": 172.649457,
+      "y": -43.623033
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BarbecueID": 310731,
+      "CoinOperated": "No",
+      "Fueltype": "Unknown",
+      "NumberOfCookingPlates": 1,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0157 - Spencer Park",
+      "SurveyDate": 1714608000000
+     },
+     "geometry": {
+      "x": 172.708012,
+      "y": -43.431179
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Double electric BBQ",
+      "BarbecueID": 310734,
+      "CoinOperated": "No",
+      "Fueltype": "Not Applicable",
+      "NumberOfCookingPlates": 2,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_1356 - Sumner Village Green",
+      "SurveyDate": 1730977200000
+     },
+     "geometry": {
+      "x": 172.757945,
+      "y": -43.568986
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BarbecueID": 310735,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1776124800000
+     },
+     "geometry": {
+      "x": 172.678575,
+      "y": -43.519089
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BarbecueID": 310736,
+      "CoinOperated": "No",
+      "Fueltype": "Gas",
+      "NumberOfCookingPlates": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "Shelter": "No",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1776124800000
+     },
+     "geometry": {
+      "x": 172.678592,
+      "y": -43.519077
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Furniture/FeatureServer/7": {
+   "key": "PicnicTableID",
+   "fields": [
+    "AssetLongDescription",
+    "LastEditDate",
+    "Ownership",
+    "PicnicTableID",
+    "ServiceStatus",
+    "SiteName",
+    "SurveyDate"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AssetLongDescription": "Revalidating existing vwPicnicTable.1475",
+      "LastEditDate": 1588379788000,
+      "Ownership": "CCC",
+      "PicnicTableID": 1475,
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1563451200000
+     },
+     "geometry": {
+      "x": 172.649383,
+      "y": -43.623146
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Revalidating existing vwPicnicTable.1476",
+      "LastEditDate": 1588379788000,
+      "Ownership": "CCC",
+      "PicnicTableID": 1476,
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1563451200000
+     },
+     "geometry": {
+      "x": 172.649443,
+      "y": -43.623096
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "",
+      "LastEditDate": 1615407740000,
+      "Ownership": "CCC",
+      "PicnicTableID": 1477,
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1201172400000
+     },
+     "geometry": {
+      "x": 172.649433,
+      "y": -43.623074
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "143m SE of Centre of Park",
+      "LastEditDate": 1644531932000,
+      "Ownership": "Private",
+      "PicnicTableID": 28355,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_1125 - Barrington Park",
+      "SurveyDate": 1221048000000
+     },
+     "geometry": {
+      "x": 172.618808,
+      "y": -43.555965
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "103m NE of Centre of Park",
+      "LastEditDate": 1645564061000,
+      "Ownership": "CCC",
+      "PicnicTableID": 60214,
+      "ServiceStatus": "Removed",
+      "SiteName": "PRK_0835 - Linwood Park",
+      "SurveyDate": 1249992000000
+     },
+     "geometry": {
+      "x": 172.675006,
+      "y": -43.535837
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Barrington park picnic table on northern boundary of playgro",
+      "LastEditDate": 1704770985000,
+      "Ownership": "CCC",
+      "PicnicTableID": 283151,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_1125 - Barrington Park",
+      "SurveyDate": 1479812400000
+     },
+     "geometry": {
+      "x": 172.619051,
+      "y": -43.555928
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1588379788000,
+      "Ownership": "CCC",
+      "PicnicTableID": 310914,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_1125 - Barrington Park",
+      "SurveyDate": 1564315200000
+     },
+     "geometry": {
+      "x": 172.618623,
+      "y": -43.556198
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1588379788000,
+      "Ownership": "CCC",
+      "PicnicTableID": 310954,
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_3569 - Governors Bay Pool",
+      "SurveyDate": 1563451200000
+     },
+     "geometry": {
+      "x": 172.649331,
+      "y": -43.623047
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Matai Springs Picnic table",
+      "LastEditDate": 1740005815000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311228,
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1701082800000
+     },
+     "geometry": {
+      "x": 172.553566,
+      "y": -43.583312
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1784175379000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311259,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1730890800000
+     },
+     "geometry": {
+      "x": 172.678256,
+      "y": -43.519094
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1784175379000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311260,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1730890800000
+     },
+     "geometry": {
+      "x": 172.678279,
+      "y": -43.51909
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1784175379000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311261,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1730890800000
+     },
+     "geometry": {
+      "x": 172.678788,
+      "y": -43.51988
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Te Whata Tuatoru, Hornby",
+      "LastEditDate": 1745274651000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311264,
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1732532400000
+     },
+     "geometry": {
+      "x": 172.520208,
+      "y": -43.546322
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "LastEditDate": 1784175379000,
+      "Ownership": "CCC",
+      "PicnicTableID": 311308,
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0701 - Avon Park",
+      "SurveyDate": 1776124800000
+     },
+     "geometry": {
+      "x": 172.678545,
+      "y": -43.519084
+     }
+    }
+   ]
+  },
+  "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/QLDC_Parks_Assets/FeatureServer/13": {
+   "key": "objectid",
+   "fields": [
+    "ASSTAT",
+    "BURNNM",
+    "COND",
+    "CONDDATE",
+    "EditDate",
+    "FUEL",
+    "OPSTAT",
+    "ROAD",
+    "SITENME",
+    "SUBLOC",
+    "WARD",
+    "objectid"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "BURNNM": "01",
+      "COND": "",
+      "CONDDATE": null,
+      "EditDate": 1797937398443,
+      "FUEL": "04",
+      "OPSTAT": "01",
+      "ROAD": "Glenorchy Water Front Reserve Road",
+      "SITENME": "Benmore Place Reserve",
+      "SUBLOC": null,
+      "WARD": "Wakatipu",
+      "objectid": 1
+     },
+     "geometry": {
+      "x": 168.382596,
+      "y": -44.851648
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "BURNNM": "02",
+      "COND": "",
+      "CONDDATE": null,
+      "EditDate": 1798542239621,
+      "FUEL": "01",
+      "OPSTAT": "01",
+      "ROAD": "Fernhill Road",
+      "SITENME": "Fernhill Road Playground",
+      "SUBLOC": null,
+      "WARD": "Wakatipu",
+      "objectid": 2
+     },
+     "geometry": {
+      "x": 168.636475,
+      "y": -45.037826
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "BURNNM": "01",
+      "COND": "",
+      "CONDDATE": null,
+      "EditDate": 1798542239621,
+      "FUEL": "01",
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "WARD": "Wakatipu",
+      "objectid": 3
+     },
+     "geometry": {
+      "x": 168.650258,
+      "y": -45.036374
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "BURNNM": "02",
+      "COND": "",
+      "CONDDATE": null,
+      "EditDate": 1798542239621,
+      "FUEL": "01",
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "WARD": "Wakatipu",
+      "objectid": 4
+     },
+     "geometry": {
+      "x": 168.653808,
+      "y": -45.035052
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "BURNNM": "02",
+      "COND": "Good",
+      "CONDDATE": 1797711660000,
+      "EditDate": 1797937398443,
+      "FUEL": null,
+      "OPSTAT": "01",
+      "ROAD": "Howden Drive",
+      "SITENME": "Hanleys Farm Playground",
+      "SUBLOC": "Jacks Point",
+      "WARD": "Wakatipu",
+      "objectid": 25
+     },
+     "geometry": {
+      "x": 168.742977,
+      "y": -45.07144
+     }
+    }
+   ]
+  },
+  "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/QLDC_Parks_Assets/FeatureServer/3": {
+   "key": "objectid",
+   "fields": [
+    "ASSTAT",
+    "EditDate",
+    "OPSTAT",
+    "ROAD",
+    "SITENME",
+    "SUBLOC",
+    "SUBTYPE",
+    "WARD",
+    "objectid"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1797332576405,
+      "OPSTAT": "01",
+      "ROAD": "State Highway 6A",
+      "SITENME": "Frankton Domain",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 70
+     },
+     "geometry": {
+      "x": 168.71921,
+      "y": -45.017392
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 78
+     },
+     "geometry": {
+      "x": 168.650242,
+      "y": -45.036453
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 80
+     },
+     "geometry": {
+      "x": 168.653853,
+      "y": -45.035049
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Shoreline Road",
+      "SITENME": "Frankton Domain",
+      "SUBLOC": "Frankton",
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 101
+     },
+     "geometry": {
+      "x": 168.726702,
+      "y": -45.01842
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796123017990,
+      "OPSTAT": "01",
+      "ROAD": "Glenorchy Water Front Reserve Road",
+      "SITENME": "Benmore Place Reserve",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 272
+     },
+     "geometry": {
+      "x": 168.382626,
+      "y": -44.851641
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796123017990,
+      "OPSTAT": "01",
+      "ROAD": "Benmore Reserve 2",
+      "SITENME": "Benmore Place Reserve",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 285
+     },
+     "geometry": {
+      "x": 168.38264,
+      "y": -44.851665
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1797332576405,
+      "OPSTAT": "01",
+      "ROAD": "Sugar Lane",
+      "SITENME": "Frankton Domain",
+      "SUBLOC": "Frankton",
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 299
+     },
+     "geometry": {
+      "x": 168.719041,
+      "y": -45.017424
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 480
+     },
+     "geometry": {
+      "x": 168.649241,
+      "y": -45.037505
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Shoreline Road",
+      "SITENME": "Frankton Domain",
+      "SUBLOC": "Frankton",
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 499
+     },
+     "geometry": {
+      "x": 168.726721,
+      "y": -45.018456
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1797159789628,
+      "OPSTAT": "01",
+      "ROAD": "Fernhill Road",
+      "SITENME": "Fernhill Road Playground",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 683
+     },
+     "geometry": {
+      "x": 168.637095,
+      "y": -45.037807
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796468576715,
+      "OPSTAT": "01",
+      "ROAD": "Lake Esplanade",
+      "SITENME": "St Omer Park",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 689
+     },
+     "geometry": {
+      "x": 168.650223,
+      "y": -45.036372
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1797159789628,
+      "OPSTAT": "01",
+      "ROAD": "Fernhill Road Playground",
+      "SITENME": "Fernhill Road Playground",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 700
+     },
+     "geometry": {
+      "x": 168.636495,
+      "y": -45.037865
+     }
+    },
+    {
+     "attributes": {
+      "ASSTAT": "02",
+      "EditDate": 1796123017990,
+      "OPSTAT": "01",
+      "ROAD": "Benmore Reserve 2",
+      "SITENME": "Benmore Place Reserve",
+      "SUBLOC": null,
+      "SUBTYPE": 1,
+      "WARD": "Wakatipu",
+      "objectid": 861
+     },
+     "geometry": {
+      "x": 168.382165,
+      "y": -44.850717
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

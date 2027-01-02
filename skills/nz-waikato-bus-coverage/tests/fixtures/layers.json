@@ -1,0 +1,349 @@
+{
+ "WDP_BUS_STOP/FeatureServer/0": {
+  "info": {
+   "name": "BUS_STOP",
+   "serviceItemId": "b268f67139904eb1a9f1409222019f60",
+   "objectIdField": "OBJECTID",
+   "geometryType": "esriGeometryPoint",
+   "editingInfo": {
+    "lastEditDate": 1798555768977,
+    "schemaLastEditDate": 1798555751690,
+    "dataLastEditDate": 1798555768977
+   },
+   "fields": [
+    {
+     "name": "ROUTE_ID"
+    },
+    {
+     "name": "STOP_ID"
+    },
+    {
+     "name": "ROUTE_NAME"
+    },
+    {
+     "name": "STOP_NAME"
+    },
+    {
+     "name": "OBJECTID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 47,
+     "STOP_ID": "14001054",
+     "STOP_NAME": "211 Cambridge Rd, Hamilton (Caltex)",
+     "ROUTE_ID": "4602",
+     "ROUTE_NAME": "Cambridge"
+    },
+    "geometry": {
+     "x": 175.32123032041548,
+     "y": -37.80077318869374
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 59,
+     "STOP_ID": "14001067",
+     "STOP_NAME": "330 Cambridge Rd, Hamilton",
+     "ROUTE_ID": "4602",
+     "ROUTE_NAME": "Cambridge"
+    },
+    "geometry": {
+     "x": 175.32586000047482,
+     "y": -37.8048789988024
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 169,
+     "STOP_ID": "14001224",
+     "STOP_NAME": "Transport Centre (Bryce St, Platform 3)",
+     "ROUTE_ID": "19537",
+     "ROUTE_NAME": "Meteor"
+    },
+    "geometry": {
+     "x": 175.27787143016357,
+     "y": -37.78673135941903
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 170,
+     "STOP_ID": "14001224",
+     "STOP_NAME": "Transport Centre (Bryce St, Platform 3)",
+     "ROUTE_ID": "4625",
+     "ROUTE_NAME": "Raglan"
+    },
+    "geometry": {
+     "x": 175.27787143016357,
+     "y": -37.78673135941903
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 392,
+     "STOP_ID": "14001668",
+     "STOP_NAME": "Opp 8 Gateway Park Dr, PÅkeno",
+     "ROUTE_ID": "11714",
+     "ROUTE_NAME": "Pokeno - Pukekohe"
+    },
+    "geometry": {
+     "x": 175.01938099975635,
+     "y": -37.25050599921909
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 397,
+     "STOP_ID": "14001678",
+     "STOP_NAME": "Buckland Rd, Tuakau (opp Tuakau College)",
+     "ROUTE_ID": "11714",
+     "ROUTE_NAME": "Pokeno - Pukekohe"
+    },
+    "geometry": {
+     "x": 174.9351214801507,
+     "y": -37.26387135941741
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 820,
+     "STOP_ID": "14002601",
+     "STOP_NAME": "Transport Centre (Bryce St, Platform 2)",
+     "ROUTE_ID": "4666",
+     "ROUTE_NAME": "Northern Connector"
+    },
+    "geometry": {
+     "x": 175.27803856946824,
+     "y": -37.786643259373214
+    }
+   }
+  ]
+ },
+ "WDP_BUS_ROUTE_TRIPS_HAMILTON/FeatureServer/0": {
+  "info": {
+   "name": "BUS_ROUTE_TRIPS_HAMILTON",
+   "serviceItemId": "0925f4d3cbd741e1aed7cc028f861f4b",
+   "objectIdField": "OBJECTID",
+   "geometryType": "esriGeometryPolyline",
+   "editingInfo": {
+    "lastEditDate": 1798555742756,
+    "schemaLastEditDate": 1798555741232,
+    "dataLastEditDate": 1798555742756
+   },
+   "fields": [
+    {
+     "name": "ROUTE_ID"
+    },
+    {
+     "name": "SHAPE_ID"
+    },
+    {
+     "name": "ROUTE_NAME"
+    },
+    {
+     "name": "TRIP_HEADSIGN_NAME"
+    },
+    {
+     "name": "LAST_UPDATED"
+    },
+    {
+     "name": "OBJECTID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 9,
+     "ROUTE_ID": "19537",
+     "SHAPE_ID": "301049977",
+     "ROUTE_NAME": "Meteor",
+     "TRIP_HEADSIGN_NAME": "To Rotokauri Transport Hub (3) (Via Morrinsville Rd and Transport Centre)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   },
+   {
+    "attributes": {
+     "OBJECTID": 10,
+     "ROUTE_ID": "19537",
+     "SHAPE_ID": "1737849072",
+     "ROUTE_NAME": "Meteor",
+     "TRIP_HEADSIGN_NAME": "To Rotokauri Transport Hub (3) (via Masters Ave and Transport Centre)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   },
+   {
+    "attributes": {
+     "OBJECTID": 68,
+     "ROUTE_ID": "4641",
+     "SHAPE_ID": "312013628",
+     "ROUTE_NAME": "Flagstaff North",
+     "TRIP_HEADSIGN_NAME": "To SHGC Clyde St (via Thomas Road)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 69,
+     "ROUTE_ID": "4641",
+     "SHAPE_ID": "1772638588",
+     "ROUTE_NAME": "Flagstaff North",
+     "TRIP_HEADSIGN_NAME": "To Flagstaff North (via Borman Road)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 76,
+     "ROUTE_ID": "9022",
+     "SHAPE_ID": "103860833",
+     "ROUTE_NAME": "Flagstaff",
+     "TRIP_HEADSIGN_NAME": "To Flagstaff (via River Road and Dio)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   },
+   {
+    "attributes": {
+     "OBJECTID": 77,
+     "ROUTE_ID": "9022",
+     "SHAPE_ID": "438803342",
+     "ROUTE_NAME": "Flagstaff",
+     "TRIP_HEADSIGN_NAME": "To Transport Centre (via Lynden Court and RHS)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   }
+  ]
+ },
+ "WDP_BUS_ROUTE_TRIPS_REGIONAL/FeatureServer/0": {
+  "info": {
+   "name": "BUS_ROUTE_TRIPS_REGIONAL",
+   "serviceItemId": "7c76b08732e844788af9bb26cb51219d",
+   "objectIdField": "OBJECTID",
+   "geometryType": "esriGeometryPolyline",
+   "editingInfo": {
+    "lastEditDate": 1798555748410,
+    "schemaLastEditDate": 1798555745770,
+    "dataLastEditDate": 1798555748410
+   },
+   "fields": [
+    {
+     "name": "ROUTE_ID"
+    },
+    {
+     "name": "SHAPE_ID"
+    },
+    {
+     "name": "ROUTE_NAME"
+    },
+    {
+     "name": "TRIP_HEADSIGN_NAME"
+    },
+    {
+     "name": "LAST_UPDATED"
+    },
+    {
+     "name": "OBJECTID"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "ROUTE_ID": "11714",
+     "SHAPE_ID": "813621239",
+     "ROUTE_NAME": "Pokeno - Pukekohe",
+     "TRIP_HEADSIGN_NAME": "To Pukekohe",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "ROUTE_ID": "11714",
+     "SHAPE_ID": "1105391402",
+     "ROUTE_NAME": "Pokeno - Pukekohe",
+     "TRIP_HEADSIGN_NAME": "To Pokeno",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 32,
+     "ROUTE_ID": "4602",
+     "SHAPE_ID": "721757596",
+     "ROUTE_NAME": "Cambridge",
+     "TRIP_HEADSIGN_NAME": "To Transport Centre via Cambridge High School",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 33,
+     "ROUTE_ID": "4602",
+     "SHAPE_ID": "1418761424",
+     "ROUTE_NAME": "Cambridge",
+     "TRIP_HEADSIGN_NAME": "To Pope Terrace Leamington via Cambridge High School",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   },
+   {
+    "attributes": {
+     "OBJECTID": 36,
+     "ROUTE_ID": "4625",
+     "SHAPE_ID": "155542338",
+     "ROUTE_NAME": "Raglan",
+     "TRIP_HEADSIGN_NAME": "To Transport Centre (via Raglan Township)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 37,
+     "ROUTE_ID": "4625",
+     "SHAPE_ID": "550891906",
+     "ROUTE_NAME": "Raglan",
+     "TRIP_HEADSIGN_NAME": "To Transport Centre",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": false
+   },
+   {
+    "attributes": {
+     "OBJECTID": 52,
+     "ROUTE_ID": "4666",
+     "SHAPE_ID": "150847257",
+     "ROUTE_NAME": "Northern Connector",
+     "TRIP_HEADSIGN_NAME": "To Huntly (Rakaumanga School)",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   },
+   {
+    "attributes": {
+     "OBJECTID": 53,
+     "ROUTE_ID": "4666",
+     "SHAPE_ID": "769576064",
+     "ROUTE_NAME": "Northern Connector",
+     "TRIP_HEADSIGN_NAME": "To Transport Centre",
+     "LAST_UPDATED": 1797984000000
+    },
+    "in_area": true
+   }
+  ]
+ }
+}

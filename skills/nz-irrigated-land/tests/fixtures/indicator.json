@@ -1,0 +1,52 @@
+{
+ "Title": "Irrigated land: Data to 2022",
+ "PageDate": "2024-12-17 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Irrigated land: Data to 2022 – indicator block",
+   "ClassName": "IndicatorBlockDescriptionOnly",
+   "Description": "The area of irrigated agricultural land in New Zealand almost doubled (99 percent increase)",
+   "Period": "Between 2002 and 2022"
+  },
+  {
+   "Title": "Irrigated land: Data to 2022 – g1 – New Zealand's total irrigated agricultural land area, by region, 2002, 2017, and 2022",
+   "ClassName": "GraphTableBlock",
+   "SeriesData": [
+    {
+     "GraphCsvData": "﻿\"Region\",\"Northland\",\"Auckland\",\"Waikato\",\"Bay of Plenty\",\"Gisborne\",\"Hawke's Bay\",\"Taranaki\",\"Manawatū-Whanganui\",\"Wellington\",\"Tasman\",\"Nelson\",\"Marlborough\",\"West Coast\",\"Canterbury\",\"Otago\",\"Southland\",\"Chatham Islands\"\n\"2002\",5087.2,3802,10527.8,6974,923.9,11821.1,2623.4,5075.2,6965.2,7314.1,118.1,17016.7,993.9,240706.5,60666.7,2798.2,0\n\"2017\",7582,9343.8,26077.4,12955.9,3240.3,21945,6803.4,19176.6,14283.9,9679.3,164.3,26613.3,2779.7,478143.1,94151.8,13799.5,0\n\"2022\",8281.8,7088,24508.4,17149.2,2809.4,21745.6,8343.4,17366.7,16559.1,11104.3,63.7,26245.1,3202.5,479895.9,101970.2,15523.8,0\n"
+    }
+   ],
+   "GraphHeading": "New Zealand's total irrigated agricultural land area, by region, 2002, 2017, and 2022"
+  },
+  {
+   "Title": "Irrigated land: Data to 2022 – g2 – New Zealand's total irrigated agricultural land area, by dominant farm type, 2002, 2017, and 2022",
+   "ClassName": "GraphTableBlock",
+   "SeriesData": [
+    {
+     "GraphCsvData": "﻿\"Dominant farm type\",\"Dairy\",\"Floriculture\",\"Forestry\",\"Fruit and berry growing\",\"Grain growing\",\"Nursery and turf\",\"Other\",\"Other livestock\",\"Sheep and beef\",\"Vegetable growing\"\n\"2002\",131483.2,467.7,1329.7,29295,25597.3,1541.6,144.1,17304.4,152810.9,23440.1\n\"2017\",401064,1302.3,523,48639,68666.7,927.3,183.9,9794.9,181622.2,34016\n\"2022\",386264.9,1473,1688,53957.7,82767.7,2853.6,6055.1,7159.9,189152.2,30485"
+    }
+   ],
+   "GraphHeading": "New Zealand's total irrigated agricultural land area, by dominant farm type, 2002, 2017, and 2022"
+  },
+  {
+   "Title": "Irrigated land: Data to 2022 – g3 – New Zealand's total irrigated agricultural land area, by irrigated land use, 2017 and 2022",
+   "ClassName": "GraphTableBlock",
+   "SeriesData": [
+    {
+     "GraphCsvData": "﻿\"Irrigation land use\",\"Dairy\",\"Fruit crops\",\"Grain crops\",\"Other hort crops\",\"Other livestock\",\"Vege crops\"\n\"2017\",451904.9,40247.7,98165.3,12133.9,127170.4,31732.1\n\"2022\",443402.2,45830.7,99631.3,14265.8,123002.6,26283.8\n"
+    }
+   ],
+   "GraphHeading": "New Zealand's total irrigated agricultural land area, by irrigated land use, 2017 and 2022"
+  },
+  {
+   "Title": "Irrigated land: Data to 2022 – g4 – New Zealand's total irrigated agricultural land area, by irrigation system, 2017 and 2022",
+   "ClassName": "GraphTableBlock",
+   "SeriesData": [
+    {
+     "GraphCsvData": "﻿\"Irrigation system\",\"Centre pivots and linear moves\",\"Flood systems\",\"Micro systems\",\"Travelling and sprayline systems\"\n\"2017\",402422.4,39298.6,57118.1,241252.6\n\"2022\",461650.8,18523.2,67065.8,200316.1\n"
+    }
+   ],
+   "GraphHeading": "New Zealand's total irrigated agricultural land area, by irrigation system, 2017 and 2022"
+  }
+ ]
+}

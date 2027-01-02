@@ -1,0 +1,315 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Road/MapServer/10": {
+   "key": "ParkingOnStreetCasualID",
+   "fields": [
+    "AdditionalInformation",
+    "Clearway",
+    "Control",
+    "HourlyRate",
+    "HoursOfRestriction",
+    "LastEditDate",
+    "ParkingOnStreetCasualID",
+    "ParkingSpaces",
+    "PayMyParkAreaCode",
+    "ServiceStatus",
+    "TimeLimit"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": 5.2,
+      "HoursOfRestriction": "Mon-Thurs 9am-5pm, Fri-Sun 9am-8.30pm",
+      "LastEditDate": 1791742054000,
+      "ParkingOnStreetCasualID": 20,
+      "ParkingSpaces": 3,
+      "PayMyParkAreaCode": "I4",
+      "ServiceStatus": "Active",
+      "TimeLimit": "P60"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.638658,
+         -43.53341
+        ],
+        [
+         172.638585,
+         -43.533356
+        ],
+        [
+         172.638496,
+         -43.533296
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": "Including public holidays",
+      "Clearway": "No",
+      "Control": "Time Restricted",
+      "HourlyRate": null,
+      "HoursOfRestriction": "Mon-Sun 8am-6pm",
+      "LastEditDate": 1791512836000,
+      "ParkingOnStreetCasualID": 131,
+      "ParkingSpaces": 3,
+      "PayMyParkAreaCode": null,
+      "ServiceStatus": "Active",
+      "TimeLimit": "P60"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.642591,
+         -43.53583
+        ],
+        [
+         172.642589,
+         -43.535759
+        ],
+        [
+         172.642589,
+         -43.535682
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": 5.2,
+      "HoursOfRestriction": "Mon-Sun 9am-6pm",
+      "LastEditDate": 1795555750000,
+      "ParkingOnStreetCasualID": 139,
+      "ParkingSpaces": 2,
+      "PayMyParkAreaCode": "C3",
+      "ServiceStatus": "Active",
+      "TimeLimit": "P120"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.631606,
+         -43.529803
+        ],
+        [
+         172.631674,
+         -43.529803
+        ],
+        [
+         172.63175,
+         -43.529802
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": 3.0,
+      "HoursOfRestriction": "Mon-Sun 9am-6pm",
+      "LastEditDate": 1783482629000,
+      "ParkingOnStreetCasualID": 877,
+      "ParkingSpaces": 3,
+      "PayMyParkAreaCode": "E3",
+      "ServiceStatus": "Active",
+      "TimeLimit": "P120"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.62986,
+         -43.533194
+        ],
+        [
+         172.629961,
+         -43.533195
+        ],
+        [
+         172.630074,
+         -43.533195
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": 5.2,
+      "HoursOfRestriction": "Mon-Thurs 9am-5pm, Fri-Sun 9am-8.30pm",
+      "LastEditDate": 1791742056000,
+      "ParkingOnStreetCasualID": 1585,
+      "ParkingSpaces": 1,
+      "PayMyParkAreaCode": "I4",
+      "ServiceStatus": "Temporarily unavailable",
+      "TimeLimit": "P60"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.638702,
+         -43.533443
+        ],
+        [
+         172.63886,
+         -43.533556
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Unrestricted",
+      "HourlyRate": 0.0,
+      "HoursOfRestriction": null,
+      "LastEditDate": 1750132277000,
+      "ParkingOnStreetCasualID": 2180,
+      "ParkingSpaces": 1,
+      "PayMyParkAreaCode": null,
+      "ServiceStatus": "Active",
+      "TimeLimit": "No time limit"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.627873,
+         -43.522399
+        ],
+        [
+         172.627909,
+         -43.522448
+        ],
+        [
+         172.627909,
+         -43.522447
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": 5.2,
+      "HoursOfRestriction": "Mon-Thurs 9am-5pm, Fri-Sun 9am-8.30pm",
+      "LastEditDate": 1796772619000,
+      "ParkingOnStreetCasualID": 2770,
+      "ParkingSpaces": 1,
+      "PayMyParkAreaCode": "I4",
+      "ServiceStatus": "Active",
+      "TimeLimit": "P60"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.638907,
+         -43.533593
+        ],
+        [
+         172.638955,
+         -43.53363
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AdditionalInformation": null,
+      "Clearway": "No",
+      "Control": "Metered",
+      "HourlyRate": null,
+      "HoursOfRestriction": "Mon-Sun 9am-6pm",
+      "LastEditDate": 1780968248000,
+      "ParkingOnStreetCasualID": 2810,
+      "ParkingSpaces": 1,
+      "PayMyParkAreaCode": null,
+      "ServiceStatus": "Active",
+      "TimeLimit": "P120"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         172.633694,
+         -43.527458
+        ],
+        [
+         172.633694,
+         -43.527489
+        ],
+        [
+         172.633688,
+         -43.527503
+        ]
+       ]
+      ]
+     }
+    }
+   ],
+   "other_values": {
+    "PayMyParkAreaCode": [
+     "A1",
+     "A13"
+    ]
+   }
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

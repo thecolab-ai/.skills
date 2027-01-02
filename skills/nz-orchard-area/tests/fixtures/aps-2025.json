@@ -1,0 +1,21 @@
+{
+ "Title": "Agricultural production statistics: Year to June 2025",
+ "PageDate": "2026-04-16 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Agricultural production statistics: Year to June 2025 – download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Agricultural production statistics: Year to June 2025",
+     "DocumentLink": "/assets/Uploads/Agricultural-production-statistics/Agricultural-production-statistics-Year-to-June-2025/Download-data/agricultural-production-statistics-year-to-june-2025.xlsx"
+    }
+   ]
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2025 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2>\n<p><em>Agricultural production statistics: Year to June 2026</em> will be released in April 2027.</p>"
+  }
+ ]
+}

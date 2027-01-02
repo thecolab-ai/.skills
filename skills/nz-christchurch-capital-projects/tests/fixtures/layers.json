@@ -1,0 +1,357 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Regulatory/FeatureServer/10": {
+   "key": "drvCapitalProgrammeProjectID",
+   "fields": [
+    "Activity",
+    "Budget",
+    "Comment",
+    "DisplayPhase",
+    "DisplayTitle",
+    "EstimatedFinish",
+    "EstimatedStart",
+    "Project",
+    "drvCapitalProgrammeProjectID"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "Over $20m",
+      "Comment": "Cranford Street upgrade from the Innes Road intersection to the Northern Arterial Extension connection, providing four traffic lanes, a central median to assist pedestrian crossing movements and on road cycle lanes.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Northern Arterial Extension including Cranford Street Upgrade",
+      "EstimatedFinish": 1608116400000,
+      "EstimatedStart": 1497441600000,
+      "Project": 232,
+      "drvCapitalProgrammeProjectID": 26222
+     },
+     "geometry": {
+      "x": 172.630515,
+      "y": -43.500125
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Parks, Heritage and Coastal Environment",
+      "Budget": "$500K to $2m",
+      "Comment": "Create a fire break around the reserve boundary, develop a walking track network connecting the main entranceways, undertake restoration planting to provide better stabilisation and sediment control.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Coronation Reserve Development",
+      "EstimatedFinish": 1940500800000,
+      "EstimatedStart": 1380452400000,
+      "Project": 405,
+      "drvCapitalProgrammeProjectID": 26395
+     },
+     "geometry": {
+      "x": 172.644931,
+      "y": -43.606772
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Communities and Citizens",
+      "Budget": "$500K to $2m",
+      "Comment": "To better support our communities by emergency services, CDEM, and partner agencies working together in a coordinated manner to improve community preparedness and agencies' response.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Christchurch Justice & Emergency Services Precinct (Including an Emergency Operations Centre)",
+      "EstimatedFinish": 1751198400000,
+      "EstimatedStart": 1404129600000,
+      "Project": 448,
+      "drvCapitalProgrammeProjectID": 26438
+     },
+     "geometry": {
+      "x": 172.634128,
+      "y": -43.534688
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Communities and Citizens",
+      "Budget": "Over $20m",
+      "Comment": "Construction of an integrated library, service centre, and swimming pool complex on Kyle Park, including associated parking.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Matatiki Hornby Centre",
+      "EstimatedFinish": 1713441600000,
+      "EstimatedStart": 1636282800000,
+      "Project": 862,
+      "drvCapitalProgrammeProjectID": 26639
+     },
+     "geometry": {
+      "x": 172.524878,
+      "y": -43.539171
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "Over $20m",
+      "Comment": "This project is for an extension of Halswell Junction Road from Foremans Road to Waterloo Business Park, installing a new level crossing at Waterloo Road. The existing level crossing and intersection of Halswell Junction Road with Waterloo Road will be closed off with a cul-de-sac. The project team are working closely with KiwiRail who are undertaking the design for the new level crossing and related rail signal changes required.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Halswell Junction Road Extension",
+      "EstimatedFinish": 1756555200000,
+      "EstimatedStart": 1628424000000,
+      "Project": 924,
+      "drvCapitalProgrammeProjectID": 26701
+     },
+     "geometry": {
+      "x": 172.507132,
+      "y": -43.543563
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Communities and Citizens",
+      "Budget": "Over $20m",
+      "Comment": "The Parakiore Recreation and Sport Centre is the largest aquatic and indoor recreation and leisure venue of its kind in New Zealand, accessible to people of all ages and abilities. This outstanding sports facility caters for the recreational community of the Canterbury region, as well as educational and high-performance communities. Construction was managed by Crown Infrastructure Delivery, and is jointly funded with the Crown, with the Council being the operator of the facility following completion..",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "Parakiore Recreation and Sports Centre (formerly Metro Sport Facility)",
+      "EstimatedFinish": 1764327600000,
+      "EstimatedStart": 1557057600000,
+      "Project": 1017,
+      "drvCapitalProgrammeProjectID": 26794
+     },
+     "geometry": {
+      "x": 172.62664,
+      "y": -43.537552
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Corporate Capital",
+      "Budget": "Over $20m",
+      "Comment": "A major community facility as an anchor project under the Central Christchurch Recovery Plan. The new stadium is a replacement for the previous stadium at Lancaster Park, destroyed in the earthquake. It has a seating capacity of 30,000 for sports events and holds around 37,300 spectators for large music events. Note: The budget of $671.1m excludes site decontamination and project governance allocations. The total approved project budget is $683.2m.  The construction contract was completed around five and a half weeks ealy and the project was completed $26.6m under the approved project budget.",
+      "DisplayPhase": "Close",
+      "DisplayTitle": "One New Zealand Stadium at Te Kaha ",
+      "EstimatedFinish": 1776600000000,
+      "EstimatedStart": 1657800000000,
+      "Project": 1026,
+      "drvCapitalProgrammeProjectID": 26803
+     },
+     "geometry": {
+      "x": 172.644224,
+      "y": -43.533769
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "$2m to $20m",
+      "Comment": "Project to upgrade the road network for cyclists and vehicles on Annex Road, Birmingham Drive and Wrights Road. Project delivery in conjunction with other transport projects.",
+      "DisplayPhase": "(Execute) Investigate",
+      "DisplayTitle": "Major Cycleway - Nor'West Arc Route - Annex, Birmingham & Wrights Corridor Improvement",
+      "EstimatedFinish": 1880107200000,
+      "EstimatedStart": null,
+      "Project": 1341,
+      "drvCapitalProgrammeProjectID": 26906
+     },
+     "geometry": {
+      "x": 172.591616,
+      "y": -43.544493
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "Under 500k",
+      "Comment": "Provision of cycle parking and associated facilities, integrated with the Christchurch Transport Plan cycling network.",
+      "DisplayPhase": "Closed",
+      "DisplayTitle": "Cycle Parking Facilities",
+      "EstimatedFinish": null,
+      "EstimatedStart": null,
+      "Project": 1364,
+      "drvCapitalProgrammeProjectID": 26917
+     },
+     "geometry": {
+      "x": 172.636942,
+      "y": -43.5351
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "Under 500k",
+      "Comment": "The Ferry Road Masterplan was adopted by Council and looks at providing streetscape and traffic safety enhancements that highlight the distinctive industrial character of the Village centre, balances the needs of different transportation modes and enhances Woolston's appeal as a destination.",
+      "DisplayPhase": "Concept",
+      "DisplayTitle": "Programme - Ferry Road Masterplan",
+      "EstimatedFinish": null,
+      "EstimatedStart": null,
+      "Project": 1970,
+      "drvCapitalProgrammeProjectID": 27018
+     },
+     "geometry": {
+      "x": 172.683772,
+      "y": -43.549747
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "Under 500k",
+      "Comment": "An intersection improvement project Moorhouse Ave/Stewart St, forming part of the CCC Transport System Programme Business Case. This will improve access to, and reduce delays caused by, the new sports facility (Parakiore)",
+      "DisplayPhase": "Initiate",
+      "DisplayTitle": "Moorhouse & Stewart Intersection Improvements",
+      "EstimatedFinish": 1845892800000,
+      "EstimatedStart": null,
+      "Project": 41686,
+      "drvCapitalProgrammeProjectID": 30410
+     },
+     "geometry": {
+      "x": 172.624595,
+      "y": -43.539852
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transportation",
+      "Budget": "Under 500k",
+      "Comment": "Major Cycleway Route project linking Waterloo Road and Carmen/Masham.",
+      "DisplayPhase": "Closed",
+      "DisplayTitle": "Major Cycleway South Express Route (Section 1b) Gilberthorpes to Racecourse & Pararoa Reserve",
+      "EstimatedFinish": null,
+      "EstimatedStart": null,
+      "Project": 47030,
+      "drvCapitalProgrammeProjectID": 31105
+     },
+     "geometry": {
+      "x": 172.546792,
+      "y": -43.533395
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Parks, Heritage and Coastal Environment",
+      "Budget": "$500K to $2m",
+      "Comment": "Repair and replace floating pontoons along Kerrs Reach and Owles Terrace.",
+      "DisplayPhase": "(Execute) Handover",
+      "DisplayTitle": "Ōtakaro Avon River Corridor Red Zone Asset Renewals (OARC)",
+      "EstimatedFinish": 1845892800000,
+      "EstimatedStart": 1646046000000,
+      "Project": 63666,
+      "drvCapitalProgrammeProjectID": 32216
+     },
+     "geometry": {
+      "x": 172.681792,
+      "y": -43.515037
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "$2m to $20m",
+      "Comment": "This project is to upgrade to the Scruttons Road/KiwiRail crossing forming part of the Heathcote Expressway Section 2 Major Cycle Route. ",
+      "DisplayPhase": "(Execute) Construction",
+      "DisplayTitle": "Major Cycleway - Heathcote Expressway Route - Scruttons Road Kiwirail Crossing",
+      "EstimatedFinish": 1814270400000,
+      "EstimatedStart": 1791111600000,
+      "Project": 76344,
+      "drvCapitalProgrammeProjectID": 33027
+     },
+     "geometry": {
+      "x": 172.694152,
+      "y": -43.567786
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "$500K to $2m",
+      "Comment": "The Stapleton Road reconstruction project will upgrade carriageways, kerbs, channels, and footpaths between North Avon Road and Randall Street, renewing infrastructure and improving road safety along the corridor.",
+      "DisplayPhase": "(Execute) Design",
+      "DisplayTitle": "Stapletons Road - Street Renewal (North Avon – Randall)",
+      "EstimatedFinish": 1877428800000,
+      "EstimatedStart": null,
+      "Project": 81617,
+      "drvCapitalProgrammeProjectID": 33296
+     },
+     "geometry": {
+      "x": 172.65611,
+      "y": -43.516044
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Water Supply",
+      "Budget": "Under 500k",
+      "Comment": "Renewal of water supply reticulation assets in McCormacks Bay Rd / Glenstrae Rd",
+      "DisplayPhase": "(Execute) Construction",
+      "DisplayTitle": "WS Mains McCormacks Bay & Glenstrae Renewals",
+      "EstimatedFinish": 1801134000000,
+      "EstimatedStart": 1793530800000,
+      "Project": 81901,
+      "drvCapitalProgrammeProjectID": 33328
+     },
+     "geometry": {
+      "x": 172.729353,
+      "y": -43.560624
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Transport",
+      "Budget": "$500K to $2m",
+      "Comment": "This project will repair and stabilise a weather-related slip below Dyers Pass Road to protect the road, improve safety, and reduce the risk of future slope failure. Works include investigating the site, constructing a new retaining wall, improving drainage, and restoring affected areas.",
+      "DisplayPhase": "N/A",
+      "DisplayTitle": "FY26 February Wet Weather Event - RW4161 – Dyers Pass Road Retaining Wall",
+      "EstimatedFinish": 1829473200000,
+      "EstimatedStart": null,
+      "Project": 86116,
+      "drvCapitalProgrammeProjectID": 33756
+     },
+     "geometry": {
+      "x": 172.649733,
+      "y": -43.610046
+     }
+    },
+    {
+     "attributes": {
+      "Activity": "Wastewater",
+      "Budget": "$2m to $20m",
+      "Comment": "N/A",
+      "DisplayPhase": "N/A",
+      "DisplayTitle": "CWTP Wastewater Clarifier Mechanical Renewals (Clarifier 3)",
+      "EstimatedFinish": 1811764800000,
+      "EstimatedStart": null,
+      "Project": 87771,
+      "drvCapitalProgrammeProjectID": 33854
+     },
+     "geometry": {
+      "x": 172.700405,
+      "y": -43.526829
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

@@ -1,0 +1,11 @@
+<eml:eml xmlns:eml="https://eml.ecoinformatics.org/eml-2.2.0" packageId="b286f8ee-1e29-4f8a-a041-9106bb1796f3/v1.13" system="http://gbif.org" scope="system">
+    <dataset>
+        <title>Global Register of Introduced and Invasive Species - New Zealand</title>
+        <pubDate>
+            2026-08-26
+        </pubDate>
+    </dataset>
+    <additionalMetadata><metadata><gbif>
+        <citation>Champion P, McAlpine K, Pagad S (2026). Global Register of Introduced and Invasive Species - New Zealand. Version 1.13. Invasive Species Specialist Group ISSG. Checklist dataset. https://cloud.gbif.org/griis/resource?r=griis-new-zealand&amp;v=1.13</citation>
+    </gbif></metadata></additionalMetadata>
+</eml:eml>

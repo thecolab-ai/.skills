@@ -1,0 +1,35 @@
+{
+ "url": "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_PeatLakeCatchmentAreas/FeatureServer/0",
+ "oid": "FID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "WaipaDistrictPlan_PeatLakeCatchmentAreas",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "FID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "Name",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "AreaHaNZTM",
+    "type": "esriFieldTypeDouble"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1782703177443
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "FID": 9,
+    "Name": "PEAT LAKE CATCHMENT AREA",
+    "AreaHaNZTM": 504.364
+   }
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_RATING_LDS_DIFFERENTIAL/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "RATING_LDS_DIFFERENTIAL",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "DISTRICT_NAME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "RATE_TYPE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "PURPOSE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "RATING_NOTE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "LEGACY_CLASS_TYPE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798553463510
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 2765,
+    "DISTRICT_NAME": "Meremere West",
+    "RATE_TYPE": "321G",
+    "LEGACY_CLASS_TYPE": "G",
+    "PURPOSE": "Drainage",
+    "RATING_NOTE": "not rated"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 3610,
+    "DISTRICT_NAME": "Pukekapia No2",
+    "RATE_TYPE": "348B",
+    "LEGACY_CLASS_TYPE": "B",
+    "PURPOSE": "Drainage",
+    "RATING_NOTE": "None"
+   }
+  }
+ ]
+}

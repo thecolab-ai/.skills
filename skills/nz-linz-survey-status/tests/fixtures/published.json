@@ -1,0 +1,91 @@
+{
+ "url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/NZ_Imagery_Survey_Index_view/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "NZ Imagery Survey Index",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "name",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "ground_sample_distance",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "supplier",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "licensor",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "flown_from",
+    "type": "esriFieldTypeDateOnly"
+   },
+   {
+    "name": "flown_to",
+    "type": "esriFieldTypeDateOnly"
+   },
+   {
+    "name": "basemaps_url",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "lds_url",
+    "type": "esriFieldTypeString"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1793160213897
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 27,
+    "name": "Marlborough 0.75m Rural Aerial Photos (2005)",
+    "ground_sample_distance": 0.75,
+    "flown_from": "2005-01-01",
+    "flown_to": "2005-12-31",
+    "supplier": "Terralink International Ltd",
+    "licensor": "Marlborough District Council",
+    "lds_url": "https://data.linz.govt.nz/layer/51875",
+    "basemaps_url": "n/a"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 40,
+    "name": "Marlborough 0.2m Rural Aerial Photos (2015-2016)",
+    "ground_sample_distance": 0.2,
+    "flown_from": "2016-01-07",
+    "flown_to": "2016-03-07",
+    "supplier": "AAM NZ Limited",
+    "licensor": "Marlborough District Council and AAM NZ Limited",
+    "lds_url": "https://data.linz.govt.nz/layer/53520",
+    "basemaps_url": "https://basemaps.linz.govt.nz/v1/link/marlborough-rural-2015-2016-0.2m"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 42,
+    "name": "Marlborough 0.4m Rural Aerial Photos (2008)",
+    "ground_sample_distance": 0.4,
+    "flown_from": "2008-01-02",
+    "flown_to": "2008-02-21",
+    "supplier": "Terralink International Ltd",
+    "licensor": "Marlborough District Council",
+    "lds_url": "https://data.linz.govt.nz/layer/51874",
+    "basemaps_url": "n/a"
+   }
+  }
+ ]
+}

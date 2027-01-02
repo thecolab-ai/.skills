@@ -1,0 +1,25 @@
+{
+ "Title": "New Zealand business demography statistics: At February 2026",
+ "PageDate": "2026-10-30 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "New Zealand business demography statistics: At February 2026 – download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "New Zealand business demography statistics: At February 2026",
+     "DocumentLink": "/assets/Uploads/New-Zealand-business-demography-statistics/New-Zealand-business-demography-statistics-At-February-2026/Download-data/new-zealand-business-demography-statistics-at-february-2026.xlsx"
+    },
+    {
+     "Title": "Geographic units, by industry and statistical area: 2000–2026 descending order – CSV",
+     "DocumentLink": "/assets/Uploads/New-Zealand-business-demography-statistics/New-Zealand-business-demography-statistics-At-February-2026/Download-data/geographic-units-by-industry-and-statistical-area-2000-2026-descending-order.zip"
+    }
+   ]
+  },
+  {
+   "Title": "New Zealand business demography statistics: At February 2026 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2>\n<p><em>New Zealand business demography statistics: At February 2027</em> will be released in October 2027.</p>"
+  }
+ ]
+}

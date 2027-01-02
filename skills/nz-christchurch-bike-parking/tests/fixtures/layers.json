@@ -1,0 +1,338 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Cycle/FeatureServer/0": {
+   "key": "CycleEquipmentID",
+   "fields": [
+    "AssetLongDescription",
+    "CycleEquipmentID",
+    "CycleStandDesign",
+    "LastEditDate",
+    "NumberOfAssets",
+    "NumberOfBikes",
+    "Ownership",
+    "ServiceStatus",
+    "SiteName",
+    "SurveyDate",
+    "Type"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AssetLongDescription": "285m W of Centre of Park",
+      "CycleEquipmentID": 402,
+      "CycleStandDesign": null,
+      "LastEditDate": 1571266749000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_3534 - Corsair Bay Reserve",
+      "SurveyDate": 1200567600000,
+      "Type": "Cycle Barrier"
+     },
+     "geometry": {
+      "x": 172.696427,
+      "y": -43.607608
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "101m S of Centre of Park",
+      "CycleEquipmentID": 1138,
+      "CycleStandDesign": null,
+      "LastEditDate": 1571266749000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_3533 - Park Terrace Reserve",
+      "SurveyDate": 1200826800000,
+      "Type": "Cycle Barrier"
+     },
+     "geometry": {
+      "x": 172.703543,
+      "y": -43.610326
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "49m SE of Centre of Park",
+      "CycleEquipmentID": 1177,
+      "CycleStandDesign": null,
+      "LastEditDate": 1588379784000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_3538 - Police Reserve",
+      "SurveyDate": 1200913200000,
+      "Type": "Cycle Barrier"
+     },
+     "geometry": {
+      "x": 172.690757,
+      "y": -43.603707
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "389m WNW of Centre of Park",
+      "CycleEquipmentID": 2015,
+      "CycleStandDesign": null,
+      "LastEditDate": 1571266749000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_3534 - Corsair Bay Reserve",
+      "SurveyDate": 1202036400000,
+      "Type": "Cycle Barrier"
+     },
+     "geometry": {
+      "x": 172.695728,
+      "y": -43.605444
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Cycle Equipment Grouping",
+      "CycleEquipmentID": 44593,
+      "CycleStandDesign": null,
+      "LastEditDate": 1588379784000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0266 - Jellie Park",
+      "SurveyDate": 1238410800000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.580762,
+      "y": -43.506095
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Cycle Equipment Grouping",
+      "CycleEquipmentID": 44596,
+      "CycleStandDesign": null,
+      "LastEditDate": 1588379784000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0266 - Jellie Park",
+      "SurveyDate": 1238410800000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.580747,
+      "y": -43.506116
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Cycle Equipment Grouping",
+      "CycleEquipmentID": 44599,
+      "CycleStandDesign": null,
+      "LastEditDate": 1588379784000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_0266 - Jellie Park",
+      "SurveyDate": 1238410800000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.580818,
+      "y": -43.506095
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 311447,
+      "CycleStandDesign": null,
+      "LastEditDate": 1632094339000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": 2,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_0266 - Jellie Park Rec And Sports Ctr",
+      "SurveyDate": 1562760000000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.58251,
+      "y": -43.509722
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 311448,
+      "CycleStandDesign": null,
+      "LastEditDate": 1632094339000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": 2,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_0266 - Jellie Park Rec And Sports Ctr",
+      "SurveyDate": 1562760000000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.582517,
+      "y": -43.509716
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 311449,
+      "CycleStandDesign": null,
+      "LastEditDate": 1632094339000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": 2,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FAC_0266 - Jellie Park Rec And Sports Ctr",
+      "SurveyDate": 1562760000000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.582524,
+      "y": -43.509709
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "22.Corner Mollett St & Colombo St (West 3/3)",
+      "CycleEquipmentID": 311518,
+      "CycleStandDesign": null,
+      "LastEditDate": 1668635060000,
+      "NumberOfAssets": null,
+      "NumberOfBikes": 2,
+      "Ownership": "CCC",
+      "ServiceStatus": "Removed",
+      "SiteName": null,
+      "SurveyDate": 1505217600000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.636426,
+      "y": -43.535793
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 312503,
+      "CycleStandDesign": "Wide Staple - Sheffield",
+      "LastEditDate": 1669326077000,
+      "NumberOfAssets": 23,
+      "NumberOfBikes": 46,
+      "Ownership": "Private",
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1669326012000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.629375,
+      "y": -43.523626
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 312604,
+      "CycleStandDesign": null,
+      "LastEditDate": 1675217247000,
+      "NumberOfAssets": 1,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1675217219000,
+      "Type": "Cycle Repair Station"
+     },
+     "geometry": {
+      "x": 172.63622,
+      "y": -43.533083
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "CycleEquipmentID": 312609,
+      "CycleStandDesign": null,
+      "LastEditDate": 1675217559000,
+      "NumberOfAssets": -1,
+      "NumberOfBikes": null,
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1675217543000,
+      "Type": "Cycle Repair Station"
+     },
+     "geometry": {
+      "x": 172.636454,
+      "y": -43.513708
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Locky Dock bike stand",
+      "CycleEquipmentID": 313452,
+      "CycleStandDesign": "Locky Dock",
+      "LastEditDate": 1749169253000,
+      "NumberOfAssets": 1,
+      "NumberOfBikes": 10,
+      "Ownership": "Private",
+      "ServiceStatus": "In Service",
+      "SiteName": null,
+      "SurveyDate": 1749124800000,
+      "Type": "Cycle Stand"
+     },
+     "geometry": {
+      "x": 172.562563,
+      "y": -43.534791
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+"Table 1": {
+  "1": {"A": "Table 1"},
+  "2": {"A": "Selected livestock numbers(1)(2)(3)(4)"},
+  "3": {"A": "By region"},
+  "5": {"A": "Region", "C": "At 30 June"},
+  "6": {"C": "Total sheep", "F": "Total dairy cattle", "I": "Total beef cattle", "L": "Total deer"},
+  "7": {"C": 2024, "D": 2025, "E": "% change", "F": 2024, "G": 2025, "H": "% change", "I": 2024, "J": 2025, "K": "% change", "L": 2024, "M": 2025, "N": "% change"},
+  "8": {"C": "(000)", "F": "(000)", "I": "(000)", "L": "(000)"},
+  "10": {"A": "Northland", "C": 182, "D": 174, "E": -4.2, "F": 292, "G": 275, "H": -5.8, "I": 322, "J": 320, "K": -0.7, "L": 2, "M": 3, "N": 9.4},
+  "11": {"A": "Auckland", "C": "S", "D": "S", "E": "S", "F": 74, "G": "S", "H": "S", "I": 102, "J": 118, "K": 16, "L": 9, "M": 7, "N": -19.4}
+}
+}

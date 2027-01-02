@@ -1,0 +1,91 @@
+{
+ "url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/NZ_Imagery_Survey_Status_View/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "NZ Imagery Survey Status",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "title",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "gsd",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "supplier",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "licensor",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "status",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "eta",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "last_updated",
+    "type": "esriFieldTypeDate"
+   },
+   {
+    "name": "season",
+    "type": "esriFieldTypeString"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1793745729597
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 9,
+    "title": "Wellington",
+    "gsd": 0.2,
+    "status": "Published",
+    "eta": null,
+    "last_updated": 1777891253719,
+    "season": "2024/2025",
+    "supplier": "Aerial Surveys",
+    "licensor": "Greater Wellington Regional Council"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 10,
+    "title": "Tasman",
+    "gsd": 0.25,
+    "status": "Published",
+    "eta": null,
+    "last_updated": 1760624830540,
+    "season": "2024/2025",
+    "supplier": "Aerial Surveys",
+    "licensor": "Tasman District Council"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 25,
+    "title": "Marlborough",
+    "gsd": null,
+    "status": "In progress",
+    "eta": "Q3 2027",
+    "last_updated": 1793206843006,
+    "season": "2026/2027",
+    "supplier": "Aerial Surveys",
+    "licensor": "Marlborough District Council"
+   }
+  }
+ ]
+}

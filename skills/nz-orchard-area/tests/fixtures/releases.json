@@ -1,0 +1,49 @@
+{
+ "Title": "Information releases",
+ "PaginatedBlockPages": [
+  {
+   "Title": "Beef cattle numbers on the rise",
+   "PageLink": "/news/beef-cattle-numbers-on-the-rise/",
+   "PageDate": "2026-04-16 10:45:00"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2025",
+   "PageLink": "/information-releases/agricultural-production-statistics-year-to-june-2025/",
+   "PageDate": "2026-04-16 10:45:00"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2024 (final)",
+   "PageLink": "/information-releases/agricultural-production-statistics-year-to-june-2024-final/",
+   "PageDate": "2025-05-05 10:45:00"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2024 (provisional)",
+   "PageLink": "/information-releases/agricultural-production-statistics-year-to-june-2024-provisional/",
+   "PageDate": "2024-12-05 10:45:00"
+  },
+  {
+   "Title": "Fewer sheep and dairy cattle in 2022",
+   "PageLink": "/news/fewer-sheep-and-dairy-cattle-in-2022/",
+   "PageDate": "2023-05-22 10:45:00"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2022 (final)",
+   "PageLink": "/information-releases/agricultural-production-statistics-year-to-june-2022-final/",
+   "PageDate": "2023-05-22 10:45:00"
+  },
+  {
+   "Title": "Agricultural production statistics: Year to June 2022 (provisional)",
+   "PageLink": "/information-releases/agricultural-production-statistics-year-to-june-2022-provisional/",
+   "PageDate": "2022-12-07 10:45:00"
+  }
+ ],
+ "Pagination": {
+  "moreThanOnepage": true,
+  "notFirstPage": false,
+  "notLastPage": true,
+  "totalPages": 3,
+  "pageLength": 12,
+  "currentPage": 1,
+  "pageStart": 0
+ }
+}

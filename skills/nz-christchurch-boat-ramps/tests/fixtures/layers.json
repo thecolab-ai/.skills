@@ -1,0 +1,596 @@
+{
+ "note": "Trimmed real records, Christchurch City Council, CC BY 4.0. Shapes are thinned.",
+ "now": "2026-12-30T08:30:00+00:00",
+ "layers": {
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Structure/FeatureServer/0": {
+   "key": "BoatRampID",
+   "fields": [
+    "AssetLongDescription",
+    "BoatRampID",
+    "Comment",
+    "Construction",
+    "Length",
+    "OwnerType",
+    "Ownership",
+    "ServiceStatus",
+    "SiteName",
+    "SurveyDate",
+    "Type",
+    "Width"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "AssetLongDescription": "Windsport Park Ramp (concrete)",
+      "BoatRampID": 85186,
+      "Comment": null,
+      "Construction": "Unknown",
+      "Length": 3.0,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0032 - Paddocks And Humphreys Dr",
+      "SurveyDate": 1280318400000,
+      "Type": "Unknown",
+      "Width": 1.8
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.703702,
+         -43.550276
+        ],
+        [
+         172.703706,
+         -43.550278
+        ],
+        [
+         172.703734,
+         -43.550291
+        ],
+        [
+         172.703723,
+         -43.550305
+        ],
+        [
+         172.703695,
+         -43.550292
+        ],
+        [
+         172.70369,
+         -43.55029
+        ],
+        [
+         172.703702,
+         -43.550276
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Scott Park FerryM Public Slipway 2",
+      "BoatRampID": 86225,
+      "Comment": "Mt. Pleasant Yacht Club Public Ramp",
+      "Construction": "Concrete",
+      "Length": 20.0,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0018 - Tidal View And Te Awakura Tce",
+      "SurveyDate": 1243771200000,
+      "Type": "Boat",
+      "Width": 3.0
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.709071,
+         -43.558007
+        ],
+        [
+         172.70908,
+         -43.557968
+        ],
+        [
+         172.709232,
+         -43.557984
+        ],
+        [
+         172.709387,
+         -43.558007
+        ],
+        [
+         172.709469,
+         -43.558007
+        ],
+        [
+         172.709532,
+         -43.557988
+        ],
+        [
+         172.709512,
+         -43.558059
+        ],
+        [
+         172.709385,
+         -43.558043
+        ],
+        [
+         172.709217,
+         -43.558022
+        ],
+        [
+         172.709071,
+         -43.558007
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Purau Slipway",
+      "BoatRampID": 86258,
+      "Comment": "Purau Slipway",
+      "Construction": "Concrete",
+      "Length": 36.8,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0079 - Purau Bay",
+      "SurveyDate": 1243771200000,
+      "Type": "Boat",
+      "Width": null
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.747382,
+         -43.636101
+        ],
+        [
+         172.747444,
+         -43.636111
+        ],
+        [
+         172.747336,
+         -43.636448
+        ],
+        [
+         172.747282,
+         -43.636439
+        ],
+        [
+         172.747357,
+         -43.636184
+        ],
+        [
+         172.747382,
+         -43.636101
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Main boat ramp, west of toilets",
+      "BoatRampID": 86261,
+      "Comment": "Public Ramp Lyttleton Marina",
+      "Construction": "Concrete",
+      "Length": 50.41,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0021 - Lyttelton Port",
+      "SurveyDate": 1685880000000,
+      "Type": "Boat",
+      "Width": 12.1
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.706165,
+         -43.611458
+        ],
+        [
+         172.705881,
+         -43.611518
+        ],
+        [
+         172.70584,
+         -43.611414
+        ],
+        [
+         172.706132,
+         -43.611351
+        ],
+        [
+         172.706135,
+         -43.61135
+        ],
+        [
+         172.706441,
+         -43.611287
+        ],
+        [
+         172.70648,
+         -43.611389
+        ],
+        [
+         172.706437,
+         -43.611399
+        ],
+        [
+         172.706165,
+         -43.611458
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Magazine Point Yacht Club Ramp East",
+      "BoatRampID": 86263,
+      "Comment": "Magazine Point Yacht Club Ramp East",
+      "Construction": "Concrete",
+      "Length": 29.0,
+      "OwnerType": "Lessee",
+      "Ownership": "Private",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0021 - Lyttelton Port",
+      "SurveyDate": 1243771200000,
+      "Type": "Boat",
+      "Width": null
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.704332,
+         -43.610547
+        ],
+        [
+         172.704023,
+         -43.610662
+        ],
+        [
+         172.70397,
+         -43.610556
+        ],
+        [
+         172.704245,
+         -43.610469
+        ],
+        [
+         172.704332,
+         -43.610547
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Revalidating existing vwBoatRamp.121905",
+      "BoatRampID": 121905,
+      "Comment": null,
+      "Construction": "Rock",
+      "Length": 8.0,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0040 - Estuary Rd And Beatty St",
+      "SurveyDate": 1569499200000,
+      "Type": "Dinghy",
+      "Width": 4.0
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.73086,
+         -43.53046
+        ],
+        [
+         172.730851,
+         -43.530491
+        ],
+        [
+         172.730811,
+         -43.530501
+        ],
+        [
+         172.730767,
+         -43.530542
+        ],
+        [
+         172.730771,
+         -43.530506
+        ],
+        [
+         172.730771,
+         -43.530474
+        ],
+        [
+         172.730788,
+         -43.530467
+        ],
+        [
+         172.730827,
+         -43.530467
+        ],
+        [
+         172.73086,
+         -43.53046
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Akaroa - Drummonds Bay Slipway",
+      "BoatRampID": 139473,
+      "Comment": null,
+      "Construction": "Unknown",
+      "Length": null,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0147 - French Bay",
+      "SurveyDate": 1472731200000,
+      "Type": "Unknown",
+      "Width": null
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.963318,
+         -43.808293
+        ],
+        [
+         172.963366,
+         -43.80829
+        ],
+        [
+         172.963372,
+         -43.808345
+        ],
+        [
+         172.963324,
+         -43.808347
+        ],
+        [
+         172.963318,
+         -43.808293
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Charteris Bay Slipway",
+      "BoatRampID": 139517,
+      "Comment": null,
+      "Construction": "Concrete",
+      "Length": null,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0068 - Charteris Bay East",
+      "SurveyDate": 1730980800000,
+      "Type": "Boat",
+      "Width": null
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.708971,
+         -43.645864
+        ],
+        [
+         172.709174,
+         -43.645749
+        ],
+        [
+         172.709225,
+         -43.645799
+        ],
+        [
+         172.709013,
+         -43.645906
+        ],
+        [
+         172.708971,
+         -43.645864
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BoatRampID": 311217,
+      "Comment": null,
+      "Construction": "Concrete",
+      "Length": 0.0,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "PRK_2653 - Avon Riverbank True Right",
+      "SurveyDate": 1563796800000,
+      "Type": "Boat",
+      "Width": 1.2
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.670558,
+         -43.520495
+        ],
+        [
+         172.670544,
+         -43.520503
+        ],
+        [
+         172.670509,
+         -43.520468
+        ],
+        [
+         172.670523,
+         -43.52046
+        ],
+        [
+         172.670558,
+         -43.520495
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": "Ribbed concrete ramp used for kayaks on east seawall",
+      "BoatRampID": 311225,
+      "Comment": null,
+      "Construction": "Concrete",
+      "Length": 16.1,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0021 - Lyttelton Port",
+      "SurveyDate": 1685880000000,
+      "Type": "Boat",
+      "Width": 2.56
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.707252,
+         -43.611495
+        ],
+        [
+         172.707248,
+         -43.611644
+        ],
+        [
+         172.707216,
+         -43.611644
+        ],
+        [
+         172.707221,
+         -43.611495
+        ],
+        [
+         172.707252,
+         -43.611495
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "AssetLongDescription": null,
+      "BoatRampID": 311226,
+      "Comment": null,
+      "Construction": "Wood",
+      "Length": null,
+      "OwnerType": "Council",
+      "Ownership": "CCC",
+      "ServiceStatus": "In Service",
+      "SiteName": "FSH_0086 - Cave Tce And Shag Rock",
+      "SurveyDate": null,
+      "Type": "Boat",
+      "Width": null
+     },
+     "geometry": {
+      "rings": [
+       [
+        [
+         172.74556,
+         -43.566115
+        ],
+        [
+         172.745575,
+         -43.566116
+        ],
+        [
+         172.745646,
+         -43.566087
+        ],
+        [
+         172.745653,
+         -43.566062
+        ],
+        [
+         172.745715,
+         -43.566126
+        ],
+        [
+         172.745709,
+         -43.566147
+        ],
+        [
+         172.745591,
+         -43.566183
+        ],
+        [
+         172.745547,
+         -43.56618
+        ],
+        [
+         172.74556,
+         -43.566115
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/3": {
+   "fields": [
+    "LocalityName",
+    "OBJECTID",
+    "RoadName",
+    "RoadNamePrefix",
+    "RoadNameSuffix",
+    "StreetAddress",
+    "StreetNumberAlphaNumeric"
+   ],
+   "features": [
+    {
+     "attributes": {
+      "LocalityName": "Central City",
+      "OBJECTID": 104848,
+      "RoadName": "Hereford",
+      "RoadNamePrefix": null,
+      "RoadNameSuffix": "Street",
+      "StreetAddress": "53 Hereford Street",
+      "StreetNumberAlphaNumeric": "53"
+     },
+     "geometry": {
+      "x": 172.631864,
+      "y": -43.53175
+     }
+    }
+   ],
+   "key": "OBJECTID"
+  }
+ }
+}

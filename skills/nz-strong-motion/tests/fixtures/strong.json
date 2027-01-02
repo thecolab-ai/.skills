@@ -1,0 +1,152 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "author": "GNS",
+  "depth": 63.9,
+  "description": "10 km west of St Arnaud",
+  "event_id": "2020p666015",
+  "latitude": -41.814,
+  "longitude": 172.705,
+  "mag_type": "M",
+  "magnitude": 5.4,
+  "version": "00c897f0-05c6-11ec-857e-0242ac11000c"
+ },
+ "features": [
+  {
+   "id": "nz_adcs_20",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     171.747563,
+     -43.902444
+    ]
+   },
+   "properties": {
+    "distance": 244.4,
+    "location": "20",
+    "mmi": 2,
+    "name": "Ashburton District Council",
+    "network": "NZ",
+    "pga_h": 0.1516184337,
+    "pga_v": 0.0758877194,
+    "pgv_h": 0.0593869104,
+    "pgv_v": 0.0251117993,
+    "station": "ADCS"
+   }
+  },
+  {
+   "id": "nz_arks_20",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     174.944096,
+     -41.242077
+    ]
+   },
+   "properties": {
+    "distance": 197,
+    "location": "20",
+    "mmi": 3,
+    "name": "Wainuiomata Arakura School",
+    "network": "NZ",
+    "pga_h": 0.340175104,
+    "pga_v": 0.1330067893,
+    "pgv_h": 0.1901656742,
+    "pgv_v": 0.0597095642,
+    "station": "ARKS"
+   }
+  },
+  {
+   "id": "nz_bows_20",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     174.776323,
+     -41.279193
+    ]
+   },
+   "properties": {
+    "distance": 182.4,
+    "location": "20",
+    "mmi": 3,
+    "name": "Bowen St Turnbull House Wellington",
+    "network": "NZ",
+    "pga_h": 0.2723714258,
+    "pga_v": 0.2289612456,
+    "pgv_h": 0.1577857757,
+    "pgv_v": 0.0812044627,
+    "station": "BOWS"
+   }
+  },
+  {
+   "id": "nz_btws_20",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     173.128513,
+     -41.389236
+    ]
+   },
+   "properties": {
+    "distance": 58.81,
+    "location": "20",
+    "mmi": 3,
+    "name": "Nelson Brightwater",
+    "network": "NZ",
+    "pga_h": 0.9195025057,
+    "pga_v": 0.3443106985,
+    "pgv_h": 0.2528587154,
+    "pgv_v": 0.1186916532,
+    "station": "BTWS"
+   }
+  },
+  {
+   "id": "nz_bwrs_20",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     173.905118,
+     -41.439544
+    ]
+   },
+   "properties": {
+    "distance": 108.11,
+    "location": "20",
+    "mmi": 4,
+    "name": "Waikakaho Road",
+    "network": "NZ",
+    "pga_h": 1.89870098,
+    "pga_v": 0.3848606414,
+    "pgv_h": 0.6708326527,
+    "pgv_v": 0.1345730306,
+    "station": "BWRS"
+   }
+  },
+  {
+   "id": "nz_thob_21",
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     175.092971,
+     -40.789402
+    ]
+   },
+   "properties": {
+    "distance": 229.65,
+    "location": "21",
+    "mmi": 2,
+    "name": "Te Horo House",
+    "network": "NZ",
+    "pga_v": 0.1307873844,
+    "pgv_v": 0.0629736463,
+    "station": "THOB"
+   }
+  }
+ ]
+}

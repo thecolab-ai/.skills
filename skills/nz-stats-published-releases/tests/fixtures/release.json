@@ -1,0 +1,65 @@
+{
+ "Title": "Selected price indexes: November 2026",
+ "PageDate": "2026-12-18 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "Description selected price indexes",
+   "ClassName": "TextBlock",
+   "Content": "<p>Selected price indexes (SPI) provide monthly price changes for a selection of goods and services that New Zealand households purchase.&nbsp;</p>"
+  },
+  {
+   "Title": "Selected price indexes: November 2026 – download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "Selected price indexes: November 2026",
+     "DocumentLink": "/assets/Uploads/Selected-price-indexes/Selected-price-indexes-November-2026/Download-data/selected-price-indexes-november-2026.xlsx"
+    },
+    {
+     "Title": "Selected price indexes: November 2026 – CSV",
+     "DocumentLink": "/assets/Uploads/Selected-price-indexes/Selected-price-indexes-November-2026/Download-data/selected-price-indexes-november-2026.csv"
+    }
+   ]
+  },
+  {
+   "Title": "Selected price indexes: November 2026 – key facts 1",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Key facts</h2><p>The following table sets out the key percentage changes in monthly and annual prices. We compare November 2026 with October 2026 for the monthly percentage change, and November 2026 with November 2025 for the annual percentage change.</p><table><tbody><tr><td><p><strong>Group, subgroup, class, item, or selected section</strong></p></td><td><p><strong>Monthly percentage change</strong></p></td><td><p><strong>Annual percentage change</strong></p></td></tr><tr><td><p><strong>Food group</strong></p></td><td><p>0.5</p></td><td><p>3.2</p></td></tr><tr><td><p>Fruit and vegetables</p></td><td><p>1.5</p></td><td><p>7.4</p></td></tr><tr><td><p>Meat, poultry and fish</p></td><td><p>0.0</p></td><td><p>2.6</p></td></tr><tr><td><p>Grocery food</p></td><td><p>-0.1</p></td><td><p>2.0</p></td></tr><tr><td><p>Non-alcoholic beverages</p></td><td><p>1.2</p></td><td><p>2.1</p></td></tr><tr><td><p>Restaurant meals and ready-to-eat food</p></td><td><p>0.7</p></td><td><p>3.9</p></td></tr><tr><td><p><strong>Alcoholic beverages and tobacco group</strong></p></td><td><p>-0.3</p></td><td><p>1.8</p></td></tr><tr><td><p>Alcoholic beverages</p></td><td><p>-0.5</p></td><td><p>0.3</p></td></tr><tr><td><p>Cigarettes and tobacco</p></td><td><p>0.1</p></td><td><p>4.6</p></td></tr><tr><td><p><strong>Housing and household utilities group</strong></p></td><td><p>...</p></td><td><p>...</p></td></tr><tr><td><p>Stock measure of rental property</p></td><td><p>0.1</p></td><td><p>0.1</p></td></tr><tr><td><p>Flow measure of rental property</p></td><td><p>0.9</p></td><td><p>0.7</p></td></tr><tr><td><p>Electricity</p></td><td><p>0.1</p></td><td><p>9.4</p></td></tr><tr><td><p>Gas</p></td><td><p>0.7</p></td><td><p>9.4</p></td></tr><tr><td><p><strong>Transport group</strong></p></td><td><p>...</p></td><td><p>...</p></td></tr><tr><td><p>Petrol</p></td><td><p>-7.8</p></td><td><p>25.0</p></td></tr><tr><td><p>Diesel</p></td><td><p>-7.3</p></td><td><p>54.1</p></td></tr><tr><td><p>Domestic air transport</p></td><td><p>-6.7</p></td><td><p>16.9</p></td></tr><tr><td><p>International air transport</p></td><td><p>-3.2</p></td><td><p>9.0</p></td></tr><tr><td><p><strong>Recreation and culture group</strong></p></td><td><p>...</p></td><td><p>...</p></td></tr><tr><td><p>Domestic accommodation</p></td><td><p>7.0</p></td><td><p>6.1</p></td></tr><tr><td><p>International accommodation</p></td><td><p>-2.6</p></td><td><p>7.3</p></td></tr><tr><td colspan=\"3\"><p><strong>Symbol:</strong> ... not applicable</p><p><strong>Source:</strong> Stats NZ</p></td></tr></tbody></table>"
+  },
+  {
+   "Title": "Selected price indexes – more data",
+   "ClassName": "TextBlock",
+   "Content": "<h2>More data</h2><p>Use <a title=\"Link to Stats NZ&#039;s tool Infoshare\" href=\"http://infoshare.stats.govt.nz/\">Infoshare</a> to access time-series data. For this release, select the following categories:</p><p>Subject category: Economic indicators<br>Group: Consumers price index – CPI</p>"
+  },
+  {
+   "Title": "Selected price indexes – metadata from Jan 2024",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Definitions and metadata</h2><p><a href=\"https://datainfoplus.stats.govt.nz/Item/nz.govt.stats/9e9f65b8-533f-4e96-8d6e-030d37de1a65\">Selected price indexes – DataInfo+</a> gives general methodology used to produce the selected price indexes and related metadata.</p>"
+  },
+  {
+   "Title": "Infoshare is being replaced by Aotearoa Data Explorer",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Infoshare is being replaced by Aotearoa Data Explorer</h2><p><a id=\"menurj4r\" title=\"https://www.stats.govt.nz/tools/infoshare-is-being-replaced-by-aotearoa-data-explorer/\" href=\"https://www.stats.govt.nz/tools/infoshare-is-being-replaced-by-aotearoa-data-explorer/\">Infoshare is being replaced by Aotearoa Data Explorer</a>. Stay informed and get support with this change by joining our customer group at <a href=\"mailto:cdtp@stats.govt.nz?subject=CDTP%20customer%20group\">cdtp@stats.govt.nz</a>.</p>"
+  },
+  {
+   "Title": "Selected price indexes – media enquiries",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Media enquiries</h2><p>Trimmed contact</p>"
+  },
+  {
+   "Title": "Selected price indexes – technical enquiries from Feb 2026",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Media enquiries</h2><p>Trimmed contact</p>"
+  },
+  {
+   "Title": "ISSN selected price indexes",
+   "ClassName": "TextBlock",
+   "Content": "<p>ISSN 3021-145X </p>"
+  },
+  {
+   "Title": "Selected price indexes: November 2026 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2><p><em>Selected price indexes: December 2026</em> will be released on 19 January 2027.</p>"
+  }
+ ]
+}

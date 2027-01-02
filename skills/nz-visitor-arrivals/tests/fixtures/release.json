@@ -1,0 +1,25 @@
+{
+ "Title": "International travel: October 2026",
+ "PageDate": "2026-12-10 10:45:00",
+ "PageBlocks": [
+  {
+   "Title": "International travel: October 2026 – download data",
+   "ClassName": "DocumentBlock",
+   "BlockDocuments": [
+    {
+     "Title": "International travel: October 2026",
+     "DocumentLink": "/assets/Uploads/International-travel/International-travel-October-2026/Download-data/international-travel-october-2026.xlsx"
+    },
+    {
+     "Title": "International visitor arrivals to New Zealand: October 2026",
+     "DocumentLink": "/assets/Uploads/International-travel/International-travel-October-2026/Download-data/international-visitor-arrivals-to-new-zealand-october-2026.xlsx"
+    }
+   ]
+  },
+  {
+   "Title": "International travel: October 2026 – next release date",
+   "ClassName": "TextBlock",
+   "Content": "<h2>Next release</h2>\n<p><em>International travel: November 2026</em> will be released on 22 January 2027.</p>"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_RACS_LDS_SCHEME/FeatureServer/0",
+ "oid": "OBJECTID",
+ "captured": "2026-12-30",
+ "metadata": {
+  "name": "RACS_LDS_SCHEME",
+  "geometryType": "esriGeometryPolygon",
+  "fields": [
+   {
+    "name": "DISTRICT_NAME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "DRAINAGE_SCHEME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "AREA_HA",
+    "type": "esriFieldTypeSingle"
+   },
+   {
+    "name": "PURPOSE",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "OBJECTID",
+    "type": "esriFieldTypeOID"
+   }
+  ],
+  "editingInfo": {
+   "dataLastEditDate": 1798553068046
+  }
+ },
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 88,
+    "DISTRICT_NAME": "Pukekapia 1",
+    "DRAINAGE_SCHEME": "Franklin Waikato",
+    "PURPOSE": "Drainage",
+    "AREA_HA": 598
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 89,
+    "DISTRICT_NAME": "Pukekapia 2",
+    "DRAINAGE_SCHEME": "Franklin Waikato",
+    "PURPOSE": "Drainage",
+    "AREA_HA": 461
+   }
+  }
+ ]
+}
