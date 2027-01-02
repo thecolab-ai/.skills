@@ -30,6 +30,11 @@ def check_fixture():
     assert any("019/13" in w and "full text" in w for w in data["meta"]["warnings"])
 
     seen = []
+    code, data = ask("list", "--recipient", "FAA", seen=seen, replies={**feed(), "field_recipient_name=430": b"[]"})
+    assert code == 0 and [r["number"] for r in data["results"]] == ["007/17"]
+    assert not data["meta"]["partial"] and all("field_recipient_name=" not in u for u in [*seen, data["meta"]["source_url"]])
+
+    seen = []
     code, data = ask("list", "--recipient", "Airbus", replies=feed())
     assert code == 0 and [r["number"] for r in data["results"]] == ["037/26"]
     assert ask("list", "--recipient", "", replies=feed())[0] == 2

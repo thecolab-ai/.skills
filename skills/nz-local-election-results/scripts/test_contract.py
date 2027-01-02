@@ -76,6 +76,13 @@ def city():
     # The 2022 file puts the quota after the status, so the votes sit in another column.
     old = run("results", "--election", "pncc-2022")
     assert old["results"][0]["candidates"][0]["votes_when_decided"] == 200 and old["results"][0]["candidates"][0]["first_count_votes"] is None
+    ward = run("results", "--election", "pncc-2022", "--contest", "Te Puao", "--candidate", "Pat")
+    assert "error" not in ward and ward["meta"]["complete"] and len(ward["meta"]["source_files"]) == 3
+    result, = ward["results"]
+    assert result["unopposed"] and result["vacancies"] == result["candidates_in_contest"] == 2
+    assert [p["name"] for p in result["candidates"]] == ["Pat Example"]
+    bad = {"Previous-election-results": "Local government elections 2022"}
+    assert run("results", "--election", "pncc-2022", "--candidate", "Pat", swap=bad)["error"]["code"] == 6
     # Losing one count report keeps the result and says what is missing.
     part = run("results", "--election", "pncc-2025", swap={WARD: nzfetch.FetchError("timeout")})
     assert part["results"][1]["candidates"][0]["first_count_votes"] is None and part["results"][0]["candidates"][0]["first_count_votes"] == 200

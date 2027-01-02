@@ -263,7 +263,8 @@ def run(argv):
     except InputError as exc:
         return error_envelope(2, str(exc), info)
     except nzfetch.FetchError as exc:
-        return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, f"network error: {exc}", info, retry_after=exc.retry_after)
+        code = 4 if isinstance(exc, nzfetch.Blocked) else 6 if isinstance(exc, nzfetch.UnexpectedReply) else 5
+        return error_envelope(code, f"network error: {exc}", info, retry_after=exc.retry_after)
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         return error_envelope(6, f"Access case data could not be read: {exc}", info)
 

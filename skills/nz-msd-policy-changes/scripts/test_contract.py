@@ -24,6 +24,10 @@ def ranges():
     ask(cli, PAGES, "changes", "--until", "0001-01-01", code=2)
     page = {"sections": [{"level": 2, "heading": "20 December 1999", "lines": ["No introduction"], "links": []}]}
     assert cli.entries(page, Y2026)[0][0]["change_date"] == "1999-12-20"
+    page["sections"][0].update(lines=["New rates", "[table 1]"], tables=[[["Area 1", "From 1 April 2000"], ["One", "$165"]]])
+    entry = cli.entries(page, Y2026)[0][0]
+    assert cli.holds(["$165"], entry) and entry["dates_in_text"] == ["2000-04-01"]
+    assert entry["lines"] == ["New rates", "Area 1 | From 1 April 2000", "One | $165"]
     both = ask(cli, PAGES, "changes", "--since", "2026-11-01", "--limit", "500")
     dates = [e["change_date"] for e in both["results"]]
     assert dates == sorted(dates, reverse=True) and {"2026-12-07", "2026-11-30", "2026-11-02"} <= set(dates)

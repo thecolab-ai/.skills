@@ -14,7 +14,8 @@ Read on 2026-12-30.
 - Greater Wellington 2025 and 2022, and Palmerston North 2021: declarations from the councils' election provider. The front pages list each contest, status, final quota, informal and blank votes. Later pages give every count.
 - Greater Wellington 2022 leaves Wairarapa out of the declaration because one person stood. The council's past-results page has it, so it is read from there.
 - Greater Wellington 2026: the page has a table of names and status. It links to a declaration with votes, but that file returned HTTP 404. The page says the result is final.
-- Palmerston North 2025 and 2022: a summary file with one table for each contest. The quota column moved between the years, so columns are read from the headings. The three 2025 count reports supply first-count votes; the ward report has 77 pages, so this election takes about 10 seconds.
+- Palmerston North 2022 has two unopposed Te Pūao Māori ward seats. The council’s previous results page confirms two candidates for two seats. The 2022 returns list names them. No votes were cast for this ward.
+- Palmerston North 2025 and 2022 publish a summary file with one table for each contested election. The quota column moved between the years, so columns are read from the headings. The three 2025 count reports supply first-count votes; the ward report has 77 pages, so this election takes about 10 seconds.
 
 `scripts/pdf_text.py` is a copy of the repository's standard-library PDF reader from `acvm-register-nz`.
 

@@ -26,7 +26,7 @@
 
 - 001/25 to 004/25 are held twice. The skill lists each address once, so its counts are lower
   than the site's: 640 recommendations against 644 results on 2026-12-30.
-- Recipient 430 is missing from the form. Its page (007/17) shows "FAA", so the skill names it.
+- Recipient 430 is missing from the form. Its page (007/17) shows "FAA", so the skill names it and checks recipient IDs locally across the aviation register. The site returns no rows for the 430 filter.
 - `field_summary` stops at the last full sentence within 600 characters. 019/13 is about twice
   as long on its own page.
 - 014/16 and 015/16 point to an inquiry with no address. `inquiries` is empty for them.

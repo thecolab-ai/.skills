@@ -43,7 +43,7 @@ python3 skills/nz-local-election-results/scripts/cli.py returns --election pncc-
 | `gw-2026-wairarapa` | Greater Wellington, Wairarapa by-election 2026 | names and status only |
 | `gw-2025`, `gw-2022` | Greater Wellington regional council | yes |
 | `pncc-2025` | Palmerston North mayor, wards and Māori wards poll | yes |
-| `pncc-2022` | Palmerston North mayor and general ward | no first-count votes |
+| `pncc-2022` | Palmerston North mayor, general ward and unopposed Māori ward | no first-count votes |
 | `pncc-2021` | Palmerston North city-wide by-election | yes |
 
 `returns` also takes `pncc-2019`. `--contest` and `--candidate` need every word, and ignore macrons and word order. An unknown contest is an error that lists the real ones.

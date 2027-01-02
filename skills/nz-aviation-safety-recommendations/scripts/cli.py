@@ -82,10 +82,14 @@ def listing(args, src) -> tuple[list[dict], dict]:
     found, skipped, elsewhere = {}, [], 0
     for who in chosen:
         kept = 0
-        for record in taic.register(src, "recommendation", [MODE], {**base, **({"field_recipient_name": who} if who else {})}):
+        # The register silently returns no rows for IDs missing from its form.
+        query = {**base, "field_recipient_name": who} if who and who not in UNLISTED else base
+        for record in taic.register(src, "recommendation", [MODE], query):
             try:
                 row = read(record, names)
                 if who is not None and taic.value(record, "field_recipient_name", "target_id") != who:
+                    if who in UNLISTED:
+                        continue
                     raise ValueError(f"unexpected recipient {row['recipient']}")
             except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
                 skipped.append(f"{label(record)}: {exc!r}")
@@ -115,7 +119,7 @@ def listing(args, src) -> tuple[list[dict], dict]:
     if long:
         warnings.append(f"TAIC's list drops the end of long wording without saying so. Read the full text before quoting: {', '.join(long)}")
     query = {f"field_mode[{taic.MODES[MODE]}]": taic.MODES[MODE], "type": "recommendation", **base}
-    if args.recipient and len(chosen) == 1:
+    if args.recipient and len(chosen) == 1 and next(iter(chosen)) not in UNLISTED:
         query["field_recipient_name"] = next(iter(chosen))
     meta = src.meta(f"{taic.REGISTER}?{urlencode(query)}", latest_data=max((r["issued"] for r in rows), default=None), feed_url=taic.FEED)
     return rows, {**meta, **settle(rows, skipped), "more_available": more, "matched_elsewhere": elsewhere,

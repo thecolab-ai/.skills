@@ -72,7 +72,13 @@ def entries(page, url):
                      "source_url": url}
             found.append(entry)
         if entry:
-            entry["lines"] += section["lines"]
+            for line in section["lines"]:
+                marker = re.fullmatch(r"\[table (\d+)\]", line.strip())
+                if marker:
+                    table = section["tables"][int(marker[1]) - 1]
+                    entry["lines"].extend(" | ".join(row) for row in table)
+                else:
+                    entry["lines"].append(line)
             entry["links"] += [link for link in section["links"] if link not in entry["links"]]
     for entry in found:
         entry["dates_in_text"] = days_in(" ".join([entry["topic"] or "", *entry["lines"]]))

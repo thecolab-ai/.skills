@@ -89,6 +89,8 @@ def main():
     assert code(read(fetch=lambda url: {"layers": []})) == 6
     assert code(read(fetch=lambda url: {"error": {"code": 500, "message": "Failed"}})) == 5
 
+    assert code(read(fetch=cli.nzfetch.UnexpectedReply("HTTP 404"))) == 6
+
     def blocked(url):
         raise cli.nzfetch.Blocked("HTTP 403")
     assert code(read(fetch=blocked)) == 4

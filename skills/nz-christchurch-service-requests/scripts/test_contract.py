@@ -23,6 +23,22 @@ def main() -> int:
     assert "IncidentType IN ('Water Leak')" in records[0]["where"] and "ReportDateNZST >= TIMESTAMP '2026-12-01 00:00:00'" in records[0]["where"]
     ask(cli, ["reports", "--address", "53 Hereford St", "--radius", "50"], 2)
 
+    data, _ = ask(cli, ["reports", "--type", "graffiti"],
+                  change=lambda layers: layers[URL]["other_values"]["IncidentType"].append("Graffiti"))
+    assert data["meta"]["incident_types_matched"] == ["Graffiti", "Graffiti on a fence, building or structure"]
+
+    def overlapping(layers):
+        layers[URL]["other_values"]["IncidentType"].extend([
+            "Public Toilet", "Graffiti on a bus stop or public toilet", "Graffiti", "Graffiti - General",
+            "Sewer General", "Sewer - General"])
+
+    for label in ("Public Toilet", "Sewer General", "Sewer - General"):
+        data, _ = ask(cli, ["reports", "--type", label], change=overlapping)
+        assert data["meta"]["incident_types_matched"] == [label]
+    data, _ = ask(cli, ["reports", "--type", "graffiti"], change=overlapping)
+    assert data["meta"]["incident_types_matched"] == [
+        "Graffiti", "Graffiti on a bus stop or public toilet", "Graffiti on a fence, building or structure"]
+
     # Dates are New Zealand days and the last one is included.
     _, server = ask(cli, ["reports", "--since", "2026-12-01", "--until", "2026-12-02"])
     assert server.asked[0]["where"] == ("ReportDateNZST >= TIMESTAMP '2026-12-01 00:00:00' AND "
