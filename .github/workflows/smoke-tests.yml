@@ -57,8 +57,8 @@ jobs:
           # Nightly, manual and shared runtime changes still run the full suite.
           args=()
           if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet \
-              -I '^    "thecolab\.\(country\|region\)",$' \
-              -I '^    "\(au\|global\)-\(public-data\|commercial-web\)",$' \
+              -I '^    "thecolab\.(country|region)",$' \
+              -I '^    "(au|global)-(public-data|commercial-web)",$' \
               "${{ github.event.before }}" HEAD -- lib/; then
             args=(--changed-from "${{ github.event.before }}")
           fi
