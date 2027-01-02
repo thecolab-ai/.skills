@@ -44,9 +44,9 @@ python3 skills/nz-christchurch-service-requests/scripts/cli.py counts --address 
   `--radius` is 100 to 5000 metres, default 300. With no place, the whole city.
 - `--type` takes a published type or part of one. `meta.incident_types_matched`
   shows what it matched: "rubbish" covers several types. An unknown type is an
-  error that lists them all. The council renamed types over the years, so
-  "graffiti" matches old and new names. Codes such as `HAZ_TR_VEHICLE` are
-  shown as published.
+  error that lists them all. Exact labels match only themselves, except for
+  the retired "Graffiti" label, which also matches "Graffiti on …" types.
+  Codes such as `HAZ_TR_VEHICLE` are shown as published.
 
 ## Reading the answer
 

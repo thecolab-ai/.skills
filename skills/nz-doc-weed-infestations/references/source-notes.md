@@ -22,7 +22,7 @@
 - A page holds at most 300 records.
 - GBIF stalled on every request sent with `nzfetch`'s full browser headers. The short set, `browser_headers=False`, works.
 
-For a single word, a scientific species key in the dataset takes precedence, followed by a common name in the dataset. With no common match the scientific key still applies, so a genus can match several species.
+For a single word, a scientific name takes precedence if the dataset contains records under that taxon or its descendants. Otherwise the skill checks English or Māori names tagged by GBIF for species in the dataset, preferring exact matches to whole words. If neither reading has records, the scientific name still applies.
 
 ## Terms and robots
 

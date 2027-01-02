@@ -35,7 +35,8 @@ def question(args, base, kingdom):
             read[name + "s"] = gbif.choose(getattr(args, name), gbif.values(base, field), name, more)
             params += [(field, value) for value in read[name + "s"]]
     if getattr(args, "species", None):
-        keys, read["species"] = gbif.taxon(args.species, (kingdom,), only=gbif.values(base, "speciesKey"), more=" Use the species command to list the names in this dataset.")
+        keys, read["species"] = gbif.taxon(args.species, (kingdom,), base=base,
+                                          more=" Use the species command to list the names in this dataset.")
         params += [("taxonKey", key) for key in keys]
     if args.year:
         params.append(("year", years(args.year)))

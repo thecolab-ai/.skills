@@ -127,6 +127,11 @@ def held_species(text, holdings):
         return list(held), {"asked": text, "read_as": "scientific name", "names": [r["scientificName"] for r in held.values()]}
 
 
+def ambiguous_common_name(text, names):
+    candidates = ", ".join(sorted(set(names.values())))
+    raise InputError(f"{text!r} is ambiguous. Use a scientific name. Candidates: {candidates}.")
+
+
 def taxon(text, holdings=None):
     """GBIF's keys for a scientific or common name in the selected collections."""
     match = get("species/match", [("name", text), ("strict", "true")])
@@ -142,22 +147,47 @@ def taxon(text, holdings=None):
         if holdings is None or " " in plain(text) or search([*holdings, ("taxonKey", key)])[1]:
             return scientific
     want, found, loose = plain(text), {}, {}
+    orders, descriptive = set(), set()
+    untagged = False
     for row in common_name_rows(text):
         key = row.get("speciesKey")
         if not key:
             continue
-        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
-        if want in names:
-            found[key] = row["species"]
-        elif scientific and any(v.get("language") in ("eng", "mri") and want in plain(v["vernacularName"]).split()
-                                for v in row.get("vernacularNames", [])):
-            loose[key] = row["species"]
+        for entry in row.get("vernacularNames", []):
+            name = entry["vernacularName"]
+            if entry.get("language") not in ("eng", "mri"):
+                if not entry.get("language") and plain(name) == want:
+                    untagged = True
+                continue
+            if plain(name) == want:
+                found[key] = row["species"]
+            elif scientific and want in plain(name).split():
+                loose[key] = row["species"]
+                orders.add(row.get("order"))
+                # "Tree wētā" and "Mōhua (Yellowhead)" identify the animal.
+                # A modifier alone, as in "moa tree", is insufficient.
+                if plain(name.partition("(")[0]).split()[-1:] == [want]:
+                    descriptive.add(key)
     if found or loose:
         names = found or loose
-        if scientific and not search([*holdings, *(("taxonKey", k) for k in names)])[1]:
+        # A group such as wētā can span several families within one order.
+        mixed = len(loose) > 1 and (len(orders) != 1 or None in orders)
+        if not found and (mixed or descriptive != loose.keys()):
+            ambiguous_common_name(text, loose)
+        if found and holdings is not None and len({n.split()[0] for n in found.values()}) > 1:
+            # Several exact names can fit. Only the species in these collections count.
+            held = values([*holdings, *(("taxonKey", k) for k in found)], "speciesKey")
+            names = {k: n for k, n in found.items() if str(k) in held}
+            if not names and scientific:
+                return scientific
+            if len({n.split()[0] for n in names.values()}) != 1:
+                ambiguous_common_name(text, names or found)
+        elif scientific and not search([*holdings, *(("taxonKey", k) for k in names)])[1]:
             return scientific  # Keep the original reading when both interpretations are empty.
         return list(names), {"asked": text, "read_as": "common name" if found else "part of a common name",
                              "names": sorted(set(names.values()))}
+    if untagged:
+        raise InputError(f"{text!r} is ambiguous. No English or Māori tag confirms the common name. Use a scientific name.")
     if scientific:
         return scientific
     if ambiguous:

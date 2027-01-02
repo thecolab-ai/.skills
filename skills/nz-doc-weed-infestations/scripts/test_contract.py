@@ -3,6 +3,7 @@
 import copy
 import io
 import json
+from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -39,13 +40,35 @@ def rows_of(change):
     return edit
 
 
+def scientific_subtree():
+    match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Example", "rank": "GENUS"}
+    row = {"speciesKey": 2, "species": "Other species", "vernacularNames": [{"vernacularName": "Example", "language": "eng"}]}
+    args = Namespace(species="Example", year=None, place=None, region=None)
+    with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row]), \
+            patch.object(gbif, "values", return_value={"2": 1, "3": 5}), patch.object(gbif, "search", return_value=([], 5, {})) as count:
+        params, _ = cli.doc_records.question(args, cli.BASE, "Plantae")
+        assert params == [*cli.BASE, ("taxonKey", 1)]
+        count.assert_called_once_with(params)
+
+
+def untagged_names():
+    match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Moa", "rank": "GENUS"}
+    for name in ("Moa", "latora moa"):
+        row = {"speciesKey": 2, "species": "Other species", "vernacularNames": [{"vernacularName": name}]}
+        with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row]), \
+                patch.object(gbif, "search", return_value=([], 0, {})), patch.object(gbif, "values", return_value={"2": 1}):
+            args = Namespace(species="moa", year=None, place=None, region=None)
+            params, _ = cli.doc_records.question(args, cli.BASE, "Plantae")
+            assert params == [*cli.BASE, ("taxonKey", 1)]
+
+
 def dataset_name():
     match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Example genus", "rank": "GENUS"}
-    row = {"speciesKey": 2, "species": "Example species", "vernacularNames": [{"vernacularName": "Elder"}]}
-    with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row]):
-        assert gbif.taxon("elder", only={"2"})[0] == [2]
-        assert gbif.taxon("elder", only={"3"})[0] == [1]
-        assert gbif.taxon("elder", only={"1", "2"})[0] == [1]
+    row = {"speciesKey": 2, "species": "Example species", "vernacularNames": [{"vernacularName": "Elder", "language": "eng"}]}
+    for count, species, expected in [(0, {"2"}, 2), (0, {"3"}, 1), (1, {"1", "2"}, 1)]:
+        with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row]), \
+                patch.object(gbif, "search", return_value=([], count, {})), patch.object(gbif, "values", return_value=species):
+            assert gbif.taxon("elder", base=cli.BASE)[0] == [expected]
 
 
 def common_name_pages():
@@ -165,6 +188,8 @@ def printed():
 
 
 def main():
+    scientific_subtree()
+    untagged_names()
     dataset_name()
     common_name_pages()
     result = run_contract_test(SKILL)

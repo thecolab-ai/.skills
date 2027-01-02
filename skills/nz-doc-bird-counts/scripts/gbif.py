@@ -114,8 +114,8 @@ def common_name_rows(text):
             return
 
 
-def taxon(text, kingdoms=(), only=None, more=""):
-    """GBIF's keys for a scientific or common name. ``only`` holds the species keys that count."""
+def taxon(text, kingdoms=(), base=None, more=""):
+    """GBIF's keys for a scientific or common name in the dataset."""
     match = {}
     for kingdom in ("", *kingdoms):
         match = get("species/match", [("name", text), ("strict", "true"), *([("kingdom", kingdom)] if kingdom else [])])
@@ -128,14 +128,16 @@ def taxon(text, kingdoms=(), only=None, more=""):
         accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
         scientific = [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
                              **({"accepted_name": accepted} if accepted else {})}
-        if only is None or str(key) in only or " " in plain(text):
+        # A species facet omits higher ranks. Count the whole taxon, including descendants.
+        if base is None or " " in plain(text) or search([*base, ("taxonKey", key)])[1]:
             return scientific
+    only = values(base, "speciesKey") if base is not None else None
     want, exact, loose = plain(text), {}, {}
     for row in common_name_rows(text):
         key = row.get("speciesKey")
         if not key or (only is not None and str(key) not in only):
             continue
-        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
+        names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri")}
         if want in names:
             exact[key] = row["species"]
         elif only is not None and any(f" {want} " in f" {n} " for n in names):
@@ -144,7 +146,7 @@ def taxon(text, kingdoms=(), only=None, more=""):
     if found:
         return list(found), {"asked": text, "read_as": "common name" if exact else "part of a common name", "names": sorted(set(found.values()))}
     if scientific:
-        return scientific  # A genus can still contain records. An absent species is a valid empty search.
+        return scientific
     near = get("species/match", [("name", text)])
     if near.get("matchType") == "FUZZY":
         more = f" Did you mean {near['scientificName']}?" + more

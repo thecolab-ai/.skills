@@ -68,10 +68,16 @@ def handle(args) -> dict:
         where.append(f"ReportDateNZST < TIMESTAMP '{until + timedelta(days=1)} 00:00:00'")
     extra = {"reported_from": since.isoformat(), "reported_to": until.isoformat() if until else "now"}
     if args.type:
-        # An exact label can be retired while longer labels are still in use.
         names = gis.distinct(LAYER.url, "IncidentType")
-        wanted = gis.fold(args.type)
-        types = sorted(t for t in names if wanted and wanted in gis.fold(t)) or gis.choose(args.type, names, "incident type")
+        if gis.fold(args.type) == "graffiti":
+            # The council replaced this label with separate types for each surface.
+            types = sorted(t for t in names if gis.fold(t) == "graffiti" or gis.fold(t).startswith("graffiti on "))
+            if not types:
+                raise gis.InvalidInput("No graffiti types are published")
+        else:
+            # Even punctuation can distinguish published labels, e.g. Sewer - General.
+            exact = [t for t in names if t.strip().casefold() == args.type.strip().casefold()]
+            types = exact or gis.choose(args.type, names, "incident type")
         where.append(f"IncidentType IN ({', '.join(map(gis.quoted, types))})")
         extra["incident_types_matched"] = [t.strip() for t in types]
     where = " AND ".join(where)

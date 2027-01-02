@@ -96,7 +96,7 @@ def scientific_names(query):
             return replies[dict(params)["name"]]
         assert path == "species/search"
         return {"count": 1, "results": [{"speciesKey": 11, "species": "Example unrelated",
-                                         "vernacularNames": [{"vernacularName": dict(params)["q"]}]}]}
+                                         "vernacularNames": [{"vernacularName": dict(params)["q"], "language": "eng"}]}]}
 
     with patch.object(gbif, "get", side_effect=reply):
         return gbif.taxon(query)
@@ -135,6 +135,43 @@ def empty_genus():
             assert keys == [("taxonKey", 2)] and name["read_as"] == how
             with patch.object(gbif, "search", return_value=([], 0, {})):
                 assert cli.named(query)[0] == [("taxonKey", 1)]
+
+
+def conflicting_names():
+    match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Moa", "rank": "GENUS"}
+    rows = [
+        {"speciesKey": 2, "species": "Gallus gallus", "vernacularNames": [{"vernacularName": "Moa"}]},
+        {"speciesKey": 3, "species": "Emeus crassus", "order": "Dinornithiformes",
+         "vernacularNames": [{"vernacularName": "Eastern moa", "language": "eng"}]},
+        {"speciesKey": 4, "species": "Madhuca longifolia", "order": "Ericales",
+         "vernacularNames": [{"vernacularName": "Moa tree", "language": "eng"}]},
+    ]
+    for candidates in (rows, rows[:1], rows[2:]):
+        with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=candidates), \
+                patch.object(gbif, "search", side_effect=lambda params: ([], int(dict(params)["taxonKey"] != 1), {})):
+            try:
+                cli.named("moa")
+            except gbif.InputError as exc:
+                assert "ambiguous" in str(exc) and "Gallus" not in str(exc)
+                if candidates == rows:
+                    assert "Emeus crassus" in str(exc)
+            else:
+                raise AssertionError("unrelated names were accepted for moa")
+
+
+def held_common_names():
+    rows = [{"speciesKey": key, "species": name, "vernacularNames": [{"vernacularName": "Tūī", "language": "eng"}]}
+            for key, name in [(1, "Prosthemadera novaeseelandiae"), (2, "Dolichandrone spathacea")]]
+    with patch.object(gbif, "get", return_value={"matchType": "NONE"}), patch.object(gbif, "common_name_rows", return_value=rows), \
+            patch.object(gbif, "values", side_effect=[{"1": 10}, {"1": 10, "2": 1}]):
+        keys, read_as = cli.named("tui", "auckland")
+        assert keys == [("taxonKey", 1)] and read_as["names"] == ["Prosthemadera novaeseelandiae"]
+        try:
+            cli.named("tui")
+        except gbif.InputError as exc:
+            assert "ambiguous" in str(exc) and all(row["species"] in str(exc) for row in rows)
+        else:
+            raise AssertionError("unrelated species in the collection were combined")
 
 
 def ambiguous_name():
@@ -227,6 +264,8 @@ def main():
     ambiguous_common()
     ambiguous_species()
     empty_genus()
+    conflicting_names()
+    held_common_names()
     ambiguous_name()
     result = run_contract_test(SKILL)
     for check in (fixtures, numbers_names_and_types, no_people_or_places, genuinely_empty, one_odd_record, one_museum_down, failures, printed):
