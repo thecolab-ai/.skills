@@ -4,7 +4,10 @@ description: "Check the weekly Radio One 91FM programme in Dunedin, New Zealand 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Radio One 91FM"
   thecolab.source_type: "community"
   thecolab.auth: "none"

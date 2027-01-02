@@ -4,6 +4,8 @@ description: "Look up the New Zealand House of Representatives' agenda and what 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "New Zealand Parliament"
   thecolab.source_type: "official"

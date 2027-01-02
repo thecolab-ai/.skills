@@ -4,7 +4,9 @@ description: "Query Charities Services New Zealand public OData for registered c
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Charities Services"
   thecolab.source_type: "official"
   thecolab.auth: "none"

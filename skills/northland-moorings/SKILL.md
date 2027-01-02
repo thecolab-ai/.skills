@@ -4,6 +4,8 @@ description: "Look up a mooring number or mapped moorings in a Northland, New Ze
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
   thecolab.category: "transport"
   thecolab.source_owner: "Northland Regional Council"
   thecolab.source_type: "official"

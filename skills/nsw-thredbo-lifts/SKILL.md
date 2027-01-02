@@ -4,7 +4,10 @@ description: "Check Thredbo Resort in New South Wales, Australia for published l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "outdoors"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "thredbo"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Thredbo Resort"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.thredbo.com.au/conditions/lifts-trails/"
   thecolab.allowed_domains: "www.thredbo.com.au"
   thecolab.last_verified: "2026-12-23"

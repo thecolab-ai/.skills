@@ -4,6 +4,9 @@ description: "Look up Northland Ferries passenger and vehicle timetables and pub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
   thecolab.category: "transport"
   thecolab.source_owner: "Northland Ferries"
   thecolab.source_type: "commercial"

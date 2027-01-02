@@ -3,7 +3,10 @@ name: adelaide-entertainment-centre
 description: "Search Adelaide Entertainment Centre events in South Australia by date, artist, team or room. Returns Arena and Theatre listing dates and official links. Excludes door times, prices, seat availability and other venues."
 license: MIT
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Adelaide Entertainment Centre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.adelaideentertainmentcentre.com.au/events/"
   thecolab.allowed_domains: "www.adelaideentertainmentcentre.com.au"
   thecolab.last_verified: "2026-12-27"

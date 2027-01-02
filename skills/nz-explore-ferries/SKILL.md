@@ -4,6 +4,8 @@ description: "Check New Zealand Explore Group ferry timetables and standard retu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,waikato,northland"
   thecolab.category: "transport"
   thecolab.source_owner: "Explore Group"
   thecolab.source_type: "commercial"

@@ -3,6 +3,8 @@ name: au-hospital-waiting-times
 description: "Look up historical Australian hospital waiting times from AIHW MyHospitals by financial year. Find hospital codes, median elective surgery waits by procedure, specialty or urgency, and the percentage starting emergency treatment on time by triage category. Excludes live queues and individual estimates."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australian Institute of Health and Welfare"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://myhospitalsapi.aihw.gov.au/api/v1/reporting-units"
   thecolab.allowed_domains: "myhospitalsapi.aihw.gov.au"
   thecolab.last_verified: "2026-12-23"

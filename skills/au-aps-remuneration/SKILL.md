@@ -4,7 +4,9 @@ description: "Find Australian Public Service survey pay distributions by Graduat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Australian Public Service Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.apsc.gov.au/remuneration-report"
   thecolab.allowed_domains: "www.apsc.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "Look up regional NSW power outages in Australia from Essential Ene
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Essential Energy"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.essentialenergy.com.au/outages-and-faults/power-outages"
   thecolab.allowed_domains: "www.essentialenergy.com.au"
   thecolab.last_verified: "2026-12-27"

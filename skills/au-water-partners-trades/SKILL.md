@@ -4,7 +4,9 @@ description: "Look up Water Partners’ published permanent water trades in Aust
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne timezone data and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Water Partners"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://traderoom.waterpartners.org.au/permanenttrade/previoushistory?Adjustment=0"
   thecolab.allowed_domains: "traderoom.waterpartners.org.au"
   thecolab.last_verified: "2026-12-23"

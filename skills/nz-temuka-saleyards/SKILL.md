@@ -4,6 +4,9 @@ description: "Look up New Zealand livestock sale dates and published starting ti
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "temuka"
   thecolab.category: "farming"
   thecolab.source_owner: "TESSCO South Canterbury Ltd"
   thecolab.source_type: "commercial"

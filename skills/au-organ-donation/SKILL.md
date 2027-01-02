@@ -4,6 +4,8 @@ description: "Look up monthly and year-to-date Australian deceased organ donatio
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australia and New Zealand Organ Donation Registry (ANZOD)"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://anzorrg.org.au/reports?registry=anzod&type=monthly+report"
   thecolab.allowed_domains: "anzorrg.org.au,assets.anzorrg.org.au"
   thecolab.last_verified: "2026-12-27"

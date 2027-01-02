@@ -4,7 +4,9 @@ description: "Read Queensland, Australia drought declarations from Long Paddock.
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "farming"
   thecolab.source_owner: "State of Queensland"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.longpaddock.qld.gov.au/drought/drought-declarations/"
   thecolab.allowed_domains: "www.longpaddock.qld.gov.au, data.longpaddock.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

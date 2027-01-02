@@ -4,7 +4,9 @@ description: "Find median weekly rent and bond counts for a South Australian sub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "South Australian Housing Trust"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.sa.gov.au/data/dataset/private-rent-report"
   thecolab.allowed_domains: "data.sa.gov.au"
   thecolab.last_verified: "2026-12-23"

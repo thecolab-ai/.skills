@@ -4,7 +4,9 @@ description: "Look up Australia's Super Netball fixtures, venues, start times an
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Fixture Download"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://fixturedownload.com/sport/netball"
   thecolab.allowed_domains: "fixturedownload.com"
   thecolab.last_verified: "2026-12-27"

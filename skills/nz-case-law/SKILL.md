@@ -4,7 +4,9 @@ description: "Searches official New Zealand court judgments on courtsofnz.govt.n
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "legal"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Courts of New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Search Australia’s federal AEC register of political parties and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.aec.gov.au/Parties_and_Representatives/party_registration/Registered_parties/"
   thecolab.allowed_domains: "www.aec.gov.au"
   thecolab.last_verified: "2026-12-27"

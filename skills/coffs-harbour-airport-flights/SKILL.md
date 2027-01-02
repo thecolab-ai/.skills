@@ -4,6 +4,9 @@ description: "Check Coffs Harbour Airport (CFS) arrivals and departures in NSW, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "coffs-harbour"
   thecolab.category: "transport"
   thecolab.source_owner: "Coffs Harbour Airport"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.coffsharbourairport.com.au/arrivals-departures/"
   thecolab.allowed_domains: "www.coffsharbourairport.com.au"
   thecolab.last_verified: "2026-12-23"

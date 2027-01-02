@@ -4,6 +4,8 @@ description: "New South Wales, Australia rego fees, vehicle tax tables by tare w
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "State of New South Wales"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.nsw.gov.au/driving-boating-and-transport/driving-nsw/vehicle-registration/fees-concessions-and-forms/vehicle-registration-fees"
   thecolab.allowed_domains: "www.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

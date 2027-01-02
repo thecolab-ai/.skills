@@ -4,6 +4,9 @@ description: "Look up travel vaccination prices per dose and separate consultati
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "porirua"
   thecolab.category: "health"
   thecolab.source_owner: "Mana Medical Centre Ltd"
   thecolab.source_type: "commercial"

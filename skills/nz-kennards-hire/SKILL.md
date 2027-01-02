@@ -4,7 +4,9 @@ description: "Find Kennards Hire branches in New Zealand. Check general and spec
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Kennards Hire"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

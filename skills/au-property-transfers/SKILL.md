@@ -3,7 +3,9 @@ name: au-property-transfers
 description: "Australian ABS quarterly median sale prices and transfer counts for established houses and attached dwellings by capital city and rest of state. Latest or historical quarter since September 2003. No suburb figures, valuations or price index."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/total-value-dwellings/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

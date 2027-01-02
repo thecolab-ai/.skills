@@ -4,7 +4,10 @@ description: "Find Australian live comedy at Comedy Republic in Melbourne by sho
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "Recreation"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Comedy Republic"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.comedyrepublic.com.au/whats-on/"
   thecolab.allowed_domains: "www.comedyrepublic.com.au"
   thecolab.last_verified: "2026-12-23"

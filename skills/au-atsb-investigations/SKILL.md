@@ -4,6 +4,8 @@ description: "Browse Australian Transport Safety Bureau aviation, marine and rai
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Australian Transport Safety Bureau"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.atsb.gov.au/investigations"
   thecolab.allowed_domains: "www.atsb.gov.au"
   thecolab.last_verified: "2026-12-27"

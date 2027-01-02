@@ -4,7 +4,9 @@ description: "Find Australian shows, tours and events on Auslan Stage Left’s a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "Recreation"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Auslan Stage Left"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://auslanstageleft.com.au/upcoming-shows/"
   thecolab.allowed_domains: "auslanstageleft.com.au"
   thecolab.last_verified: "2026-12-27"

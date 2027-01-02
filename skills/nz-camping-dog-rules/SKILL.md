@@ -4,7 +4,9 @@ description: "Look up the published freedom camping areas and dog control areas 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "New Zealand councils, Department of Conservation and Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

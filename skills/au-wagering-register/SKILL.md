@@ -4,7 +4,9 @@ description: "Check Australia's ACMA register of licensed interactive gambling p
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Communications and Media Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.acma.gov.au/check-if-gambling-operator-legal"
   thecolab.allowed_domains: "www.acma.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up Royal New Zealand Ballet (RNZB) shows, local performance d
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Royal New Zealand Ballet"
   thecolab.source_type: "official"
   thecolab.auth: "none"

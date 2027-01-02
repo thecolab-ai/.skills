@@ -3,7 +3,9 @@ name: nz-dunbar-sloane
 description: "Search Dunbar Sloane auction catalogues in New Zealand for lot numbers, descriptions, NZD estimates, realised amounts plus premium and separately labelled closed bids. Lists recent sale IDs. No live bid prices, valuations or bidding."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Dunbar Sloane"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

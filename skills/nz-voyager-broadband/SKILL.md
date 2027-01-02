@@ -4,7 +4,9 @@ description: "Look up New Zealand Voyager home broadband prices, fibre and Hyper
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Voyager Internet Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

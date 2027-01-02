@@ -3,6 +3,8 @@ name: nt-population
 description: "Look up annual population estimates for Australia's Northern Territory government service regions and health districts. Filter by area, age group, sex or Aboriginal status and preserve preliminary, revised or final labels. Excludes council populations, census counts and projections."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "government"
   thecolab.source_owner: "Health Statistics and Informatics, NT Health"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/dataset/nt-government-regions-1986-2025"
   thecolab.allowed_domains: "data.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

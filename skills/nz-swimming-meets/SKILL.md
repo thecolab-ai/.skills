@@ -3,7 +3,9 @@ name: nz-swimming-meets
 description: "Find Swimming New Zealand national meet dates, venues and event links by competition, place or day, including Junior Festival and secondary school swimming. No local meets, entries or results."
 license: MIT
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Swimming New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

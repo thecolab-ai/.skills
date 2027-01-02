@@ -4,7 +4,9 @@ description: "Query Healthpoint NZ health-service directory: NZ pharmacies, GPs,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Healthpoint"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

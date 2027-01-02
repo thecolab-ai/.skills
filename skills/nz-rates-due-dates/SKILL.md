@@ -4,7 +4,9 @@ description: "Find New Zealand council property rates instalment due dates for H
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,wellington,tasman"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Hamilton City, Upper Hutt City and Tasman District councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

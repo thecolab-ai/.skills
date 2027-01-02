@@ -3,7 +3,9 @@ name: au-business-counts
 description: "Australian business counts, entries, exits, change and rates by state or national industry division in the latest ABS financial years. Covers actively trading businesses, excludes individual ABN searches and insolvency statistics."
 license: MIT
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/business-indicators/counts-australian-businesses-including-entries-and-exits/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

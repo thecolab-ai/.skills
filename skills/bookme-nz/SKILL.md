@@ -4,7 +4,9 @@ description: "Query Bookme NZ discounted activities, experiences, tours, restaur
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Bookme"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

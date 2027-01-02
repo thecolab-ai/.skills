@@ -4,7 +4,9 @@ description: "Find Vinnies op shop and depot addresses in Australia by name or p
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic,qld,sa,tas,act"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "St Vincent de Paul Society Australia"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vinnies.org.au/vinnies-shops"
   thecolab.allowed_domains: "www.vinnies.org.au"
   thecolab.last_verified: "2026-12-23"

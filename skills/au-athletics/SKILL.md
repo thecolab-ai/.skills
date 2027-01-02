@@ -4,7 +4,9 @@ description: "Look up Australian Athletics calendar entries for a date range in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Australian Athletics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.athletics.com.au/event-calendar/"
   thecolab.allowed_domains: "www.athletics.com.au"
   thecolab.last_verified: "2026-12-23"

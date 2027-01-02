@@ -3,7 +3,9 @@ name: nt-fauna
 description: "Search Australia's Northern Territory fauna checklist by common or scientific name, animal group or Territory classification. Returns NT and Commonwealth conservation codes and introduced status as published. No sightings, species identification or legal advice."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/dataset/nt-fauna-species-checklist"
   thecolab.allowed_domains: "data.nt.gov.au, ftp-dlrm.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

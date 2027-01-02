@@ -4,7 +4,9 @@ description: "Check 99 Bikes New Zealand workshop prices, bike service package i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "99 Bikes New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

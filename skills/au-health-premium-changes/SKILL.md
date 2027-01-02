@@ -3,7 +3,9 @@ name: au-health-premium-changes
 description: "Australian private health insurance premium changes by insurer and year, alongside the published industry average. Covers the department’s 1997 to 2026 workbook only. No individual policy quotes, premium predictions, rebates or current fund status."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Government Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.gov.au/resources/publications/average-annual-price-changes-in-private-health-insurance-premiums"
   thecolab.allowed_domains: "www.health.gov.au"
   thecolab.last_verified: "2026-12-27"

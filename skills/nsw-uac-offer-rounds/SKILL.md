@@ -4,6 +4,8 @@ description: "Check undergraduate UAC offer rounds in NSW and the ACT, Australia
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw,act"
   thecolab.category: "education"
   thecolab.source_owner: "Universities Admissions Centre (NSW & ACT)"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://uac.edu.au/current-applicants/undergraduate-applications-and-offers"
   thecolab.allowed_domains: "uac.edu.au"
   thecolab.last_verified: "2026-12-26"

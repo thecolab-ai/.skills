@@ -4,6 +4,9 @@ description: "Find Palmerston North, New Zealand mobility parks, motorcycle park
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "palmerston-north"
   thecolab.category: "transport"
   thecolab.source_owner: "Palmerston North City Council"
   thecolab.source_type: "official"

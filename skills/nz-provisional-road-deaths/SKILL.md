@@ -3,6 +3,8 @@ name: nz-provisional-road-deaths
 description: "Read New Zealand provisional road deaths reported to the Ministry by Police, updated daily. Compare the same year-to-date period by region, crash month, role, age, gender or road type, or look up holiday road tolls by region, role or gender. For crash records and annual CAS statistics use nzta-crash-data-nz."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Ministry for Cities, Environment, Regions and Transport"
   thecolab.source_type: "official"

@@ -4,6 +4,9 @@ description: "Look up Hobart Airport (HBA) flight arrivals and departures in Tas
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Hobart timezone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "hobart"
   thecolab.category: "transport"
   thecolab.source_owner: "Hobart International Airport"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://hobartairport.com.au/travellers/timetable/"
   thecolab.allowed_domains: "hobartairport.com.au"
   thecolab.last_verified: "2026-12-27"

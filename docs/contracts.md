@@ -11,7 +11,10 @@ Every catalogue skill declares the following string values under `metadata`:
 
 | Key | Purpose |
 |---|---|
-| `thecolab.category` | Search/filter category. |
+| `thecolab.country` | `nz`, `au`, `nz,au` for both, or `global` for neither. |
+| `thecolab.region` | `national`, comma-separated region slugs without spaces, or `none` for global. |
+| `thecolab.place` | Optional single town, city or district slug for local coverage. |
+| `thecolab.category` | One category for the main task. |
 | `thecolab.source_owner` | Agency, operator, project, or internal owner. |
 | `thecolab.source_type` | `official`, `commercial`, `community`, `internal`, or `mixed`. |
 | `thecolab.auth` | `none`, `api-key`, `personal-token`, `paid-credential`, or `mixed`. |
@@ -23,12 +26,20 @@ Every catalogue skill declares the following string values under `metadata`:
 | `thecolab.cache_ttl` | Intended cache duration or `none`. |
 | `thecolab.schema_version` | Result contract version; currently `1`. |
 | `thecolab.skill_type` | Required-file/template contract. |
-| `thecolab.pack` | One trust-based distribution pack. |
+| `thecolab.pack` | Primary trust pack. For dual-country public and commercial skills use the NZ pack. |
 | `thecolab.source_url` | Canonical primary-source landing page or API root. |
 | `thecolab.allowed_domains` | Comma-separated outbound host allowlist. |
 | `thecolab.last_verified` | ISO date of the last meaningful verification. |
 | `thecolab.health` | `healthy`, `degraded`, `gated`, or `untested`. |
 | `thecolab.maintainer` | Account or team responsible for maintenance. |
+
+[The label vocabulary](../spec/labels.json) lists categories, countries and regions.
+Each region contains the recognised places. Use the actual coverage, even when
+the operator is based elsewhere. Use `national` for country-level sources,
+including country-wide directories, and list regions for a bounded set.
+For `nz,au`, use `national` or name regions from both countries.
+Omit place for multiple regions or places. In `skills.json` the coverage
+fields are strings, with `null` for an omitted place.
 
 Mutation-capable skills must also declare `thecolab.mutations` as a
 comma-separated set of explicit operations. Legacy JavaScript helpers require

@@ -3,6 +3,8 @@ name: nt-taxi-fares
 description: "Look up Northern Territory, Australia maximum taxi fares and published prepaid estimates for Darwin, Palmerston, Alice Springs, Katherine, Tennant Creek and Nhulunbuy (Gove). Includes waiting, high occupancy and special journey rates. No fare calculation or booking."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nt.gov.au/driving/industry/commercial-passenger-vehicles/taxi-areas-meters-and-fares"
   thecolab.allowed_domains: "nt.gov.au"
   thecolab.last_verified: "2026-12-23"

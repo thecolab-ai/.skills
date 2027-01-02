@@ -4,6 +4,8 @@ description: "Look up Australian passport costs in New Zealand, including publis
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian High Commission, New Zealand (Department of Foreign Affairs and Trade)"
   thecolab.source_type: "official"

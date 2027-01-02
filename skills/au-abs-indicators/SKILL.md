@@ -3,7 +3,9 @@ name: au-abs-indicators
 description: "Read Australia's ABS Key economic indicators snapshot for GDP, CPI, wages, unemployment, population, trade, construction and lending. Use for national figures, reference periods, published changes and release links. The snapshot can lag individual releases. No historical series, state breakdown or forecasts."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/key-indicators"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

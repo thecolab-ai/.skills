@@ -3,7 +3,9 @@ name: au-health-insurance-tiers
 description: "Australian Medicare levy surcharge (MLS) income thresholds and rates by income year and private health insurance rebate tiers by premium date and age group. Published single and family tables only. No ordinary Medicare levy, eligibility or tax calculation."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-23"

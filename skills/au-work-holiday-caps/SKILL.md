@@ -4,6 +4,8 @@ description: "Check Australia’s first Work and Holiday visa (subclass 462) cou
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Brisbane timezone data and network access"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Government Department of Home Affairs"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://immi.homeaffairs.gov.au/what-we-do/whm-program/status-of-country-caps"
   thecolab.allowed_domains: "immi.homeaffairs.gov.au"
   thecolab.last_verified: "2026-12-23"

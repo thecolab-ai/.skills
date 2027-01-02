@@ -4,7 +4,9 @@ description: "Queensland, Australia builder and trade licence classes by QBCC nu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Queensland Building and Construction Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/api/3/action/package_show?id=qbcc-licensed-contractors-register"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

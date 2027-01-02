@@ -4,7 +4,9 @@ description: "Read the latest Australian GrainCorp harvest report for tonnes rec
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney time zone data and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic,qld"
+  thecolab.category: "farming"
   thecolab.source_owner: "GrainCorp"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.graincorp.com.au/category/harvest-updates/"
   thecolab.allowed_domains: "www.graincorp.com.au"
   thecolab.last_verified: "2026-12-23"

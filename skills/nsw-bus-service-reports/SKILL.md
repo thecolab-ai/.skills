@@ -3,6 +3,8 @@ name: nsw-bus-service-reports
 description: "Look up monthly bus cancellations, untracked trips, complaints per 100,000 boardings and driver vacancies by NSW reporting region in Australia. Excludes individual contract, route, operator and live bus information."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/dataset/greater-sydney-outer-metropolitan-bus-service-performance-data"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

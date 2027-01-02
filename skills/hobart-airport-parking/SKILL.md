@@ -3,6 +3,9 @@ name: hobart-airport-parking
 description: "Look up published parking prices by duration and car park at Hobart Airport (HBA), Tasmania, Australia. Includes free periods, additional day rates and terminal walking times and distances. No online quotes, availability, bookings or cost calculations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "hobart"
   thecolab.category: "transport"
   thecolab.source_owner: "Hobart International Airport Pty Ltd"
   thecolab.source_type: "commercial"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://hobartairport.com.au/travellers/transport-and-parking/parking/"
   thecolab.allowed_domains: "hobartairport.com.au"
   thecolab.last_verified: "2026-12-27"

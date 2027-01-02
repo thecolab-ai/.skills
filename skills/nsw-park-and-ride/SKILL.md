@@ -3,6 +3,8 @@ name: nsw-park-and-ride
 description: "Check NSW Transport Park&Ride car park spaces, reported occupancy and local update times by station or suburb in Australia for personal trip planning only. No bookings or guaranteed availability."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transportnsw.info/travel-info/ways-to-get-around/drive/parking/transport-parkride-car-parks"
   thecolab.allowed_domains: "transportnsw.info"
   thecolab.last_verified: "2026-12-23"

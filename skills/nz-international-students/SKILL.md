@@ -4,6 +4,8 @@ description: "Look up annual international fee-paying student counts in New Zeal
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Ministry of Education"
   thecolab.source_type: "official"

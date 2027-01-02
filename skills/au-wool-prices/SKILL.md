@@ -4,7 +4,9 @@ description: "Check Jemalong Wool's latest Australian auction report for AWEX mi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Jemalong Wool"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.jemalongwool.com.au/"
   thecolab.allowed_domains: "www.jemalongwool.com.au"
   thecolab.last_verified: "2026-12-27"

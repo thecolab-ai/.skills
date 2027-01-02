@@ -4,7 +4,9 @@ description: "Search and inspect New Zealand Government open-data catalogue data
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "New Zealand Government Chief Data Steward"
   thecolab.source_type: "official"
   thecolab.auth: "none"

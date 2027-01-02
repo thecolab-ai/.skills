@@ -3,6 +3,9 @@ name: sa-adelaide-metro
 description: "Look up South Australian Adelaide Metro bus, train and tram stops by name or stop code and list scheduled departures for a stop ID and service date. Uses official GTFS including calendar exceptions. Excludes real-time changes and journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
   thecolab.category: "transport"
   thecolab.source_owner: "Adelaide Metro"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://gtfs.adelaidemetro.com.au/v1/static/latest/google_transit.zip"
   thecolab.allowed_domains: "gtfs.adelaidemetro.com.au"
   thecolab.last_verified: "2026-12-23"

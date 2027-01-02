@@ -5,7 +5,7 @@ Agent Skills metadata and trust-based distribution packs.
 
 ## Current migration status
 
-All 113 catalogue skills now carry the required metadata, trust-pack assignment,
+All catalogue skills now carry the required metadata, trust-pack assignment,
 outbound-domain declaration, canonical Python entry point, deterministic
 contract test, synthetic contract fixture, and representative deterministic
 smoke fixture. Skills that parse source formats exercise the production parser
@@ -38,7 +38,7 @@ an upstream source is unavailable.
 4. Ensure credentials are loaded only inside the command path that needs them.
 5. Ensure every network call has an explicit timeout and every parser fails
    closed on source-schema changes.
-6. Regenerate `skills.json`, `packs/*.json`, and the README. Review the static
+6. Regenerate `skills.json`, `packs/*.json`, `docs/browse/`, and the README counts. Review the static
    legacy aggregate plugin descriptors separately when compatibility changes.
 7. Run the spec validator, repository-policy validator, all contract tests, and
    the bounded smoke suite.

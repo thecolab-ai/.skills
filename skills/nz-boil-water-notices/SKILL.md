@@ -4,7 +4,9 @@ description: "Read New Zealand boil water notices, affected supplies, dates and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,manawatu-whanganui"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Kaikōura Hurunui Water Services and district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

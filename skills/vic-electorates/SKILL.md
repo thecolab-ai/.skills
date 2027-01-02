@@ -4,6 +4,8 @@ description: "Look up Victoria, Australia state electoral districts, regions, lo
 license: MIT
 compatibility: "Requires Python 3.10+, system time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "government"
   thecolab.source_owner: "Victorian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.vec.vic.gov.au/enrolment/electoral-roll-statistics"
   thecolab.allowed_domains: "www.vec.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

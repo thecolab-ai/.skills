@@ -4,7 +4,9 @@ description: "Search the 2026 New Zealand Cheese Awards by cheese, producer or c
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Cheese Lovers NZ"
   thecolab.source_type: "community"
   thecolab.auth: "none"

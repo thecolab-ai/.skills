@@ -3,6 +3,9 @@ name: melbourne-tram-changes
 description: "Read Melbourne, Australia planned tram disruptions from the Yarra Trams calendar by route, date, area or event, including network-wide notices, times and published changes. No live running status or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
   thecolab.category: "transport"
   thecolab.source_owner: "Yarra Trams"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://yarratrams.com.au/planned-disruptions"
   thecolab.allowed_domains: "yarratrams.com.au"
   thecolab.last_verified: "2026-12-27"

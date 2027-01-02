@@ -3,7 +3,9 @@ name: au-banknotes
 description: "Look up the monthly value of Australian banknotes on issue by denomination from 1984 or quarterly counterfeit detections and annual per-million rates from 2003. Excludes coins, genuine note counts and authenticity checks."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/tables/csv/a6-data-from-1984.csv"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

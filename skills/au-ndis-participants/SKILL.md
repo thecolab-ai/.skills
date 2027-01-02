@@ -3,6 +3,8 @@ name: au-ndis-participants
 description: "Look up Australia's quarterly NDIS participant counts by local government area, LGA service district or SA2. Returns reported privacy bands and the boundary year. Excludes provider numbers, eligibility and personal plans."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "National Disability Insurance Agency"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://dataresearch.ndis.gov.au/datasets/participant-datasets"
   thecolab.allowed_domains: "dataresearch.ndis.gov.au"
   thecolab.last_verified: "2026-12-27"

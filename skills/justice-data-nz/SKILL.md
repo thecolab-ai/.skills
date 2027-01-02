@@ -4,7 +4,9 @@ description: "Query New Zealand Ministry of Justice data tables for finalised ch
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Ministry of Justice"
   thecolab.source_type: "official"
   thecolab.auth: "none"

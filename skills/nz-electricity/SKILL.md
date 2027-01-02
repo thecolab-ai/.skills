@@ -4,7 +4,9 @@ description: "NZ electricity data. What households pay for power by region or to
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Electricity Authority and participating market operators"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

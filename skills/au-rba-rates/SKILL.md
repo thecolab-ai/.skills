@@ -3,7 +3,9 @@ name: au-rba-rates
 description: "Look up Australia's daily RBA cash rate target and interbank overnight cash rate (AONIA), or indicative AUD exchange rates including NZD, EUR, GBP and JPY. Use for the latest published observation or an exact date in RBA F1 or F11.1. Excludes USD, retail quotes, forecasts and conversions."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Reserve Bank of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.rba.gov.au/statistics/tables/"
   thecolab.allowed_domains: "www.rba.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Find government and non-government schools in Western Australia by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
   thecolab.category: "education"
   thecolab.source_owner: "Western Australian Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://catalogue.data.wa.gov.au/dataset/western-australian-schools-lists"
   thecolab.allowed_domains: "apps.det.wa.edu.au,catalogue.data.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

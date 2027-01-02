@@ -3,7 +3,9 @@ name: qld-blue-card
 description: "Check Queensland, Australia blue card and exemption card fees, renewals, no-fee conditions, typical processing times, risk assessment and postage time. No individual status checks, eligibility decisions, applications or payments."
 license: MIT
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Queensland Government, Blue Card Services"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qld.gov.au/jobs/blue-card/applications/payment"
   thecolab.allowed_domains: "www.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

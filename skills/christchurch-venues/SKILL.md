@@ -4,7 +4,10 @@ description: "Look up a named Christchurch, New Zealand concert, show or match a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Venues Ōtautahi"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

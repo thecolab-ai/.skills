@@ -4,7 +4,9 @@ description: "Read New Zealand rural RAPID address number and plate fees in Mack
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,marlborough,northland"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Mackenzie, Far North and Marlborough district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

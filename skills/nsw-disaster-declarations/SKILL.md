@@ -4,7 +4,9 @@ description: "New South Wales, Australia natural disaster declarations by financ
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney zoneinfo and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "NSW Reconstruction Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.nsw.gov.au/departments-and-agencies/nsw-reconstruction-authority/recovery/natural-disaster-declarations"
   thecolab.allowed_domains: "www.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

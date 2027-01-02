@@ -4,7 +4,10 @@ description: "Check general goods auctions listed by Thornton Auctions in Auckla
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Thornton Auctions Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

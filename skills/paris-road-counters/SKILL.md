@@ -4,6 +4,8 @@ description: "Read Ville de Paris permanent road-counter arc-hours from comptage
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "global"
+  thecolab.region: "none"
   thecolab.category: "transport"
   thecolab.source_owner: "Direction de la Voirie et des Déplacements - Ville de Paris"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://opendata.paris.fr/explore/dataset/comptages-routiers-permanents/information/"
   thecolab.allowed_domains: "opendata.paris.fr"
   thecolab.last_verified: "2026-10-11"

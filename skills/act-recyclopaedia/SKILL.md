@@ -3,7 +3,9 @@ name: act-recyclopaedia
 description: "Look up ACT Government Recyclopaedia entries for Canberra, Australia. Returns A–Z item names, published recycling and disposal summaries and direct links by initial letter. No live facility status or individual safety assessment."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "ACT Government City and Environment Directorate"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.cityservices.act.gov.au/recyclopaedia/recyclopaedia-a-z-listing"
   thecolab.allowed_domains: "www.cityservices.act.gov.au"
   thecolab.last_verified: "2026-12-23"

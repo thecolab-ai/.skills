@@ -4,6 +4,8 @@ description: "Look up Magnetic Island Ferries walk-on prices between Townsville 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Magnetic Island Ferries"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://magneticislandferries.com.au/walk-on-passenger-pricing/"
   thecolab.allowed_domains: "magneticislandferries.com.au"
   thecolab.last_verified: "2026-12-23"

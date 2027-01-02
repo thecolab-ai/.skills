@@ -4,7 +4,9 @@ description: "Search farmers’ market stallholders by name or category in Hasti
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Hawke’s Bay Farmers’ Market"
   thecolab.source_type: "community"
   thecolab.auth: "none"

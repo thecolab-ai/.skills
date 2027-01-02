@@ -4,7 +4,10 @@ description: "Check Nelson City Council mountain bike trail status labels and ac
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "nelson"
+  thecolab.place: "nelson"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Nelson City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

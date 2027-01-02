@@ -4,7 +4,10 @@ description: "Check Ngāwhā Springs admission prices, Ngā Waiariki sessions an
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Ngā Waiariki Ngawha Springs"
   thecolab.source_type: "official"
   thecolab.auth: "none"

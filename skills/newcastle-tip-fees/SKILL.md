@@ -3,7 +3,10 @@ name: newcastle-tip-fees
 description: "Look up Summerhill tip fees in Newcastle NSW, Australia by waste type, including per-tonne rates, minimum charges, item fees and household concessions. Does not calculate a bill or confirm acceptance."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "newcastle"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Newcastle"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://newcastle.nsw.gov.au/residents-and-community/waste-and-recycling/summerhill-waste-management-centre/fees-and-payment"
   thecolab.allowed_domains: "newcastle.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

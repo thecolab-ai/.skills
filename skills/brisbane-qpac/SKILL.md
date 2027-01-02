@@ -4,7 +4,10 @@ description: "Search Queensland Performing Arts Centre (QPAC) in Brisbane, Austr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Queensland Performing Arts Trust"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qpac.com.au/whats-on/"
   thecolab.allowed_domains: "www.qpac.com.au"
   thecolab.last_verified: "2026-12-27"

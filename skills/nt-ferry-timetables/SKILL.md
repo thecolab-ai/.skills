@@ -3,6 +3,8 @@ name: nt-ferry-timetables
 description: "Read Northern Territory ferry timetables in Australia for Darwin (Cullen Bay), Mandorah, Groote Eylandt, Bickerton Island and Numbulwar. Standard departures and day labels only. No dated sailing confirmation, Tiwi departures, fares or bookings."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Island Connections Northern Territory"
   thecolab.source_type: "commercial"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.islandconnections.com.au/darwin/ferry-information/timetable/"
   thecolab.allowed_domains: "www.islandconnections.com.au"
   thecolab.last_verified: "2026-12-26"

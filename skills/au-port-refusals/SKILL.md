@@ -4,6 +4,8 @@ description: "Look up Australia's AMSA port refusal-of-access directions by ship
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Maritime Safety Authority"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.amsa.gov.au/vessels-operators/port-state-control/refusal-access-list-and-letters-warning-list"
   thecolab.allowed_domains: "www.amsa.gov.au"
   thecolab.last_verified: "2026-12-23"

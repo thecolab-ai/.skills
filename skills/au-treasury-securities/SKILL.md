@@ -3,7 +3,9 @@ name: au-treasury-securities
 description: "Australian Government Treasury Bonds, Treasury Indexed Bonds and Treasury Notes on issue in AOFM’s weekly tables. Look up ISIN, maturity date, bond coupon and face value outstanding. No prices, yields or investment advice."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Office of Financial Management"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.aofm.gov.au/securities/treasury-bonds"
   thecolab.allowed_domains: "www.aofm.gov.au"
   thecolab.last_verified: "2026-12-23"

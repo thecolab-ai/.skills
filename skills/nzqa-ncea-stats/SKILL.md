@@ -4,6 +4,8 @@ description: "Look up official NCEA, University Entrance and Scholarship results
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "New Zealand Qualifications Authority"
   thecolab.source_type: "official"

@@ -4,7 +4,10 @@ description: "Search Whangārei District Council’s New Zealand freedom camping
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "whangarei"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Whangārei District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

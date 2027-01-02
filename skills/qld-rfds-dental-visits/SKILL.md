@@ -4,6 +4,8 @@ description: "Find Royal Flying Doctor Service mobile dental visit dates by town
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "health"
   thecolab.source_owner: "Royal Flying Doctor Service of Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.flyingdoctor.org.au/qld/what-we-do/oral-health/"
   thecolab.allowed_domains: "www.flyingdoctor.org.au"
   thecolab.last_verified: "2026-12-23"

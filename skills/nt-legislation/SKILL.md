@@ -4,7 +4,9 @@ description: "Search Northern Territory Acts in Australia by title on the In For
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Northern Territory Office of the Parliamentary Counsel"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://legislation.nt.gov.au/en/LegislationPortal/Acts/By-Title"
   thecolab.allowed_domains: "legislation.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Look up BreastScreen NSW mobile van visits and fixed screening cli
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "health"
   thecolab.source_owner: "Cancer Institute NSW"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.breastscreen.nsw.gov.au/api/search/locations"
   thecolab.allowed_domains: "www.breastscreen.nsw.gov.au,www.cancer.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

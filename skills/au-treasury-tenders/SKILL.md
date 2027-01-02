@@ -3,7 +3,9 @@ name: au-treasury-tenders
 description: "Australian Government Treasury Bond, Indexed Bond and Note tender results since 2020. Find bid counts and amounts, coverage, accepted yields, coupons, weighted average issue yield, amounts allotted and settlement dates by tender number or latest published auction. Excludes syndications and current market prices."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Australian Office of Financial Management"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.aofm.gov.au/data-hub"
   thecolab.allowed_domains: "www.aofm.gov.au"
   thecolab.last_verified: "2026-12-27"

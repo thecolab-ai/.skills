@@ -4,6 +4,9 @@ description: "Look up Invercargill CBD parking in New Zealand. Read council Zone
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.place: "invercargill"
   thecolab.category: "transport"
   thecolab.source_owner: "Invercargill City Council"
   thecolab.source_type: "official"

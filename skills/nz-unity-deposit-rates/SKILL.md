@@ -4,7 +4,9 @@ description: "Look up indicative New Zealand Unity Credit Union savings and term
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Unity Credit Union"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

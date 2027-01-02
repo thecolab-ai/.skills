@@ -4,7 +4,10 @@ description: "Search Wellington’s New Zealand Fringe Festival programme by ven
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Fringe Festival"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

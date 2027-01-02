@@ -4,7 +4,9 @@ description: "Check Australia and New Zealand football standings for A-League Me
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Australian Professional Leagues Company Pty Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

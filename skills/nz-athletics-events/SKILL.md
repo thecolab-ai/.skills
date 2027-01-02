@@ -3,7 +3,9 @@ name: nz-athletics-events
 description: "Find Athletics New Zealand track and field, cross country, road and trail events by date, title, venue or category. Returns calendar times and event links, not start lists, entry status or results."
 license: MIT
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Athletics New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

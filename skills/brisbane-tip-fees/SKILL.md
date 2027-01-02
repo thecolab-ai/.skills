@@ -3,7 +3,10 @@ name: brisbane-tip-fees
 description: "Check Brisbane City Council tip fees for domestic and commercial waste in Queensland, Australia. Returns resource recovery centre prices by vehicle and load, green waste, mattress and polystyrene fees, voucher restrictions and separate DAIA member rates. No quotes."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.brisbane.qld.gov.au/bins-waste-and-recycling/waste-and-recycling-facilities/resource-recovery-centres"
   thecolab.allowed_domains: "www.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

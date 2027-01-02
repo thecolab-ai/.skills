@@ -4,6 +4,8 @@ description: "Read published emergency department average waiting time bands for
 license: MIT
 compatibility: "Requires Python 3.10+, system timezone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
   thecolab.category: "health"
   thecolab.source_owner: "Tasmanian Department of Health"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.tas.gov.au/patients/going-hospital/emergency-departments/emergency-department-waiting-times-tasmanias-public-hospitals"
   thecolab.allowed_domains: "www.health.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

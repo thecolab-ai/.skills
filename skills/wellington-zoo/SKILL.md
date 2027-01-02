@@ -4,7 +4,10 @@ description: "Look up Wellington Zoo in New Zealand for general entry prices, fa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Wellington Zoo"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Look up roadworks by road or suburb in South Australia, including 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
   thecolab.category: "transport"
   thecolab.source_owner: "Department for Infrastructure and Transport, South Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://maps.sa.gov.au/arcgis/rest/services/DPTIExtTransport/TrafficSAOpenData/MapServer/0"
   thecolab.allowed_domains: "maps.sa.gov.au"
   thecolab.last_verified: "2026-12-23"

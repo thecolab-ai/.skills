@@ -4,7 +4,10 @@ description: "Compare New Zealand Mt Hutt and 3 Peak ski season pass price table
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "methven"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "NZSki"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

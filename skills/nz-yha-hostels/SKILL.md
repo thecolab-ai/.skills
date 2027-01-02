@@ -4,7 +4,9 @@ description: "Check New Zealand YHA hostel addresses, reception hours, check-in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "New Zealand Youth Hostel Association"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

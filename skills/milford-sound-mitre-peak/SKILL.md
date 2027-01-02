@@ -4,7 +4,10 @@ description: "Look up Milford Sound cruise times and NZD prices by age in New Ze
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.place: "milford-sound"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Mitre Peak Cruises"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

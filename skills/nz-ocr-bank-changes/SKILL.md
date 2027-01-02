@@ -4,7 +4,9 @@ description: "Read New Zealand FMA OCR pass-through tables for eight banks' floa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Financial Markets Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

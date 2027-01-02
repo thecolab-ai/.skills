@@ -4,6 +4,8 @@ description: "Look up historical Australian drinking water measurements by commu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Australian National University"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://auswaterquality.org/interactive-dashboard"
   thecolab.allowed_domains: "auswaterquality.org"
   thecolab.last_verified: "2026-12-27"

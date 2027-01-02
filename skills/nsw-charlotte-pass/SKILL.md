@@ -4,7 +4,10 @@ description: "Australian ski runs and lifts at Charlotte Pass, NSW. Read the res
 license: MIT
 compatibility: "Requires Python 3.10+ with Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "charlotte-pass"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Charlotte Pass Snow Resort"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://charlottepass.com.au/on-mountain/"
   thecolab.allowed_domains: "charlottepass.com.au"
   thecolab.last_verified: "2026-12-23"

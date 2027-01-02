@@ -3,7 +3,9 @@ name: au-abc-recently-played
 description: "Look up songs recently played on ABC Australia's triple j, Double J or triple j Unearthed. Returns artists, titles, releases and play times for the latest 25 entries. No audio, live stream, regional relay or archive search."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Broadcasting Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://music.abcradio.net.au/api/v1/plays/search.json?station=triplej&limit=25"
   thecolab.allowed_domains: "music.abcradio.net.au"
   thecolab.last_verified: "2026-12-27"

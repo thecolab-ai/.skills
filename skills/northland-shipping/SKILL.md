@@ -4,6 +4,9 @@ description: "Check Northport's Whangārei Harbour shipping schedule in New Zeal
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "whangarei"
   thecolab.category: "transport"
   thecolab.source_owner: "Northport Ltd"
   thecolab.source_type: "commercial"

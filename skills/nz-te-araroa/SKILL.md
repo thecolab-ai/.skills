@@ -4,7 +4,9 @@ description: "Look up New Zealand Te Araroa trail alerts, closures, detours and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Te Araroa Trust"
   thecolab.source_type: "community"
   thecolab.auth: "none"

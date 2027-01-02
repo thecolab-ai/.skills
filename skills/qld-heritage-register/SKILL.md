@@ -4,7 +4,9 @@ description: "Search the Queensland Heritage Register export in Australia by pla
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "heritage"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Queensland Government, Environment, Tourism, Science and Innovation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/the-queensland-heritage-register"
   thecolab.allowed_domains: "www.data.qld.gov.au,data.des.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

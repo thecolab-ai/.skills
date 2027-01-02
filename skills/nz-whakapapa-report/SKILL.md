@@ -4,7 +4,10 @@ description: "Read Whakapapa’s latest summer mountain report in New Zealand fo
 license: MIT
 compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "ruapehu"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Whakapapa"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

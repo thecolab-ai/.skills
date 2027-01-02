@@ -4,7 +4,9 @@ description: "Search New Zealand Hawke’s Bay Trails notices for cycle trail cl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "outdoors"
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Hawke's Bay Regional Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

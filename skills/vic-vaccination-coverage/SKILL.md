@@ -3,6 +3,8 @@ name: vic-vaccination-coverage
 description: "Look up Victoria, Australia’s published rolling annual childhood vaccination percentages by age cohort and vaccine for research. Includes whole population and Aboriginal and Torres Strait Islander figures. Historical periods only. No individual records, schedule advice or local-area estimates."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "health"
   thecolab.source_owner: "Victorian Department of Health"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.vic.gov.au/immunisation/vaccination-coverage-rates-for-victoria"
   thecolab.allowed_domains: "www.health.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

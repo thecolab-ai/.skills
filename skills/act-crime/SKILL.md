@@ -4,7 +4,9 @@ description: "Look up ACT Policing monthly reported offences and other activitie
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-safety"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "ACT Policing"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://police.act.gov.au/crime-statistics"
   thecolab.allowed_domains: "police.act.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Check NSW, Australia selective high school Year 7 and opportunity 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "education"
   thecolab.source_owner: "NSW Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://education.nsw.gov.au/schooling/parents-and-carers/choosing-a-school-setting/selective-high-schools/application-process"
   thecolab.allowed_domains: "education.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

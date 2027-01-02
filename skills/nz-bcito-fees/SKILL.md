@@ -4,6 +4,8 @@ description: "Look up BCITO New Zealand construction apprenticeship fees by trad
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "BCITO Limited"
   thecolab.source_type: "official"

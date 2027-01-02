@@ -4,6 +4,8 @@ description: "Look up Golden Bay Air seasonal flight timetables, fares and bagga
 license: MIT
 compatibility: "Requires Python 3.10+ with network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "west-coast,tasman,nelson,wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Golden Bay Air Limited"
   thecolab.source_type: "commercial"

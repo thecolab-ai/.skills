@@ -4,7 +4,9 @@ description: "Australian sailing results for the 2024 and 2025 Rolex Sydney Hoba
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "nsw,tas"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Cruising Yacht Club of Australia"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://feeds.cycaracing.com/v2/races/185"
   thecolab.allowed_domains: "feeds.cycaracing.com"
   thecolab.last_verified: "2026-12-23"

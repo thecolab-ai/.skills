@@ -4,7 +4,9 @@ description: "Check Hunter Water's current dam and sandbed storage levels in the
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Hunter Water Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://api-waterstorage.hunterwater.com.au/api/samples"
   thecolab.allowed_domains: "api-waterstorage.hunterwater.com.au,waterstorage.hunterwater.com.au,www.hunterwater.com.au"
   thecolab.last_verified: "2026-12-23"

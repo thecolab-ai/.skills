@@ -4,7 +4,9 @@ description: "Look up Festool Australia redemption listings by tool name or item
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney time zone data and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Festool Australia"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.festool.com.au/promotions/redemptions.html"
   thecolab.allowed_domains: "www.festool.com.au"
   thecolab.last_verified: "2026-12-27"

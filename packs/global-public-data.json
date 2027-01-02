@@ -1,0 +1,17 @@
+{
+  "schema_version": "1",
+  "name": "global-public-data",
+  "description": "Public, read-only sources outside New Zealand and Australia.",
+  "default": false,
+  "skill_count": 8,
+  "skills": [
+    "belib-ev-live",
+    "berlin-starkregen-wfs",
+    "bkg-starkregen-wms",
+    "dft-pedal-cycle-factsheet",
+    "open-food-facts",
+    "osm-notes",
+    "paris-road-counters",
+    "us-ntd-safety"
+  ]
+}

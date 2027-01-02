@@ -4,7 +4,10 @@ description: "Find Dunedin, New Zealand public toilets by street or reserve, wit
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Dunedin City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

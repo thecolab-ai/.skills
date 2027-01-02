@@ -3,7 +3,9 @@ name: au-product-recalls
 description: "Find Australian consumer product recalls by brand, model or keyword and read ACCC product descriptions, hazards and recall links. Covers the Product Safety Australia RSS search window only. Excludes food and medicine registers."
 license: MIT
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Australian Competition and Consumer Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.productsafety.gov.au/recalls"
   thecolab.allowed_domains: "www.productsafety.gov.au"
   thecolab.last_verified: "2026-12-23"

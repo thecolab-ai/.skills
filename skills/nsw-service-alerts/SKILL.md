@@ -3,6 +3,8 @@ name: nsw-service-alerts
 description: "Read NSW public transport service changes, stop closures and trackwork notices in Australia by route number or place for personal trip planning. Includes affected lines, stops and validity periods. No live arrival or cancellation guarantees."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transportnsw.info/alerts"
   thecolab.allowed_domains: "transportnsw.info"
   thecolab.last_verified: "2026-12-23"

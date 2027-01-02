@@ -3,6 +3,8 @@ name: au-aged-care-homes
 description: "Find Australian residential aged care homes and operational beds by suburb, postcode, local government area, home or registered provider in the 30 June 2026 national stocktake. Historical Residential Care records only. No vacancies, present availability, star ratings or home care branches."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Department of Health, Disability and Ageing via AIHW GEN"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.gen-agedcaredata.gov.au/resources/access-data/2026/october/list-of-aged-care-homes-and-branches-30-june-2026"
   thecolab.allowed_domains: "www.gen-agedcaredata.gov.au"
   thecolab.last_verified: "2026-12-27"

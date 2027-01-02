@@ -26,6 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -53,8 +54,16 @@ jobs:
           COLAB_SMOKE_USE_BROWSER: "1"
           SMOKE_SUMMARY: ${{ runner.temp }}/smoke-summary-${{ github.run_id }}.json
         run: |
+          # Nightly, manual and shared runtime changes still run the full suite.
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && git diff --quiet \
+              -I '^    "thecolab\.\(country\|region\)",$' \
+              -I '^    "\(au\|global\)-\(public-data\|commercial-web\)",$' \
+              "${{ github.event.before }}" HEAD -- lib/; then
+            args=(--changed-from "${{ github.event.before }}")
+          fi
           smoke_status=0
-          bash scripts/run_all_smoke.sh --summary-json > "$SMOKE_SUMMARY" || smoke_status=$?
+          bash scripts/run_all_smoke.sh "${args[@]}" --summary-json > "$SMOKE_SUMMARY" || smoke_status=$?
           python3 - "$SMOKE_SUMMARY" <<'PY'
           import json, sys
           from pathlib import Path

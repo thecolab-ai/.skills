@@ -4,7 +4,9 @@ description: "Query homes.co.nz NZ residential property estimates (HomesEstimate
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Homes.co.nz"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

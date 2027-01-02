@@ -4,7 +4,9 @@ description: "Look up basic land facts at a New Zealand point: national soil dra
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Manaaki Whenua, Ministry for the Environment and LINZ"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

@@ -3,7 +3,10 @@ name: wellington-moore-wilsons
 description: "Look up Moore Wilson's Wellington and Wairarapa, New Zealand online collections, product prices in NZD, pack sizes and unit price labels. Use for listed online prices only, without store inventory or trade pricing."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Moore Wilson's"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

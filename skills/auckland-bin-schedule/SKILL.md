@@ -4,7 +4,10 @@ description: "Query Auckland Council rubbish, recycling, and food scraps collect
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Auckland Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

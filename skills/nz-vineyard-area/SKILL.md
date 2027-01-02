@@ -4,6 +4,8 @@ description: "Look up New Zealand Winegrowers' latest national vineyard snapshot
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "farming"
   thecolab.source_owner: "New Zealand Winegrowers"
   thecolab.source_type: "community"

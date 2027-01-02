@@ -4,7 +4,10 @@ description: "Look up Waterworld and Gallagher Aquatic Centre prices in Hamilton
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Hamilton City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

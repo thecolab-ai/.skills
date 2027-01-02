@@ -4,6 +4,8 @@ description: "Search New Zealand Marsden Fund research awards for 2024–2026 by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Royal Society Te Apārangi"
   thecolab.source_type: "official"

@@ -3,6 +3,9 @@ name: brisbane-airtrain
 description: "Read Brisbane Airtrain first and last departures and intervals in Queensland, Australia for weekdays, weekends and public holidays together with operator track works and station notices. No live running, individual station timetable, fares or booking."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
   thecolab.category: "transport"
   thecolab.source_owner: "Airtrain Citylink Limited"
   thecolab.source_type: "commercial"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.airtrain.com.au/travel-info/frequency-and-hours/"
   thecolab.allowed_domains: "www.airtrain.com.au"
   thecolab.last_verified: "2026-12-27"

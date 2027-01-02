@@ -4,7 +4,9 @@ description: "Look up Queensland, Australia mining lease applications and grants
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Queensland Department of Natural Resources and Mines, Manufacturing and Regional and Rural Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Economy/MinesPermitsCurrent/MapServer"
   thecolab.allowed_domains: "spatial-gis.information.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

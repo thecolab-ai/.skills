@@ -4,7 +4,10 @@ description: "Look up weekly Waitai Gym group fitness and aqua classes in Hamilt
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Hamilton City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

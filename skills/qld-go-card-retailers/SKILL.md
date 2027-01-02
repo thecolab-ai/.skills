@@ -3,6 +3,8 @@ name: qld-go-card-retailers
 description: "Find go card retailers listed by Translink for buying, top-ups, refunds and expiry changes in a small South East Queensland map area. No account access, transactions, stock, hours or go explore card support."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Translink, Queensland Department of Transport and Main Roads"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://app.translink.com.au/tickets-and-fares/go-card/locations"
   thecolab.allowed_domains: "app.translink.com.au"
   thecolab.last_verified: "2026-12-23"

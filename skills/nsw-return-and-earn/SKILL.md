@@ -3,7 +3,9 @@ name: nsw-return-and-earn
 description: "Find NSW Return and Earn container recycling locations in Australia by postcode or text in a name or address. Check regular hours, dated exceptions, closure notices, services and voucher options. No live machine status or open-now claims."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NSW Return and Earn"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://returnandearn.org.au/map"
   thecolab.allowed_domains: "returnandearn.org.au"
   thecolab.last_verified: "2026-12-27"

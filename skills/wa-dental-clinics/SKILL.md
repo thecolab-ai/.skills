@@ -3,6 +3,8 @@ name: wa-dental-clinics
 description: "Find Western Australian public general or school dental clinics near a WA suburb or postcode, including phone numbers, street addresses and mobile visit notes. No appointment availability, eligibility checks or current van locations."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
   thecolab.category: "health"
   thecolab.source_owner: "Dental Health Services, Government of Western Australia"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.dental.wa.gov.au/Find-a-Clinic/"
   thecolab.allowed_domains: "www.dental.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Queensland, Australia Cruise Whitsundays Resort Connections ferry 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access and Brisbane time zone data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Cruise Whitsundays"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.cruisewhitsundays.com/island-transfers-timetable/current/"
   thecolab.allowed_domains: "www.cruisewhitsundays.com"
   thecolab.last_verified: "2026-12-23"

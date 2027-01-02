@@ -4,7 +4,9 @@ description: "Find consented water takes (water permits, bores and river takes) 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty,canterbury,northland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Waikato, Bay of Plenty, Canterbury and Northland regional councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

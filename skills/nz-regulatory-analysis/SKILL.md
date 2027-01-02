@@ -4,7 +4,9 @@ description: "Use when finding or inspecting current official New Zealand Regula
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live official publication pages"
 metadata:
-  thecolab.category: "government-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Ministry for Regulation and Ministry for the Environment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

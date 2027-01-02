@@ -4,7 +4,10 @@ description: "Search Braziers residential rentals in Christchurch, New Zealand b
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Braziers"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

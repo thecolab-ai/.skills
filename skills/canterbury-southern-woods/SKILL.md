@@ -4,7 +4,9 @@ description: "Search Southern Woods Tree Nursery near Christchurch, New Zealand 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Southern Woods Tree Nursery"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

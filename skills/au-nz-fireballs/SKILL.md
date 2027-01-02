@@ -4,7 +4,9 @@ description: "Look up historical bright meteor (fireball or bolide) detections a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "science"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NASA/JPL Center for Near Earth Object Studies"
   thecolab.source_type: "official"
   thecolab.auth: "none"

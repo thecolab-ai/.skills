@@ -4,7 +4,9 @@ description: "Find New Zealand gallery exhibitions by region, artist or title in
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Art News New Zealand Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

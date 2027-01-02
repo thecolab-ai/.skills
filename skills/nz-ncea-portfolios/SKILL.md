@@ -4,6 +4,8 @@ description: "Look up NZQA's final 2027 dates for New Zealand schools to submit 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "New Zealand Qualifications Authority"
   thecolab.source_type: "official"

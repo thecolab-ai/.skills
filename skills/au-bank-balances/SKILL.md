@@ -3,7 +3,9 @@ name: au-bank-balances
 description: "Australian banks’ aggregate loan and deposit balances in the latest APRA monthly statistics. Search an institution for household deposits, owner-occupied and investment housing, credit cards and other sectors on Australian books. No personal balances, rates or group accounts."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Prudential Regulation Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.apra.gov.au/news-and-publications/monthly-authorised-deposit-taking-institution-statistics"
   thecolab.allowed_domains: "www.apra.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "Query official New Zealand CAP emergency alerts by location, regio
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergency"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "National Emergency Management Agency and MetService"
   thecolab.source_type: "official"
   thecolab.auth: "none"

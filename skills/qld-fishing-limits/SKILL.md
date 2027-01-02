@@ -4,7 +4,9 @@ description: "Look up Queensland, Australia recreational fishing size and posses
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "State of Queensland"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing/rules/limits-tidal"
   thecolab.allowed_domains: "www.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Find current and upcoming application windows in the NSW Governmen
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "NSW Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.nsw.gov.au/grants-and-funding"
   thecolab.allowed_domains: "www.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

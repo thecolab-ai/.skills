@@ -4,7 +4,9 @@ description: "Look up New Zealand small-area socioeconomic deprivation (NZDep202
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "University of Otago"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up Australian services exports or imports with New Zealand an
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney time zone data and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/economy/international-trade/international-trade-supplementary-information-calendar-year/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

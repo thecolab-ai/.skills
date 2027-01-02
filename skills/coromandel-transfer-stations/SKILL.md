@@ -4,7 +4,10 @@ description: "Find Thames-Coromandel District refuse and recycling transfer stat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "thames-coromandel"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Thames-Coromandel District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

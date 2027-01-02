@@ -4,7 +4,9 @@ description: "Look up New Zealand KiwiGas LPG refill and cylinder purchase price
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "KiwiGas"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

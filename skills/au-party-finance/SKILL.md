@@ -4,6 +4,8 @@ description: "Look up Australian political party and branch annual returns by fi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transparency.aec.gov.au/Download"
   thecolab.allowed_domains: "transparency.aec.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,10 @@ description: "Compare New Zealand Tongariro Alpine Crossing shuttle times from N
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "manawatu-whanganui"
+  thecolab.place: "ruapehu"
+  thecolab.category: "transport"
   thecolab.source_owner: "Ruapehu Mountain Transport"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

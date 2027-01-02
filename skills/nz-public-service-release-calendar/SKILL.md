@@ -4,6 +4,8 @@ description: "Look up when New Zealand's Public Service Commission plans to publ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Public Service Commission Te Kawa Mataaho"
   thecolab.source_type: "official"

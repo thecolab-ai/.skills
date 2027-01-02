@@ -4,7 +4,10 @@ description: "Check Kai Iwi Lakes camping fees by age and power option at Pine B
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "kaipara"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Kaipara District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

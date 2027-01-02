@@ -3,7 +3,10 @@ name: nz-air-force-museum-aircraft
 description: "Search aircraft at the Air Force Museum of New Zealand in Wigram, Christchurch. Read the museum’s published serial numbers, specifications and display notes for a chosen aircraft. No live display guarantee or civil register."
 license: MIT
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Air Force Museum of New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

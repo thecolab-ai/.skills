@@ -4,7 +4,9 @@ description: "Look up Citizens Advice Bureau branches and satellite clinics in N
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Citizens Advice Bureaux New Zealand"
   thecolab.source_type: "community"
   thecolab.auth: "none"

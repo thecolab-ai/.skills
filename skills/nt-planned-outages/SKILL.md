@@ -4,7 +4,9 @@ description: "Look up Northern Territory planned outages and maintenance by subu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Power and Water Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.powerwater.com.au/customers/outages"
   thecolab.allowed_domains: "www.powerwater.com.au"
   thecolab.last_verified: "2026-12-23"

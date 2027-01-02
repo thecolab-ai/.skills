@@ -4,7 +4,9 @@ description: "Check Fruit Guys New Zealand home and office fruit box prices, GST
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Fruit Guys NZ Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

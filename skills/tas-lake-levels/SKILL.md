@@ -4,7 +4,9 @@ description: "Look up Hydro Tasmania lake levels across Tasmania, Australia. Fin
 license: MIT
 compatibility: "Requires Python 3.10+, system timezone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Hydro Tasmania"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.hydro.com.au/water/water-information"
   thecolab.allowed_domains: "www.hydro.com.au"
   thecolab.last_verified: "2026-12-23"

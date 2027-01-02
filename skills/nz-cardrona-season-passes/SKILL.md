@@ -4,7 +4,10 @@ description: "Check New Zealand winter season pass prices at Cardrona and Treble
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "cardrona"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Cardrona and Treble Cone"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

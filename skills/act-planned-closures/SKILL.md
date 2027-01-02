@@ -4,6 +4,9 @@ description: "Search Canberra, Australian Capital Territory planned road and foo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport Canberra and City Services - Roads ACT"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/E5n4f1VY84i0xSjy/arcgis/rest/services/Road_Closures_public_view_HISTORICAL/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com"
   thecolab.last_verified: "2026-12-23"

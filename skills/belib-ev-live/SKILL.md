@@ -4,6 +4,8 @@ description: "Look up live Belib electric-vehicle charge-point availability in P
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data. Python standard library only."
 metadata:
+  thecolab.country: "global"
+  thecolab.region: "none"
   thecolab.category: "transport"
   thecolab.source_owner: "Direction de la Voirie et des Déplacements - Ville de Paris"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://parisdata.opendatasoft.com/explore/dataset/belib-points-de-recharge-pour-vehicules-electriques-disponibilite-temps-reel/"
   thecolab.allowed_domains: "parisdata.opendatasoft.com"
   thecolab.last_verified: "2026-10-11"

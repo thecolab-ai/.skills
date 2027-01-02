@@ -4,7 +4,10 @@ description: "Look up nitrate levels in Waimakariri council drinking water (nort
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "waimakariri"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Waimakariri District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

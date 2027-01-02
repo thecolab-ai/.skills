@@ -4,7 +4,10 @@ description: "Find upcoming shows at the Isaac Theatre Royal in Christchurch, Ne
 license: MIT
 compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Isaac Theatre Royal"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

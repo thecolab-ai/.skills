@@ -4,6 +4,8 @@ description: "Look up Nelson and Tasman eBus fares in New Zealand on routes 1 to
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,tasman"
   thecolab.category: "transport"
   thecolab.source_owner: "eBus Nelson Tasman"
   thecolab.source_type: "official"

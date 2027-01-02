@@ -4,7 +4,10 @@ description: "Look up Sky Tower admission and annual pass prices and benefits, a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "SkyCity Auckland"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

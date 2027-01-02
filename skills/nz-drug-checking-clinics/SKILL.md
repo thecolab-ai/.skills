@@ -4,6 +4,8 @@ description: "Find dated drug checking clinics and festival sessions on The Leve
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "NZ Drug Foundation"
   thecolab.source_type: "community"

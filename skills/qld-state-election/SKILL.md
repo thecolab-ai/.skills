@@ -4,6 +4,8 @@ description: "Look up a Queensland, Australia electoral district at the 26 Octob
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "government"
   thecolab.source_owner: "Electoral Commission of Queensland"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://resultsdata.elections.qld.gov.au/SGE2024-declared_candidates.json"
   thecolab.allowed_domains: "resultsdata.elections.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

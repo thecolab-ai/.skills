@@ -4,7 +4,9 @@ description: "Find New Zealand pub quiz nights by region, weekday, venue or subu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Believe It Or Not (Sky Network Television)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

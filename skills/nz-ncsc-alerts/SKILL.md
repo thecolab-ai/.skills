@@ -4,7 +4,9 @@ description: "Cyber security alerts from New Zealand's National Cyber Security C
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "National Cyber Security Centre (NCSC), Government Communications Security Bureau"
   thecolab.source_type: "official"
   thecolab.auth: "none"

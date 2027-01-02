@@ -4,7 +4,9 @@ description: "Look up Northern Territory, Australia magpie goose and waterfowl s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "outdoors"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nt.gov.au/leisure/hunting-and-shooting/magpie-geese-and-waterfowl/magpie-geese-and-waterfowl-season-dates"
   thecolab.allowed_domains: "nt.gov.au"
   thecolab.last_verified: "2026-12-27"

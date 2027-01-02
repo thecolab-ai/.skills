@@ -4,7 +4,9 @@ description: "New Zealand weather: point forecasts (temperature, rain, wind, wav
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "MetOcean Solutions"
   thecolab.source_type: "official"
   thecolab.auth: "api-key"

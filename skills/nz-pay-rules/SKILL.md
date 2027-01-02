@@ -4,7 +4,9 @@ description: "Look up New Zealand's official pay and tax rates with their start 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Employment New Zealand and Inland Revenue"
   thecolab.source_type: "official"
   thecolab.auth: "none"

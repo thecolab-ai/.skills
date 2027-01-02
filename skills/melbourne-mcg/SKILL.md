@@ -4,7 +4,10 @@ description: "Look up Melbourne Cricket Ground (MCG), Australia match dates, sta
 license: MIT
 compatibility: "Requires Python 3.10+ with Australia/Melbourne timezone data and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Melbourne Cricket Ground"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.mcg.org.au/events"
   thecolab.allowed_domains: "www.mcg.org.au"
   thecolab.last_verified: "2026-12-23"

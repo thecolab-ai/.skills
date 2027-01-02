@@ -4,6 +4,8 @@ description: "How many serious harm events (adverse events) were reported by New
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Health Quality and Safety Commission"
   thecolab.source_type: "official"

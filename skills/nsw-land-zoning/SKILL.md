@@ -4,7 +4,9 @@ description: "Look up New South Wales land zoning in Australia at a point or in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "NSW Department of Planning, Housing and Infrastructure"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Planning/EPI_Primary_Planning_Layers/MapServer/2"
   thecolab.allowed_domains: "mapprod3.environment.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

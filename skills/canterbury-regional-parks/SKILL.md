@@ -4,7 +4,9 @@ description: "Find Environment Canterbury regional park notices in New Zealand b
 license: MIT
 compatibility: "Requires Python 3.10+ with Pacific/Auckland zone data and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Environment Canterbury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

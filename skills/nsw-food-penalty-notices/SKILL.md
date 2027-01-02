@@ -3,7 +3,9 @@ name: nsw-food-penalty-notices
 description: "Search the NSW Food Authority penalty notice register in Australia by trading name, suburb or council. Read alleged offence details and penalty amounts by notice number. Excludes prosecutions, inspections and current hygiene ratings."
 license: MIT
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "NSW Food Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.foodauthority.nsw.gov.au/offences/penalty-notices"
   thecolab.allowed_domains: "www.foodauthority.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

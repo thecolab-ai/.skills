@@ -4,7 +4,9 @@ description: "Check New Zealand avocado box prices from The Avo Tree. Find Hass,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "The Avo Tree Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

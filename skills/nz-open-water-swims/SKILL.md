@@ -3,7 +3,9 @@ name: nz-open-water-swims
 description: "Find open water swims across New Zealand by race name, location or month in the Ocean Swims NZ calendar. Includes published distances and backup dates. Excludes results, registrations and safety or cancellation advice."
 license: MIT
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Ocean Swims NZ"
   thecolab.source_type: "community"
   thecolab.auth: "none"

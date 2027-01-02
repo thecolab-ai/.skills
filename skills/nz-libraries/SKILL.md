@@ -4,7 +4,9 @@ description: "Search New Zealand public library catalogues for a book, see which
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,canterbury,waikato,otago,bay-of-plenty"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Participating New Zealand public libraries"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

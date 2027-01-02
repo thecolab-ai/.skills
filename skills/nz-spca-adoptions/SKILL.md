@@ -4,7 +4,9 @@ description: "Find cats, kittens, dogs, puppies, small animals and farm animals 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "RNZSPCA"
   thecolab.source_type: "community"
   thecolab.auth: "none"

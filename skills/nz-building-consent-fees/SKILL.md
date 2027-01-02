@@ -4,7 +4,9 @@ description: "Read New Zealand building consent and inspection fee schedules for
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Whangārei and Horowhenua District Councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

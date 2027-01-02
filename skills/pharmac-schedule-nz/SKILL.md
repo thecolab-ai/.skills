@@ -4,6 +4,8 @@ description: "Query official Pharmac Schedule funding, subsidy, restriction and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Pharmac"
   thecolab.source_type: "official"

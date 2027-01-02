@@ -4,6 +4,8 @@ description: "Look up final local election results for Greater Wellington Region
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington,manawatu-whanganui"
   thecolab.category: "government"
   thecolab.source_owner: "Greater Wellington Regional Council and Palmerston North City Council"
   thecolab.source_type: "official"

@@ -4,6 +4,8 @@ description: "Look up New Zealand Bay of Plenty airport parking prices at Tauran
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty"
   thecolab.category: "transport"
   thecolab.source_owner: "Tauranga City Council and Rotorua Airport"
   thecolab.source_type: "mixed"

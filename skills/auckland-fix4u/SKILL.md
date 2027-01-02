@@ -4,7 +4,10 @@ description: "Look up dated FIX4U Auckland, New Zealand phone and tablet repair 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "FIX4U"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: nz-caltex
 description: "Look up Caltex truck stops and service stations in New Zealand by town, map area or facilities such as LPG vehicle filling, bottle swaps, AdBlue, trailer hire and car washes. Returns phone numbers, fuel types, weekly hours and closure notices. No prices or live availability."
 license: MIT
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Z Energy Limited (Caltex NZ)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: au-overseas-travel
 description: "Australian short-term overseas travel statistics. Look up ABS top ten visitor countries of residence by Australian state of stay or top ten destinations of returning Australian residents nationally, including same-month comparisons. Counts trips only. No visa, migration or flight data."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/industry/tourism-and-transport/overseas-arrivals-and-departures-australia/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

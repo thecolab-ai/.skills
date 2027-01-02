@@ -4,7 +4,10 @@ description: "Read New Zealand Whangārei District Council’s dated Whau Valley
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "whangarei"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Whangarei District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

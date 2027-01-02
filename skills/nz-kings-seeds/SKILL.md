@@ -4,7 +4,9 @@ description: "Look up Kings Seeds New Zealand retail seed packet prices, SKUs, p
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Kings Seeds (NZ) Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

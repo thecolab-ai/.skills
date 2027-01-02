@@ -4,6 +4,9 @@ description: "Check University of Auckland academic dates in New Zealand by term
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "education"
   thecolab.source_owner: "University of Auckland"
   thecolab.source_type: "official"

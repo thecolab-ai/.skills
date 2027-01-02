@@ -4,7 +4,9 @@ description: "Find dogs listed for adoption by Domestic Animal Services in Canbe
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney time zone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "ACT Government, Domestic Animal Services"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.cityservices.act.gov.au/pets-and-wildlife/dogs/adopt"
   thecolab.allowed_domains: "www.cityservices.act.gov.au"
   thecolab.last_verified: "2026-12-27"

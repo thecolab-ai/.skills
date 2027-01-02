@@ -4,7 +4,10 @@ description: "Read online seafood prices, minimum weights, packs and Out of Stoc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Sanford and Sons"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

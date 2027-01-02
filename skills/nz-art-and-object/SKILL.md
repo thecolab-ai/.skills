@@ -3,7 +3,9 @@ name: nz-art-and-object
 description: "Search Art+Object’s New Zealand auction archive by year or title. Read a sale page for lot numbers, artists, titles and separately labelled NZ dollar estimates or prices realised. No bidding or valuation."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Art+Object"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

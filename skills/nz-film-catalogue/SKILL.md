@@ -4,7 +4,9 @@ description: "Search the New Zealand Film Commission filmography for features, s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Film Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

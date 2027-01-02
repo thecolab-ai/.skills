@@ -4,6 +4,8 @@ description: "Look up Sea Swift freight schedules in northern Australia for Torr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld,nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Sea Swift"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.seaswift.com.au/schedules/"
   thecolab.allowed_domains: "www.seaswift.com.au"
   thecolab.last_verified: "2026-12-23"

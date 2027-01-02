@@ -4,7 +4,10 @@ description: "Look up Tauranga City Council public boat ramp locations in New Ze
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "outdoors"
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty"
+  thecolab.place: "tauranga"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Tauranga City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Look up Australian postcodes by suburb or locality and state, or l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Matthew Proctor"
   thecolab.source_type: "community"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.matthewproctor.com/australian_postcodes"
   thecolab.allowed_domains: "www.matthewproctor.com"
   thecolab.last_verified: "2026-12-27"

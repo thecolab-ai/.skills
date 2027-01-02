@@ -4,7 +4,9 @@ description: "Read The Old Ghost Road on New Zealand’s West Coast by hut or tr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "west-coast,tasman"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Mōkihinui-Lyell Backcountry Trust"
   thecolab.source_type: "community"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Check Spirit of Tasmania ferry sailings between Geelong and Devonp
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic,tas"
   thecolab.category: "transport"
   thecolab.source_owner: "TT-Line Company Pty Ltd"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.spiritoftasmania.com.au/sailing-information/sailing-schedule/"
   thecolab.allowed_domains: "www.spiritoftasmania.com.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,6 +3,8 @@ name: nz-aa-wof-prices
 description: "Look up AA Warrant of Fitness (WoF) fees in New Zealand for members and non-members, light vehicles, trailers and motorcycles, including reinspection charges, the Wānaka premium and drive-in or bookable branches. No appointments, specific quotes or vehicle eligibility."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "New Zealand Automobile Association"
   thecolab.source_type: "commercial"

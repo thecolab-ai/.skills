@@ -4,6 +4,9 @@ description: "Check Dunedin City Council parking building and off-street car par
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
   thecolab.category: "transport"
   thecolab.source_owner: "Dunedin City Council"
   thecolab.source_type: "official"

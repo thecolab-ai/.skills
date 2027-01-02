@@ -4,7 +4,9 @@ description: "Find New Zealand poultry supply prices at Chook Manor. Check chick
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Chook Manor Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

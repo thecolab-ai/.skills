@@ -4,7 +4,9 @@ description: "Look up Australian SuperStream USIs and published contribution res
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Business Register, Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://superfundlookup.gov.au/Tools/DownloadUsiList"
   thecolab.allowed_domains: "superfundlookup.gov.au"
   thecolab.last_verified: "2026-12-27"

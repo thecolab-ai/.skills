@@ -22,7 +22,8 @@ class ChangedSkillsTests(unittest.TestCase):
             labels = old.replace("nz-", "au-").replace(
                 "retail", "shopping-and-food\n  thecolab.country: au\n  thecolab.region: qld\n  thecolab.place: cairns"
             )
-            changed = {"labels": labels, "code": labels, "trust": labels.replace("public-data", "commercial-web"),
+            changed = {"labels": labels, "global": labels.replace("au-public", "global-public"),
+                       "code": labels, "trust": labels.replace("public-data", "commercial-web"),
                        "access": labels.replace("none", "mixed"), "instructions": labels.replace("body", "other"),
                        "trigger": labels.replace("read", "write"), "new": labels}
             for name in changed:
@@ -39,4 +40,4 @@ class ChangedSkillsTests(unittest.TestCase):
             Path(tmp, "skills/code/cli.py").touch()
             git("add", ".")
             git("commit", "-m", "head")
-            self.assertEqual(runner.changed_skills("HEAD^"), sorted(changed.keys() - {"labels"}))
+            self.assertEqual(runner.changed_skills("HEAD^"), sorted(changed.keys() - {"labels", "global"}))

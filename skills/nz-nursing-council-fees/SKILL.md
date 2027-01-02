@@ -4,6 +4,8 @@ description: "Look up Nursing Council of New Zealand fees for annual practising 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Nursing Council of New Zealand"
   thecolab.source_type: "official"

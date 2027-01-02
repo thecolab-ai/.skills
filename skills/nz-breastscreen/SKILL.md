@@ -4,6 +4,8 @@ description: "Look up BreastScreen Aotearoa mobile mammography visits by town or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Health New Zealand | Te Whatu Ora"
   thecolab.source_type: "official"

@@ -3,7 +3,9 @@ name: nz-2-cheap-cars
 description: "Search advertised used cars at 2 Cheap Cars dealerships in New Zealand by make, model, location or maximum advertised price. See NZD prices, on-road cost wording, mileage, specifications and listing links. No stock confirmation, finance or drive-away totals."
 license: MIT
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "2 Cheap Cars"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

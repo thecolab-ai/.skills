@@ -4,6 +4,8 @@ description: "Find council meeting dates, agendas, attachments and minutes for O
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic"
   thecolab.category: "government"
   thecolab.source_owner: "Orange, Georges River and Whitehorse councils via InfoCouncil"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://orange.infocouncil.biz/"
   thecolab.allowed_domains: "orange.infocouncil.biz,georgesriver.infocouncil.biz,whitehorse.infocouncil.biz"
   thecolab.last_verified: "2026-12-23"

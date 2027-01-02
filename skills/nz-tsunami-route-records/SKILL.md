@@ -4,7 +4,9 @@ description: "Look up council map records of tsunami evacuation routes in Christ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,gisborne"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Christchurch City Council and Gisborne District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

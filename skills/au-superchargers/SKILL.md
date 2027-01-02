@@ -4,6 +4,8 @@ description: "Find Australian Tesla Supercharger sites listed open on Supercharg
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Supercharge.info"
   thecolab.source_type: "community"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://supercharge.info/service/supercharge/allSites"
   thecolab.allowed_domains: "supercharge.info"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Query keyless NZ cycling near-miss and collision reports and fixed
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "BikeMaps.org; NZ Transport Agency Waka Kotahi; New Zealand Police; Auckland Transport"
   thecolab.source_type: "mixed"

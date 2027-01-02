@@ -4,6 +4,8 @@ description: "Look up public transport fares and caps on the New South Wales Opa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transportnsw.info/tickets-fares/fares/adult-opal-fares"
   thecolab.allowed_domains: "transportnsw.info"
   thecolab.last_verified: "2026-12-23"

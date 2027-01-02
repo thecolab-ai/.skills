@@ -3,6 +3,8 @@ name: nz-massey-tuition
 description: "Look up Massey University, New Zealand domestic or international tuition fee estimates by qualification, including table year, full-time study load and exceptions. No individual course fees or eligibility decisions."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Massey University"
   thecolab.source_type: "official"

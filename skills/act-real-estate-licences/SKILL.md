@@ -4,7 +4,9 @@ description: "Look up ACT real estate agent licence and assistant agent registra
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Access Canberra"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/d/rggi-3jr9"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-23"

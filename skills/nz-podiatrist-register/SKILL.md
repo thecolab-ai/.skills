@@ -4,7 +4,9 @@ description: "Check a New Zealand podiatrist on the Podiatrists Board public reg
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Podiatrists Board"
   thecolab.source_type: "official"
   thecolab.auth: "none"

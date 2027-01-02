@@ -4,6 +4,8 @@ description: "Find New Zealand Plunket clinics, drop-ins, playgroups and parent 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Whānau Āwhina Plunket"
   thecolab.source_type: "community"

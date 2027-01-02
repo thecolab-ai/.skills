@@ -3,7 +3,9 @@ name: au-westpac-products
 description: "Look up Westpac Australia Open Banking products, including savings accounts, term deposits, home loans and credit cards. Retrieve published product IDs, rates, fee schedules, tiers, eligibility and disclosure links. Excludes Westpac NZ, personal accounts, tailored quotes and recommendations."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Westpac Banking Corporation"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://digital-api.westpac.com.au/cds-au/v1/banking/products"
   thecolab.allowed_domains: "digital-api.westpac.com.au,www.westpac.com.au"
   thecolab.last_verified: "2026-12-23"

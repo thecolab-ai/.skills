@@ -4,6 +4,8 @@ description: "Query NZ ferry schedules, fare snapshots, and service alerts: Cook
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,marlborough"
   thecolab.category: "transport"
   thecolab.source_owner: "Participating New Zealand ferry operators"
   thecolab.source_type: "mixed"

@@ -4,7 +4,9 @@ description: "Check monthly counts of Australian companies first entering extern
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Securities and Investments Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.asic.gov.au/about-asic/corporate-publications/statistics/insolvency-statistics"
   thecolab.allowed_domains: "www.asic.gov.au,download.asic.gov.au"
   thecolab.last_verified: "2026-12-27"

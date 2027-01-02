@@ -4,7 +4,9 @@ description: "Compare New Zealand and overseas student loan borrower counts, nom
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "education"
   thecolab.source_owner: "Inland Revenue"
   thecolab.source_type: "official"
   thecolab.auth: "none"

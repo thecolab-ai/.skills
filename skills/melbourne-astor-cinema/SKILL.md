@@ -4,7 +4,10 @@ description: "Check Astor Theatre cinema sessions in St Kilda, Melbourne, Austra
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne timezone data and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "The Astor Theatre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.astortheatre.net.au/?feed=astor-calendar"
   thecolab.allowed_domains: "www.astortheatre.net.au"
   thecolab.last_verified: "2026-12-23"

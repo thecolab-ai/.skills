@@ -4,7 +4,9 @@ description: "Which introduced plants, animals, fungi and seaweeds are recorded 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "IUCN SSC Invasive Species Specialist Group (GRIIS) via GBIF"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

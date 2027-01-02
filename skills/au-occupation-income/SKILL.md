@@ -3,7 +3,9 @@ name: au-occupation-income
 description: "Australian average and median salary or wages, taxable income and total income for an occupation code or job title, nationally and by sex. Fixed ATO 2023–24 return statistics. No current pay, individual salaries or state breakdown."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/dataset/faea4485-f407-457d-97f8-3f0822ccd654/resource/3286e287-ee87-4be4-87b2-56c5c6602009/download/ts24individual15occupationsex.xlsx"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

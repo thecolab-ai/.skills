@@ -3,6 +3,8 @@ name: tas-public-transport
 description: "Find Tasmanian public transport stops and scheduled bus and ferry departures by stop and service day in Australia, including Hobart and Launceston. No live predictions or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "tas"
   thecolab.category: "transport"
   thecolab.source_owner: "Tasmanian Department of State Growth"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.transport.tas.gov.au/__data/assets/file/0011/557615/tas_gtfs.zip"
   thecolab.allowed_domains: "www.transport.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

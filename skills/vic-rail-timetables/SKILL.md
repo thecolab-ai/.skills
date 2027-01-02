@@ -3,6 +3,8 @@ name: vic-rail-timetables
 description: "Find Melbourne tram stops, Melbourne metropolitan and Victorian regional train platforms and their scheduled departures in Australia. Includes published wheelchair flags and service-day exceptions. No live predictions or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "transport"
   thecolab.source_owner: "Victorian Department of Transport and Planning"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.vic.gov.au/dataset/3f4e292e-7f8a-4ffe-831f-1953be0fe448/resource/8af7737c-5c9e-4022-aa98-911aa04370a7/download/gtfs.zip"
   thecolab.allowed_domains: "opendata.transport.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Find Australian dialysis units in Kidney Health Australia’s dire
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Kidney Health Australia"
   thecolab.source_type: "community"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://kidney.org.au/ways-we-help/find-a-dialysis-unit/"
   thecolab.allowed_domains: "kidney.org.au"
   thecolab.last_verified: "2026-12-27"

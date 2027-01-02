@@ -4,6 +4,8 @@ description: "Search Australian Capital Territory government grants, scholarship
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "government"
   thecolab.source_owner: "ACT Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.act.gov.au/money-and-tax/grants-funding-and-incentives"
   thecolab.allowed_domains: "www.act.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Query DataForSEO for SEO + market-validation data — Google SERP 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "tools"
   thecolab.source_owner: "DataForSEO"
   thecolab.source_type: "commercial"
   thecolab.auth: "paid-credential"

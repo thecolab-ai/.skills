@@ -4,6 +4,8 @@ description: "Find clinical trials and other studies listing recruiting sites in
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "ClinicalTrials.gov, U.S. National Library of Medicine"
   thecolab.source_type: "official"

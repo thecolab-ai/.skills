@@ -4,7 +4,9 @@ description: "Check New Zealand weekly book bestseller rankings from Booksellers
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "books"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Booksellers Aotearoa New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -3,7 +3,10 @@ name: auckland-maritime-museum
 description: "Check New Zealand Maritime Museum entry and heritage sailing prices in Auckland, resident proof, family pass limits, normal hours and final entry. No booking, live sailing departures or temporary closures."
 license: MIT
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Maritime Museum"
   thecolab.source_type: "official"
   thecolab.auth: "none"

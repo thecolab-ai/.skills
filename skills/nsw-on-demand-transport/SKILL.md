@@ -3,6 +3,8 @@ name: nsw-on-demand-transport
 description: "Look up New South Wales, Australia On Demand public transport routes, operators, hub stops, zones, trip wheelchair access, booking contacts, service windows and advance notice by service date. Covers the NSW GTFS-Flex feed only. No bookings, availability or address matching."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/dataset/a5ecd906-ce73-484c-8cea-fa6fecfe368e/resource/e25092cc-67a1-469c-b57a-20793c259486/download/ondemand_gtfsflex.zip"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

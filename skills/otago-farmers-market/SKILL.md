@@ -4,7 +4,10 @@ description: "Find vendors by category at Otago Farmers Market in Dunedin, New Z
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Otago Farmers Market Trust"
   thecolab.source_type: "community"
   thecolab.auth: "none"

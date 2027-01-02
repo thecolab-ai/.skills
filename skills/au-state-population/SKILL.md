@@ -3,7 +3,9 @@ name: au-state-population
 description: "Australian state and territory population estimates from the latest ABS release. Look up annual growth, births, deaths, and interstate and overseas migration arrivals, departures and net flows for NSW, Vic, Qld, SA, WA, Tas, NT and ACT. No postcode counts or projections."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abs.gov.au/statistics/people/population/national-state-and-territory-population/latest-release"
   thecolab.allowed_domains: "www.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

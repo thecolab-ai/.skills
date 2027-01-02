@@ -4,6 +4,8 @@ description: "List recent Australian Treasury public consultations, including ex
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Government Treasury"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://treasury.gov.au/consultation"
   thecolab.allowed_domains: "treasury.gov.au"
   thecolab.last_verified: "2026-12-27"

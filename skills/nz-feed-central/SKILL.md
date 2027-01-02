@@ -4,7 +4,9 @@ description: "Check Feed Central New Zealand horse feed, hay, chaff and livestoc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "farming"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Feed Central"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

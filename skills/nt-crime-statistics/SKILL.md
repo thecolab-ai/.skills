@@ -4,7 +4,9 @@ description: "Look up monthly recorded offences in Australia’s Northern Territ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "justice"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Northern Territory Government, Attorney-General’s"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "12h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nt.gov.au/"
   thecolab.allowed_domains: "data.nt.gov.au"
   thecolab.last_verified: "2026-12-23"

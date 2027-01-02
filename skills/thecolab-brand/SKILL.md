@@ -4,7 +4,9 @@ description: "Use when creating TheColab.ai branded outputs: decks, proposals, o
 license: MIT
 compatibility: "Requires Python 3.10+"
 metadata:
-  thecolab.category: "artifact-and-workflow"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "tools"
   thecolab.source_owner: "TheColabAI"
   thecolab.source_type: "internal"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Look up Christchurch Adventure Park bike lift passes, age bands, f
 license: MIT
 compatibility: "Requires Python 3.10+ with Pacific/Auckland zone data and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Christchurch Adventure Park"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

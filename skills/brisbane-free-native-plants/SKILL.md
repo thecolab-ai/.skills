@@ -3,7 +3,10 @@ name: brisbane-free-native-plants
 description: "Look up plant species, growing requirements, size groups and wildlife listed in Brisbane City Council’s Free Native Plants program in Queensland, Australia. Excludes real-time nursery stock, growing advice, eligibility and voucher applications."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Brisbane City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/free-native-plants-species"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au,www.brisbane.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

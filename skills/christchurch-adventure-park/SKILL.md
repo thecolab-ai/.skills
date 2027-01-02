@@ -4,7 +4,10 @@ description: "Look up Christchurch Adventure Park mountain bike and walking trai
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Christchurch Adventure Park"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

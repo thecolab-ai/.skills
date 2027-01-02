@@ -4,7 +4,9 @@ description: "Use when looking up New Zealand Government SafeTravel destination 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live MFAT SafeTravel pages"
 metadata:
-  thecolab.category: "travel-safety"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Ministry of Foreign Affairs and Trade (MFAT)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

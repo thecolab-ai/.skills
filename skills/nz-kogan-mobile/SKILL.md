@@ -4,7 +4,9 @@ description: "Read Kogan Mobile New Zealand monthly and 365-day prepay prices, d
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Kogan Mobile NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

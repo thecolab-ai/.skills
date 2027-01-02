@@ -4,6 +4,8 @@ description: "Find New Zealand DPMC Official Information Act responses by month 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Department of the Prime Minister and Cabinet"
   thecolab.source_type: "official"

@@ -4,7 +4,9 @@ description: "Check New Zealand online butcher The Meat Box for NZD prices and l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "The Meat Box Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

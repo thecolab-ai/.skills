@@ -4,6 +4,9 @@ description: "Check how many available car parking spaces City of Adelaide UPark
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
   thecolab.category: "transport"
   thecolab.source_owner: "City of Adelaide"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.upark.com.au/upark-adapter/carpark-data.json"
   thecolab.allowed_domains: "www.upark.com.au,s3.ap-southeast-2.amazonaws.com"
   thecolab.last_verified: "2026-12-23"

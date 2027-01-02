@@ -3,6 +3,9 @@ name: fremantle-parking
 description: "Compare the City of Fremantle all-day parking table in Western Australia by car park name or ID. Read ticket machine and EasyPark prices with weekday, weekend and time-limit wording. Excludes real-time vacancies, street rates and permits."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "fremantle"
   thecolab.category: "transport"
   thecolab.source_owner: "City of Fremantle"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.fremantle.wa.gov.au/services-and-support/parking-and-transport/parking-locations/"
   thecolab.allowed_domains: "www.fremantle.wa.gov.au"
   thecolab.last_verified: "2026-12-27"

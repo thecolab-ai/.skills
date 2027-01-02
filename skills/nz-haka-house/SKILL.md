@@ -4,7 +4,9 @@ description: "Read New Zealand Haka House hostel FAQs for check-in, checkout, re
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Haka House"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

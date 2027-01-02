@@ -4,7 +4,9 @@ description: "Search Victoria’s Fair Jobs Code supplier registers in Australia
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne zone data and network access for live data"
 metadata:
-  thecolab.category: "business"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Victorian Department of Jobs, Skills, Industry and Regions"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://discover.data.vic.gov.au/dataset/fair-jobs-code-registers"
   thecolab.allowed_domains: "discover.data.vic.gov.au,fjc-vic-gov.my.salesforce-sites.com"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "New Zealand Residential Care Subsidy amounts from Work and Income 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Ministry of Social Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: au-austudy
 description: "Read Australian Austudy basic and higher fortnightly maxima, personal income bands and cutoffs including after another payment for students and apprentices. Excludes partner tests, individual calculations and eligibility decisions."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/how-much-austudy-you-can-get?context=22441"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,6 +4,8 @@ description: "Check South Australian River Murray ferry notices by crossing. Ret
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Adelaide time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "sa"
   thecolab.category: "transport"
   thecolab.source_owner: "Government of South Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.sa.gov.au/topics/boating-and-marine/river-murray-ferries/ferry-locations-and-operational-status"
   thecolab.allowed_domains: "www.sa.gov.au,creativecommons.org"
   thecolab.last_verified: "2026-12-23"

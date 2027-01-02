@@ -4,7 +4,10 @@ description: "Check Gisborne District rural transfer stations in Tairāwhiti, Ne
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "gisborne"
+  thecolab.place: "gisborne"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Gisborne District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

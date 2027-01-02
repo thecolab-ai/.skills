@@ -4,7 +4,9 @@ description: "Search New Zealand Takeovers Panel transactions by company, other 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Takeovers Panel"
   thecolab.source_type: "official"
   thecolab.auth: "none"

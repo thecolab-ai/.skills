@@ -4,7 +4,9 @@ description: "Search the New Zealand International Film Festival (NZIFF) archive
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Film Festival Trust"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Look up New Zealand council wording for dogs on named beaches in W
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,wellington,bay-of-plenty"
   thecolab.category: "government"
   thecolab.source_owner: "Whangārei District, Kāpiti Coast District and Tauranga City Councils"
   thecolab.source_type: "official"

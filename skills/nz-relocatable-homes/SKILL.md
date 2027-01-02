@@ -4,7 +4,9 @@ description: "Look up New Zealand houses for removal advertised by Waikato Build
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Waikato Building Relocators"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

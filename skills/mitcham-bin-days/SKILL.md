@@ -3,7 +3,10 @@ name: mitcham-bin-days
 description: "Find a City of Mitcham, South Australia bin day by map point. Read the council’s recurring domestic, recycling and green waste labels, commercial waste entry and hard rubbish information. No holiday changes, date calculations or property eligibility."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "mitcham"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Mitcham"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services6.arcgis.com/UphqjK3yJGEvvlyt/arcgis/rest/services/Waste_Collection_Areas/FeatureServer/0"
   thecolab.allowed_domains: "services6.arcgis.com,www.arcgis.com,www.mitchamcouncil.sa.gov.au"
   thecolab.last_verified: "2026-12-26"

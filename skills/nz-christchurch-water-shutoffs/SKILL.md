@@ -4,7 +4,10 @@ description: "Check whether Christchurch City Council has turned the water off, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Christchurch City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

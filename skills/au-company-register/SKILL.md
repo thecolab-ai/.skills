@@ -4,7 +4,9 @@ description: "Look up Australian companies by ACN, ABN or exact company name in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Securities and Investments Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/dataset/7b8656f9-606d-4337-af29-66b89b2eeefb"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

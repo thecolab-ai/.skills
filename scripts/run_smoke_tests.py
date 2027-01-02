@@ -237,7 +237,7 @@ def without_catalogue_labels(blob: bytes) -> bytes:
             else:
                 # A country change within a trust class is distribution only.
                 lines[i] = re.sub(
-                    rb'^(  thecolab\.pack: "?)(nz|au)-(?=public-data|commercial-web)',
+                    rb'^(  thecolab\.pack: "?)(nz|au|global)-(?=public-data|commercial-web)',
                     rb"\1", line,
                 )
     return b"".join(lines)

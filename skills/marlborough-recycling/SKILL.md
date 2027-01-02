@@ -3,7 +3,9 @@ name: marlborough-recycling
 description: "Look up what Marlborough District Council in New Zealand says about disposing of an item, including kerbside recycling, rubbish and transfer station restrictions. No collection dates or live facility status."
 license: MIT
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Marlborough District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

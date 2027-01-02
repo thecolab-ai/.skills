@@ -4,7 +4,10 @@ description: "Look up Melbourne, Australia ACMI films, exhibitions, workshops, t
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "ACMI"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.acmi.net.au/whats-on/"
   thecolab.allowed_domains: "www.acmi.net.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Look up Super Butcher meat specials in Australia by cut, weight or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Super Butcher"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://superbutcher.com.au/collections/this-weeks-specials"
   thecolab.allowed_domains: "superbutcher.com.au"
   thecolab.last_verified: "2026-12-27"

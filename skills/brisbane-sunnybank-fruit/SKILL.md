@@ -4,7 +4,10 @@ description: "Check grocery, fruit and vegetable prices and online specials at S
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "brisbane"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Sunnybank Fruit"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://sunnybankfruit.com.au/wp-json/wc/store/v1/products"
   thecolab.allowed_domains: "sunnybankfruit.com.au"
   thecolab.last_verified: "2026-12-27"

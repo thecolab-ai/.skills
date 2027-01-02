@@ -4,7 +4,9 @@ description: "Check Australian weekly auction counts and clearance rates in Sydn
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "nsw,vic,qld,sa,act"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Property Update"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://propertyupdate.com.au/this-weekends-auction-results-what-happened-in-sydney-melbourne-brisbane-adelaide-canberra/"
   thecolab.allowed_domains: "propertyupdate.com.au"
   thecolab.last_verified: "2026-12-27"

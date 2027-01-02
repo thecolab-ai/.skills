@@ -3,7 +3,9 @@ name: au-food-recalls
 description: "Search Australian FSANZ food recall alerts by product, business or recall reason and read published batch markings and hazards. Excludes New Zealand recalls and cannot establish product safety."
 license: MIT
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Food Standards Australia New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.foodstandards.gov.au/food-recalls/recall-alert"
   thecolab.allowed_domains: "www.foodstandards.gov.au"
   thecolab.last_verified: "2026-12-23"

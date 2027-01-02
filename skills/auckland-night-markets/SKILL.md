@@ -4,7 +4,10 @@ description: "Look up Auckland Night Markets in Auckland, New Zealand by weekday
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Auckland Night Markets"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

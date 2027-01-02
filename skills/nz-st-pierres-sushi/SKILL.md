@@ -4,7 +4,9 @@ description: "Look up St Pierre's Sushi New Zealand Sushi Value of the Day by we
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "St Pierre's Sushi"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

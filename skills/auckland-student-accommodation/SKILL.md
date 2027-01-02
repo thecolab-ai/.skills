@@ -4,7 +4,10 @@ description: "Look up University of Auckland student accommodation weekly rent i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "education"
   thecolab.source_owner: "University of Auckland"
   thecolab.source_type: "official"
   thecolab.auth: "none"

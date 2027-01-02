@@ -4,6 +4,8 @@ description: "Count reported ACT road crashes in Australia by Canberra suburb or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
   thecolab.category: "transport"
   thecolab.source_owner: "Roads ACT, City and Environment Directorate"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.act.gov.au/Transport/ACT-Road-Crash-Data/6jn4-m8rx"
   thecolab.allowed_domains: "www.data.act.gov.au"
   thecolab.last_verified: "2026-12-27"

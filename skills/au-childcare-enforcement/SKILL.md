@@ -4,7 +4,9 @@ description: "Look up Australian child care services or providers on the Departm
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "education"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Australian Government Department of Education"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.education.gov.au/early-childhood/providers/compliance-and-enforcement/enforcement-action-register"
   thecolab.allowed_domains: "www.education.gov.au"
   thecolab.last_verified: "2026-12-27"

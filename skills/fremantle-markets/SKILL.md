@@ -4,7 +4,10 @@ description: "Find Fremantle Markets traders, stall numbers, Hall and Yard hours
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.place: "fremantle"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Fremantle Markets"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://fremantlemarkets.com.au/meet-our-traders"
   thecolab.allowed_domains: "fremantlemarkets.com.au"
   thecolab.last_verified: "2026-12-27"

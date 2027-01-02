@@ -4,6 +4,8 @@ description: "Find schools in Victoria, Australia by suburb, name, postcode, sec
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "education"
   thecolab.source_owner: "Victorian Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://discover.data.vic.gov.au/dataset/school-locations-2026"
   thecolab.allowed_domains: "discover.data.vic.gov.au,content.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

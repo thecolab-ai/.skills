@@ -4,7 +4,10 @@ description: "Read Westland District waste site addresses, regular and seasonal 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "west-coast"
+  thecolab.place: "westland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Westland District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -3,7 +3,9 @@ name: au-data-catalogue
 description: "Search Australia's Data.gov.au government data catalogue by topic. Find dataset titles, publishing organisations, catalogue modification timestamps, stated licences, resource names and formats with catalogue links. Metadata only, no file downloads or dataset contents."
 license: MIT
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Data.gov.au"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/api/3/action/package_search"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

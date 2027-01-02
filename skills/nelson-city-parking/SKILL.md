@@ -4,6 +4,9 @@ description: "Look up Nelson City Council CBD car park spaces, mobility counts, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson"
+  thecolab.place: "nelson"
   thecolab.category: "transport"
   thecolab.source_owner: "Nelson City Council"
   thecolab.source_type: "official"

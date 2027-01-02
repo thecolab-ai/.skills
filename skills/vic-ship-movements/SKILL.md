@@ -4,6 +4,8 @@ description: "Check Melbourne and Geelong ship movements in Victoria, Australia.
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne timezone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
   thecolab.category: "transport"
   thecolab.source_owner: "Ports Victoria"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://ports.vic.gov.au/marine-operations/ship-movements/"
   thecolab.allowed_domains: "ports.vic.gov.au,www.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

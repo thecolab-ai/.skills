@@ -4,7 +4,10 @@ description: "Find Turner Centre concerts, shows and workshops in Kerikeri, Nort
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "kerikeri"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Turner Centre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

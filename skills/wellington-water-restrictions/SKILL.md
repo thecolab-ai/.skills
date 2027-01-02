@@ -4,7 +4,9 @@ description: "Look up current residential water restriction levels in metropolit
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Tiaki Wai"
   thecolab.source_type: "official"
   thecolab.auth: "none"

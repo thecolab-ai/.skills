@@ -4,7 +4,10 @@ description: "Look up water and sewerage outages in Gold Coast, Queensland, Aust
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "gold-coast"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "City of Gold Coast"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.goldcoast.qld.gov.au/Services/Emergencies-disasters-outages/City-alerts"
   thecolab.allowed_domains: "www.goldcoast.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,9 @@ description: "Read the latest or previous Frankton, Waikato combined livestock s
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "hamilton"
   thecolab.category: "farming"
   thecolab.source_owner: "NZ Farmers Livestock"
   thecolab.source_type: "commercial"

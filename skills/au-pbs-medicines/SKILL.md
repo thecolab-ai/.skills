@@ -3,6 +3,8 @@ name: au-pbs-medicines
 description: "Search Australian PBS medicines by name, then look up a PBS item code for brand listings, maximum quantities, repeats, DPMQ or DPMA and general patient charges in AUD. No individual eligibility, pharmacy quotes or medical advice."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Pharmaceutical Benefits Scheme"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.pbs.gov.au/search"
   thecolab.allowed_domains: "www.pbs.gov.au"
   thecolab.last_verified: "2026-12-27"

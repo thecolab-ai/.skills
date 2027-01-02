@@ -3,6 +3,8 @@ name: nsw-on-demand-patronage
 description: "Look up monthly successful On Demand public transport trips in New South Wales, Australia by contract code, operator or service name. Excludes cancelled bookings, no-shows and rejected bookings. No schedules or performance rankings."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/dataset/f34892ca-3aa6-4536-94a7-f573e9ba4905/resource/8e9b4e2e-8427-4bfb-8852-2e31332ee28f/download/on-demand_patronage_statistics.csv"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

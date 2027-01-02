@@ -4,7 +4,9 @@ description: "Read recent New Zealand South Island Waves buoy observations by st
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "tasman,nelson,marlborough,west-coast,canterbury,otago,southland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "South Island Waves"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up Waikato Waters water restrictions in New Zealand. Which to
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Waikato Waters"
   thecolab.source_type: "official"
   thecolab.auth: "none"

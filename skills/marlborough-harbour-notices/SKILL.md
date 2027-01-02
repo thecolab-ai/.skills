@@ -4,6 +4,8 @@ description: "Search the Marlborough, New Zealand Harbour Notices index by title
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
   thecolab.category: "transport"
   thecolab.source_owner: "Marlborough District Council"
   thecolab.source_type: "official"

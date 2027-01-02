@@ -3,7 +3,9 @@ name: nz-on-screen-rentals
 description: "Search the NZ On Screen NZOS+ rental catalogue for New Zealand and Australia by film title or genre. Read displayed dollar prices, years, running times and film links. No streaming, purchases or checkout guarantees."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "NZ On Screen (Digital Media Trust)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

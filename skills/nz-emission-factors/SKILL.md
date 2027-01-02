@@ -4,7 +4,9 @@ description: "Official New Zealand carbon emission factors from the Ministry for
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Ministry for the Environment"
   thecolab.source_type: "official"
   thecolab.auth: "none"

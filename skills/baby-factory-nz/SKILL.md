@@ -4,7 +4,9 @@ description: "Use when searching Baby Factory NZ products, checking current publ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "The Baby Factory"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

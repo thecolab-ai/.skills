@@ -3,6 +3,8 @@ name: au-urgent-care-clinics
 description: "Find Medicare Urgent Care Clinics in Australia by clinic name, suburb, postcode, state or map area. Get listed addresses, coordinates and website links from the national finder. No hours, open-now status, medical advice or wait estimates."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.gov.au/find-a-medicare-ucc"
   thecolab.allowed_domains: "www.health.gov.au,services5.arcgis.com"
   thecolab.last_verified: "2026-12-27"

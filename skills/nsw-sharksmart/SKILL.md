@@ -4,7 +4,9 @@ description: "Look up recent tagged shark detection messages by beach or receive
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney zoneinfo and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "NSW Department of Primary Industries and Regional Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://map-v2.pivotanalytics.com.au/api/geojson/VR4G2?days=1"
   thecolab.allowed_domains: "map-v2.pivotanalytics.com.au,www.sharksmart.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

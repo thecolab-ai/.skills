@@ -4,7 +4,9 @@ description: "Find NSW and ACT food relief in Australia by suburb or service nam
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "nsw,act"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Uniting Church Synod of NSW and the ACT"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://findafeed.uca.org.au/"
   thecolab.allowed_domains: "findafeed.uca.org.au"
   thecolab.last_verified: "2026-12-23"

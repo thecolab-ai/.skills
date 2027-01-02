@@ -4,6 +4,8 @@ description: "Look up airport parking prices for Nelson and Marlborough (Blenhei
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,marlborough"
   thecolab.category: "transport"
   thecolab.source_owner: "Nelson Airport and Marlborough Airport Limited"
   thecolab.source_type: "commercial"

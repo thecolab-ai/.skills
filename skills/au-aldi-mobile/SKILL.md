@@ -4,7 +4,9 @@ description: "Look up ALDI Mobile Australia 30-day prepaid Mobile and Family pla
 license: MIT
 compatibility: "Requires Python 3.10+, IANA time zone data for Australia/Sydney and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "ALDI Mobile (MEDION Australia Pty Ltd)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.aldimobile.com.au/collections/mobile-plans"
   thecolab.allowed_domains: "www.aldimobile.com.au,m3.aldimobile.com.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Which food businesses Marlborough District Council lists as regist
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "nz"
+  thecolab.region: "marlborough"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Marlborough District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

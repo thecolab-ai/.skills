@@ -4,7 +4,9 @@ description: "Look up NZ council water, sewer and stormwater connection and disc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,waikato"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Ōtorohanga and Mackenzie district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

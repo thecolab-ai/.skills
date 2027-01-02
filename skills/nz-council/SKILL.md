@@ -4,6 +4,8 @@ description: "Query NZ council events and public recreation facilities (pools, l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,auckland,waikato,bay-of-plenty,hawkes-bay,taranaki,manawatu-whanganui,wellington,nelson,tasman,canterbury,otago"
   thecolab.category: "government"
   thecolab.source_owner: "Participating councils and public venue operators"
   thecolab.source_type: "mixed"

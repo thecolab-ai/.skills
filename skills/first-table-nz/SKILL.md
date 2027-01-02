@@ -4,7 +4,9 @@ description: "Query First Table NZ restaurants, 50%-off early-table deals, city/
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "First Table"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

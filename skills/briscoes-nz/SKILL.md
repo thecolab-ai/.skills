@@ -4,7 +4,9 @@ description: "Query Briscoes NZ homewares product search, sale/deal snapshots, S
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Briscoe Group"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

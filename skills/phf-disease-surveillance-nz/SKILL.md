@@ -4,6 +4,8 @@ description: "Look up reported cases of notifiable diseases in New Zealand by ye
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "New Zealand Institute for Public Health and Forensic Science (PHF Science)"
   thecolab.source_type: "official"

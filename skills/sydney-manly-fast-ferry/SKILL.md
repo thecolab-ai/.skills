@@ -4,6 +4,9 @@ description: "Sydney, Australia Manly Fast Ferry departure times from Manly and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access and Sydney time zone data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "sydney"
   thecolab.category: "transport"
   thecolab.source_owner: "Manly Fast Ferry"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.myfastferry.com.au/manly-circular-quay/"
   thecolab.allowed_domains: "www.myfastferry.com.au"
   thecolab.last_verified: "2026-12-23"

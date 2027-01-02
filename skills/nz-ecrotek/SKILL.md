@@ -4,6 +4,8 @@ description: "Check Ecrotek New Zealand beekeeping supplies by category. Find li
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "farming"
   thecolab.source_owner: "Ecrotek Limited"
   thecolab.source_type: "commercial"

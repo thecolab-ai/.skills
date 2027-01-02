@@ -4,6 +4,8 @@ description: "Query New Zealand Public Service Commission six-monthly OIA compli
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Public Service Commission"
   thecolab.source_type: "official"

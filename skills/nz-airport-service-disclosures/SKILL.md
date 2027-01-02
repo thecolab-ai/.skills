@@ -4,6 +4,8 @@ description: "How Auckland, Wellington and Christchurch airports performed each 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,canterbury"
   thecolab.category: "transport"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"

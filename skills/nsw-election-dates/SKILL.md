@@ -4,6 +4,8 @@ description: "Check New South Wales, Australia 2027 state election key dates and
 license: MIT
 compatibility: "Requires Python 3.10+, system time zone data and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "government"
   thecolab.source_owner: "NSW Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://elections.nsw.gov.au/elections/state-elections"
   thecolab.allowed_domains: "elections.nsw.gov.au,creativecommons.org"
   thecolab.last_verified: "2026-12-23"

@@ -4,7 +4,9 @@ description: "Look up the council district plan zone and mapped overlays (precin
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington,canterbury,taranaki,manawatu-whanganui,waikato,bay-of-plenty"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "New Zealand councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

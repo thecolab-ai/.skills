@@ -4,7 +4,10 @@ description: "Check New Zealand cruise ship movements for Dunedin and Port Chalm
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Port Otago Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up City Firewood delivery prices in Christchurch and Canterbu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "City Firewood"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

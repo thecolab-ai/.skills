@@ -4,7 +4,9 @@ description: "Search upcoming New Zealand speedway race meetings by date, track,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "SpeedwayHub NZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

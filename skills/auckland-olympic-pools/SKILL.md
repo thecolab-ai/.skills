@@ -4,7 +4,10 @@ description: "Check The Olympic Pools in Newmarket, Auckland, New Zealand for th
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "The Olympic Pools and Fitness Centre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

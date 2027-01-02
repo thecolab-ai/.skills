@@ -4,7 +4,9 @@ description: "Rainfall gauges and river or stream levels and flows from council 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "auckland,otago,bay-of-plenty"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Auckland Council, Otago Regional Council, Bay of Plenty Regional Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

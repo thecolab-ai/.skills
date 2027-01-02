@@ -4,7 +4,9 @@ description: "Find Australian Red Rooster and Oporto restaurants by name and rea
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Red Rooster and Oporto"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.redrooster.com.au/sitemap/"
   thecolab.allowed_domains: "www.redrooster.com.au,www.oporto.com.au"
   thecolab.last_verified: "2026-12-27"

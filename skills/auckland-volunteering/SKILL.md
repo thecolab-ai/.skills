@@ -4,7 +4,10 @@ description: "Find volunteer roles around Auckland, New Zealand by category, com
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Volunteering Auckland"
   thecolab.source_type: "community"
   thecolab.auth: "none"

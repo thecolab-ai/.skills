@@ -4,7 +4,9 @@ description: "Look up Australian wholesale and Oceania weekly commodity milk val
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "farming"
   thecolab.source_owner: "Australian Dairy Products Federation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://milkvalue.com.au/australian-dairy-market/milk-values/"
   thecolab.allowed_domains: "milkvalue.com.au"
   thecolab.last_verified: "2026-12-27"

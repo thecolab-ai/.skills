@@ -3,7 +3,9 @@ name: qld-concessions
 description: "Search the Queensland, Australia Concessions Finder snapshot for scheme names, eligibility wording and more-information links across housing, transport, education, utilities and other support. Excludes current rates, personal eligibility decisions and applications."
 license: MIT
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Queensland Government, Communities, Housing and Digital Economy"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.data.qld.gov.au/dataset/concessions-finder"
   thecolab.allowed_domains: "www.data.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

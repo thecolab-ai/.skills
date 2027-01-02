@@ -3,6 +3,9 @@ name: act-public-transport-stops
 description: "Find Canberra bus, school bus and light rail stops in the ACT, Australia by name, ID, service type or map box. Returns dated map points and stop codes. Cannot confirm current service, boarding accessibility or departure times."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "transport"
   thecolab.source_owner: "Australian Capital Territory"
   thecolab.source_type: "official"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/E5n4f1VY84i0xSjy/ArcGIS/rest/services/Transport_Canberra_Stop/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com,www.actmapi.act.gov.au"
   thecolab.last_verified: "2026-12-23"

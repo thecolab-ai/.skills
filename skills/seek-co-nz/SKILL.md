@@ -4,7 +4,9 @@ description: "Search and inspect public SEEK.co.nz job listings through a lightw
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "SEEK"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

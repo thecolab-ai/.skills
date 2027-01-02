@@ -4,6 +4,8 @@ description: "Look up Australia's listed federal MP by House electorate or senat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "OpenAustralia Foundation"
   thecolab.source_type: "community"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.openaustralia.org.au/members/"
   thecolab.allowed_domains: "data.openaustralia.org.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,7 +4,9 @@ description: "Check The ToolShed New Zealand public holiday opening hours, obser
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "The ToolShed"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

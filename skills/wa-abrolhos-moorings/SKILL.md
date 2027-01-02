@@ -4,6 +4,8 @@ description: "Check Western Australia’s Houtman Abrolhos Islands public moorin
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "wa"
   thecolab.category: "transport"
   thecolab.source_owner: "Department of Primary Industries and Regional Development, Western Australia"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://catalogue.data.wa.gov.au/dataset/abrolhos-islands-public-moorings"
   thecolab.allowed_domains: "catalogue.data.wa.gov.au,public-services.slip.wa.gov.au,www.dpird.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -3,7 +3,9 @@ name: au-pension-limits
 description: "Look up Australian Age Pension asset limits for homeowners and non-homeowners or fortnightly income cut-off points for singles and couples, including transitional rates. Excludes taper calculations, income free areas, eligibility and payment estimates."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/assets-test-for-age-pension?context=22526"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-23"

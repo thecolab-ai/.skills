@@ -4,6 +4,8 @@ description: "Check current and upcoming New Zealand council grant and community
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "nelson,waikato,bay-of-plenty,manawatu-whanganui,hawkes-bay,otago"
   thecolab.category: "government"
   thecolab.source_owner: "Participating New Zealand councils via SmartyGrants"
   thecolab.source_type: "official"

@@ -4,7 +4,9 @@ description: "Look up New Zealand's outdoor fire season and fire bans for a plac
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Fire and Emergency New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

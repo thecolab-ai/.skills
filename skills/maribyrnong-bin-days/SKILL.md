@@ -4,7 +4,10 @@ description: "Check Maribyrnong bin collection days in Melbourne, Victoria, Aust
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "maribyrnong"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "City of Maribyrnong"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services2.arcgis.com/PovBcp8J7VQYyDEI/arcgis/rest/services/WASTE_COLLECTIONZONE_PLY/FeatureServer/0"
   thecolab.allowed_domains: "services2.arcgis.com,www.maribyrnong.vic.gov.au"
   thecolab.last_verified: "2026-12-27"

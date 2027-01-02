@@ -4,6 +4,8 @@ description: "List New Zealand birthing units and hospitals by region with Find 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "New Zealand College of Midwives"
   thecolab.source_type: "community"

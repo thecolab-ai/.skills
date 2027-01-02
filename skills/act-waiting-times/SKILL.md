@@ -4,6 +4,9 @@ description: "Check Canberra Health Services waiting times and queues in the Aus
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.place: "canberra"
   thecolab.category: "health"
   thecolab.source_owner: "Canberra Health Services"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.canberrahealthservices.act.gov.au/before%2C-during-and-after-your-care/coming-to-the-emergency-department/before-you-arrive/emergency-department-waiting-times"
   thecolab.allowed_domains: "www.canberrahealthservices.act.gov.au"
   thecolab.last_verified: "2026-12-23"

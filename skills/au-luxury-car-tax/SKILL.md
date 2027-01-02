@@ -3,7 +3,9 @@ name: au-luxury-car-tax
 description: "Australian luxury car tax (LCT) thresholds for fuel-efficient and other vehicles by financial year. Read the ATO rate and fuel-efficiency definition including the July 2025 transition. No liability calculation, vehicle classification or depreciation limits."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/tax-rates-and-codes/luxury-car-tax-rate-and-thresholds"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-23"

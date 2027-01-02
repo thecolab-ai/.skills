@@ -4,6 +4,9 @@ description: "Look up Auckland X-Ray & Imaging Services (New Zealand) indicative
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "health"
   thecolab.source_owner: "Auckland X-Ray & Imaging Services Limited"
   thecolab.source_type: "commercial"

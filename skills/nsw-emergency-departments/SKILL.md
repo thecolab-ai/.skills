@@ -3,6 +3,8 @@ name: nsw-emergency-departments
 description: "Check how many patients NSW Health reports waiting after triage at a participating New South Wales emergency department in Australia. Look up one hospital by name. No time estimate, treatment advice or regional totals."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "health"
   thecolab.source_owner: "NSW Health"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.emergencywait.health.nsw.gov.au/"
   thecolab.allowed_domains: "www.emergencywait.health.nsw.gov.au,rted-web-external.citc.health.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

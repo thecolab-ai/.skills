@@ -4,7 +4,9 @@ description: "Find New South Wales government board and committee vacancies in A
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "jobs"
   thecolab.source_owner: "The Cabinet Office, New South Wales"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://boards.nsw.gov.au/"
   thecolab.allowed_domains: "boards.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

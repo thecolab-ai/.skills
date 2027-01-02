@@ -3,6 +3,9 @@ name: hastings-roadworks
 description: "Look up roadworks by road or map area on Hastings District Council’s public map in Hawke’s Bay, New Zealand. Returns point and line dates, work descriptions and sections where published. Excludes closures, bridge restrictions and live traffic."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.place: "hastings"
   thecolab.category: "transport"
   thecolab.source_owner: "Hastings District Council"
   thecolab.source_type: "official"

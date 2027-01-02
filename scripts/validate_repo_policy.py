@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "lib"))
 
+from catalogue_labels import check_labels  # noqa: E402
 from skill_metadata import (  # noqa: E402
     AUTH_TYPES,
     DATA_CLASSES,
@@ -98,6 +99,12 @@ def validate(skill_dir: Path) -> dict[str, object]:
     if missing:
         errors.append(f"missing TheColab metadata: {', '.join(missing)}")
         return {"skill": display_path(skill_dir), "errors": errors, "warnings": warnings}
+
+    try:
+        check_labels(metadata["thecolab.country"], metadata["thecolab.region"],
+                     metadata.get("thecolab.place"), metadata["thecolab.category"], metadata["thecolab.pack"])
+    except ValueError as exc:
+        errors.append(str(exc))
 
     enumerations = {
         "thecolab.source_type": SOURCE_TYPES,
@@ -225,10 +232,12 @@ def validate(skill_dir: Path) -> dict[str, object]:
         errors.append("read-only skill must not declare thecolab.mutations")
     if metadata["thecolab.data_class"] == "personal" and metadata["thecolab.pack"] != "nz-personal-data":
         errors.append("personal-data skills must be in nz-personal-data")
-    if metadata["thecolab.pack"] == "nz-public-data" and (
+    if metadata["thecolab.pack"].endswith(("-public-data", "-commercial-web")) and (
         metadata["thecolab.data_class"] != "public" or metadata["thecolab.writes"] != "false"
     ):
-        errors.append("nz-public-data may contain only public, read-only skills")
+        errors.append("public and commercial packs may contain only public, read-only skills")
+    if metadata["thecolab.pack"].endswith("-commercial-web") and metadata["thecolab.source_type"] not in {"commercial", "mixed"}:
+        errors.append("commercial packs require commercial or mixed sources")
 
     for path in skill_dir.rglob("*"):
         if not path.is_file():

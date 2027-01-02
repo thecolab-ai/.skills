@@ -4,7 +4,9 @@ description: "Look up official MPI food recalls in New Zealand by product, brand
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "safety"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Ministry for Primary Industries"
   thecolab.source_type: "official"
   thecolab.auth: "none"

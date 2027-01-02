@@ -4,7 +4,9 @@ description: "Find New Zealand reuse and recycling drop-offs by material and loc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "RecycleMap NZ, WasteMINZ and collection networks"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

@@ -4,7 +4,10 @@ description: "Look up New Zealand Akaroa Salmon online prices in NZD and size-sp
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "akaroa"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Akaroa Salmon"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

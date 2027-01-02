@@ -3,7 +3,9 @@ name: au-alcohol-excise
 description: "Australian ATO alcohol excise duty rates by delivery date and tariff item for beer, spirits and other excisable beverages. Read AUD per litre of alcohol, Free entries and the published container and strength descriptions. No wine tax, tariff classification, eligibility or duty calculation."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-alcohol/excise-duty-rates-for-alcohol"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-26"

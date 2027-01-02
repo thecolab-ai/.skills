@@ -4,7 +4,9 @@ description: "Find Australian National University jobs in Australia and overseas
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "The Australian National University"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://jobs.anu.edu.au/jobs/search"
   thecolab.allowed_domains: "jobs.anu.edu.au"
   thecolab.last_verified: "2026-12-27"

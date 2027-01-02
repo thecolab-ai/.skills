@@ -9,16 +9,19 @@ on:
       - 'scripts/generate_catalogue.py'
       - 'skills.json'
       - 'packs/**'
+      - 'docs/browse/**'
+      - 'scripts/catalogue_labels.py'
+      - 'spec/labels.json'
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
   check:
-    name: Validate README skills table
+    name: Validate catalogue and browse pages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check generated catalogue, packs, and README table
+      - name: Check generated catalogue, packs, browse pages and README counts
         run: python3 scripts/generate_catalogue.py --check

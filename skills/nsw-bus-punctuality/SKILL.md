@@ -3,6 +3,8 @@ name: nsw-bus-punctuality
 description: "Find monthly on-time running rates by bus operator and contract in Sydney and outer metropolitan New South Wales, Australia from January 2023. No individual routes, live delays or cancellation rates."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://opendata.transport.nsw.gov.au/data/api/3/action/package_show?id=buses-on-time-running"
   thecolab.allowed_domains: "opendata.transport.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

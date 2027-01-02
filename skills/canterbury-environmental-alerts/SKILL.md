@@ -4,7 +4,9 @@ description: "Read Environment Canterbury’s New Zealand environmental incident
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Environment Canterbury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

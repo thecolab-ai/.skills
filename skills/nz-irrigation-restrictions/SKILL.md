@@ -4,7 +4,9 @@ description: "Look up what a New Zealand regional council publishes today about 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data. Horizons' flow server only answers from some networks, mainly in New Zealand"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,hawkes-bay,manawatu-whanganui,wellington,gisborne"
+  thecolab.category: "farming"
   thecolab.source_owner: "Environment Canterbury, Greater Wellington, Horizons, Gisborne and Hawke's Bay councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

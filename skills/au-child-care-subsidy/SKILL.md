@@ -3,7 +3,9 @@ name: au-child-care-subsidy
 description: "Look up Australian Child Care Subsidy (CCS) income bands, second and younger child rates and hourly rate caps by care type and school age. No fee calculator or personal eligibility assessment."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Australian Government Department of Education"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.education.gov.au/early-childhood/providers/child-care-subsidy"
   thecolab.allowed_domains: "www.education.gov.au"
   thecolab.last_verified: "2026-12-27"

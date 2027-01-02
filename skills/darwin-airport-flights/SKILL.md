@@ -4,6 +4,9 @@ description: "Check Darwin International Airport (DRW) flight arrivals and depar
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.place: "darwin"
   thecolab.category: "transport"
   thecolab.source_owner: "Darwin International Airport"
   thecolab.source_type: "commercial"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.darwinairport.com.au/arrivals/live-arrivals-board"
   thecolab.allowed_domains: "www.darwinairport.com.au"
   thecolab.last_verified: "2026-12-27"

@@ -4,6 +4,8 @@ description: "Query Auckland Transport patronage by mode and route, monthly punc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland,wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Auckland Transport; Greater Wellington Regional Council / Metlink"
   thecolab.source_type: "official"

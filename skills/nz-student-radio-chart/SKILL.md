@@ -4,7 +4,9 @@ description: "Look up New Zealand Student Radio Network Top 10 tracks and statio
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Student Radio Network"
   thecolab.source_type: "community"
   thecolab.auth: "none"

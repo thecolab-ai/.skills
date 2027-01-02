@@ -4,7 +4,9 @@ description: "Look up official New Zealand house sale prices: median and quartil
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Ministry for Cities, Environment, Regions and Transport"
   thecolab.source_type: "official"
   thecolab.auth: "none"

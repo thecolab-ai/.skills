@@ -4,7 +4,10 @@ description: "Find posted Tauranga, New Zealand wastewater overflow incidents by
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "bay-of-plenty"
+  thecolab.place: "tauranga"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Tauranga City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

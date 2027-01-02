@@ -4,7 +4,9 @@ description: "Find campgrounds, cabins, huts and other park accommodation in Tas
 license: MIT
 compatibility: "Requires Python 3.10+ with Australia/Hobart timezone data and network access"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Tasmania Parks and Wildlife Service"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://parks.tas.gov.au/where-to-stay"
   thecolab.allowed_domains: "parks.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

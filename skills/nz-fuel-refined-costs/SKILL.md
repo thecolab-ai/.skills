@@ -4,7 +4,9 @@ description: "What it cost to land petrol and diesel in NZ on a given day, besid
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

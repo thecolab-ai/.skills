@@ -4,7 +4,10 @@ description: "Search Q Theatre’s Auckland programme in New Zealand by title or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Q Theatre"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

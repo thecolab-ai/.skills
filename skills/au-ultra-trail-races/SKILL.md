@@ -4,7 +4,9 @@ description: "Look up Australian ultra and trail running races in AUTRA’s 2026
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Australian Ultra & Trail Runners Association"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.autra.asn.au/upcoming-2027"
   thecolab.allowed_domains: "www.autra.asn.au"
   thecolab.last_verified: "2026-12-23"

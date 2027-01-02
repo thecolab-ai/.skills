@@ -4,7 +4,10 @@ description: "Look up Inner West Council’s regular food relief listings in Syd
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "sydney"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Inner West Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.innerwest.nsw.gov.au/community-support/support-and-food-services"
   thecolab.allowed_domains: "www.innerwest.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

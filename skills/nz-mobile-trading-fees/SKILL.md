@@ -4,6 +4,8 @@ description: "Read New Zealand mobile shop, food truck, hawker and stall permit 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,waikato"
   thecolab.category: "government"
   thecolab.source_owner: "Timaru, Ōtorohanga and Mackenzie district councils"
   thecolab.source_type: "official"

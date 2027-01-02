@@ -4,6 +4,9 @@ description: "Look up New Zealand ferry fares on Wellington Harbour for Queens W
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "East by West Ferries"
   thecolab.source_type: "commercial"

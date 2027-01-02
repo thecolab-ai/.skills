@@ -4,6 +4,9 @@ description: "Query live Auckland Transport (AT) public transport data — stops
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Auckland Transport"
   thecolab.source_type: "official"

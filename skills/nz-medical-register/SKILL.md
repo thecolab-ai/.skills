@@ -4,6 +4,8 @@ description: "Search New Zealand’s Medical Council (MCNZ) public registers for
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Medical Council of New Zealand"
   thecolab.source_type: "official"

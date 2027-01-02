@@ -4,7 +4,9 @@ description: "Check MyFuel NT fuel prices in Australian cents per litre for Nort
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Northern Territory Government (MyFuel NT)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://myfuelnt.nt.gov.au/"
   thecolab.allowed_domains: "myfuelnt.nt.gov.au"
   thecolab.last_verified: "2026-12-27"

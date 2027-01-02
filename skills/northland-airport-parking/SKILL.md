@@ -4,6 +4,8 @@ description: "Look up Northland airport parking rates, free periods, caps and pa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
   thecolab.category: "transport"
   thecolab.source_owner: "Bay of Islands Airport and Whangarei District Airport"
   thecolab.source_type: "commercial"

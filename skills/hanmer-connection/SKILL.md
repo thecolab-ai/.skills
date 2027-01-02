@@ -4,6 +4,8 @@ description: "Check Hanmer Connection coach times between Christchurch and Hanme
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
   thecolab.category: "transport"
   thecolab.source_owner: "Hanmer Connection"
   thecolab.source_type: "commercial"

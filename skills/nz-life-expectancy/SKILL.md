@@ -4,7 +4,9 @@ description: "Look up national New Zealand period life expectancy at birth or a 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Stats NZ"
   thecolab.source_type: "official"
   thecolab.auth: "none"

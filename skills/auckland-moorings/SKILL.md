@@ -3,6 +3,9 @@ name: auckland-moorings
 description: "Search Auckland, New Zealand moorings advertised for sale or rent by bay or mooring number. Return asking price text, licence limits, chart datum, inspection and listing dates. No availability check, coordinates or owner contacts."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Auckland Transport"
   thecolab.source_type: "official"

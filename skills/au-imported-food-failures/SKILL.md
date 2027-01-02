@@ -4,7 +4,9 @@ description: "Search Australia’s monthly DAFF imported food failure reports by
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Department of Agriculture, Fisheries and Forestry"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.agriculture.gov.au/biosecurity-trade/import/goods/food/inspection-testing/failing-food-reports"
   thecolab.allowed_domains: "www.agriculture.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,7 +3,9 @@ name: act-public-trees
 description: "Look up public street and park trees in Canberra and the Australian Capital Territory by suburb, location, map area, asset ID or genus. Read botanical names, native or exotic labels and record dates. Does not verify current condition, legal protection or private trees."
 license: MIT
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Australian Capital Territory"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/E5n4f1VY84i0xSjy/ArcGIS/rest/services/ACTGOV_Tree_Assets/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com,www.actmapi.act.gov.au"
   thecolab.last_verified: "2026-12-23"

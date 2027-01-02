@@ -4,6 +4,9 @@ description: "Look up Christchurch, New Zealand off-street car parks by name, ad
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
   thecolab.category: "transport"
   thecolab.source_owner: "Christchurch City Council"
   thecolab.source_type: "official"

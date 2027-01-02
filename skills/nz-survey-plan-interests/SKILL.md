@@ -4,7 +4,9 @@ description: "Look up a New Zealand survey plan (DP, DPS, SO, LT or ML number) a
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Herenga ā Nuku Aotearoa, the Outdoor Access Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

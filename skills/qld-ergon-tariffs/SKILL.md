@@ -4,7 +4,9 @@ description: "Look up regional Queensland, Australia household electricity charg
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "energy"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Ergon Energy Retail"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.ergon.com.au/retail/residential/tariffs-and-prices/residential-tariffs"
   thecolab.allowed_domains: "www.ergon.com.au"
   thecolab.last_verified: "2026-12-23"

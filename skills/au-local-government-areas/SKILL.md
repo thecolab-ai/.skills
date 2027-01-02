@@ -4,6 +4,8 @@ description: "Look up Australian local government areas (LGAs) at coordinates, i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Bureau of Statistics"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://geo.abs.gov.au/arcgis/rest/services/ASGS2026/LGA/MapServer/0"
   thecolab.allowed_domains: "geo.abs.gov.au"
   thecolab.last_verified: "2026-12-23"

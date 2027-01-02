@@ -4,6 +4,8 @@ description: "Look up New Zealand public and private hospital certification reco
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Ministry of Health"
   thecolab.source_type: "official"

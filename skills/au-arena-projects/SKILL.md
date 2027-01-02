@@ -4,6 +4,8 @@ description: "Search Australian Renewable Energy Agency (ARENA) projects by titl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Renewable Energy Agency"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://arena.gov.au/projects/"
   thecolab.allowed_domains: "arena.gov.au"
   thecolab.last_verified: "2026-12-27"

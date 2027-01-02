@@ -4,7 +4,9 @@ description: "Retrieve New Zealand Tenancy Services guidance on healthy homes st
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Tenancy Services (Ministry of Business, Innovation and Employment)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

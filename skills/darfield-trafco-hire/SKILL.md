@@ -4,7 +4,10 @@ description: "Look up Trafco Hire Centre’s NZD guide prices in Darfield, Cante
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "darfield"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Trafco Hire Centre Limited"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

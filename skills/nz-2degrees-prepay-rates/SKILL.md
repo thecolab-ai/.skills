@@ -4,7 +4,9 @@ description: "Check 2degrees New Zealand standard prepay rates for calls, SMS, M
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "2degrees"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

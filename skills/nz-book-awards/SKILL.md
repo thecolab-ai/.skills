@@ -4,7 +4,9 @@ description: "Search New Zealand Book Awards Trust past winners by award year, t
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "books"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Book Awards Trust"
   thecolab.source_type: "official"
   thecolab.auth: "none"

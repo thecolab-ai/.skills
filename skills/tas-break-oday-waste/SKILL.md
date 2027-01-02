@@ -4,7 +4,10 @@ description: "Look up Tasmania’s Break O’Day waste transfer stations by town
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "local-government"
+  thecolab.country: "au"
+  thecolab.region: "tas"
+  thecolab.place: "break-oday"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Break O’Day Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.bodc.tas.gov.au/property/waste/"
   thecolab.allowed_domains: "www.bodc.tas.gov.au"
   thecolab.last_verified: "2026-12-23"

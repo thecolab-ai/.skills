@@ -4,6 +4,9 @@ description: "Locate council-mapped public boat ramps, wharves and jetties, toil
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
+  thecolab.place: "far-north"
   thecolab.category: "government"
   thecolab.source_owner: "Far North District Council"
   thecolab.source_type: "official"

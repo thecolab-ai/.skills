@@ -4,6 +4,8 @@ description: "Yearly New Zealand Customs border figures from the newest annual r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "New Zealand Customs Service"
   thecolab.source_type: "official"

@@ -3,7 +3,9 @@ name: au-yha-hostels
 description: "Find YHA Australia hostels in a state by name or place, then read published reception, check-in and checkout hours, addresses and facilities. Excludes room availability, rates and bookings."
 license: MIT
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "YHA Australia"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.yha.com.au/hostels/"
   thecolab.allowed_domains: "www.yha.com.au"
   thecolab.last_verified: "2026-12-23"

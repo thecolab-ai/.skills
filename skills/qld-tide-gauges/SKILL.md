@@ -4,7 +4,9 @@ description: "Check current tide gauge observations, same-time tidal predictions
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Queensland Government"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://apps.des.qld.gov.au/data-sets/storm-tides/stdtide-7dayopdata.csv"
   thecolab.allowed_domains: "apps.des.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

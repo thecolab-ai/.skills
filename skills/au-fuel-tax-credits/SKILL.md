@@ -3,7 +3,9 @@ name: au-fuel-tax-credits
 description: "Australian business fuel tax credit rates by fuel acquisition date for 2025-26 and 2026-27. Read ATO cents per litre or kilogram for heavy vehicle travel on public roads and other business uses, including diesel, petrol, blends and duty-paid gas. No eligibility or BAS calculation."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/incentives-and-concessions/fuel-schemes/fuel-tax-credits-business/rates-business/"
   thecolab.allowed_domains: "www.ato.gov.au"
   thecolab.last_verified: "2026-12-23"

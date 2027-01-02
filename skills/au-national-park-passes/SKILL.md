@@ -4,7 +4,9 @@ description: "Look up Australian national park pass fees for Kakadu, Uluṟu-Kat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Parks Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://kakadu.gov.au/plan/passes/"
   thecolab.allowed_domains: "kakadu.gov.au,uluru.gov.au,booderee.gov.au"
   thecolab.last_verified: "2026-12-23"

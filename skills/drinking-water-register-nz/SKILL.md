@@ -4,7 +4,9 @@ description: "Query public Hinekōrako drinking-water supplier, supply, service-
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Taumata Arowai"
   thecolab.source_type: "official"
   thecolab.auth: "none"

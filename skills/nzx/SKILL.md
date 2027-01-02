@@ -4,7 +4,9 @@ description: "Query NZX public delayed market data through a lightweight no-logi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "NZX"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

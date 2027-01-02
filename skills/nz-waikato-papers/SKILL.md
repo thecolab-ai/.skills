@@ -4,6 +4,8 @@ description: "Look up University of Waikato papers in New Zealand by paper code 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "waikato,bay-of-plenty"
   thecolab.category: "education"
   thecolab.source_owner: "University of Waikato"
   thecolab.source_type: "official"

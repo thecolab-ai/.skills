@@ -4,7 +4,9 @@ description: "Queensland, Australia public crocodile sightings from QWildlife. F
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Queensland Government, QWildlife"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/QWise/CrocodileSightingsPublicView/FeatureServer/0"
   thecolab.allowed_domains: "spatial-gis.information.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,9 @@ description: "Look up City of Melbourne pedestrian counts in Victoria, Australia
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Melbourne zone data and network access"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.place: "melbourne"
   thecolab.category: "transport"
   thecolab.source_owner: "City of Melbourne"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.melbourne.vic.gov.au/explore/dataset/pedestrian-counting-system-past-hour-counts-per-minute/"
   thecolab.allowed_domains: "data.melbourne.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

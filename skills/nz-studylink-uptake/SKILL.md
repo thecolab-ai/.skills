@@ -4,6 +4,8 @@ description: "How many students in New Zealand get a Student Allowance or borrow
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Ministry of Social Development"
   thecolab.source_type: "official"

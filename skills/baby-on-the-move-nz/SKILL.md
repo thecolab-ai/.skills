@@ -4,7 +4,9 @@ description: "Query Baby On The Move NZ's public Shopify product search, product
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Baby On The Move"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

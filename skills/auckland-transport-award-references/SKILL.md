@@ -4,6 +4,9 @@ description: "Why does GETS say No Winner when Auckland Transport lists an award
 license: MIT
 compatibility: "Requires Python 3.10+ and local UTF-8 CSV files. Runs offline."
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "government"
   thecolab.source_owner: "Auckland Transport and MBIE"
   thecolab.source_type: "official"

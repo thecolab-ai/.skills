@@ -4,7 +4,9 @@ description: "Search Western Australia's West Coast demersal scalefish closure l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "WA Department of Primary Industries and Regional Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.dpird.wa.gov.au/environment-and-sustainability/sustainable-fisheries/demersal-scalefish-resources/demersal-closure-species/"
   thecolab.allowed_domains: "www.dpird.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

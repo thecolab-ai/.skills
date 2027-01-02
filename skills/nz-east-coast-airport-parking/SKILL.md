@@ -4,6 +4,8 @@ description: "Look up New Zealand East Coast airport parking rates in Napier (Ha
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay,gisborne"
   thecolab.category: "transport"
   thecolab.source_owner: "Hawke’s Bay Airport and Gisborne Airport"
   thecolab.source_type: "commercial"

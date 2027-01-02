@@ -4,7 +4,9 @@ description: "Search the National Museum of Australia for objects by topic or ob
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "National Museum of Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nma.gov.au/object"
   thecolab.allowed_domains: "data.nma.gov.au,collectionsearch.nma.gov.au"
   thecolab.last_verified: "2026-12-27"

@@ -3,6 +3,8 @@ name: nz-electrical-training
 description: "Find training providers listed by New Zealand’s Electrical Workers Registration Board by name, course or region, including electrical safety training, competency programmes, theory and practical assessments. No course dates, enrolment or site-specific availability."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Electrical Workers Registration Board"
   thecolab.source_type: "official"

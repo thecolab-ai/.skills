@@ -4,7 +4,9 @@ description: "Find New Zealand teaching scholarships, study awards, study suppor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "education"
   thecolab.source_owner: "Ministry of Education (Education Workforce)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

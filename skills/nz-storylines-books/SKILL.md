@@ -4,7 +4,9 @@ description: "Look up titles and credits on New Zealand's 2024–2026 Storylines
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "books"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Storylines Children's Literature Charitable Trust of New Zealand"
   thecolab.source_type: "community"
   thecolab.auth: "none"

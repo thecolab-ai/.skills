@@ -4,7 +4,9 @@ description: "Check Western Power's public outage map in Western Australia by su
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Western Power"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.westernpower.com.au/api/corp/outage/all-outages"
   thecolab.allowed_domains: "www.westernpower.com.au"
   thecolab.last_verified: "2026-12-23"

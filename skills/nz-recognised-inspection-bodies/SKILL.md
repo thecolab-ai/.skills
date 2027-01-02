@@ -4,6 +4,8 @@ description: "Find which organisations WorkSafe New Zealand recognises to inspec
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "WorkSafe New Zealand"
   thecolab.source_type: "official"

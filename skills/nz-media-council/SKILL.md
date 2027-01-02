@@ -4,7 +4,9 @@ description: "Look up New Zealand Media Council complaint rulings about news pub
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Zealand Media Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

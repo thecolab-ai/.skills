@@ -4,7 +4,10 @@ description: "Search Logan City Council’s impounded animals in Queensland, Aus
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "logan"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Logan City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services5.arcgis.com/ZUCWDRj8F77Xo351/ArcGIS/rest/services/Granicus%20Tables%20v3/FeatureServer/2"
   thecolab.allowed_domains: "services5.arcgis.com,www.logan.qld.gov.au"
   thecolab.last_verified: "2026-12-23"

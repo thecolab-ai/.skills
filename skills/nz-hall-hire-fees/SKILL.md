@@ -4,7 +4,9 @@ description: "Look up New Zealand community hall and venue hire fees for Kāpiti
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury,manawatu-whanganui,wellington"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Kāpiti Coast, Ruapehu and Mackenzie district councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

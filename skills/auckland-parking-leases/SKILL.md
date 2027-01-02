@@ -4,6 +4,9 @@ description: "Look up Auckland Transport monthly parking lease prices in New Zea
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Auckland Transport"
   thecolab.source_type: "official"

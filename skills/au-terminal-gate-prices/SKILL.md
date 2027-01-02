@@ -4,7 +4,9 @@ description: "Read Australian wholesale terminal gate prices (TGP) for unleaded 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Australian Institute of Petroleum"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://aip.com.au/pricing/terminal-gate-prices/"
   thecolab.allowed_domains: "aip.com.au"
   thecolab.last_verified: "2026-12-23"

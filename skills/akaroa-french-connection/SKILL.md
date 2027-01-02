@@ -4,7 +4,9 @@ description: "Look up Akaroa French Connection bus stop times between Christchur
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Akaroa French Connection"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

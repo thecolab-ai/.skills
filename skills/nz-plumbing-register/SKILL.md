@@ -4,7 +4,9 @@ description: "Check New Zealand plumbers, gasfitters and drainlayers by PGDB lic
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "jobs"
   thecolab.source_owner: "Plumbers, Gasfitters and Drainlayers Board"
   thecolab.source_type: "official"
   thecolab.auth: "none"

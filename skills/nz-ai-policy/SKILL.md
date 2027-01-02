@@ -4,7 +4,9 @@ description: "Map and brief official New Zealand AI policy guidance — public-s
 license: MIT
 compatibility: "Requires Python 3.10+"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "government"
   thecolab.source_owner: "Department of Internal Affairs"
   thecolab.source_type: "official"
   thecolab.auth: "none"

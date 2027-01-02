@@ -3,7 +3,9 @@ name: au-aged-care-enforcement
 description: "Look up Australian aged care provider registration status, suspension, revocation and regulatory notices by entity, business name or ABN in the Commission’s Provider Register. Excludes individual workers, facility ratings and full compliance histories."
 license: MIT
 metadata:
-  thecolab.category: "health"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Aged Care Quality and Safety Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.agedcarequality.gov.au/media/102211"
   thecolab.allowed_domains: "www.agedcarequality.gov.au"
   thecolab.last_verified: "2026-12-27"

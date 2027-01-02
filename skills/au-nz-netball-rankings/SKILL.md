@@ -4,7 +4,9 @@ description: "Look up World Netball rankings for Australia, New Zealand and othe
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "World Netball"
   thecolab.source_type: "official"
   thecolab.auth: "none"

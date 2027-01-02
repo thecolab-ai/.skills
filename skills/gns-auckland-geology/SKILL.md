@@ -4,7 +4,10 @@ description: "Query GNS Science Auckland urban geological units from the public 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "geospatial"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "GNS Science"
   thecolab.source_type: "official"
   thecolab.auth: "none"

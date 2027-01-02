@@ -4,7 +4,10 @@ description: "Find Dunedin, New Zealand Bookbus mobile library stop locations an
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Dunedin Public Libraries, Dunedin City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

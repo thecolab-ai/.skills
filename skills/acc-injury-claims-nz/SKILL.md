@@ -4,6 +4,8 @@ description: "Count ACC injury claims in New Zealand and what ACC paid on them, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data; data.govt.nz blocks some networks outside New Zealand"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Accident Compensation Corporation (ACC)"
   thecolab.source_type: "official"

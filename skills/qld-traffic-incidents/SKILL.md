@@ -4,6 +4,8 @@ description: "Read current Queensland traffic incidents from the official OpenDa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Queensland"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://queensland.opendatasoft.com/api/explore/v2.1/catalog/datasets/queensland-traffic-incidents"
   thecolab.allowed_domains: "queensland.opendatasoft.com"
   thecolab.last_verified: "2026-10-12"

@@ -4,6 +4,8 @@ description: "Check New Zealand dog registration fees by dog class and late paym
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui,wellington"
   thecolab.category: "government"
   thecolab.source_owner: "Upper Hutt City Council, Whangārei District Council and Horowhenua District Council"
   thecolab.source_type: "official"

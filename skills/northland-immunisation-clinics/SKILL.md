@@ -4,6 +4,8 @@ description: "Look up Northland, New Zealand community immunisation clinic sched
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
   thecolab.category: "health"
   thecolab.source_owner: "Health New Zealand | Te Whatu Ora"
   thecolab.source_type: "official"

@@ -3,7 +3,9 @@ name: au-abc-podcasts
 description: "Find recent episodes on ABC Listen podcast and radio program pages in Australia. Returns listed titles, publication times, durations when supplied and episode links. No audio, transcripts or full archive."
 license: MIT
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Broadcasting Corporation"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.abc.net.au/listen/programs/abc-news-daily"
   thecolab.allowed_domains: "www.abc.net.au"
   thecolab.last_verified: "2026-12-23"

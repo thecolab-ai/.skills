@@ -4,7 +4,9 @@ description: "Read OpenStreetMap map notes inside a small WGS84 bounding box. Us
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "global"
+  thecolab.region: "none"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "OpenStreetMap contributors"
   thecolab.source_type: "community"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "global-public-data"
   thecolab.source_url: "https://api.openstreetmap.org/api/0.6/notes.json"
   thecolab.allowed_domains: "api.openstreetmap.org,www.openstreetmap.org"
   thecolab.last_verified: "2026-10-11"

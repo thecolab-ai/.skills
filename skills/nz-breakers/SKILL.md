@@ -4,7 +4,9 @@ description: "Check New Zealand BNZ Breakers basketball fixtures, venues and pos
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "BNZ Breakers"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

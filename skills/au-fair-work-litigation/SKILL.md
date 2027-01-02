@@ -4,7 +4,9 @@ description: "Search Australian Fair Work Ombudsman litigation outcomes by finan
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Fair Work Ombudsman"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.fairwork.gov.au/about-us/compliance-and-enforcement/litigation"
   thecolab.allowed_domains: "www.fairwork.gov.au,creativecommons.org,www.austlii.edu.au,www8.austlii.edu.au"
   thecolab.last_verified: "2026-12-23"

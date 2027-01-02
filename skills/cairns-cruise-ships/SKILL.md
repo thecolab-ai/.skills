@@ -4,6 +4,9 @@ description: "Look up planned Cairns Seaport cruise ship arrivals and departures
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "cairns"
   thecolab.category: "transport"
   thecolab.source_owner: "Ports North"
   thecolab.source_type: "official"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://portsnorth-web.s3.ap-southeast-2.amazonaws.com/CruiseSchedule.pdf"
   thecolab.allowed_domains: "portsnorth-web.s3.ap-southeast-2.amazonaws.com"
   thecolab.last_verified: "2026-12-23"

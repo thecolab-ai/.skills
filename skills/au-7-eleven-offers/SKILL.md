@@ -4,7 +4,9 @@ description: "Look up Australian 7-Eleven in-store food and drink offer cards, m
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "7-Eleven Australia Pty Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.7eleven.com.au/offers.html"
   thecolab.allowed_domains: "www.7eleven.com.au"
   thecolab.last_verified: "2026-12-27"

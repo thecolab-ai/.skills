@@ -4,7 +4,9 @@ description: "Search New Zealand Department of Conservation Sounds of Science po
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Department of Conservation"
   thecolab.source_type: "official"
   thecolab.auth: "none"

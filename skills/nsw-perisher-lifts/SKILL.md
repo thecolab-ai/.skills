@@ -4,7 +4,10 @@ description: "Check the Perisher Lift Report in New South Wales, Australia for l
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.place: "perisher"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Perisher Blue Pty Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.perisher.com.au/reports-cams/reports/lift-report"
   thecolab.allowed_domains: "www.perisher.com.au"
   thecolab.last_verified: "2026-12-23"

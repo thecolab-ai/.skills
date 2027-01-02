@@ -4,7 +4,9 @@ description: "Check WaterNSW algal alerts for New South Wales, Australia, by sit
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "WaterNSW"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nula.waternsw.com.au/arcgis/rest/services/External_Maps/AlgalAlerts/FeatureServer/0"
   thecolab.allowed_domains: "nula.waternsw.com.au"
   thecolab.last_verified: "2026-12-26"

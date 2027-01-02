@@ -4,7 +4,9 @@ description: "How NZ town water and wastewater services performed last year, fro
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Water Services Authority - Taumata Arowai"
   thecolab.source_type: "official"
   thecolab.auth: "none"

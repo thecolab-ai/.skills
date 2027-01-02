@@ -4,7 +4,9 @@ description: "Look up New Zealand isite and DOC visitor information centre addre
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Tourism New Zealand"
   thecolab.source_type: "official"
   thecolab.auth: "none"

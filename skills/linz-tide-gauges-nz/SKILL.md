@@ -4,7 +4,9 @@ description: "Query official LINZ tide-gauge sea-level observations. Use for Auc
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Toitū Te Whenua Land Information New Zealand (LINZ)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

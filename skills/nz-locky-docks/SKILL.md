@@ -4,6 +4,8 @@ description: "Find Locky Dock secure bicycle parking in New Zealand by name, add
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Big Street Bikers (Locky Dock)"
   thecolab.source_type: "commercial"

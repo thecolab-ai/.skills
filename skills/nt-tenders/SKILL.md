@@ -4,6 +4,8 @@ description: "Search Northern Territory Government tenders and quotations in Aus
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "government"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://tendersonline.nt.gov.au/Tender/Search/Current"
   thecolab.allowed_domains: "tendersonline.nt.gov.au,nt.gov.au"
   thecolab.last_verified: "2026-12-26"

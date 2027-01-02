@@ -4,7 +4,9 @@ description: "Read LPG4U starting prices in Canterbury, New Zealand for 45kg LPG
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "LPG4U"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

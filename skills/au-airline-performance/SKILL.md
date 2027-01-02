@@ -4,6 +4,8 @@ description: "Look up monthly Australian domestic flight delays, on-time arrival
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Bureau of Infrastructure and Transport Research Economics (BITRE)"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/dataset/domestic-airline-on-time-performance"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

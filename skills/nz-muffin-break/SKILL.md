@@ -4,7 +4,9 @@ description: "Find Muffin Break cafés in New Zealand by name, suburb, shopping 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Muffin Break New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

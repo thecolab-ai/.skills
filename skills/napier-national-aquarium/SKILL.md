@@ -4,7 +4,10 @@ description: "Check National Aquarium of New Zealand admission prices in Napier,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.place: "napier"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "National Aquarium of New Zealand, Napier City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

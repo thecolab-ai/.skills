@@ -4,6 +4,8 @@ description: "Queensland, Australia Mantaray barge fares from Inskip Point to Kâ
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "qld"
   thecolab.category: "transport"
   thecolab.source_owner: "Mantaray Barges"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://mantarayfraserislandbarge.com.au/tickets/"
   thecolab.allowed_domains: "mantarayfraserislandbarge.com.au"
   thecolab.last_verified: "2026-12-23"

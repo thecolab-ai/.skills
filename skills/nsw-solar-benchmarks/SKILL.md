@@ -4,7 +4,9 @@ description: "Look up NSW all-day solar feed-in tariff benchmark ranges in Austr
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Independent Pricing and Regulatory Tribunal (IPART)"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.ipart.nsw.gov.au/Home/Industries/Energy/Retail-prices/Solar-Energy"
   thecolab.allowed_domains: "www.ipart.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

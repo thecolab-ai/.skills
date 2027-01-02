@@ -4,7 +4,9 @@ description: "Query Woolworths NZ product search, specials, category browse, and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access; first account login additionally requires the optional Camoufox browser package"
 metadata:
-  thecolab.category: "food-and-fuel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Woolworths New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "mixed"

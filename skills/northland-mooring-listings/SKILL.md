@@ -3,6 +3,8 @@ name: northland-mooring-listings
 description: "Search Northland, New Zealand moorings advertised for sale or rent by bay or mooring number. Get published prices, rental periods, vessel size and ad links from the council listings. No owner details, availability or suitability checks."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland"
   thecolab.category: "transport"
   thecolab.source_owner: "Northland Regional Council"
   thecolab.source_type: "official"

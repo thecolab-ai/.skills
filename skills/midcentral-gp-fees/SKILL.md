@@ -4,6 +4,8 @@ description: "Look up MidCentral New Zealand GP fees by age band and find practi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington,manawatu-whanganui"
   thecolab.category: "health"
   thecolab.source_owner: "THINK Hauora"
   thecolab.source_type: "community"

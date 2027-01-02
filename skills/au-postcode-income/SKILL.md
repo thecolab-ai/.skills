@@ -3,7 +3,9 @@ name: au-postcode-income
 description: "Australian postcode median and average taxable income in AUD and individual counts from ATO Taxation statistics 2023–24, Table 8. Covers 2003–04 and 2013–14 to 2023–24. No household income, wages, current estimates or personal tax calculations."
 license: MIT
 metadata:
-  thecolab.category: "statistics"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Taxation Office"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.gov.au/data/dataset/taxation-statistics-2023-24/resource/4db4ef74-bd3e-47d0-a56e-29659f812c8a"
   thecolab.allowed_domains: "data.gov.au"
   thecolab.last_verified: "2026-12-23"

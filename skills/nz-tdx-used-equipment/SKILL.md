@@ -3,7 +3,9 @@ name: nz-tdx-used-equipment
 description: "Check TDX New Zealand used excavators and construction equipment by category, model or reference. Returns listed hours, NZ dollar prices with GST labels and links. Flags conflicting listings. No valuation, condition or stock verification."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "TDX Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

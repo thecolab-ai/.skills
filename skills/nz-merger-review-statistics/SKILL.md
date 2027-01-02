@@ -4,7 +4,9 @@ description: "How many mergers the New Zealand Commerce Commission cleared, decl
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

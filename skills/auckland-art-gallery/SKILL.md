@@ -4,7 +4,10 @@ description: "Look up current exhibitions and upcoming events at Auckland Art Ga
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Tātaki Auckland Unlimited"
   thecolab.source_type: "official"
   thecolab.auth: "none"

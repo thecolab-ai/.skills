@@ -3,6 +3,8 @@ name: nsw-lift-alerts
 description: "Read NSW lift and escalator alerts for a station or stop in Australia, including access notices, affected stops and source validity times for personal trip planning. No live equipment checks or journey planning."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "transport"
   thecolab.source_owner: "Transport for NSW"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://transportnsw.info/alerts"
   thecolab.allowed_domains: "transportnsw.info"
   thecolab.last_verified: "2026-12-23"

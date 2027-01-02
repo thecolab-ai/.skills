@@ -4,7 +4,9 @@ description: "Search open digitised records in Victoria, Australia by phrase in 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "culture"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Public Record Office Victoria"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://api.prov.vic.gov.au/search/query"
   thecolab.allowed_domains: "api.prov.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

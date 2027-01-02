@@ -4,7 +4,9 @@ description: "Query Legacy Aquatics NZ public WooCommerce category, product-sear
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Legacy Aquatics"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

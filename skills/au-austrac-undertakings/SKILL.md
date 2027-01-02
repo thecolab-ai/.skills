@@ -3,7 +3,9 @@ name: au-austrac-undertakings
 description: "Search Australia's AUSTRAC enforceable undertakings by organisation or ongoing and concluded lists. Returns year commenced and PDF links, excluding court cases, infringement notices and current compliance judgements."
 license: MIT
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "AUSTRAC"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.austrac.gov.au/about-us/record-our-actions/enforcement-actions-taken/enforceable-undertakings"
   thecolab.allowed_domains: "www.austrac.gov.au"
   thecolab.last_verified: "2026-12-27"

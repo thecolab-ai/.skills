@@ -4,7 +4,10 @@ description: "Look up New Zealand DOC Taupō trout fishing licence fees by durat
 license: MIT
 compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
 metadata:
-  thecolab.category: "recreation"
+  thecolab.country: "nz"
+  thecolab.region: "waikato"
+  thecolab.place: "taupo"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Department of Conservation"
   thecolab.source_type: "official"
   thecolab.auth: "none"

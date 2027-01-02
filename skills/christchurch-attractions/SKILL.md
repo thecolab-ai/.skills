@@ -4,7 +4,10 @@ description: "Read Christchurch Attractions ticket prices, child and family term
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Christchurch Attractions (The Wood Scenic Line Limited)"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

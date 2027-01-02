@@ -3,7 +3,10 @@ name: adelaide-oval-events
 description: "Find matches, concerts and other events at Adelaide Oval in South Australia by local date, title, team or venue category. Returns published date spans, first start times and event links. No ticket availability, bookings or live scores."
 license: MIT
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Adelaide Oval SMA Ltd"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.adelaideoval.com.au/whats-on/"
   thecolab.allowed_domains: "www.adelaideoval.com.au"
   thecolab.last_verified: "2026-12-27"

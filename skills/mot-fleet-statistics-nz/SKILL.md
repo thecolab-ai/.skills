@@ -4,6 +4,8 @@ description: "Read yearly NZ vehicle kilometres travelled (VKT) and fleet histor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Ministry of Transport"
   thecolab.source_type: "official"

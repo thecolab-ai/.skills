@@ -4,7 +4,9 @@ description: "Look up GO Rentals New Zealand branch addresses, office hours, car
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "transport"
   thecolab.source_owner: "GO Rentals"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

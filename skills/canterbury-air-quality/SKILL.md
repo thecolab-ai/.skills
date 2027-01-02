@@ -4,7 +4,9 @@ description: "Look up yesterday’s daily average PM10 and PM2.5 in Canterbury, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Environment Canterbury"
   thecolab.source_type: "official"
   thecolab.auth: "none"

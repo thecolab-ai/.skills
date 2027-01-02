@@ -3,6 +3,9 @@ name: auckland-notices-to-mariners
 description: "Look up Auckland, New Zealand local notices to mariners by place, event or notice number, including AT notice text and the weekly warnings PDF link. Excludes national notices, live conditions and navigation advice."
 license: MIT
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Auckland Transport"
   thecolab.source_type: "official"

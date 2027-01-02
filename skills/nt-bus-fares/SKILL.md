@@ -3,6 +3,8 @@ name: nt-bus-fares
 description: "Read Northern Territory public bus fares in Australia for Darwin, Palmerston, Alice Springs and rural connections. Includes announced start date, transfer period, free and paying passenger groups, payment options, missed taps, switching devices and group travel. No eligibility decisions or trip pricing."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "transport"
   thecolab.source_owner: "Northern Territory Government"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nt.gov.au/driving/public-transport-cycling/public-buses/fares"
   thecolab.allowed_domains: "nt.gov.au"
   thecolab.last_verified: "2026-12-27"

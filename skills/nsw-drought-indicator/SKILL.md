@@ -4,7 +4,9 @@ description: "Check month-end drought percentages for New South Wales, Australia
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access for live data"
 metadata:
-  thecolab.category: "agriculture"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "farming"
   thecolab.source_owner: "NSW Department of Primary Industries and Regional Development"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.dpird.nsw.gov.au/climate_applications/state-seasonal-update/monthly-indicators/seasonal-conditions-and-drought-assessment/combined-drought-indicator-cdi"
   thecolab.allowed_domains: "www.dpird.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

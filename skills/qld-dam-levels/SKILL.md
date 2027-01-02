@@ -4,7 +4,9 @@ description: "Look up South East Queensland, Australia dam levels from Seqwater.
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Seqwater"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.seqwater.com.au/dam-levels"
   thecolab.allowed_domains: "www.seqwater.com.au"
   thecolab.last_verified: "2026-12-23"

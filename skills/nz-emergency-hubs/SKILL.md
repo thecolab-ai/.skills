@@ -4,7 +4,9 @@ description: "Look up New Zealand Community Emergency Hub listings across the We
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergency"
+  thecolab.country: "nz"
+  thecolab.region: "wellington,bay-of-plenty"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "Wellington Region Emergency Management Office and Tauranga City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

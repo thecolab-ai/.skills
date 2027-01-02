@@ -4,7 +4,9 @@ description: "Map New Zealand family support entitlement questions to official I
 license: MIT
 compatibility: "Requires Python 3.10+"
 metadata:
-  thecolab.category: "social-policy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Inland Revenue"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

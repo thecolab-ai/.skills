@@ -4,7 +4,10 @@ description: "Find New Plymouth, New Zealand concerts, theatre and sports events
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events"
+  thecolab.country: "nz"
+  thecolab.region: "taranaki"
+  thecolab.place: "new-plymouth"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "New Plymouth District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

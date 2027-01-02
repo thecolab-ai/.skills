@@ -4,6 +4,8 @@ description: "Find NSW government schools in Australia by school name, suburb or
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "education"
   thecolab.source_owner: "NSW Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://data.nsw.gov.au/data/dataset/nsw-education-nsw-public-schools-master-dataset"
   thecolab.allowed_domains: "data.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

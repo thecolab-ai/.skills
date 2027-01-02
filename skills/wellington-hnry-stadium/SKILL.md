@@ -4,7 +4,10 @@ description: "Search the Hnry Stadium (formerly Sky Stadium) calendar in Welling
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Wellington Regional Stadium Trust"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

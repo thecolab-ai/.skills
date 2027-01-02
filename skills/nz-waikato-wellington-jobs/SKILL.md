@@ -4,7 +4,9 @@ description: "Search Waikato and Victoria University of Wellington vacancies by 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "employment"
+  thecolab.country: "nz"
+  thecolab.region: "waikato,wellington"
+  thecolab.category: "jobs"
   thecolab.source_owner: "University of Waikato and Victoria University of Wellington"
   thecolab.source_type: "official"
   thecolab.auth: "none"

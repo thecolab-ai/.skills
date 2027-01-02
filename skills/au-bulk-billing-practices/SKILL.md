@@ -3,6 +3,8 @@ name: au-bulk-billing-practices
 description: "Search Australian Government bulk billing GP map listings by postcode, address, suburb, clinic name or map area for personal use. Returns practice names, addresses, phones and websites where listed. Cannot confirm a specific service is bulk billed, program membership, costs or availability."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "health"
   thecolab.source_owner: "Department of Health, Disability and Ageing"
   thecolab.source_type: "official"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.health.gov.au/bulk-billing"
   thecolab.allowed_domains: "www.health.gov.au,healthgovau.github.io"
   thecolab.last_verified: "2026-12-27"

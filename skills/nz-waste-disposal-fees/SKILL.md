@@ -4,7 +4,9 @@ description: "Look up New Zealand tip and waste disposal fees at Whangārei, Hor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui,tasman"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Whangārei, Horowhenua and Tasman District Councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

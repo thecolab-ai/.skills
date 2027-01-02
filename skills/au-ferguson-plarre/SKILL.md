@@ -3,7 +3,9 @@ name: au-ferguson-plarre
 description: "Look up Ferguson Plarre bakery prices in Victoria, Australia for cakes to share, cupcakes and lunch, small or family savouries. Returns listed AUD prices, specials, minimum quantities, servings and unavailable labels. Excludes local stock and ordering."
 license: MIT
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Ferguson Plarre Bakehouses"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.fergusonplarre.com.au/cakes-to-share"
   thecolab.allowed_domains: "www.fergusonplarre.com.au"
   thecolab.last_verified: "2026-12-23"

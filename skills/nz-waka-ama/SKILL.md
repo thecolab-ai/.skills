@@ -4,7 +4,9 @@ description: "Look up Waka Ama Aotearoa New Zealand races, regattas and have-a-g
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Waka Ama Aotearoa NZ Inc"
   thecolab.source_type: "official"
   thecolab.auth: "none"

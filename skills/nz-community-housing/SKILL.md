@@ -4,7 +4,9 @@ description: "Look up a New Zealand community housing provider by organisation n
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Community Housing Regulatory Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Read New Zealand Traveller Declaration (NZTD) submission windows f
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Ministry of Business, Innovation and Employment (MBIE)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

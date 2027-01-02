@@ -4,7 +4,9 @@ description: "Search Playtech New Zealand gaming PCs, components and accessories
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Playtech"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

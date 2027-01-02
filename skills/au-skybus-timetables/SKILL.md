@@ -3,6 +3,8 @@ name: au-skybus-timetables
 description: "Read SkyBus airport bus timetables in Victoria and Tasmania, Australia. Get published times at each stop by route, weekday and direction for Melbourne, Avalon, Hobart and Launceston. No live tracking, date-specific journey planning, fares or bookings."
 license: MIT
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "vic,tas"
   thecolab.category: "transport"
   thecolab.source_owner: "SkyBus"
   thecolab.source_type: "commercial"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.skybus.com.au/timetables/"
   thecolab.allowed_domains: "www.skybus.com.au"
   thecolab.last_verified: "2026-12-27"

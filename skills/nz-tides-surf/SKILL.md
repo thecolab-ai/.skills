@@ -4,7 +4,9 @@ description: "Query New Zealand LINZ tide predictions, LINZ standard-port tidal 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Toitū Te Whenua LINZ and SwellMap"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

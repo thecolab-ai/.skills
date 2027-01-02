@@ -4,7 +4,9 @@ description: "Look up Western Australian park entry and camping fees for recreat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "au"
+  thecolab.region: "wa"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "WA Department of Biodiversity, Conservation and Attractions"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://exploreparks.dbca.wa.gov.au/fees"
   thecolab.allowed_domains: "exploreparks.dbca.wa.gov.au"
   thecolab.last_verified: "2026-12-23"

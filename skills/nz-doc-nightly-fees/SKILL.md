@@ -4,7 +4,9 @@ description: "Look up New Zealand DOC nightly hut and campsite fees by category 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Department of Conservation (NZ)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

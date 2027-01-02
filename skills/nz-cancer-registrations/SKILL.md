@@ -4,7 +4,9 @@ description: "Look up historical New Zealand cancer registrations, age-standardi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "health"
   thecolab.source_owner: "Health New Zealand via Figure.NZ"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"

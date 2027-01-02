@@ -4,6 +4,8 @@ description: "Look up monthly New Zealand bankruptcy adjudications, No Asset Pro
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Insolvency and Trustee Service"
   thecolab.source_type: "official"

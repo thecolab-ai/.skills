@@ -4,7 +4,9 @@ description: "Look up New Zealand NPC rugby standings, team positions, wins, los
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "Rugby Fixtures Today"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

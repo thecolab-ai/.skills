@@ -4,7 +4,9 @@ description: "Look up quarterly house and unit sales counts, median prices and r
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Northern Territory Department of Treasury and Finance"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://nteconomy.nt.gov.au/housing"
   thecolab.allowed_domains: "nteconomy.nt.gov.au,nt.gov.au"
   thecolab.last_verified: "2026-12-26"

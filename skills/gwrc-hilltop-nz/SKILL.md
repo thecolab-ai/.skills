@@ -4,7 +4,9 @@ description: "River levels and flows, rainfall, soil moisture and groundwater fr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "northland,gisborne,hawkes-bay,taranaki,manawatu-whanganui,wellington,nelson,tasman,marlborough,west-coast,southland"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "New Zealand regional and unitary councils"
   thecolab.source_type: "official"
   thecolab.auth: "none"

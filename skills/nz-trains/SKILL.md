@@ -4,6 +4,8 @@ description: "Query Wellington Metlink train lines through a lightweight read-on
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Metlink"
   thecolab.source_type: "official"

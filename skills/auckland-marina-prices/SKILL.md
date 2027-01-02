@@ -4,6 +4,9 @@ description: "Look up published Auckland berth rental rates at Gulf Harbour and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
   thecolab.category: "transport"
   thecolab.source_owner: "Gulf Harbour Marina and Bayswater Marina"
   thecolab.source_type: "commercial"

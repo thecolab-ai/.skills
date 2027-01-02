@@ -4,7 +4,9 @@ description: "Look up upcoming AusCycling calendar events by state, discipline, 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "sport"
+  thecolab.country: "nz,au"
+  thecolab.region: "national"
+  thecolab.category: "sport-and-recreation"
   thecolab.source_owner: "AusCycling"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Look up electronics at Little Bird Electronics Australia. Search f
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Little Bird Electronics"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://littlebirdelectronics.com.au/public-api/v1/openapi.json"
   thecolab.allowed_domains: "littlebirdelectronics.com.au"
   thecolab.last_verified: "2026-12-23"

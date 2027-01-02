@@ -4,7 +4,9 @@ description: "Search AudioCulture’s New Zealand music history index for artist
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "music"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "AudioCulture (Digital Media Trust)"
   thecolab.source_type: "community"
   thecolab.auth: "none"

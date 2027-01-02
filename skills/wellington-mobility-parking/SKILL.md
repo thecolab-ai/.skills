@@ -4,6 +4,9 @@ description: "Find Wellington City, New Zealand mobility parking by street or ma
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.place: "wellington"
   thecolab.category: "transport"
   thecolab.source_owner: "Wellington City Council"
   thecolab.source_type: "official"

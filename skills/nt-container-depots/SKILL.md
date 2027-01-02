@@ -4,7 +4,9 @@ description: "Find published Northern Territory 10 cent container deposit depot 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "recycling"
+  thecolab.country: "au"
+  thecolab.region: "nt"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Northern Territory Environment Protection Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://ntepa.nt.gov.au/your-environment/container-deposit-scheme/collection-depots"
   thecolab.allowed_domains: "ntepa.nt.gov.au,nt.gov.au"
   thecolab.last_verified: "2026-12-26"

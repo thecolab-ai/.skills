@@ -4,7 +4,9 @@ description: "Look up current fee-year resource consent deposits, planning fees,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "northland,manawatu-whanganui"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Whangārei District Council and Horowhenua District Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

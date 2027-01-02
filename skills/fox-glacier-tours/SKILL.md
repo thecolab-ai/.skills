@@ -4,7 +4,10 @@ description: "Look up Fox Glacier Guiding tour prices in NZD, price expiry, depa
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "tourism"
+  thecolab.country: "nz"
+  thecolab.region: "west-coast"
+  thecolab.place: "fox-glacier"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Fox Glacier Guiding"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

@@ -4,6 +4,8 @@ description: "Query FYI.org.nz OIA/LGOIMA public authorities and request records
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "FYI and mySociety"
   thecolab.source_type: "community"

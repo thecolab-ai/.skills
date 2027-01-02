@@ -4,7 +4,10 @@ description: "Look up Dunedin City Council waste fees in New Zealand for Green I
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Dunedin City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

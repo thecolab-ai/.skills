@@ -4,6 +4,8 @@ description: "Find New Zealand council meetings, agendas and minutes across 19 c
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "northland,waikato,bay-of-plenty,hawkes-bay,manawatu-whanganui,wellington,canterbury,otago,southland"
   thecolab.category: "government"
   thecolab.source_owner: "Participating New Zealand councils"
   thecolab.source_type: "official"

@@ -4,7 +4,10 @@ description: "Query Auckland housing supply trends and 2022/23 plan-enabled and 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "nz"
+  thecolab.region: "auckland"
+  thecolab.place: "auckland"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Auckland Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

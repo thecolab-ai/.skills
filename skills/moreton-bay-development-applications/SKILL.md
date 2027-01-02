@@ -4,7 +4,10 @@ description: "Find mapped development applications by DA number or map box in Mo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "qld"
+  thecolab.place: "moreton-bay"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "City of Moreton Bay"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services-ap1.arcgis.com/152ojN3Ts9H3cdtl/ArcGIS/rest/services/MyStreet/FeatureServer/0"
   thecolab.allowed_domains: "services-ap1.arcgis.com"
   thecolab.last_verified: "2026-12-27"

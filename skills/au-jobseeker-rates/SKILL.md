@@ -3,7 +3,9 @@ name: au-jobseeker-rates
 description: "Look up Australian JobSeeker Payment maximum fortnightly rates and income cut-offs for single and partnered situations. Includes principal carer conditions and whose income the limit covers. No eligibility assessment or payment calculator."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Services Australia"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.servicesaustralia.gov.au/how-much-jobseeker-payment-you-can-get?context=51411"
   thecolab.allowed_domains: "www.servicesaustralia.gov.au"
   thecolab.last_verified: "2026-12-23"

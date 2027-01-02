@@ -4,7 +4,9 @@ description: "Look up Splash Planet in Hastings, Hawke’s Bay, New Zealand. Use
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Splash Planet"
   thecolab.source_type: "official"
   thecolab.auth: "none"

@@ -4,7 +4,9 @@ description: "Check hourly air quality at New South Wales (Australia) monitoring
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "au"
+  thecolab.region: "nsw"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Air Quality NSW"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.airquality.nsw.gov.au/air-quality-in-my-area"
   thecolab.allowed_domains: "www.airquality.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"

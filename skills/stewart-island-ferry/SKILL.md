@@ -4,6 +4,8 @@ description: "Read RealNZ’s published Stewart Island ferry schedules between B
 license: MIT
 compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "southland"
   thecolab.category: "transport"
   thecolab.source_owner: "RealNZ"
   thecolab.source_type: "commercial"

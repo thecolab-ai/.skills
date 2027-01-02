@@ -4,7 +4,9 @@ description: "Search Australian historical Vodafone and Launtel outage registers
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "utilities"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Vodafone Australia and Launtel"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.vodafone.com.au/network/status/outage-register"
   thecolab.allowed_domains: "www.vodafone.com.au,outageregister.launtel.net.au"
   thecolab.last_verified: "2026-12-27"

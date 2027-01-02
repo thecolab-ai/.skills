@@ -4,7 +4,9 @@ description: "Look up annual Australian roadside breath and drug test counts and
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "transport"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "law-and-safety"
   thecolab.source_owner: "National Road Safety Data Hub"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://datahub.roadsafety.gov.au/driver-behaviour/police-enforcement"
   thecolab.allowed_domains: "datahub.roadsafety.gov.au"
   thecolab.last_verified: "2026-12-27"

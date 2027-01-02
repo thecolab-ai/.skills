@@ -4,7 +4,9 @@ description: "Check the Australian Model Railway Magazine diary for model train 
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Australian Model Railway Magazine"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://australianmodelrailwaymagazine.com.au/diary.php"
   thecolab.allowed_domains: "australianmodelrailwaymagazine.com.au"
   thecolab.last_verified: "2026-12-27"

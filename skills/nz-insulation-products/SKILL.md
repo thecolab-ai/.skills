@@ -4,7 +4,9 @@ description: "Look up insulation in the New Zealand Energy Efficiency and Conser
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "property"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Energy Efficiency and Conservation Authority (EECA)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

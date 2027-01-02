@@ -4,7 +4,9 @@ description: "Find recent electricity outages in Canberra and the Australian Cap
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "public-data"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Evoenergy"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.evoenergy.com.au/api/sitecore/Outage/ExportOutages"
   thecolab.allowed_domains: "www.evoenergy.com.au"
   thecolab.last_verified: "2026-12-27"

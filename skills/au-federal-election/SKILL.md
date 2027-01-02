@@ -4,6 +4,8 @@ description: "Look up Australia's 2025 federal election House of Representatives
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Australian Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://results.aec.gov.au/31496/Website/HouseDownloadsMenu-31496-Csv.htm"
   thecolab.allowed_domains: "results.aec.gov.au"
   thecolab.last_verified: "2026-12-23"

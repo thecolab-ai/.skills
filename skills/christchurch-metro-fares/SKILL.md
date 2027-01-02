@@ -4,6 +4,9 @@ description: "Read Greater Christchurch, New Zealand Metro bus and Diamond Harbo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
   thecolab.category: "transport"
   thecolab.source_owner: "Metro Christchurch"
   thecolab.source_type: "official"

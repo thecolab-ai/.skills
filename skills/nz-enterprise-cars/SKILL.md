@@ -3,7 +3,9 @@ name: nz-enterprise-cars
 description: "Find used cars in Enterprise Motor Group’s New Zealand listing index by branch or keywords. Check a stock number for an advertised NZ dollar price, on-road cost label, kilometres and dealer link. No finance quotes or availability guarantees."
 license: MIT
 metadata:
-  thecolab.category: "shopping"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Enterprise Motor Group"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

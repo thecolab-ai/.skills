@@ -4,6 +4,9 @@ description: "Look up bridge and large culvert repairs in Gisborne and Tairāwhi
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "gisborne"
+  thecolab.place: "gisborne"
   thecolab.category: "transport"
   thecolab.source_owner: "Gisborne District Council"
   thecolab.source_type: "official"

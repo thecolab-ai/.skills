@@ -4,7 +4,9 @@ description: "Query Wellington Water (Tiaki Wai) public network fault and job st
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "emergency"
+  thecolab.country: "nz"
+  thecolab.region: "wellington"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Wellington Water (Tiaki Wai)"
   thecolab.source_type: "official"
   thecolab.auth: "none"

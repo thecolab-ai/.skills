@@ -4,7 +4,9 @@ description: "Look up TANK Juice New Zealand menu descriptions and listed NZD pr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "TANK New Zealand"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

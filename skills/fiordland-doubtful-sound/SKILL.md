@@ -4,7 +4,9 @@ description: "Check RealNZ Doubtful Sound day and overnight cruises from Manapou
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "travel"
+  thecolab.country: "nz"
+  thecolab.region: "southland"
+  thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "RealNZ"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

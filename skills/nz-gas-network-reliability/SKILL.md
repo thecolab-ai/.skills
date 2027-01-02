@@ -4,7 +4,9 @@ description: "How reliable and safe New Zealand's piped natural gas networks are
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "energy"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "energy-water-and-telecoms"
   thecolab.source_owner: "Commerce Commission"
   thecolab.source_type: "official"
   thecolab.auth: "none"

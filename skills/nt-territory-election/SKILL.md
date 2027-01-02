@@ -4,6 +4,8 @@ description: "Look up a Northern Territory, Australia division at the 2024 Terri
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nt"
   thecolab.category: "government"
   thecolab.source_owner: "Northern Territory Electoral Commission"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://ntec.nt.gov.au/elections/past-elections/legislative-assembly/2024-territory-election/results"
   thecolab.allowed_domains: "ntec.nt.gov.au,nt.gov.au"
   thecolab.last_verified: "2026-12-23"

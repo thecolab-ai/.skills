@@ -4,6 +4,9 @@ description: "Look up Dunedin Railways scenic train fares in Otago, New Zealand.
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "otago"
+  thecolab.place: "dunedin"
   thecolab.category: "transport"
   thecolab.source_owner: "Dunedin Railways Limited"
   thecolab.source_type: "commercial"

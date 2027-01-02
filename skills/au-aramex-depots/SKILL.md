@@ -4,6 +4,8 @@ description: "Find an Aramex Australia depot by name or contact label and read i
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "national"
   thecolab.category: "transport"
   thecolab.source_owner: "Aramex Australia"
   thecolab.source_type: "commercial"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.aramex.com.au/contact-us/aramex-depot/"
   thecolab.allowed_domains: "www.aramex.com.au"
   thecolab.last_verified: "2026-12-27"

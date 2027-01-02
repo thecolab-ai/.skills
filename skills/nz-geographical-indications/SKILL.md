@@ -4,6 +4,8 @@ description: "Search New Zealand domestic wine and enduring geographical indicat
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "government"
   thecolab.source_owner: "Intellectual Property Office of New Zealand"
   thecolab.source_type: "official"

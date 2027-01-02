@@ -4,7 +4,10 @@ description: "Find Adelaide Fringe venues in South Australia by URL keywords and
 license: MIT
 compatibility: "Requires Python 3.10+ with Australia/Adelaide timezone data and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "au"
+  thecolab.region: "sa"
+  thecolab.place: "adelaide"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Adelaide Fringe"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -16,7 +19,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://adelaidefringe.com.au/fringetix/venues"
   thecolab.allowed_domains: "adelaidefringe.com.au,frg-assets-production.s3.ap-southeast-2.amazonaws.com"
   thecolab.last_verified: "2026-12-27"

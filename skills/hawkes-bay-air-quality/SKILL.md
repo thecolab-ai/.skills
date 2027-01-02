@@ -4,7 +4,9 @@ description: "Check the latest daily PM10 and PM2.5 concentrations from Hawke’
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "environment"
+  thecolab.country: "nz"
+  thecolab.region: "hawkes-bay"
+  thecolab.category: "environment-and-weather"
   thecolab.source_owner: "Hawke's Bay Regional Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

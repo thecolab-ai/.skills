@@ -4,7 +4,9 @@ description: "Search and inspect public Eventfinda New Zealand event listings fr
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "events-and-media"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "events-arts-and-media"
   thecolab.source_owner: "Eventfinda"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

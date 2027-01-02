@@ -4,6 +4,8 @@ description: "Find New Zealand Sign Language (NZSL) classes and Deaf culture wor
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "New Zealand Sign Language Teachers Association"
   thecolab.source_type: "community"

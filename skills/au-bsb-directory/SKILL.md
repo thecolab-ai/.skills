@@ -3,7 +3,9 @@ name: au-bsb-directory
 description: "Australian BSB lookup from AusPayNet's monthly directory. Find an exact six-digit Bank State Branch code, owner abbreviation, branch label, directory address, merger references and payment stream flags. No account verification, payment routing or opening hours."
 license: MIT
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Australian Payments Network Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://auspaynetbsbpublic.blob.core.windows.net/bsb-reports/BSBDirectoryFullIncludingNPP.txt"
   thecolab.allowed_domains: "auspaynetbsbpublic.blob.core.windows.net,auspaynet.com.au"
   thecolab.last_verified: "2026-12-23"

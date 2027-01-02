@@ -4,6 +4,8 @@ description: "Find NSW, Australia public preschools by school or preschool name,
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "au"
+  thecolab.region: "nsw"
   thecolab.category: "education"
   thecolab.source_owner: "NSW Department of Education"
   thecolab.source_type: "official"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://education.nsw.gov.au/teaching-and-learning/curriculum/early-learning/public-preschools/list-of-public-preschools"
   thecolab.allowed_domains: "education.nsw.gov.au"
   thecolab.last_verified: "2026-12-27"

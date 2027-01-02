@@ -3,7 +3,9 @@ name: au-merlo-coffee
 description: "Look up Merlo Coffee Australia online AUD prices and availability by bean name, pack size and grind in the Coffee Beans collection. Excludes café cups, store stock, subscription discounts and ordering."
 license: MIT
 metadata:
-  thecolab.category: "food"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Merlo Coffee"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
@@ -15,7 +17,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "au-commercial-web"
   thecolab.source_url: "https://www.merlo.com.au/collections/coffee-beans"
   thecolab.allowed_domains: "www.merlo.com.au"
   thecolab.last_verified: "2026-12-23"

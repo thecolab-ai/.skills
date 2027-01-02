@@ -4,7 +4,9 @@ description: "Look up New Zealand non-resident withholding tax (NRWT) rates by d
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "finance"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "money-and-business"
   thecolab.source_owner: "Inland Revenue"
   thecolab.source_type: "official"
   thecolab.auth: "none"

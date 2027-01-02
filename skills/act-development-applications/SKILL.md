@@ -4,7 +4,9 @@ description: "Check ACT development applications in Canberra, Australia by DA nu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "act"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Australian Capital Territory"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-api"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://services1.arcgis.com/E5n4f1VY84i0xSjy/arcgis/rest/services/ACTGOV_ACTIVE_DEVELOPMENT_APPLICATIONS/FeatureServer/0"
   thecolab.allowed_domains: "services1.arcgis.com,www.actmapi.act.gov.au"
   thecolab.last_verified: "2026-12-23"

@@ -4,6 +4,8 @@ description: "Look up today’s Kupu o te Rā, the te reo Māori word of the day
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
+  thecolab.country: "nz"
+  thecolab.region: "national"
   thecolab.category: "education"
   thecolab.source_owner: "Kupu o te Rā"
   thecolab.source_type: "community"

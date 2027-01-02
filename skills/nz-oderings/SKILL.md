@@ -4,7 +4,9 @@ description: "Check Oderings New Zealand garden centre specials and seasonal pic
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "retail"
+  thecolab.country: "nz"
+  thecolab.region: "national"
+  thecolab.category: "shopping-and-food"
   thecolab.source_owner: "Oderings"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"

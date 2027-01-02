@@ -4,7 +4,9 @@ description: "Look up Victoria, Australia social housing waiting list figures fo
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "housing"
+  thecolab.country: "au"
+  thecolab.region: "vic"
+  thecolab.category: "housing-and-property"
   thecolab.source_owner: "Homes Victoria, State of Victoria"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.homes.vic.gov.au/applications-victorian-housing-register-vhr"
   thecolab.allowed_domains: "www.homes.vic.gov.au"
   thecolab.last_verified: "2026-12-23"

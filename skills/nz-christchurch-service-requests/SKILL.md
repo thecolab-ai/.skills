@@ -4,7 +4,10 @@ description: "Check whether a problem has already been reported near a Christchu
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
-  thecolab.category: "community"
+  thecolab.country: "nz"
+  thecolab.region: "canterbury"
+  thecolab.place: "christchurch"
+  thecolab.category: "community-and-support"
   thecolab.source_owner: "Christchurch City Council"
   thecolab.source_type: "official"
   thecolab.auth: "none"

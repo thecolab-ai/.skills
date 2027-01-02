@@ -4,7 +4,9 @@ description: "Look up vessels in Australia’s published AMSA registered ships d
 license: MIT
 compatibility: "Requires Python 3.10+, Australia/Sydney timezone data and network access"
 metadata:
-  thecolab.category: "government"
+  thecolab.country: "au"
+  thecolab.region: "national"
+  thecolab.category: "transport"
   thecolab.source_owner: "Australian Maritime Safety Authority"
   thecolab.source_type: "official"
   thecolab.auth: "none"
@@ -16,7 +18,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
-  thecolab.pack: "nz-public-data"
+  thecolab.pack: "au-public-data"
   thecolab.source_url: "https://www.amsa.gov.au/vessels-operators/ship-registration/list-registered-ships"
   thecolab.allowed_domains: "www.amsa.gov.au"
   thecolab.last_verified: "2026-12-23"
