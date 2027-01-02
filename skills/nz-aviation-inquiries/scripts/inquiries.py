@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import html
 import re
+import unicodedata
 from datetime import datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -96,7 +97,8 @@ def search(args: argparse.Namespace, src: Source, modes: list[str]) -> tuple[lis
     if args.status:
         extra[f"field_status[{STATUSES[args.status]}]"] = STATUSES[args.status]
     if words:
-        extra["search_api_fulltext"] = " ".join(args.words)
+        # TAIC indexes older reports without macrons. Preserve punctuation in the query.
+        extra["search_api_fulltext"] = unicodedata.normalize("NFD", " ".join(args.words)).replace("\u0304", "")
     for name, bound in zip(("min", "max"), spans["incident_date"]):
         if bound:
             extra[f"field_date[{name}]"] = bound

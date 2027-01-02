@@ -16,6 +16,10 @@ def feed(records=RECORDS, size=5):
 
 def check_fixture():
     seen = []
+    code, data = ask("search", "Whangārei", replies={FEED: b"[]"}, seen=seen)
+    assert code == 0 and not data["results"] and "search_api_fulltext=Whangarei" in seen[0]
+
+    seen = []
     code, data = ask("search", replies=feed(), seen=seen)
     check_envelope(code, data)
     code_odd, odd_page = ask("search", replies=feed([None, {"path": [{}]}, *RECORDS[:2]]))

@@ -2,6 +2,7 @@
 """Final local election results and candidate return links for two councils."""
 from __future__ import annotations
 
+import argparse
 import html
 import re
 import sys
@@ -67,6 +68,26 @@ def publication(block: str) -> str | None:
         return None
 
 
+def unopposed_ward(page: str) -> dict:
+    """The 2022 PDF covers only contested seats. Check the council's tally against the named returns."""
+    text = fetch(page, HOSTS, 4_000_000).decode("utf-8")
+    section = re.search(r"<h2[^>]*>Local government elections 2022</h2>(.*?)(?=<h2|\Z)", text, re.S)
+    ward = "Te Pūao Māori Ward"
+    if not section or f"2 {ward} Councillors elected from 2 candidates" not in results.clean(section[1]):
+        raise SourceChanged("the council no longer confirms two unopposed Te Pūao seats")
+    rows, meta = list_returns(argparse.Namespace(election="pncc-2022", candidate=None, limit=500))
+    names = []
+    for row in rows:
+        if "/pncc_te-puao-maori-ward-" in row["file_url"]:
+            name, marker, _ = row["title"].partition(" Donations and Expenses form 2022")
+            if not name or not marker:
+                raise SourceChanged("unreadable Te Pūao candidate name")
+            names.append(name)
+    if not meta["complete"] or len(set(names)) != 2 or len(names) != 2:
+        raise SourceChanged("the Te Pūao candidate returns disagree with the council's tally")
+    return results.contest(ward, vacancies=2, unopposed=True, candidates=[results.candidate(n, None, "elected") for n in names])
+
+
 def load(name: str) -> tuple[list[dict], list[dict], str | None, list[str], list[str]]:
     council, _, page, files = ELECTIONS[name]
     if files is None:
@@ -83,6 +104,9 @@ def load(name: str) -> tuple[list[dict], list[dict], str | None, list[str], list
             files = [*files, page]
         return contests, polls, dated, files, []
     contests, polls, made = results.city_summary(rows)
+    if name == "pncc-2022":
+        contests.append(unopposed_ward(page))
+        files = [*files, page, RETURNS[name]]
     notes = [] if name == "pncc-2025" else ["The 2022 file gives no first-count votes."]
     return contests, polls, made, files, notes
 

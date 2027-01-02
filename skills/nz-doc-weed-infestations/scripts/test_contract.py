@@ -39,6 +39,15 @@ def rows_of(change):
     return edit
 
 
+def dataset_name():
+    match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Example genus", "rank": "GENUS"}
+    row = {"speciesKey": 2, "species": "Example species", "vernacularNames": [{"vernacularName": "Elder"}]}
+    with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row]):
+        assert gbif.taxon("elder", only={"2"})[0] == [2]
+        assert gbif.taxon("elder", only={"3"})[0] == [1]
+        assert gbif.taxon("elder", only={"1", "2"})[0] == [1]
+
+
 def common_name_pages():
     def reply(path, params):
         if path == "species/match":
@@ -156,6 +165,7 @@ def printed():
 
 
 def main():
+    dataset_name()
     common_name_pages()
     result = run_contract_test(SKILL)
     for check in (fixtures, newest_first_and_pages, lists, genuinely_empty, odd_records, private_parts_left_out, failures, printed):

@@ -20,7 +20,8 @@ def check_fixtures() -> None:
     assert "http" not in json.dumps(every["results"]) and every["results"][8]["app_stores"] == ["Google Play Store", "Apple App Store"]
     assert every["results"][0]["app_stores"] == [] and every["results"][0]["app_text"] == "No app available"
 
-    for typed, name, how in ((["spin", "casino"], "Spin Casino", "name"), (["SkyCity"], "Sky City Online Casino", "part of the name"),
+    for typed, name, how in ((["Skycity Casino"], "Sky City Online Casino", "part of the name"),
+                             (["Stake", "casino"], "Stake", "part of the name"), (["spin", "casino"], "Spin Casino", "name"), (["SkyCity"], "Sky City Online Casino", "part of the name"),
                              (["www.luxury.casino/promo?x=1"], "Luxury Casino", "web address"), (["PlayOjo.co.nz"], "PlayOJO", "web address"),
                              (["nz.stake.com"], "Stake", "web address"), (["Black Rush"], "BlackRush", "name")):
         found = good(["casino", *typed], pages)["results"]

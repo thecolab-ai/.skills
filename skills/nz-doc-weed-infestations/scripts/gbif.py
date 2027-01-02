@@ -121,12 +121,15 @@ def taxon(text, kingdoms=(), only=None, more=""):
         match = get("species/match", [("name", text), ("strict", "true"), *([("kingdom", kingdom)] if kingdom else [])])
         if match.get("matchType") != "NONE" or "multiple" not in (match.get("note") or "").casefold():
             break
+    scientific = None
     kind = match.get("matchType")
     if kind == "EXACT" or (kind == "HIGHERRANK" and plain(match.get("canonicalName") or "") == plain(text)):
         key = match.get("acceptedUsageKey") or match["usageKey"]
         accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
-        return [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
-                       **({"accepted_name": accepted} if accepted else {})}
+        scientific = [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
+                             **({"accepted_name": accepted} if accepted else {})}
+        if only is None or str(key) in only or " " in plain(text):
+            return scientific
     want, exact, loose = plain(text), {}, {}
     for row in common_name_rows(text):
         key = row.get("speciesKey")
@@ -140,6 +143,8 @@ def taxon(text, kingdoms=(), only=None, more=""):
     found = exact or loose
     if found:
         return list(found), {"asked": text, "read_as": "common name" if exact else "part of a common name", "names": sorted(set(found.values()))}
+    if scientific:
+        return scientific  # A genus can still contain records. An absent species is a valid empty search.
     near = get("species/match", [("name", text)])
     if near.get("matchType") == "FUZZY":
         more = f" Did you mean {near['scientificName']}?" + more

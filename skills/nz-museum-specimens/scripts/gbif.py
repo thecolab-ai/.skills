@@ -113,18 +113,35 @@ def common_name_rows(text):
             return
 
 
-def taxon(text):
-    """GBIF's keys for a scientific or exact common name."""
+def held_species(text, holdings):
+    # The same binomial can refer to unrelated taxa. Keep exact spellings
+    # represented in the collections, including duplicate keys within a family.
+    detail = get("species/match", [("name", text), ("strict", "true"), ("verbose", "true")])
+    candidates = {}
+    for row in detail.get("alternatives", []):
+        if row["matchType"] == "EXACT" and row["rank"] == "SPECIES" and plain(row["canonicalName"]) == plain(text):
+            candidates.setdefault(row.get("acceptedUsageKey") or row["usageKey"], row)
+    held = {k: r for k, r in candidates.items() if search([*holdings, ("taxonKey", k)])[1]}
+    families = {r.get("familyKey") for r in held.values()}
+    if len(held) == 1 or (len(families) == 1 and None not in families):
+        return list(held), {"asked": text, "read_as": "scientific name", "names": [r["scientificName"] for r in held.values()]}
+
+
+def taxon(text, holdings=None):
+    """GBIF's keys for a scientific or common name in the selected collections."""
     match = get("species/match", [("name", text), ("strict", "true")])
     kind = match.get("matchType")
-    if kind == "NONE" and "multiple" in (match.get("note") or "").casefold():
-        raise InputError(f"GBIF reports an ambiguous scientific name for {text!r}. Give a more specific name.")
+    ambiguous = kind == "NONE" and "multiple" in (match.get("note") or "").casefold()
+    scientific = None
     if kind == "EXACT" or (kind == "HIGHERRANK" and plain(match.get("canonicalName") or "") == plain(text)):
         key = match.get("acceptedUsageKey") or match["usageKey"]
         accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
-        return [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
-                       **({"accepted_name": accepted} if accepted else {})}
-    want, found = plain(text), {}
+        scientific = [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
+                             **({"accepted_name": accepted} if accepted else {})}
+        # A single word can also be the name of an unrelated genus.
+        if holdings is None or " " in plain(text) or search([*holdings, ("taxonKey", key)])[1]:
+            return scientific
+    want, found, loose = plain(text), {}, {}
     for row in common_name_rows(text):
         key = row.get("speciesKey")
         if not key:
@@ -132,8 +149,23 @@ def taxon(text):
         names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
         if want in names:
             found[key] = row["species"]
-    if found:
-        return list(found), {"asked": text, "read_as": "common name", "names": sorted(set(found.values()))}
+        elif scientific and any(v.get("language") in ("eng", "mri") and want in plain(v["vernacularName"]).split()
+                                for v in row.get("vernacularNames", [])):
+            loose[key] = row["species"]
+    if found or loose:
+        names = found or loose
+        if scientific and not search([*holdings, *(("taxonKey", k) for k in names)])[1]:
+            return scientific  # Keep the original reading when both interpretations are empty.
+        return list(names), {"asked": text, "read_as": "common name" if found else "part of a common name",
+                             "names": sorted(set(names.values()))}
+    if scientific:
+        return scientific
+    if ambiguous:
+        if holdings is not None and " " in want:
+            resolved = held_species(text, holdings)
+            if resolved:
+                return resolved
+        raise InputError(f"GBIF reports an ambiguous scientific name for {text!r}. Give a more specific name.")
     near = get("species/match", [("name", text)])
     more = f" Did you mean {near['scientificName']}?" if near.get("matchType") == "FUZZY" else ""
     raise InputError(f"GBIF does not know {text!r} as a scientific name, or as an exact common name.{more}")

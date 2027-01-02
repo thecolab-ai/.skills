@@ -139,6 +139,7 @@ def answer(args) -> tuple[list[dict], dict]:
     if args.command == "list":
         return records, meta
     site = host(wanted)
+    brand = plain(wanted).removesuffix(" casino").replace(" ", "") if plain(wanted).endswith(" casino") else None
     results = []
     for record in records:
         if site:  # an address must be the same one: look-alike addresses are common
@@ -146,6 +147,8 @@ def answer(args) -> tuple[list[dict], dict]:
                 results.append({**record, "match": "web address"})
         elif plain(wanted).replace(" ", "") == plain(record["name"]).replace(" ", ""):
             results.append({**record, "match": "name"})
+        elif brand == plain(record["name"]).removesuffix(" online casino").replace(" ", ""):
+            results.append({**record, "match": "part of the name"})
         elif matches(wanted, record["name"]) or plain(record["name"]).replace(" ", "").startswith(plain(wanted).replace(" ", "")):
             results.append({**record, "match": "part of the name"})
     exact = [record for record in results if record["match"] == "name"]

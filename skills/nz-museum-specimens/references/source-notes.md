@@ -27,7 +27,7 @@
 - GBIF stalled on every request sent with `nzfetch`'s full browser headers. The short set, `browser_headers=False`, works.
 - Some specimens are filed oddly because GBIF could not match the museum's name. Neither museum has a record under tuatara (*Sphenodon*).
 
-`scripts/gbif.py` is the same file in each of this set of GBIF skills.
+For a tied scientific name, the skill checks exact common names and then looks for exact species matches with specimens in the selected museums. Multiple scientific keys can be included for the same binomial in one family.
 
 ## Terms and robots
 

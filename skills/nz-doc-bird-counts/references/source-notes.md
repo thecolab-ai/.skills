@@ -24,7 +24,7 @@
 - `locality` must match GBIF's spelling and case exactly, so names are matched here first against the list in use.
 - GBIF stalled on every request sent with `nzfetch`'s full browser headers. The short set, `browser_headers=False`, works.
 
-`scripts/gbif.py` and `scripts/doc_records.py` are the same files in each of this set of DOC skills.
+For a single word, a scientific species key in the dataset takes precedence, followed by a common name in the dataset. With no common match the scientific key still applies, so a genus can match several species.
 
 ## Terms and robots
 

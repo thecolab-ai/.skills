@@ -109,13 +109,42 @@ def higher_rank_name():
     assert keys != [10]
 
 
+def ambiguous_common():
+    keys, name = scientific_names("Examplehomonym")
+    assert keys == [11] and name["read_as"] == "common name"
+
+
+def ambiguous_species():
+    match = {"matchType": "NONE", "note": "Multiple equal matches", "alternatives": [
+        {"matchType": "EXACT", "rank": "SPECIES", "usageKey": key, "canonicalName": "Example species",
+         "scientificName": f"Example species Author{key}", "familyKey": 5} for key in (1, 2, 3)]}
+    with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[]), \
+            patch.object(gbif, "search", side_effect=lambda params: ([], int(dict(params)["taxonKey"] != 1), {})):
+        keys, name = cli.named("Example species")
+    assert keys == [("taxonKey", 2), ("taxonKey", 3)] and name["read_as"] == "scientific name"
+
+
+def empty_genus():
+    match = {"matchType": "EXACT", "usageKey": 1, "scientificName": "Weta Example", "rank": "GENUS"}
+    for query, common, how in (("weta", "Tree wētā", "part of a common name"), ("katipo", "Katipō", "common name")):
+        row = {"speciesKey": 2, "species": "Example species", "vernacularNames": [{"vernacularName": common, "language": "eng"}]}
+        unrelated = {"speciesKey": 3, "species": "Other species", "vernacularNames": [{"vernacularName": "Other | Wetá"}]}
+        with patch.object(gbif, "get", return_value=match), patch.object(gbif, "common_name_rows", return_value=[row, unrelated]), \
+                patch.object(gbif, "search", side_effect=lambda params: ([], int(dict(params)["taxonKey"] == 2), {})):
+            keys, name = cli.named(query)
+            assert keys == [("taxonKey", 2)] and name["read_as"] == how
+            with patch.object(gbif, "search", return_value=([], 0, {})):
+                assert cli.named(query)[0] == [("taxonKey", 1)]
+
+
 def ambiguous_name():
     try:
-        scientific_names("Examplehomonym")
+        with patch.object(gbif, "common_name_rows", return_value=[]):
+            scientific_names("Examplehomonym")
     except gbif.InputError as exc:
         assert "ambiguous" in str(exc)
     else:
-        raise AssertionError("an ambiguous scientific name fell through to a common name")
+        raise AssertionError("unresolved ambiguity was silently accepted")
 
 
 def no_people_or_places():
@@ -195,6 +224,9 @@ def printed():
 def main():
     common_name_pages()
     higher_rank_name()
+    ambiguous_common()
+    ambiguous_species()
+    empty_genus()
     ambiguous_name()
     result = run_contract_test(SKILL)
     for check in (fixtures, numbers_names_and_types, no_people_or_places, genuinely_empty, one_odd_record, one_museum_down, failures, printed):
