@@ -1,0 +1,674 @@
+{
+ "marks": {
+  "layer": {
+   "name": "MaritimeNavigationalAid",
+   "geometryType": "esriGeometryPoint",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1798296236107,
+    "schemaLastEditDate": 1798296227759,
+    "dataLastEditDate": 1798296236107
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "NavigationalAidID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "NavigationalAidType",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "NavigationalAidDescription",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Latitude",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Longitude",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Icon",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "NavigationalAidID": "HC 55",
+     "NavigationalAidType": "Beacon",
+     "NavigationalAidDescription": "Hunters Creek : HC 55",
+     "Latitude": "37 36.842",
+     "Longitude": "176 06.332",
+     "Icon": "Channel Beacon - G"
+    },
+    "geometry": {
+     "x": 176.10552999963116,
+     "y": -37.61402999911553
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 361,
+     "NavigationalAidID": "Ch SkiBeacon",
+     "NavigationalAidType": "Pole",
+     "NavigationalAidDescription": "Cherry Bay:Ch SkiBeacon",
+     "Latitude": "38 01.817",
+     "Longitude": "176 24.112",
+     "Icon": "Ski Lane Beacon - BOB"
+    },
+    "geometry": {
+     "x": 176.40186999951467,
+     "y": -38.03027999872777
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 362,
+     "NavigationalAidID": "Ch SkiBuoy",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Cherry Bay:Ch SkiBuoy",
+     "Latitude": "38 01.736",
+     "Longitude": "176 24.256",
+     "Icon": "Ski Lane Buoy - BOB_vertical"
+    },
+    "geometry": {
+     "x": 176.40426999958112,
+     "y": -38.028929998733894
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 363,
+     "NavigationalAidID": "Ch SkiBuoy",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Cherry Bay:Ch SkiBuoy",
+     "Latitude": "38 01.911",
+     "Longitude": "176 24.179",
+     "Icon": "Ski Lane Buoy - BOB_vertical"
+    },
+    "geometry": {
+     "x": 176.40297999970147,
+     "y": -38.03184999910934
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 364,
+     "NavigationalAidID": "Club En SkiBuoy",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Club Entry:Club En SkiBuoy",
+     "Latitude": "38 11.323",
+     "Longitude": "176 19.873",
+     "Icon": "Ski Lane Buoy - BOB_vertical"
+    },
+    "geometry": {
+     "x": 176.331219999893,
+     "y": -38.18871999923441
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 366,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.776",
+     "Longitude": "176 20.687",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.3447800006216,
+     "y": -38.02959999913449
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 367,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.816",
+     "Longitude": "176 20.652",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.34419999954034,
+     "y": -38.03026999948485
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 368,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.855",
+     "Longitude": "176 20.59",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.3431699998794,
+     "y": -38.030919999364755
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 369,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.895",
+     "Longitude": "176 20.537",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.34228000041313,
+     "y": -38.03157999923887
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 370,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.941",
+     "Longitude": "176 20.482",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.34137000000408,
+     "y": -38.03234999916457
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 371,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 01.984",
+     "Longitude": "176 20.428",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.34046999991824,
+     "y": -38.03306999905855
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 372,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 02.038",
+     "Longitude": "176 20.385",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.33975000060207,
+     "y": -38.03396999951732
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 373,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 02.146",
+     "Longitude": "176 20.217",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.33694999971502,
+     "y": -38.03576999871455
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 374,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 02.083",
+     "Longitude": "176 20.332",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.33887000032902,
+     "y": -38.03471999946741
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 375,
+     "NavigationalAidID": "DW CB",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Delta Wall:DW CB",
+     "Latitude": "38 02.115",
+     "Longitude": "176 20.273",
+     "Icon": "Lake Special Mark Buoy - Y"
+    },
+    "geometry": {
+     "x": 176.337880000476,
+     "y": -38.035249999336976
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 394,
+     "NavigationalAidID": "Han SkiBeacon",
+     "NavigationalAidType": "Pole",
+     "NavigationalAidDescription": "Hannahs Bay:Han SkiBeacon",
+     "Latitude": "38 06.647",
+     "Longitude": "176 18.582",
+     "Icon": null
+    },
+    "geometry": {
+     "x": 176.30970000029222,
+     "y": -38.11077999934804
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 451,
+     "NavigationalAidID": "Ken SkiBeacon",
+     "NavigationalAidType": "Pole",
+     "NavigationalAidDescription": "Kennedy Bay:Ken SkiBeacon",
+     "Latitude": "38 01.448",
+     "Longitude": "176 32.793",
+     "Icon": "Ski Lane Beacon - BOB"
+    },
+    "geometry": {
+     "x": 176.54654999974628,
+     "y": -38.024129999241254
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 631,
+     "NavigationalAidID": "Western SkiBeacon",
+     "NavigationalAidType": "Pole",
+     "NavigationalAidDescription": null,
+     "Latitude": "38 03.402",
+     "Longitude": "176 36.087",
+     "Icon": "Ski Lane Beacon - BWB"
+    },
+    "geometry": {
+     "x": 176.6014500004662,
+     "y": -38.05669999910427
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 721,
+     "NavigationalAidID": "ME T15",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": null,
+     "Latitude": "37 35.581",
+     "Longitude": "175 59.66",
+     "Icon": "Channel Buoy - G"
+    },
+    "geometry": {
+     "x": 175.99433000053097,
+     "y": -37.59301999881059
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 901,
+     "NavigationalAidID": "OMF12",
+     "NavigationalAidType": "Buoy",
+     "NavigationalAidDescription": "Yellow special mark buoy with top shape and light, light sequence Q(4)20s",
+     "Latitude": "37 53.814",
+     "Longitude": "177 12.888",
+     "Icon": "Special Mark Buoy - Y - Light"
+    },
+    "geometry": {
+     "x": 177.21479999965226,
+     "y": -37.8968999994962
+    }
+   }
+  ]
+ },
+ "areas": {
+  "layer": {
+   "name": "Personal Water Craft Areas",
+   "geometryType": "esriGeometryPolygon",
+   "maxRecordCount": 2000,
+   "objectIdField": "OBJECTID",
+   "editingInfo": {
+    "lastEditDate": 1796049067573,
+    "schemaLastEditDate": 1796049064508,
+    "dataLastEditDate": 1796049067573
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Type",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Location",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 8,
+     "Type": "Water Ski Access Lane",
+     "Location": "Tumoana Point, Lake Rotoiti"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 9,
+     "Type": "Water Ski Access Lane",
+     "Location": "Parikawau Point, Lake Rotoiti"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 15,
+     "Type": "Water Ski Access Lane",
+     "Location": "Oneroa, Lake Tarawera"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16,
+     "Type": "Water Ski Access Lane",
+     "Location": "Te Rata Bay, Tarawera"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 21,
+     "Type": "Water Ski Access Lane",
+     "Location": "Lake Tikitapu"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 36,
+     "Type": "Water Ski Area",
+     "Location": "Hunters Creek"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 44,
+     "Type": "Personal Water Craft Area",
+     "Location": "Oneroa, Lake Tarawera"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 45,
+     "Type": "Water Ski Area",
+     "Location": "Oneroa, Lake Tarawera"
+    }
+   }
+  ],
+  "shapes": [
+   {
+    "type": "Feature",
+    "id": 8,
+    "properties": {
+     "OBJECTID": 8
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 9,
+    "properties": {
+     "OBJECTID": 9
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 15,
+    "properties": {
+     "OBJECTID": 15
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 16,
+    "properties": {
+     "OBJECTID": 16
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 21,
+    "properties": {
+     "OBJECTID": 21
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 36,
+    "properties": {
+     "OBJECTID": 36
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 44,
+    "properties": {
+     "OBJECTID": 44
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": 45,
+    "properties": {
+     "OBJECTID": 45
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        176.0,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.0
+       ],
+       [
+        176.1,
+        -37.1
+       ],
+       [
+        176.0,
+        -37.0
+       ]
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

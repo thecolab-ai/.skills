@@ -1,0 +1,32 @@
+[
+ {
+  "url_slug": "tynV0S5RiKdKWke8",
+  "type": "table",
+  "title": "Citizenship - Granted citizenship by country 1949–2025",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "Citizenship Statistics: New citizens by grant by country of birth 2025",
+   "date_released": "January 13, 2026",
+   "metadata": {
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/country-of-birth-for-people-granted-new-zealand-citizenship/resource/5a2d19fa-b73a-4275-b32b-1335beade1a7"
+   }
+  }
+ },
+ {
+  "url_slug": "FySa994wmHMXLF0p",
+  "type": "table",
+  "title": "Citizenship - Granted citizenship by country (cumulative) 1949–2025",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "Citizenship Statistics: New citizens by grant by country of birth 2025",
+   "date_released": "January 13, 2026",
+   "metadata": {
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/country-of-birth-for-people-granted-new-zealand-citizenship/resource/5a2d19fa-b73a-4275-b32b-1335beade1a7"
+   }
+  }
+ }
+]

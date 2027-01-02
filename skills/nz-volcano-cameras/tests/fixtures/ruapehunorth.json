@@ -1,0 +1,120 @@
+{
+"features": [
+{
+"geometry": {
+"crs": {
+"type": "name",
+"properties": {
+"name": "EPSG:4326"
+}
+},
+"type": "Point",
+"coordinates": [
+-39.16732,
+175.48055
+]
+},
+"volcano-id": [
+"ruapehu"
+],
+"volcano-title": [
+"Ruapehu"
+],
+"properties": {
+"latest-image-medium": "latest/m-ruapehunorth.jpg",
+"title": "Ruapehu from North",
+"latest-image-thumb": "latest/t-ruapehunorth.jpg",
+"latest-timestamp": " 8:30 pm (NZDT) 30 Dec 2026",
+"height": 881,
+"latest-image-large": "latest/ruapehunorth.jpg",
+"azimuth": 148,
+"ground": 0
+},
+"type": "Feature",
+"id": "ruapehunorth"
+}
+],
+"title": "Ruapehu from North",
+"id": "ruapehunorth",
+"images": [
+[
+"images/DISC.0120261230181000NZDT.jpg",
+"images/tDISC.0120261230181000NZDT.jpg",
+" 6:10 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230182000NZDT.jpg",
+"images/tDISC.0120261230182000NZDT.jpg",
+" 6:20 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230183000NZDT.jpg",
+"images/tDISC.0120261230183000NZDT.jpg",
+" 6:30 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230184000NZDT.jpg",
+"images/tDISC.0120261230184000NZDT.jpg",
+" 6:40 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230185000NZDT.jpg",
+"images/tDISC.0120261230185000NZDT.jpg",
+" 6:50 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230190000NZDT.jpg",
+"images/tDISC.0120261230190000NZDT.jpg",
+" 7:00 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230191000NZDT.jpg",
+"images/tDISC.0120261230191000NZDT.jpg",
+" 7:10 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230192000NZDT.jpg",
+"images/tDISC.0120261230192000NZDT.jpg",
+" 7:20 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230193000NZDT.jpg",
+"images/tDISC.0120261230193000NZDT.jpg",
+" 7:30 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230194000NZDT.jpg",
+"images/tDISC.0120261230194000NZDT.jpg",
+" 7:40 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230195000NZDT.jpg",
+"images/tDISC.0120261230195000NZDT.jpg",
+" 7:50 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230200000NZDT.jpg",
+"images/tDISC.0120261230200000NZDT.jpg",
+" 8:00 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230201000NZDT.jpg",
+"images/tDISC.0120261230201000NZDT.jpg",
+" 8:10 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230202000NZDT.jpg",
+"images/tDISC.0120261230202000NZDT.jpg",
+" 8:20 pm (NZDT) 30 Dec 2026"
+],
+[
+"images/DISC.0120261230203000NZDT.jpg",
+"images/tDISC.0120261230203000NZDT.jpg",
+" 8:30 pm (NZDT) 30 Dec 2026"
+]
+],
+"type": "FeatureCollection",
+"properties": {
+"title": "Ruapehu from North"
+}
+}

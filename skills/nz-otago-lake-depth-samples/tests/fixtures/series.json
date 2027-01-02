@@ -1,0 +1,151 @@
+{
+"10523": [
+{
+"StartTime": "2010-12-02T09:20:00",
+"EndTime": "2026-11-11T12:10:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV286",
+"LocationName": "Lake Hayes at Mid Lake EPI",
+"ParameterName": "Ammoniacal Nitrogen",
+"Id": "LabData",
+"IDNumber": 228312,
+"DisplayText": "Ammoniacal Nitrogen.LabData@EV286",
+"Subtext": "Ammoniacal Nitrogen",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2010-12-02T09:20:00",
+"EndTime": "2026-11-11T12:10:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV286",
+"LocationName": "Lake Hayes at Mid Lake EPI",
+"ParameterName": "Dissolved Reactive Phosphorus",
+"Id": "LabData",
+"IDNumber": 228247,
+"DisplayText": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Subtext": "Dissolved Reactive Phosphorus",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2014-12-19T07:04:00",
+"EndTime": "2026-11-11T12:10:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV286",
+"LocationName": "Lake Hayes at Mid Lake EPI",
+"ParameterName": "Nitrate Nitrogen",
+"Id": "LabData",
+"IDNumber": 227242,
+"DisplayText": "Nitrate Nitrogen.LabData@EV286",
+"Subtext": "Nitrate Nitrogen",
+"ParameterRangeId": 0
+}
+],
+"10524": [
+{
+"StartTime": "2010-12-02T09:30:00",
+"EndTime": "2026-11-11T12:15:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV287",
+"LocationName": "Lake Hayes at Mid Lake HYP",
+"ParameterName": "Ammoniacal Nitrogen",
+"Id": "LabData",
+"IDNumber": 228323,
+"DisplayText": "Ammoniacal Nitrogen.LabData@EV287",
+"Subtext": "Ammoniacal Nitrogen",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2010-12-02T09:30:00",
+"EndTime": "2026-11-11T12:15:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV287",
+"LocationName": "Lake Hayes at Mid Lake HYP",
+"ParameterName": "Dissolved Reactive Phosphorus",
+"Id": "LabData",
+"IDNumber": 227586,
+"DisplayText": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Subtext": "Dissolved Reactive Phosphorus",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2018-12-13T09:30:00",
+"EndTime": "2018-12-13T09:30:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV287",
+"LocationName": "Lake Hayes at Mid Lake HYP",
+"ParameterName": "E-Coli MPN",
+"Id": "LabData",
+"IDNumber": 228348,
+"DisplayText": "E-Coli MPN.LabData@EV287",
+"Subtext": "E-Coli MPN",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2014-12-19T07:10:00",
+"EndTime": "2026-11-11T12:15:00",
+"Timezone": 12.0,
+"LocationIdentifier": "EV287",
+"LocationName": "Lake Hayes at Mid Lake HYP",
+"ParameterName": "Nitrate Nitrogen",
+"Id": "LabData",
+"IDNumber": 229319,
+"DisplayText": "Nitrate Nitrogen.LabData@EV287",
+"Subtext": "Nitrate Nitrogen",
+"ParameterRangeId": 0
+}
+],
+"10809": [
+{
+"StartTime": "2016-09-22T11:15:00",
+"EndTime": "2026-11-11T12:20:00",
+"Timezone": 12.0,
+"LocationIdentifier": "FA864",
+"LocationName": "Lake Hayes at Mid Lake 10m",
+"ParameterName": "Ammoniacal Nitrogen",
+"Id": "LabData",
+"IDNumber": 227348,
+"DisplayText": "Ammoniacal Nitrogen.LabData@FA864",
+"Subtext": "Ammoniacal Nitrogen",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2016-09-22T11:15:00",
+"EndTime": "2026-11-11T12:20:00",
+"Timezone": 12.0,
+"LocationIdentifier": "FA864",
+"LocationName": "Lake Hayes at Mid Lake 10m",
+"ParameterName": "Dissolved Reactive Phosphorus",
+"Id": "LabData",
+"IDNumber": 227879,
+"DisplayText": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Subtext": "Dissolved Reactive Phosphorus",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2016-09-22T11:15:00",
+"EndTime": "2026-11-11T12:20:00",
+"Timezone": 12.0,
+"LocationIdentifier": "FA864",
+"LocationName": "Lake Hayes at Mid Lake 10m",
+"ParameterName": "Nitrate Nitrogen",
+"Id": "LabData",
+"IDNumber": 227140,
+"DisplayText": "Nitrate Nitrogen.LabData@FA864",
+"Subtext": "Nitrate Nitrogen",
+"ParameterRangeId": 0
+},
+{
+"StartTime": "2018-01-19T10:55:00",
+"EndTime": "2026-11-11T12:20:00",
+"Timezone": 12.0,
+"LocationIdentifier": "FA864",
+"LocationName": "Lake Hayes at Mid Lake 10m",
+"ParameterName": "pH",
+"Id": "LabData",
+"IDNumber": 228848,
+"DisplayText": "pH.LabData@FA864",
+"Subtext": "pH",
+"ParameterRangeId": 0
+}
+]
+}

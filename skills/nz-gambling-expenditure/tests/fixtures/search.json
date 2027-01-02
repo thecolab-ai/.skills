@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "CEjIc6u8kRue3lQY",
+  "type": "table",
+  "title": "Gambling - Gaming Machines, venues and total gaming machine proceeds by territorial authority Q1 2015–Q1 2026",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "GMP Quarterly Dashboard March 2026",
+   "date_released": "June 03, 2026",
+   "url": "https://figure.nz/table/CEjIc6u8kRue3lQY/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "This dataset includes: \n- commercial venues such as TAB, ten pin bowling, restaurants, pubs and clubs\n- non-commercial clubs such as RSA's, sports clubs, workingmen's clubs.",
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/gaming-machine-profits-gmp-dashboard",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "This dataset excludes casinos.",
+    "definition_of_terms": "Gaming Machine Proceeds (GMP): the aggregate winnings of gaming machines, minus payouts."
+   }
+  }
+ },
+ {
+  "url_slug": "sDPYkBevnoh0ZIrF",
+  "type": "table",
+  "title": "Gambling - Gambling operators financial statistics by type (Actual) 2011–2025",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "Gambling Statistics: Gambling Expenditure Statistics Report 2024/2025",
+   "date_released": "March 01, 2026",
+   "url": "https://figure.nz/table/sDPYkBevnoh0ZIrF/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/gambling-expenditure-statistics/resource/941f3304-75a7-48b7-8af0-8d6733881a36",
+    "data_treatment": "",
+    "limitations_of_data": "With each new release of this information, gambling operators review their previous years' data and, where necessary, provide revised information.",
+    "specified_exclusions": "",
+    "definition_of_terms": "Financial year-end: the gambling operator's reported balance date. In most cases this will be 30 June. In some cases, however, the balance date differs (e.g. New Zealand Racing Board at 31 July and Dunedin Casino at 31 March).\nExpenditure: also known as \"gross profit\" or \"casino win\", means the gross amount wagered by gamblers, less the amount paid out or credited as prizes or dividends.  In other words, \"expenditure\" is the amount lost or spent by players, as well as the gross profit of the gambling operator.\nPrizes: also known as \"dividends\", means the cash amount, or the cash value of prizes, paid out or credited to players.\nTurnover: the total (gross) amount wagered by gamblers. This figure is published by the New Zealand Lotteries Commission and by the New Zealand Racing Board for TAB betting.  It includes a \"churn\" factor, or re-investment, where the same dollar is counted more than once. This is particularly relevant for rapid re-investment forms of gaming like gaming machines or race betting. For example, if a player has $20 to spend on a gaming machine and plays until the full $20 is lost, it is possible that this $20 will be recorded on the machine's meters as $120 or more of turnover (gross amount wagered). Turnover is not an indicator of the amount spent by players or of the profit of the operator."
+   }
+  }
+ },
+ {
+  "url_slug": "UnuOKtM8nED19Qfk",
+  "type": "table",
+  "title": "Gambling - Gaming Machines, venues and total gaming machine proceeds in Auckland by local board area Q1 2015–Q1 2026",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "GMP Quarterly Dashboard March 2026",
+   "date_released": "June 03, 2026",
+   "url": "https://figure.nz/table/UnuOKtM8nED19Qfk/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "This dataset includes: \n- commercial venues such as TAB, ten pin bowling, restaurants, pubs and clubs\n- non-commercial clubs such as RSA's, sports clubs, workingmen's clubs.",
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/gaming-machine-profits-gmp-dashboard",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "This dataset excludes casinos.",
+    "definition_of_terms": "Gaming Machine Proceeds (GMP): the aggregate winnings of gaming machines, minus payouts."
+   }
+  }
+ }
+]

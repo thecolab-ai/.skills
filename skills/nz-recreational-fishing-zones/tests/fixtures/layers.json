@@ -1,0 +1,402 @@
+{
+ "DOC_HaurakiGulf_TikapaMoana_MarineProtectionAct_HFV/FeatureServer/0": {
+  "layer": {
+   "name": "NAPALIS_ProtectedArea",
+   "serviceItemId": "df4286efc6594011877076644d317011",
+   "editingInfo": {
+    "lastEditDate": 1798564947531,
+    "schemaLastEditDate": 1798564947531,
+    "dataLastEditDate": 1798564947531
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "NaPALIS_ID",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Start_Date",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "End_Date",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Section",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 19165,
+     "NaPALIS_ID": 4703144,
+     "Start_Date": 1761303600000,
+     "End_Date": null,
+     "Name": "Mokohīnau Islands High Protection Area",
+     "Section": "S20_HIGH_PROTECTION_AREAS_DECLARED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19153,
+     "NaPALIS_ID": 4703135,
+     "Start_Date": 1761303600000,
+     "End_Date": null,
+     "Name": "Mokohīnau Islands Seafloor Protection Area",
+     "Section": "S16_SEAFLOOR_PROTECTION_AREAS_DECLARED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19148,
+     "NaPALIS_ID": 4703149,
+     "Start_Date": 1761303600000,
+     "End_Date": null,
+     "Name": "The Noises High Protection Area",
+     "Section": "S20_HIGH_PROTECTION_AREAS_DECLARED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19157,
+     "NaPALIS_ID": 4703148,
+     "Start_Date": 1761303600000,
+     "End_Date": null,
+     "Name": "Tiritiri Matangi High Protection Area",
+     "Section": "S20_HIGH_PROTECTION_AREAS_DECLARED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19163,
+     "NaPALIS_ID": 4703137,
+     "Start_Date": 1761303600000,
+     "End_Date": null,
+     "Name": "Tiritiri Matangi Seafloor Protection Area",
+     "Section": "S16_SEAFLOOR_PROTECTION_AREAS_DECLARED"
+    }
+   }
+  ]
+ },
+ "Regional_Coastal_Environment_Plan_Operative/FeatureServer/128": {
+  "layer": {
+   "name": "Motiti Protection Area (Operative 11 Aug 2021)",
+   "serviceItemId": "e0bdc01f33064784a16998f66060206d",
+   "editingInfo": {
+    "lastEditDate": 1776824372680,
+    "schemaLastEditDate": 1776824372680,
+    "dataLastEditDate": 1776824372680
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "ProtectionAreaName",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaID",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 401,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 402,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 403,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2"
+    }
+   }
+  ]
+ },
+ "Regional_Coastal_Environment_Plan_Operative/FeatureServer/129": {
+  "layer": {
+   "name": "Motiti Protection Area - Reference Points (Operative 11 Aug 2021)",
+   "serviceItemId": "e0bdc01f33064784a16998f66060206d",
+   "editingInfo": {
+    "lastEditDate": 1776824369852,
+    "schemaLastEditDate": 1776824369852,
+    "dataLastEditDate": 1776824369852
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "ProtectionAreaName",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ProtectionAreaPointID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Lat_DD",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Long_DD",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Lat_DDM",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Long_DDM",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 401,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "1",
+     "Lat_DD": -37.52420631,
+     "Long_DD": 176.41649222,
+     "Lat_DDM": "-37° 31.45237833'",
+     "Long_DDM": "+176° 24.98953300'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 402,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "2",
+     "Lat_DD": -37.5268898,
+     "Long_DD": 176.44205564,
+     "Lat_DDM": "-37° 31.61338782'",
+     "Long_DDM": "+176° 26.52333847'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 403,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "3",
+     "Lat_DD": -37.58145369,
+     "Long_DD": 176.42547453,
+     "Lat_DDM": "-37° 34.88722109'",
+     "Long_DDM": "+176° 25.52847187'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 404,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "4",
+     "Lat_DD": -37.60071903,
+     "Long_DD": 176.3617565,
+     "Lat_DDM": "-37° 36.04314178'",
+     "Long_DDM": "+176° 21.70538994'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 405,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "6",
+     "Lat_DD": -37.580159,
+     "Long_DD": 176.34604175,
+     "Lat_DDM": "-37° 34.80953995'",
+     "Long_DDM": "+176° 20.76250505'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 406,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "1",
+     "Lat_DD": -37.5866174,
+     "Long_DD": 176.52782867,
+     "Lat_DDM": "-37° 35.19704419'",
+     "Long_DDM": "+176° 31.66971994'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 407,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "2",
+     "Lat_DD": -37.59670753,
+     "Long_DD": 176.55140293,
+     "Lat_DDM": "-37° 35.80245184'",
+     "Long_DDM": "+176° 33.08417560'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 408,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "5",
+     "Lat_DD": -37.60802631,
+     "Long_DD": 176.51014436,
+     "Lat_DDM": "-37° 36.48157863'",
+     "Long_DDM": "+176° 30.60866141'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 409,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "3",
+     "Lat_DD": -37.62145247,
+     "Long_DD": 176.53032625,
+     "Lat_DDM": "-37° 37.28714825'",
+     "Long_DDM": "+176° 31.81957519'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 410,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "1",
+     "Lat_DD": -37.64836415,
+     "Long_DD": 176.56854293,
+     "Lat_DDM": "-37° 38.90184882'",
+     "Long_DDM": "+176° 34.11257568'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 411,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "2",
+     "Lat_DD": -37.67195047,
+     "Long_DD": 176.58775614,
+     "Lat_DDM": "-37° 40.31702838'",
+     "Long_DDM": "+176° 35.26536867'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 412,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "4",
+     "Lat_DD": -37.68746655,
+     "Long_DD": 176.54022923,
+     "Lat_DDM": "-37° 41.24799319'",
+     "Long_DDM": "+176° 32.41375379'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 413,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "5",
+     "Lat_DD": -37.68477993,
+     "Long_DD": 176.51372893,
+     "Lat_DDM": "-37° 41.08679600'",
+     "Long_DDM": "+176° 30.82373566'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 414,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "6",
+     "Lat_DD": -37.66950443,
+     "Long_DD": 176.51710902,
+     "Lat_DDM": "-37° 40.17026581'",
+     "Long_DDM": "+176° 31.02654103'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 415,
+     "ProtectionAreaName": "Otaiti (Astrolabe Reef) / Okarapu / Brewis Shoal",
+     "ProtectionAreaID": "MPA1",
+     "ProtectionAreaPointID": "5",
+     "Lat_DD": -37.59138161,
+     "Long_DD": 176.35005101,
+     "Lat_DDM": "-37° 35.48289641'",
+     "Long_DDM": "+176° 21.00306049'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 416,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "6",
+     "Lat_DD": -37.59840331,
+     "Long_DD": 176.51198046,
+     "Lat_DDM": "-37° 35.90419850'",
+     "Long_DDM": "+176° 30.71882751'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 417,
+     "ProtectionAreaName": "Schooner Rocks",
+     "ProtectionAreaID": "MPA2",
+     "ProtectionAreaPointID": "4",
+     "Lat_DD": -37.61630538,
+     "Long_DD": 176.51516264,
+     "Lat_DDM": "-37° 36.97832301'",
+     "Long_DDM": "+176° 30.90975852'"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 418,
+     "ProtectionAreaName": "Motunau (Plate Island)",
+     "ProtectionAreaID": "MPA3",
+     "ProtectionAreaPointID": "3",
+     "Lat_DD": -37.68332046,
+     "Long_DD": 176.57308419,
+     "Lat_DDM": "-37° 40.99922756'",
+     "Long_DDM": "+176° 34.38505127'"
+    }
+   }
+  ]
+ }
+}

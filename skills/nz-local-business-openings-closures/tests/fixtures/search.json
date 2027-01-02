@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "EnyQ08QUJe57D9zc",
+  "type": "table",
+  "title": "Business - Births and deaths of geographic units by territorial authority and industry 2001–2025",
+  "provider": {
+   "name": "Stats NZ"
+  },
+  "dataset": {
+   "name": "Business Demography Statistics: Geographic units births and deaths by area and industry 2025",
+   "date_released": "October 30, 2025",
+   "url": "https://figure.nz/table/EnyQ08QUJe57D9zc/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Up to 2015 business demography series was based on the Stats NZ Longitudinal Business Frame (LBF).\nFrom 2016 business demography series is based on the Statistical Business Register (SBR).",
+    "specified_inclusions": "Business demography statistics are limited to economically significant individual, private-sector and public-sector enterprises that are engaged in the production of goods and services in New Zealand. These enterprises are maintained on the Statistical Business Register, which generally includes all employing units and those enterprises with GST turnover greater than $30,000 per year.",
+    "source_webpage": "https://explore.data.stats.govt.nz/vis?tm=Geographic%20units%20births%20and%20deaths%20by%20area%20and%20industry&pg=0&hc[Measure]=Geographic%20Units&hc[Event]=Birth&snb=1&df[ds]=ds-nsiws-disseminate&df[id]=BDS_BDS_003&df[ag]=STATSNZ&df[vs]=1.0&dq=.TTOTAL%2BRTOTAL.TOTAL.BIRTH.GEO_COUNT&ly[rw]=YEAR_BDS_BDS_003&ly[cl]=AREA_BDS_BDS_003&to[TIME]=false",
+    "data_treatment": "",
+    "limitations_of_data": "- Non-coverage of 'small' enterprises that fall below the economic significance criteria on the Statistical Business Register (SBR).\n- Lags in recording business births and deaths.\n- Difficulties in maintaining industrial and business classifications for smaller firms (that are primarily maintained using administrative data).\n- Fine level regional and industry business demography data needs to be used with caution. The Statistical Business Register, which is the main source of data for the business demography series, is designed to support quality national level statistics. It is not designed to provide quality fine level regional or industry statistics. The BF update sources can have timing lags and less robust information, particularly for medium and small sized businesses. These quality weaknesses can be highlighted in fine level business demography statistics.\n- Business demography time series statistics can be influenced by structural changes in businesses. These changes may include business mergers, one business taking over another business, or a business selling part of its activities. This can cause significant movement in an industry (ANZSIC06) time series of employee count data. For example in a business takeover where one enterprise is absorbed into another enterprise, the employees of the smaller enterprise will typically become classified to the ANZSIC06 of the larger enterprise.\n- Many enterprises undertake a range of business activities simultaneously. For example they manufacture and wholesale goods and their activities can be across a range of commodities that cross ANZSIC06 boundaries. Enterprises are classified to ANZSIC06 on the BF on the basis of predominant activity. Movements in time series of ANZSIC06 data can be caused by the predominant activity of enterprises changing. This can cause what appears to be a significant change in an industry time series. These changes need to be interpreted with caution as the business activity may be largely continuing under a different predominant industry classification.\n\nAll numbers are provisional and subject to revision in the next release.\nThe largest revisions are expected in the most recent reference periods. This is mainly due to lags associated with processing administrative data.",
+    "specified_exclusions": "",
+    "definition_of_terms": "Geographic units: A separate operating unit engaged in New Zealand in one, or predominately one, kind of economic activity from a single physical location or base. Due to rounding, individual figures may not always sum to the stated total(s).\nEmployee Count: Employee count is a head-count of all salary and wage earners for the February reference month. \nBirth: A birth is the creation of a combination of production factors, with the restriction that no other national businesses are involved in the event. Births do not include entries into the population due to reactivations, mergers, break-ups, split-offs or other restructuring of a group of businesses linked by ownership or control. Births also exclude entries into a population resulting from changes to characteristics of existing businesses (this is largely based on, and fully consistent with, the Eurostat definition of enterprise births). To be considered a birth in the business demography population, the geographic units existed at neither time T-1 year nor time T-2 years.\nDeath: A death is the dissolution of a combination of production factors, with the restriction that no other domestic businesses are involved in the event. Deaths do not include exits from the population due to temporary inactivity, mergers, takeovers, break-ups or other restructuring of a group of businesses linked by ownership or control. Deaths also exclude exits from a population resulting from changes to characteristics of businesses which remain active (this is largely based on, and fully consistent with, the Eurostat definition of enterprise deaths). To be considered a death in the business demography population, the geographic units exist at neither time T year nor time T+1 year."
+   }
+  }
+ },
+ {
+  "url_slug": "OWBRpnm0Fj6WD6Yn",
+  "type": "table",
+  "title": "Business - Births and deaths of geographic units by region and industry 2001–2025",
+  "provider": {
+   "name": "Stats NZ"
+  },
+  "dataset": {
+   "name": "Business Demography Statistics: Geographic units births and deaths by area and industry 2025",
+   "date_released": "October 30, 2025",
+   "url": "https://figure.nz/table/OWBRpnm0Fj6WD6Yn/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Up to 2015 business demography series was based on the Stats NZ Longitudinal Business Frame (LBF).\nFrom 2016 business demography series is based on the Statistical Business Register (SBR).",
+    "specified_inclusions": "Business demography statistics are limited to economically significant individual, private-sector and public-sector enterprises that are engaged in the production of goods and services in New Zealand. These enterprises are maintained on the Statistical Business Register, which generally includes all employing units and those enterprises with GST turnover greater than $30,000 per year.",
+    "source_webpage": "https://explore.data.stats.govt.nz/vis?tm=Geographic%20units%20births%20and%20deaths%20by%20area%20and%20industry&pg=0&hc[Measure]=Geographic%20Units&hc[Event]=Birth&snb=1&df[ds]=ds-nsiws-disseminate&df[id]=BDS_BDS_003&df[ag]=STATSNZ&df[vs]=1.0&dq=.TTOTAL%2BRTOTAL.TOTAL.BIRTH.GEO_COUNT&ly[rw]=YEAR_BDS_BDS_003&ly[cl]=AREA_BDS_BDS_003&to[TIME]=false",
+    "data_treatment": "",
+    "limitations_of_data": "- Non-coverage of 'small' enterprises that fall below the economic significance criteria on the Statistical Business Register (SBR).\n- Lags in recording business births and deaths.\n- Difficulties in maintaining industrial and business classifications for smaller firms (that are primarily maintained using administrative data).\n- Fine level regional and industry business demography data needs to be used with caution. The Statistical Business Register, which is the main source of data for the business demography series, is designed to support quality national level statistics. It is not designed to provide quality fine level regional or industry statistics. The BF update sources can have timing lags and less robust information, particularly for medium and small sized businesses. These quality weaknesses can be highlighted in fine level business demography statistics.\n- Business demography time series statistics can be influenced by structural changes in businesses. These changes may include business mergers, one business taking over another business, or a business selling part of its activities. This can cause significant movement in an industry (ANZSIC06) time series of employee count data. For example in a business takeover where one enterprise is absorbed into another enterprise, the employees of the smaller enterprise will typically become classified to the ANZSIC06 of the larger enterprise.\n- Many enterprises undertake a range of business activities simultaneously. For example they manufacture and wholesale goods and their activities can be across a range of commodities that cross ANZSIC06 boundaries. Enterprises are classified to ANZSIC06 on the BF on the basis of predominant activity. Movements in time series of ANZSIC06 data can be caused by the predominant activity of enterprises changing. This can cause what appears to be a significant change in an industry time series. These changes need to be interpreted with caution as the business activity may be largely continuing under a different predominant industry classification.\n\nAll numbers are provisional and subject to revision in the next release.\nThe largest revisions are expected in the most recent reference periods. This is mainly due to lags associated with processing administrative data.",
+    "specified_exclusions": "",
+    "definition_of_terms": "Geographic units: A separate operating unit engaged in New Zealand in one, or predominately one, kind of economic activity from a single physical location or base. Due to rounding, individual figures may not always sum to the stated total(s).\nEmployee Count: Employee count is a head-count of all salary and wage earners for the February reference month. \nBirth: A birth is the creation of a combination of production factors, with the restriction that no other national businesses are involved in the event. Births do not include entries into the population due to reactivations, mergers, break-ups, split-offs or other restructuring of a group of businesses linked by ownership or control. Births also exclude entries into a population resulting from changes to characteristics of existing businesses (this is largely based on, and fully consistent with, the Eurostat definition of enterprise births). To be considered a birth in the business demography population, the geographic units existed at neither time T-1 year nor time T-2 years.\nDeath: A death is the dissolution of a combination of production factors, with the restriction that no other domestic businesses are involved in the event. Deaths do not include exits from the population due to temporary inactivity, mergers, takeovers, break-ups or other restructuring of a group of businesses linked by ownership or control. Deaths also exclude exits from a population resulting from changes to characteristics of businesses which remain active (this is largely based on, and fully consistent with, the Eurostat definition of enterprise deaths). To be considered a death in the business demography population, the geographic units exist at neither time T year nor time T+1 year."
+   }
+  }
+ },
+ {
+  "url_slug": "BFboAy5XrauJFowk",
+  "type": "table",
+  "title": "Births - Crude death rate for Māori and total population 1872–2025",
+  "provider": {
+   "name": "Stats NZ"
+  },
+  "dataset": {
+   "name": "Births and Deaths: Crude death rate (Māori and total population) (Annual-Dec) 2025",
+   "date_released": "February 17, 2026",
+   "url": "https://figure.nz/table/BFboAy5XrauJFowk/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Rates from 1991 onward are based on the resident population concept. Before 1991, rates are based on the de facto population concept. Vitals data (births, deaths and marriages) is based on date of registration (not date of occurrence).\r\nFrom September 1995, birth and death registrations collected ethnicity based on self-identification, rather than degree-of-blood.",
+    "specified_inclusions": "",
+    "source_webpage": "https://infoshare.stats.govt.nz/",
+    "data_treatment": "",
+    "limitations_of_data": "Figures on Māori mortality should be used with caution.",
+    "specified_exclusions": "Deaths of New Zealand military personnel during operational service overseas not recorded in New Zealand’s death registration statistics. Civilian casualties that occurred overseas are similarly excluded.\r\nHowever, this data would include New Zealanders who died in New Zealand during wartime military service, as well as military personnel who returned to New Zealand and died subsequently because of war injuries.",
+    "definition_of_terms": "Death Rate (Crude): The number of deaths per 1,000 mean population."
+   }
+  }
+ }
+]

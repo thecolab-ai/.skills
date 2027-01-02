@@ -1,0 +1,346 @@
+{
+ "regions": {
+  "31": {
+   "lbl": "Auckland",
+   "reo": "Tāmaki Makaurau",
+   "w": 0
+  },
+  "33": {
+   "lbl": "Bay of Plenty",
+   "reo": null,
+   "w": 0
+  },
+  "34": {
+   "lbl": "Gisborne",
+   "reo": "Te Tairāwhiti",
+   "w": 0
+  },
+  "36": {
+   "lbl": "Taranaki",
+   "reo": null,
+   "w": 0
+  },
+  "42": {
+   "lbl": "Canterbury / Te Tai Poutini West Coast",
+   "reo": "Waitaha",
+   "w": 0
+  }
+ },
+ "items": [
+  {
+   "nid": 235,
+   "title": "Asian Family Services",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "asian family servicesaucklandt?maki makaurau",
+   "email": false,
+   "branches": [],
+   "term": "31",
+   "features": [
+    {
+     "k": "Phone",
+     "v": "<p><a href=\"tel:0800862342\" target=\"_blank\">0800 862 342</a></p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:help@asianfamilyservices.nz\" target=\"_blank\">help@asianfamilyservices.nz</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://asianfamilyservices.nz/\">https://asianfamilyservices.nz</a></p>"
+    },
+    {
+     "k": "Mt Wellington Office",
+     "v": "<p>31 Carbine Road, Mount Wellington, Auckland, 1060</p>"
+    },
+    {
+     "k": "Northshore Office",
+     "v": "<p>Unit GE, 43 Omega Street, Rosedale, Auckland, 0632</p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Counselling services face-to-face, by phone or video call. Services available in English, Mandarin, Cantonese, Vietnamese, Korean, Thai, Japanese and Hindi.</p><p>Monday - Friday, 9am - 8pm.</p>"
+    }
+   ]
+  },
+  {
+   "nid": 236,
+   "title": "Mapu Maia",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "mapu maiaaucklandt?maki makaurau",
+   "email": false,
+   "branches": [],
+   "term": "31",
+   "features": [
+    {
+     "k": "Phone",
+     "v": "<p><a href=\"tel:0800212122\" target=\"_blank\">0800 21 21 22</a></p>"
+    },
+    {
+     "k": "Free text",
+     "v": "<p>3022</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:help@mapumaia.nz\" target=\"_blank\">help@mapumaia.nz</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://www.mapumaia.nz/\">https://www.mapumaia.nz/</a></p>"
+    },
+    {
+     "k": "Address",
+     "v": "<p>15 Jack Conway Ave, Manukau, Auckland, 2104</p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Counselling provided either in person or via Zoom, Skype and Microsoft teams.</p><p>8.30am to 10.00pm Monday to Friday</p>"
+    }
+   ]
+  },
+  {
+   "nid": 239,
+   "title": "PGF Services",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "pgf servicesaucklandt?maki makaurau",
+   "email": false,
+   "branches": [],
+   "term": "31",
+   "features": [
+    {
+     "k": "Free phone",
+     "v": "<p><a href=\"tel:0800664262\" target=\"_blank\">0800 664 262</a></p>"
+    },
+    {
+     "k": "Free text",
+     "v": "<p>5819</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:help@pgf.nz\">help@pgf.nz</a></p>"
+    },
+    {
+     "k": "Website and live chat",
+     "v": "<p><a href=\"http://www.pgf.nz/\">www.pgf.nz</a></p>"
+    },
+    {
+     "k": "Address",
+     "v": "<p>Ground Floor, 409 New North Road, Kingsland,&nbsp;1021</p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Counselling services face-to-face, or by phone, email or video calls. Appointments are available at our satellite office in Takapuna. You can book an appointment by calling us.</p><p>8.30am – 5.00pm Monday to Friday</p>"
+    }
+   ]
+  },
+  {
+   "nid": 246,
+   "title": "Gambling Helpline",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "gambling helplineaucklandt?maki makaurau",
+   "email": false,
+   "branches": [],
+   "term": "31",
+   "features": [
+    {
+     "k": "Free phone",
+     "v": "<p>0800 654 655</p>"
+    },
+    {
+     "k": "Text",
+     "v": "<p>8006</p>"
+    },
+    {
+     "k": "Chat online",
+     "v": "<p><a href=\"https://gamblinghelpline.co.nz/\">gamblinghelpline.co.nz</a></p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Available 24/7, 7 days a week.</p>"
+    }
+   ]
+  },
+  {
+   "nid": 251,
+   "title": "Poutiri Trust",
+   "locality": null,
+   "body": "<p>Supporting positive change within whānau and community. Our team are available to support you and your whānau kānohi ki te kānohi, or by phone, email or video call.</p>",
+   "summary": "",
+   "website": false,
+   "phone": false,
+   "kw": "poutiri trustbay of plenty",
+   "email": false,
+   "branches": [],
+   "term": "33",
+   "features": [
+    {
+     "k": "Phone",
+     "v": "<p>0800 573 0091, 07 573 0091</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"https://wellness@poutiri.org/\">wellness@poutiri.org</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://www.poutiriwellnesscentre.org/\">www.poutiriwellnesscentre.org</a></p>"
+    },
+    {
+     "k": "Address",
+     "v": "<p>35 Commerce Lane, Te Puke, 3119</p>"
+    }
+   ]
+  },
+  {
+   "nid": 257,
+   "title": "Tui Ora",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "tui orataranaki",
+   "email": false,
+   "branches": [],
+   "term": "36",
+   "features": [
+    {
+     "k": "Free phone",
+     "v": "<p>0800 TUI ORA / 0800 884 672</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:intake@tuiora.co.nz\">intake@tuiora.co.nz</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://aus01.safelinks.protection.outlook.com/?url=https://tuiora.co.nz/&amp;data=removed&amp;reserved=0\">tuiora.co.nz</a></p>"
+    },
+    {
+     "k": "Address",
+     "v": "<p>36 Maratahu Street, New Plymouth, 4310</p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Peer support, whānau centred harm reduction at all Tui Ora locations – New Plymouth, Ngāmotu, Waitara, Hāwera, and Ōpunakē</p><p>8.30am – 5.00pm Monday to Friday</p>"
+    }
+   ]
+  },
+  {
+   "nid": 275,
+   "title": "PGF Services",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "pgf servicesgisbornete tair?whiti",
+   "email": false,
+   "branches": [],
+   "term": "34",
+   "features": [
+    {
+     "k": "Free phone",
+     "v": "<p>0800 664 262</p>"
+    },
+    {
+     "k": "Free text",
+     "v": "<p>5819</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:help@pgf.nz\">help@pgf.nz</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://pgf.nz/\">www.pgf.nz</a> <a href=\"https://www.pgf.nz/gethelp.html\">Live Chat</a></p><p>We provide support via video calls if we do not have an office in the area.</p>"
+    }
+   ]
+  },
+  {
+   "nid": 278,
+   "title": "Gambling Helpline",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "gambling helplinegisbornete tair?whiti",
+   "email": false,
+   "branches": [],
+   "term": "34",
+   "features": [
+    {
+     "k": "Free phone",
+     "v": "<p>0800 654 655</p>"
+    },
+    {
+     "k": "Text",
+     "v": "<p>8006</p>"
+    },
+    {
+     "k": "Chat online",
+     "v": "<p><a href=\"https://gamblinghelpline.co.nz/\">gamblinghelpline.co.nz</a></p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Available 24/7, 7 days a week.</p>"
+    }
+   ]
+  },
+  {
+   "nid": 300,
+   "title": "Mapu Maia",
+   "locality": null,
+   "body": null,
+   "summary": null,
+   "website": false,
+   "phone": false,
+   "kw": "mapu maiacanterbury / te tai poutini west coastwaitaha",
+   "email": false,
+   "branches": [],
+   "term": "42",
+   "features": [
+    {
+     "k": "Phone",
+     "v": "<p>0800 21 21 22</p>"
+    },
+    {
+     "k": "Free text",
+     "v": "<p>3002</p>"
+    },
+    {
+     "k": "Email",
+     "v": "<p><a href=\"mailto:help@mapumaia.nz\">help@mapumaia.nz</a></p>"
+    },
+    {
+     "k": "Website",
+     "v": "<p><a href=\"https://www.mapumaia.nz/\">https://www.mapumaia.nz/</a></p>"
+    },
+    {
+     "k": "Address",
+     "v": "<p>320 Cashel Street, Central City, Christchurch, 8011</p>"
+    },
+    {
+     "k": "Availability",
+     "v": "<p>Counselling provided either in person or via Zoom, Skype and Microsoft teams.</p><p>8.30am to 10.00pm Monday to Friday</p>"
+    }
+   ]
+  }
+ ]
+}

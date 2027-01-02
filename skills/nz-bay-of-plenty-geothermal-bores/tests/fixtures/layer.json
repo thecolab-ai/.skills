@@ -1,0 +1,410 @@
+{
+ "WellBoreLocations/FeatureServer/0": {
+  "layer": {
+   "name": "WellBoreLocations",
+   "serviceItemId": "fce8273f90b247c089c80dd94921eb68",
+   "editingInfo": {
+    "lastEditDate": 1798469534755,
+    "schemaLastEditDate": 1798469445565,
+    "dataLastEditDate": 1798469534755
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "BoreType",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "DataQuality",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Accuracy",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BoreStatus",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "DrillingMethod",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BOPRC_Ref",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Status",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BoreDepth_m",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "CasingDepth_m",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "CasingDiameter_mm",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "DrillingDate",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "GeothermalField",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "HeatExchangeMethod",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BoreUse",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "BoreTemp_degC",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "last_edited_date",
+     "type": "esriFieldTypeDate"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 3922,
+     "BOPRC_Ref": "BN-4550",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": null,
+     "BoreDepth_m": 131,
+     "CasingDepth_m": 111.25,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": null,
+     "DrillingDate": 1026993600000,
+     "DrillingMethod": null,
+     "BoreUse": "Production",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Poor - Location, Construction Provided",
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.24002783825722,
+     "y": -38.15583248724341
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4837,
+     "BOPRC_Ref": "RR1000013",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 186,
+     "CasingDepth_m": 154,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": 220,
+     "DrillingDate": 1131534000000,
+     "DrillingMethod": null,
+     "BoreUse": "Production/Monitoring",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Good - Location, Bore Log, Construction, Pump Test Provided",
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.25623663109346,
+     "y": -38.155200458584204
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5002,
+     "BOPRC_Ref": "RR347",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Grouted",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 79.9,
+     "CasingDepth_m": 52.6,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": 106.2,
+     "DrillingDate": null,
+     "DrillingMethod": null,
+     "BoreUse": null,
+     "HeatExchangeMethod": null,
+     "DataQuality": null,
+     "Accuracy": null,
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.2528871202011,
+     "y": -38.13529293348367
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4954,
+     "BOPRC_Ref": "RR2120",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 44,
+     "CasingDepth_m": 39,
+     "CasingDiameter_mm": 80,
+     "BoreTemp_degC": 0,
+     "DrillingDate": 770385600000,
+     "DrillingMethod": null,
+     "BoreUse": null,
+     "HeatExchangeMethod": null,
+     "DataQuality": null,
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.24512303510954,
+     "y": -38.12739958810332
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4955,
+     "BOPRC_Ref": "RR2121",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 107,
+     "CasingDepth_m": 80,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": 0,
+     "DrillingDate": 775569600000,
+     "DrillingMethod": null,
+     "BoreUse": null,
+     "HeatExchangeMethod": null,
+     "DataQuality": null,
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.24676417055989,
+     "y": -38.13817428389028
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5015,
+     "BOPRC_Ref": "RR3684",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Decommissioned",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 31,
+     "CasingDepth_m": 19,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": 800,
+     "DrillingDate": 996926400000,
+     "DrillingMethod": "Rotary",
+     "BoreUse": "Production",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Poor - Location, Construction Provided",
+     "Accuracy": "Within 75m",
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.24837630256374,
+     "y": -38.12797626514742
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5499,
+     "BOPRC_Ref": "BN19-0139",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Lake Rotokawau",
+     "BoreDepth_m": 120,
+     "CasingDepth_m": 55,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": null,
+     "DrillingDate": null,
+     "DrillingMethod": null,
+     "BoreUse": "Production",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Average - Location, Bore Log, Construction Provided",
+     "Accuracy": "GPS",
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.36211672441988,
+     "y": -38.06526808906725
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5500,
+     "BOPRC_Ref": "BN19-0140",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Lake Rotokawau",
+     "BoreDepth_m": 110,
+     "CasingDepth_m": 65,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": null,
+     "DrillingDate": null,
+     "DrillingMethod": null,
+     "BoreUse": "Reinjection",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Average - Location, Bore Log, Construction Provided",
+     "Accuracy": "GPS",
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.3666744381485,
+     "y": -38.06675010084386
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5713,
+     "BOPRC_Ref": "BN21-0044",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": "Rotomā",
+     "BoreDepth_m": 151,
+     "CasingDepth_m": 100,
+     "CasingDiameter_mm": 200,
+     "BoreTemp_degC": null,
+     "DrillingDate": 1621425600000,
+     "DrillingMethod": "Rotary mud",
+     "BoreUse": "Production",
+     "HeatExchangeMethod": "Downhole",
+     "DataQuality": "Average - Location, Bore Log, Construction Provided",
+     "Accuracy": null,
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.25311603464127,
+     "y": -38.154557281014554
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4948,
+     "BOPRC_Ref": "RR18",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Grouted",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 61,
+     "CasingDepth_m": null,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": null,
+     "DrillingDate": -894196800000,
+     "DrillingMethod": null,
+     "BoreUse": null,
+     "HeatExchangeMethod": null,
+     "DataQuality": null,
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.25495006131888,
+     "y": -38.13556071036124
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4953,
+     "BOPRC_Ref": "RR21",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Grouted",
+     "Status": "Active",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 21.3,
+     "CasingDepth_m": 14.3,
+     "CasingDiameter_mm": 64,
+     "BoreTemp_degC": null,
+     "DrillingDate": -841752000000,
+     "DrillingMethod": null,
+     "BoreUse": null,
+     "HeatExchangeMethod": null,
+     "DataQuality": null,
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.25095925423435,
+     "y": -38.13194988229434
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4881,
+     "BOPRC_Ref": "RR1053",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Shut",
+     "Status": "Decommissioned",
+     "GeothermalField": "Rotorua",
+     "BoreDepth_m": 126,
+     "CasingDepth_m": 101.8,
+     "CasingDiameter_mm": 100,
+     "BoreTemp_degC": 150.5,
+     "DrillingDate": 1003402800000,
+     "DrillingMethod": null,
+     "BoreUse": "Production",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Poor - Location, Construction Provided",
+     "Accuracy": null,
+     "last_edited_date": 1798469458266
+    },
+    "geometry": {
+     "x": 176.25513869561044,
+     "y": -38.141293694561206
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5553,
+     "BOPRC_Ref": "BN20-0097",
+     "BoreType": "Geothermal",
+     "BoreStatus": "Active",
+     "Status": "Active",
+     "GeothermalField": null,
+     "BoreDepth_m": null,
+     "CasingDepth_m": null,
+     "CasingDiameter_mm": null,
+     "BoreTemp_degC": null,
+     "DrillingDate": 1035975600000,
+     "DrillingMethod": null,
+     "BoreUse": "Production",
+     "HeatExchangeMethod": null,
+     "DataQuality": "Poor - Location",
+     "Accuracy": null,
+     "last_edited_date": 1798469514792
+    },
+    "geometry": {
+     "x": 176.24798117197113,
+     "y": -38.135266661049975
+    }
+   }
+  ]
+ }
+}

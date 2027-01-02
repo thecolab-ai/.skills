@@ -1,0 +1,530 @@
+{
+ "layer": {
+  "name": "Tracks_and_Trails",
+  "geometryType": "esriGeometryPolyline",
+  "maxRecordCount": 2000,
+  "objectIdField": "objectid",
+  "editingInfo": {
+   "lastEditDate": 1798542297332,
+   "schemaLastEditDate": 1797537807357,
+   "dataLastEditDate": 1798542297332
+  },
+  "fields": [
+   {
+    "name": "objectid",
+    "type": "esriFieldTypeOID"
+   },
+   {
+    "name": "SUBTYPE",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Track / Path",
+       "code": "01"
+      },
+      {
+       "name": "Pump Track",
+       "code": "02"
+      },
+      {
+       "name": "MTB",
+       "code": "03"
+      },
+      {
+       "name": "Other",
+       "code": "97"
+      }
+     ]
+    }
+   },
+   {
+    "name": "TRAILNME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "CYCLEGRADE",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Grade 1 - Easiest - Cycle Trail",
+       "code": "01"
+      },
+      {
+       "name": "Grade 2 - Easy - Cycle Trail",
+       "code": "02"
+      },
+      {
+       "name": "Grade 3 - Intermediate - Cycle Trail",
+       "code": "03"
+      },
+      {
+       "name": "Grade 4 - Advanced - MTB Track",
+       "code": "04"
+      },
+      {
+       "name": "Grade 5 - Expert - MTB Track",
+       "code": "05"
+      },
+      {
+       "name": "Grade 6 - Extreme - MTB Track",
+       "code": "06"
+      },
+      {
+       "name": "N/A - Walking Track",
+       "code": "07"
+      }
+     ]
+    }
+   },
+   {
+    "name": "SURFACE",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Asphaltic concrete (black)",
+       "code": "01"
+      },
+      {
+       "name": "Asphaltic concrete (red)",
+       "code": "02"
+      },
+      {
+       "name": "Concrete",
+       "code": "03"
+      },
+      {
+       "name": "Concrete (black)",
+       "code": "04"
+      },
+      {
+       "name": "Concrete (red)",
+       "code": "05"
+      },
+      {
+       "name": "Concrete blocks",
+       "code": "06"
+      },
+      {
+       "name": "Cobble Stone",
+       "code": "07"
+      },
+      {
+       "name": "Interlocking blocks",
+       "code": "08"
+      },
+      {
+       "name": "Metalled",
+       "code": "09"
+      },
+      {
+       "name": "Natural",
+       "code": "10"
+      },
+      {
+       "name": "Paving slabs",
+       "code": "11"
+      },
+      {
+       "name": "Sealed - no further detail",
+       "code": "12"
+      },
+      {
+       "name": "Slurry Seal",
+       "code": "13"
+      },
+      {
+       "name": "Stone",
+       "code": "14"
+      },
+      {
+       "name": "Timber",
+       "code": "15"
+      },
+      {
+       "name": "Tactile Pavers",
+       "code": "16"
+      },
+      {
+       "name": "Tactile Pavers - Drilled",
+       "code": "17"
+      },
+      {
+       "name": "Unsealed - no further detail",
+       "code": "18"
+      },
+      {
+       "name": "Other",
+       "code": "97"
+      }
+     ]
+    }
+   },
+   {
+    "name": "AVWIDTHM",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "LENGTHM",
+    "type": "esriFieldTypeDouble"
+   },
+   {
+    "name": "CYCLE",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Yes",
+       "code": "01"
+      },
+      {
+       "name": "No",
+       "code": "02"
+      }
+     ]
+    }
+   },
+   {
+    "name": "SITENME",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "ROAD",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "SUBLOC",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "WARD",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "CONFID",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Very High",
+       "code": "01"
+      },
+      {
+       "name": "High",
+       "code": "02"
+      },
+      {
+       "name": "Medium",
+       "code": "03"
+      },
+      {
+       "name": "Low",
+       "code": "04"
+      },
+      {
+       "name": "Very Low",
+       "code": "05"
+      }
+     ]
+    }
+   },
+   {
+    "name": "ASSTAT",
+    "type": "esriFieldTypeString"
+   },
+   {
+    "name": "OPSTAT",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Open",
+       "code": "01"
+      },
+      {
+       "name": "Closed",
+       "code": "02"
+      }
+     ]
+    }
+   },
+   {
+    "name": "VERIFICATION",
+    "type": "esriFieldTypeString",
+    "domain": {
+     "type": "codedValue",
+     "codedValues": [
+      {
+       "name": "Verified",
+       "code": "Verified"
+      },
+      {
+       "name": "Unverified",
+       "code": "Unverified"
+      }
+     ]
+    }
+   },
+   {
+    "name": "EditDate",
+    "type": "esriFieldTypeDate"
+   }
+  ]
+ },
+ "features": [
+  {
+   "attributes": {
+    "objectid": 154,
+    "TRAILNME": "Wharehuanui Trail",
+    "SITENME": "Wharehuanui Trail",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "02",
+    "SURFACE": "09",
+    "AVWIDTHM": 3,
+    "LENGTHM": 381.69566958,
+    "CYCLE": "01",
+    "SUBLOC": "Arthurs Point",
+    "WARD": "Wakatipu",
+    "ROAD": "Malaghans Road",
+    "OPSTAT": "01",
+    "CONFID": null,
+    "VERIFICATION": "Verified",
+    "EditDate": 1795172783720
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 161,
+    "TRAILNME": "Alpine Meadows",
+    "SITENME": "Alpine Meadows",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "07",
+    "SURFACE": "09",
+    "AVWIDTHM": 2.2,
+    "LENGTHM": 127.21349656,
+    "CYCLE": "02",
+    "SUBLOC": "Alpine Meadows",
+    "WARD": "Wanaka",
+    "ROAD": "Enterprise Drive",
+    "OPSTAT": "01",
+    "CONFID": "01",
+    "VERIFICATION": "Verified",
+    "EditDate": 1790799192413
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 162,
+    "TRAILNME": "Kawarau Gorge Trail",
+    "SITENME": "Waitiri Peninsula",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "03",
+    "SURFACE": "09",
+    "AVWIDTHM": 1.2,
+    "LENGTHM": 2673.33709907,
+    "CYCLE": "01",
+    "SUBLOC": "Gibbston",
+    "WARD": "Wakatipu",
+    "ROAD": "State Highway 6 Gibbston Valley",
+    "OPSTAT": "01",
+    "CONFID": "04",
+    "VERIFICATION": "Verified",
+    "EditDate": 1798542297049
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 310,
+    "TRAILNME": "ADD SAMPLE TO CHECK",
+    "SITENME": "Old Queenstown Camp Ground (MBO)",
+    "SUBTYPE": "Other",
+    "CYCLEGRADE": null,
+    "SURFACE": null,
+    "AVWIDTHM": 0,
+    "LENGTHM": 122.71176408,
+    "CYCLE": null,
+    "SUBLOC": "Queenstown",
+    "WARD": "Wakatipu",
+    "ROAD": "Thompson Street",
+    "OPSTAT": "01",
+    "CONFID": "03",
+    "VERIFICATION": "Verified",
+    "EditDate": 1790799339819
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 361,
+    "TRAILNME": "Kawarau Gorge Trail",
+    "SITENME": "Gibbston Valley",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "03",
+    "SURFACE": "09",
+    "AVWIDTHM": 2,
+    "LENGTHM": 1153.57927943,
+    "CYCLE": "01",
+    "SUBLOC": "Gibbston",
+    "WARD": "Wakatipu",
+    "ROAD": "State Highway 6 Gibbston Valley",
+    "OPSTAT": "01",
+    "CONFID": "04",
+    "VERIFICATION": "Unverified",
+    "EditDate": 1797246349278
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 511,
+    "TRAILNME": "Battlestag",
+    "SITENME": "Ben Lomond Reserve",
+    "SUBTYPE": "03",
+    "CYCLEGRADE": "05",
+    "SURFACE": "10",
+    "AVWIDTHM": null,
+    "LENGTHM": 223.37002829,
+    "CYCLE": "02",
+    "SUBLOC": "Ben Lomond Reserve",
+    "WARD": "Wakatipu",
+    "ROAD": "Skyline Access Road",
+    "OPSTAT": "01",
+    "CONFID": "03",
+    "VERIFICATION": "Verified",
+    "EditDate": 1796209596814
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 757,
+    "TRAILNME": "Kawarau Gorge Trail",
+    "SITENME": "Nevis Bluff",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "03",
+    "SURFACE": "09",
+    "AVWIDTHM": 1.2,
+    "LENGTHM": 1291.99909528,
+    "CYCLE": "01",
+    "SUBLOC": "Gibbston",
+    "WARD": "Wakatipu",
+    "ROAD": "State Highway 6 Gibbston Valley",
+    "OPSTAT": "01",
+    "CONFID": "04",
+    "VERIFICATION": "Verified",
+    "EditDate": 1797246349278
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 788,
+    "TRAILNME": "Twin Rivers Trail",
+    "SITENME": "Twin Rivers Trail",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": null,
+    "SURFACE": "09",
+    "AVWIDTHM": 0,
+    "LENGTHM": 46.45043045,
+    "CYCLE": "01",
+    "SUBLOC": "Frankton",
+    "WARD": "Wakatipu",
+    "ROAD": "Magnolia Place",
+    "OPSTAT": "02",
+    "CONFID": "03",
+    "VERIFICATION": "Verified",
+    "EditDate": 1790799339819
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 958,
+    "TRAILNME": "Kawarau Gorge Trail",
+    "SITENME": "Victoria Flats",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "03",
+    "SURFACE": "09",
+    "AVWIDTHM": 1.2,
+    "LENGTHM": 2748.58833338,
+    "CYCLE": "01",
+    "SUBLOC": "Gibbston",
+    "WARD": "Wakatipu",
+    "ROAD": "State Highway 6 Gibbston Valley",
+    "OPSTAT": "01",
+    "CONFID": "04",
+    "VERIFICATION": "Verified",
+    "EditDate": 1797246349278
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 1369,
+    "TRAILNME": null,
+    "SITENME": "Hanleys Farm DP2 & DP4c",
+    "SUBTYPE": "01",
+    "CYCLEGRADE": "07",
+    "SURFACE": "09",
+    "AVWIDTHM": 2000,
+    "LENGTHM": 397.2453146,
+    "CYCLE": "02",
+    "SUBLOC": "Jacks Point",
+    "WARD": "Wakatipu",
+    "ROAD": "Metzger Road",
+    "OPSTAT": "01",
+    "CONFID": "01",
+    "VERIFICATION": "Verified",
+    "EditDate": 1790799441010
+   }
+  },
+  {
+   "attributes": {
+    "objectid": 1450,
+    "TRAILNME": "TEST FROM OFFICE ",
+    "SITENME": null,
+    "SUBTYPE": "03",
+    "CYCLEGRADE": "02",
+    "SURFACE": "10",
+    "AVWIDTHM": null,
+    "LENGTHM": 232.92735517,
+    "CYCLE": null,
+    "SUBLOC": null,
+    "WARD": "Wakatipu",
+    "ROAD": null,
+    "OPSTAT": "01",
+    "CONFID": null,
+    "VERIFICATION": "Unverified",
+    "EditDate": 1796641602759
+   }
+  }
+ ],
+ "shapes": [
+  {
+   "type": "Feature",
+   "id": 154,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      168.748445292602,
+      -44.9523623366646
+     ],
+     [
+      168.748425893232,
+      -44.9523664228915
+     ],
+     [
+      168.748400251679,
+      -44.9523719983793
+     ]
+    ]
+   },
+   "properties": {
+    "objectid": 154
+   }
+  }
+ ]
+}

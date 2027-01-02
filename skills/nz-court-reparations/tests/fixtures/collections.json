@@ -1,0 +1,16 @@
+{
+"1.Closing outstanding balance": {
+  "1": {"A": "Table 1: Collections Unit's closing outstanding balance, including impositions, receipts, arrangements and reparations, 2015/2016 - 2024/2025"},
+  "2": {"A": "The values in this table do not sum to the closing outstanding balance. This is because the closing outstanding balance is comprised of fines imposed, arrangements, pending arrangements, appeals and reviews, and fines under enforcement.  "},
+  "3": {"A": "For more information on how to interpret these figures, please read the definitions and data notes"},
+  "4": {"A": "Back to contents page"},
+  "5": {"A": "Example interpretation: As at 30 June 2025, the closing outstanding balance for the Collections Unit was $561.2 million. This was a 2% increase (of $9.9 million) from 30 June 2024. \n\n"},
+  "6": {"B": "2015/2016", "C": "2016/2017", "D": "2017/2018", "E": "2018/2019", "F": "2019/2020", "G": "2020/2021", "H": "2021/2022", "I": "2022/2023", "J": "2023/2024", "K": "2024/2025"},
+  "7": {"A": "Impositions", "B": 237059328.23999998, "C": 251768487.66000003, "D": 222342647.10000044, "E": 242624314.00000072, "F": 227722475, "G": 218915226, "H": 176792985.88999975, "I": 211567968.1299998, "J": 260177955.01000014, "K": 266974189.31000018},
+  "8": {"A": "Receipts", "B": 191151342.23999995, "C": 185669309.8699999, "D": 184983486.83999977, "E": 190269545.4300003, "F": 198252240, "G": 211938373, "H": 165494125.2799993, "I": 172032692.78999984, "J": 214905941.61999825, "K": 222929093.3899989},
+  "9": {"A": "Under arrangement", "B": 251059970.46999997, "C": 265252156.81000006, "D": 264261395.47982493, "E": 279328213.1098909, "F": 242565820, "G": 259593140, "H": 197105471.440004, "I": 209706786.8700004, "J": 216282984.54999375, "K": 247624567.37999845},
+  "10": {"A": "Closing outstanding balance", "B": 593180236.9200001, "C": 620972096.3199998, "D": 601685930.1301606, "E": 591774639.049477, "F": 583606792, "G": 544252595, "H": 526533145.51933396, "I": 539519106.9396613, "J": 551298596.2197554, "K": 561245058.710512},
+  "12": {"A": "Reparation receipts", "B": 23731753.209999997, "C": 23983919.6, "D": 25613925.190000005, "E": 23584120.19, "F": 26381542, "G": 34272173, "H": 24341264.68, "I": 20797194.86, "J": 29301194.31, "K": 23310901.060000014},
+  "13": {"A": "Reparation outstanding", "B": 120170669.26000004, "C": 121423846.88999997, "D": 122834393.73999964, "E": 124182307.24999899, "F": 123304261, "G": 118517333, "H": 110763252.02000019, "I": 108573618.6699995, "J": 111744891.08999805, "K": 104626233.7399988}
+}
+}

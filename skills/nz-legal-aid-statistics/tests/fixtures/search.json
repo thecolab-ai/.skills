@@ -1,0 +1,32 @@
+[
+ {
+  "url_slug": "ExQyzzwnd1vXSSio",
+  "type": "table",
+  "title": "Justice - Legal Aid grants, by region 2016–2025",
+  "provider": {
+   "name": "Ministry of Justice"
+  },
+  "dataset": {
+   "name": "Justice Statistics: Legal aid grants 2025",
+   "date_released": "September 16, 2025",
+   "metadata": {
+    "source_webpage": "https://www.justice.govt.nz/justice-sector-policy/research-data/justice-statistics/data-tables/"
+   }
+  }
+ },
+ {
+  "url_slug": "w87oS0uSxU3s3oJC",
+  "type": "table",
+  "title": "Justice - Legal Aid grants expenditure, by legal aid type 2016–2025",
+  "provider": {
+   "name": "Ministry of Justice"
+  },
+  "dataset": {
+   "name": "Justice Statistics: Legal aid grants 2025",
+   "date_released": "September 16, 2025",
+   "metadata": {
+    "source_webpage": "https://www.justice.govt.nz/justice-sector-policy/research-data/justice-statistics/data-tables/"
+   }
+  }
+ }
+]

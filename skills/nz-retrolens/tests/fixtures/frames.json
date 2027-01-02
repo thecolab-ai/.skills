@@ -1,0 +1,221 @@
+{
+ "Retrolens_Refresh_Data/FeatureServer/1": {
+  "layer": {
+   "name": "Footprints",
+   "serviceItemId": "8a514bdf3ae34829a32e11792e205362",
+   "editingInfo": {
+    "lastEditDate": 1747972229243,
+    "schemaLastEditDate": 1747972229243,
+    "dataLastEditDate": 1747972229243
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Survey",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Run",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Photo_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Camera",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Scale",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Photo_Centre_Lat",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Photo_Centre_Long",
+     "type": "esriFieldTypeDouble"
+    },
+    {
+     "name": "Date",
+     "type": "esriFieldTypeDate"
+    },
+    {
+     "name": "Decade",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Photo_Type",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Format",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Scanned",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Released_Filename",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "COPYRIGHT",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Region",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 335386,
+     "Survey": "9124",
+     "Run": "B",
+     "Photo_Number": "34",
+     "Camera": "ZEISS RMK",
+     "Scale": 25000,
+     "Photo_Centre_Lat": -37.3544,
+     "Photo_Centre_Long": 175.7437,
+     "Date": null,
+     "Decade": null,
+     "Photo_Type": "B&W",
+     "Format": "23cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_9124_B_34",
+     "COPYRIGHT": "Crown",
+     "Region": "Waikato Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 275905,
+     "Survey": "70",
+     "Run": "E",
+     "Photo_Number": "7",
+     "Camera": "EAGLE IV",
+     "Scale": 7900,
+     "Photo_Centre_Lat": -41.2835,
+     "Photo_Centre_Long": 174.7849,
+     "Date": -1007251200000,
+     "Decade": "1930s",
+     "Photo_Type": "B&W",
+     "Format": "18cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_70_E_7",
+     "COPYRIGHT": "Crown",
+     "Region": "Wellington Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 275906,
+     "Survey": "70",
+     "Run": "E",
+     "Photo_Number": "8",
+     "Camera": "EAGLE IV",
+     "Scale": 7900,
+     "Photo_Centre_Lat": -41.2883,
+     "Photo_Centre_Long": 174.7839,
+     "Date": -1007251200000,
+     "Decade": "1930s",
+     "Photo_Type": "B&W",
+     "Format": "18cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_70_E_8",
+     "COPYRIGHT": "Crown",
+     "Region": "Wellington Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 257260,
+     "Survey": "572",
+     "Run": "A",
+     "Photo_Number": "14",
+     "Camera": "EAGLE IV",
+     "Scale": 8100,
+     "Photo_Centre_Lat": -41.2919,
+     "Photo_Centre_Long": 174.7824,
+     "Date": -588729600000,
+     "Decade": "1950s",
+     "Photo_Type": "B&W",
+     "Format": "18cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_572_A_14",
+     "COPYRIGHT": "Crown",
+     "Region": "Wellington Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 66178,
+     "Survey": "1743",
+     "Run": "A",
+     "Photo_Number": "1",
+     "Camera": "ZEISS RMK",
+     "Scale": 6400,
+     "Photo_Centre_Lat": -37.2953,
+     "Photo_Centre_Long": 174.9332,
+     "Date": -147139200000,
+     "Decade": "1960s",
+     "Photo_Type": null,
+     "Format": null,
+     "Scanned": null,
+     "Released_Filename": null,
+     "COPYRIGHT": "Crown",
+     "Region": "Waikato Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 318563,
+     "Survey": "C8625",
+     "Run": "C",
+     "Photo_Number": "3",
+     "Camera": "ZEISS RMK",
+     "Scale": 3600,
+     "Photo_Centre_Lat": -41.2834,
+     "Photo_Centre_Long": 174.7727,
+     "Date": 510105600000,
+     "Decade": "1980s",
+     "Photo_Type": "COLOUR",
+     "Format": "23cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_C8625_C_3",
+     "COPYRIGHT": "Crown",
+     "Region": "Wellington Region"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 113848,
+     "Survey": "25047",
+     "Run": "B",
+     "Photo_Number": "3",
+     "Camera": "WILD RC20",
+     "Scale": 50000,
+     "Photo_Centre_Lat": -41.3083,
+     "Photo_Centre_Long": 174.738,
+     "Date": 975888000000,
+     "Decade": "2000s",
+     "Photo_Type": "COLOUR",
+     "Format": "23cm x 23cm",
+     "Scanned": "Y",
+     "Released_Filename": "CROWN_25047_B_3",
+     "COPYRIGHT": "Crown",
+     "Region": "Wellington Region"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+[
+ {
+  "url_slug": "j7qQUtTShcAw5N5R",
+  "type": "table",
+  "title": "Schooling - Student roll by territorial authority 1996–2026",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "School Roll Returns: Time Series Data for Trend Analysis 2026 (Corrected)",
+   "date_released": "November 2026",
+   "metadata": {
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/school-rolls"
+   }
+  }
+ },
+ {
+  "url_slug": "vLrLdebD46LV8Sdz",
+  "type": "table",
+  "title": "Schooling - Number of schools by territorial authority 1996–2026",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "Number of Schools: Time Series Data for Trend Analysis 2026",
+   "date_released": "November 2026",
+   "metadata": {
+    "source_webpage": "http://www.educationcounts.govt.nz/statistics/schooling/number-of-schools"
+   }
+  }
+ }
+]

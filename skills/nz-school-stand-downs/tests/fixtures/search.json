@@ -1,0 +1,17 @@
+[
+ {
+  "url_slug": "NhzacdYKNl0k600b",
+  "type": "table",
+  "title": "Education - Age-standardised stand-down rates in schools by region 2000–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "School Student Engagement and Participation: Time Series stand-downs 2025",
+   "date_released": "September 2026",
+   "metadata": {
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/stand-downs,-suspensions,-exclusions-and-expulsions"
+   }
+  }
+ }
+]

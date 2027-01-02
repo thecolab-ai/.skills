@@ -1,0 +1,204 @@
+{
+ "Is_the_Game_On_view/FeatureServer/0": {
+  "layer": {
+   "name": "Is_the_Game_On",
+   "serviceItemId": "caf5684b79c34380bb2a8b4d0dca1bba",
+   "editingInfo": {
+    "lastEditDate": 1797545703443,
+    "schemaLastEditDate": 1797545703443,
+    "dataLastEditDate": 1797545703443
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Ground_Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Field_Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Field_Status",
+     "type": "esriFieldTypeString",
+     "domain": {
+      "codedValues": [
+       {
+        "name": "Closed",
+        "code": "Closed"
+       },
+       {
+        "name": "Closed - Maintenance",
+        "code": "Maintain"
+       },
+       {
+        "name": "Closed - Weather",
+        "code": "Weather"
+       },
+       {
+        "name": "Non-Council",
+        "code": "Non-Council"
+       },
+       {
+        "name": "Open",
+        "code": "Open"
+       },
+       {
+        "name": "Pending Inspection",
+        "code": "Pending"
+       },
+       {
+        "name": "Non-Council managed. Phone 021 000-000",
+        "code": "Non-Council managed. Phone 021 000-000"
+       }
+      ]
+     }
+    },
+    {
+     "name": "EditDate",
+     "type": "esriFieldTypeDate"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 107,
+     "Ground_Name": null,
+     "Field_Name": "Oakura 1",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 7,
+     "Ground_Name": null,
+     "Field_Name": "Okara 1",
+     "Field_Status": "Closed",
+     "EditDate": 1797545670060
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 27,
+     "Ground_Name": "Hora Hora Sportsfield",
+     "Field_Name": "Hora Hora 1",
+     "Field_Status": "Maintain",
+     "EditDate": 1797545500272
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 57,
+     "Ground_Name": "Hora Hora Sportsfield",
+     "Field_Name": "Hora Hora 2",
+     "Field_Status": "Maintain",
+     "EditDate": 1797545425010
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 64,
+     "Ground_Name": "Hukerenui Domain Sportsfield",
+     "Field_Name": "Hukerenui 1",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 66,
+     "Ground_Name": "Hukerenui Domain Sportsfield",
+     "Field_Name": "Hukerenui 2",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 29,
+     "Ground_Name": "Oakura Sportsfield",
+     "Field_Name": "Okara 2",
+     "Field_Status": "Closed",
+     "EditDate": 1797545678761
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 8,
+     "Ground_Name": "Onerahi Airport Sportsfield A",
+     "Field_Name": "Onerahi Airport A (Fire Station Field)",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 14,
+     "Ground_Name": "Onerahi Airport Sportsfield B",
+     "Field_Name": "Onerahi Airport B Football 1",
+     "Field_Status": "Maintain",
+     "EditDate": 1797545703411
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 80,
+     "Ground_Name": "Onerahi Airport Sportsfield B",
+     "Field_Name": "Onerahi Airport B Football 2 Junior",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 81,
+     "Ground_Name": "Onerahi Airport Sportsfield B",
+     "Field_Name": "Onerahi Airport B Football First Kicks",
+     "Field_Status": "Open",
+     "EditDate": 1776198100215
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 49,
+     "Ground_Name": "Onerahi Sportsfield",
+     "Field_Name": "Onerahi 1",
+     "Field_Status": "Open",
+     "EditDate": 1776198135312
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 30,
+     "Ground_Name": "Onerahi Sportsfield",
+     "Field_Name": "Onerahi 2",
+     "Field_Status": "Open",
+     "EditDate": 1776198135312
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 83,
+     "Ground_Name": "Onerahi Sportsfield",
+     "Field_Name": "Onerahi Training",
+     "Field_Status": "Open",
+     "EditDate": 1776198135312
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 103,
+     "Ground_Name": "Waipu",
+     "Field_Name": "Waipu",
+     "Field_Status": "Non-Council managed. Phone 021 000-000",
+     "EditDate": 1753749606402
+    }
+   }
+  ]
+ }
+}

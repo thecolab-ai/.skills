@@ -1,0 +1,103 @@
+{
+ "Flood_Extent_Observations_gdb/FeatureServer/0": {
+  "layer": {
+   "name": "HawkesBay_FloodExtentObservations",
+   "serviceItemId": "674a0badb22848c7a1af09159d8bcd26",
+   "editingInfo": {
+    "lastEditDate": 1797909087008,
+    "schemaLastEditDate": 1797909078841,
+    "dataLastEditDate": 1797909087008
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "Version",
+     "type": "esriFieldTypeSmallInteger"
+    },
+    {
+     "name": "Event",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "ObservationMethod",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Status",
+     "type": "esriFieldTypeString",
+     "domain": {
+      "codedValues": [
+       {
+        "name": "Current",
+        "code": "Current"
+       },
+       {
+        "name": "Historic",
+        "code": "Historic"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 4,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 5,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 6,
+     "Version": 17,
+     "Event": "NIWE Feb 2023",
+     "ObservationMethod": "Photo Interpretation, Ground Survey",
+     "Status": "Current"
+    }
+   }
+  ]
+ }
+}

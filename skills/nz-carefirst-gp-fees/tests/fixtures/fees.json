@@ -1,0 +1,173 @@
+{
+ "modified_gmt": "2026-07-07T05:09:37",
+ "status": "publish",
+ "link": "https://carefirst.co.nz/fees/",
+ "acf": {
+  "fees": [
+   {
+    "title": "Enrolled Patients - GP Appointments",
+    "rows": [
+     {
+      "col_1": "Age",
+      "col_2": "Doctor consult",
+      "col_3": "ACC consult",
+      "col_4": "CSC holders",
+      "col_5": "CSC ACC"
+     },
+     {
+      "col_1": "25+",
+      "col_2": "$65",
+      "col_3": "$40",
+      "col_4": "$20",
+      "col_5": "$20"
+     },
+     {
+      "col_1": "18-24 years",
+      "col_2": "$55",
+      "col_3": "$40",
+      "col_4": "$20",
+      "col_5": "$20"
+     },
+     {
+      "col_1": "14-17 years",
+      "col_2": "$35",
+      "col_3": "$20",
+      "col_4": "$13.50",
+      "col_5": "$13.50"
+     },
+     {
+      "col_1": "Under 14 years",
+      "col_2": "Free",
+      "col_3": "Free",
+      "col_4": "Free",
+      "col_5": "Free"
+     }
+    ],
+    "notes": "<p>Repeat prescriptions (emailed or collected): $25 ($20 for CSC holders)<br />\nUrgent prescriptions (same day): $30<br />\nB12 injection: $20<br />\nLiquid nitrogen: $25 (cost may increase depending on the number of lesions)<br />\nNurse consult: $20<br />\nThere may be an additional charge for prolonged consultations and for other services or supplies.\t\t\t</p>\n"
+   },
+   {
+    "title": "Enrolled Patients - Urgent Care",
+    "rows": [
+     {
+      "col_1": "Age",
+      "col_2": "Doctor consult",
+      "col_3": "ACC consult",
+      "col_4": "CSC holders",
+      "col_5": "CSC ACC"
+     },
+     {
+      "col_1": "25+",
+      "col_2": "$90",
+      "col_3": "$65",
+      "col_4": "$44.50",
+      "col_5": "$44.50"
+     },
+     {
+      "col_1": "18-24 years",
+      "col_2": "$80",
+      "col_3": "$65",
+      "col_4": "$44.50",
+      "col_5": "$44.50"
+     },
+     {
+      "col_1": "14-17 years",
+      "col_2": "$60",
+      "col_3": "$45",
+      "col_4": "$38",
+      "col_5": "$38"
+     },
+     {
+      "col_1": "Under 14 years",
+      "col_2": "$25",
+      "col_3": "$25",
+      "col_4": "$15",
+      "col_5": "$15"
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "title": "Casual Patients - Urgent Care",
+    "rows": [
+     {
+      "col_1": "Age",
+      "col_2": "No CS card",
+      "col_3": "With CS card",
+      "col_4": "ACC consult",
+      "col_5": ""
+     },
+     {
+      "col_1": "18+",
+      "col_2": "$115",
+      "col_3": "$90",
+      "col_4": "$65",
+      "col_5": ""
+     },
+     {
+      "col_1": "14-17 years",
+      "col_2": "$85",
+      "col_3": "$60",
+      "col_4": "$55",
+      "col_5": ""
+     },
+     {
+      "col_1": "6-13 years",
+      "col_2": "$85",
+      "col_3": "$60",
+      "col_4": "$55",
+      "col_5": ""
+     },
+     {
+      "col_1": "Under 6 years",
+      "col_2": "$55",
+      "col_3": "$40",
+      "col_4": "$40",
+      "col_5": ""
+     },
+     {
+      "col_1": "Non-NZ residents",
+      "col_2": "$180",
+      "col_3": "N/A",
+      "col_4": "$65",
+      "col_5": ""
+     }
+    ],
+    "notes": ""
+   },
+   {
+    "title": "Aural Microsuction Clinic",
+    "rows": [
+     {
+      "col_1": "Appointment",
+      "col_2": "Adult",
+      "col_3": "Adult (Gold card)",
+      "col_4": "Child",
+      "col_5": ""
+     },
+     {
+      "col_1": "30 minute appointment",
+      "col_2": "$65",
+      "col_3": "$60",
+      "col_4": "$65",
+      "col_5": ""
+     },
+     {
+      "col_1": "15 minute/follow-up appointment",
+      "col_2": "$40",
+      "col_3": "$40",
+      "col_4": "$40",
+      "col_5": ""
+     },
+     {
+      "col_1": "ACC surcharge",
+      "col_2": "$20",
+      "col_3": "$20",
+      "col_4": "$20",
+      "col_5": ""
+     }
+    ],
+    "notes": ""
+   }
+  ]
+ }
+}

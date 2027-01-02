@@ -1,0 +1,296 @@
+{
+ "Drone_Zones/FeatureServer/1": {
+  "layer": {
+   "name": "Drone_use_research_zoning",
+   "serviceItemId": "932aa5d8e2424475ad3927fc1dcf5bbc",
+   "editingInfo": {
+    "lastEditDate": 1796674831643,
+    "schemaLastEditDate": 1796674831643,
+    "dataLastEditDate": 1796674389170
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "NaPALIS_ID",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Conservation_Unit_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "research_zoning",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 12942,
+     "NaPALIS_ID": 2805077,
+     "Name": "Marginal Strip - Lake Pūkaki",
+     "Conservation_Unit_Number": "H38002",
+     "research_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16249,
+     "NaPALIS_ID": 2795095,
+     "Name": "Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "research_zoning": "GREEN"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16512,
+     "NaPALIS_ID": 3376103,
+     "Name": "Allen Bush addition to Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "research_zoning": "GREEN"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 17504,
+     "NaPALIS_ID": 2794314,
+     "Name": "Cook Bluff Scenic Reserve",
+     "Conservation_Unit_Number": "T11062",
+     "research_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19176,
+     "NaPALIS_ID": 2806320,
+     "Name": "Arthur's Pass National Park",
+     "Conservation_Unit_Number": "K33005",
+     "research_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19296,
+     "NaPALIS_ID": 2805070,
+     "Name": "Aoraki/Mount Cook National Park",
+     "Conservation_Unit_Number": "H36001",
+     "research_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19756,
+     "NaPALIS_ID": 2794315,
+     "Name": "Cathedral Cove Recreation Reserve",
+     "Conservation_Unit_Number": "T11063",
+     "research_zoning": "ORANGE"
+    }
+   }
+  ]
+ },
+ "Drone_Zones/FeatureServer/2": {
+  "layer": {
+   "name": "Drone_use_recreational_zoning",
+   "serviceItemId": "932aa5d8e2424475ad3927fc1dcf5bbc",
+   "editingInfo": {
+    "lastEditDate": 1796674832080,
+    "schemaLastEditDate": 1796674832080,
+    "dataLastEditDate": 1796674413705
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "NaPALIS_ID",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Conservation_Unit_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "recreational_zoning",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 12942,
+     "NaPALIS_ID": 2805077,
+     "Name": "Marginal Strip - Lake Pūkaki",
+     "Conservation_Unit_Number": "H38002",
+     "recreational_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16249,
+     "NaPALIS_ID": 2795095,
+     "Name": "Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "recreational_zoning": "RED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16512,
+     "NaPALIS_ID": 3376103,
+     "Name": "Allen Bush addition to Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "recreational_zoning": "RED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 17504,
+     "NaPALIS_ID": 2794314,
+     "Name": "Cook Bluff Scenic Reserve",
+     "Conservation_Unit_Number": "T11062",
+     "recreational_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19176,
+     "NaPALIS_ID": 2806320,
+     "Name": "Arthur's Pass National Park",
+     "Conservation_Unit_Number": "K33005",
+     "recreational_zoning": "RED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19296,
+     "NaPALIS_ID": 2805070,
+     "Name": "Aoraki/Mount Cook National Park",
+     "Conservation_Unit_Number": "H36001",
+     "recreational_zoning": "RED"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19756,
+     "NaPALIS_ID": 2794315,
+     "Name": "Cathedral Cove Recreation Reserve",
+     "Conservation_Unit_Number": "T11063",
+     "recreational_zoning": "ORANGE"
+    }
+   }
+  ]
+ },
+ "Drone_Zones/FeatureServer/3": {
+  "layer": {
+   "name": "Drone_use_commercial_zoning",
+   "serviceItemId": "932aa5d8e2424475ad3927fc1dcf5bbc",
+   "editingInfo": {
+    "lastEditDate": 1796674829598,
+    "schemaLastEditDate": 1796674829598,
+    "dataLastEditDate": 1796674438555
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "NaPALIS_ID",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Name",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Conservation_Unit_Number",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Commercial_zoning",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 12942,
+     "NaPALIS_ID": 2805077,
+     "Name": "Marginal Strip - Lake Pūkaki",
+     "Conservation_Unit_Number": "H38002",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16249,
+     "NaPALIS_ID": 2795095,
+     "Name": "Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 16512,
+     "NaPALIS_ID": 3376103,
+     "Name": "Allen Bush addition to Lowes Bush Scenic Reserve",
+     "Conservation_Unit_Number": "S26022",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 17504,
+     "NaPALIS_ID": 2794314,
+     "Name": "Cook Bluff Scenic Reserve",
+     "Conservation_Unit_Number": "T11062",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19176,
+     "NaPALIS_ID": 2806320,
+     "Name": "Arthur's Pass National Park",
+     "Conservation_Unit_Number": "K33005",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19296,
+     "NaPALIS_ID": 2805070,
+     "Name": "Aoraki/Mount Cook National Park",
+     "Conservation_Unit_Number": "H36001",
+     "Commercial_zoning": "ORANGE"
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 19756,
+     "NaPALIS_ID": 2794315,
+     "Name": "Cathedral Cove Recreation Reserve",
+     "Conservation_Unit_Number": "T11063",
+     "Commercial_zoning": "ORANGE"
+    }
+   }
+  ]
+ }
+}

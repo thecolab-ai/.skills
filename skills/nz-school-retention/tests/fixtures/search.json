@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "XQ6HBTRhDLsKbTDw",
+  "type": "table",
+  "title": "Education - Māori school leavers staying on at school to age 17 2015–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "School Leavers: Time Series Data School Leavers Retention 2025",
+   "date_released": "July 2026",
+   "url": "https://figure.nz/table/XQ6HBTRhDLsKbTDw/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "Domestic students who were aged less than 19 in their first enrolment in ENROL; including alternative education students, students 16 or over on 1 March 2024 and students attending teen parent units.\nStudents with leave reason; 'end of schooling' or 'early leaving exemption'\nStudents with leave reason 'transferred to another school in New Zealand' or 'transferred to home schooling' but did not re-enrol in another school according to ENROL\nStudents with leave reason 'gone overseas permanently', who meet the age criteria\nStudents who attend for a period of time at the start of 2025 but leave before 1 March 2025 are counted with 2024 leavers.",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/school-leavers",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "Returning adult students (aged 19 or more) with a year gap in their attendance\nExchange and International fee-paying students\nStudents who successfully transferred to another school in New Zealand or to home schooling\nDeceased students.",
+    "definition_of_terms": "Retention Rate: Percentage of students staying on at school to age 17.\nSchool leavers: School leavers in 2025 are students that permanently left school to enter the workforce and/or undertake further education and training outside of the compulsory schooling system sometime between 1 March 2025 and the last day of February 2026 (inclusive). School leavers are identified using ENROL."
+   }
+  }
+ },
+ {
+  "url_slug": "zWobCh34za5Pe1iE",
+  "type": "table",
+  "title": "Education - Māori school leavers with NCEA Level 2 or above 2015–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "School Leavers: School Leavers with NCEA 2 or above 2025",
+   "date_released": "July 2026",
+   "url": "https://figure.nz/table/zWobCh34za5Pe1iE/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "In response to COVID-19, the Ministry and the New Zealand Qualifications Authority (NZQA) continued to provide a range of responses to NCEA to support students in 2021. Additional supports were provided to students in Auckland, Tai Tokerau and Waikato regions in recognition of a higher degree of disruption caused to students from the pandemic in these regions. These responses were designed to support students to engage in and progress with their assessed learning, whilst maintaining the integrity and credibility of the qualification. Alongside the provision of Learning Recognition Credits, there were significant other supports available for students and schools through the year. These likely complemented the built-in flexibility within NCEA and our secondary education system resulting in a generally positive attainment outcome for 2021.",
+    "specified_inclusions": "Domestic students who were aged less than 19 in their first enrolment in ENROL; including alternative education students, students 16 or over and students attending teen parent units.\nStudents with leave reason; 'end of schooling' or 'early leaving exemption'.\nStudents with leave reason 'transferred to another school in New Zealand' or 'transferred to home schooling' but did not reenrol in another school according to ENROL.\nStudents with leave reason 'gone overseas permanently', who meet the age criteria.\nStudents who attend for a period of time at the start of 2025 but leave before 1 March 2025 are counted with 2024 leavers.",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/school-leavers",
+    "data_treatment": "The denominator is the total number of school leavers in a given school year.",
+    "limitations_of_data": "",
+    "specified_exclusions": "Returning adult students (aged 19 or more) with a year gap in their attendance.\nExchange and International fee-paying students.\nStudents who successfully transferred to another school in New Zealand or to home schooling.\nDeceased students.",
+    "definition_of_terms": "School leavers: school leavers in 2024 are students that permanently left school to enter the workforce and/or undertake further education and training outside of the compulsory schooling system sometime between 1 March 2024 and the last day of February (inclusive) 2025. School leavers are identified using ENROL.\nNCEA: NCEA stands for National Certificate of Educational Achievement. NCEA is the national qualification system for New Zealand's senior secondary school students. It is made up of three certificates at Levels 1, 2 and 3 and usually studied in Years 11, 12 and 13."
+   }
+  }
+ },
+ {
+  "url_slug": "S95Ii0XJeDDSNmYm",
+  "type": "table",
+  "title": "Education - School leavers staying on at school to age 17, by region 2015–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "School Leavers: Time Series Data School Leavers Retention 2025",
+   "date_released": "July 2026",
+   "url": "https://figure.nz/table/S95Ii0XJeDDSNmYm/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "Domestic students who were aged less than 19 in their first enrolment in ENROL; including alternative education students, students 16 or over on 1 March 2024 and students attending teen parent units.\nStudents with leave reason; 'end of schooling' or 'early leaving exemption'\nStudents with leave reason 'transferred to another school in New Zealand' or 'transferred to home schooling' but did not re-enrol in another school according to ENROL\nStudents with leave reason 'gone overseas permanently', who meet the age criteria\nStudents who attend for a period of time at the start of 2025 but leave before 1 March 2025 are counted with 2024 leavers.",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/school-leavers",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "Returning adult students (aged 19 or more) with a year gap in their attendance\nExchange and International fee-paying students\nStudents who successfully transferred to another school in New Zealand or to home schooling\nDeceased students.",
+    "definition_of_terms": "Retention Rate: Percentage of students staying on at school to age 17.\nSchool leavers: School leavers in 2025 are students that permanently left school to enter the workforce and/or undertake further education and training outside of the compulsory schooling system sometime between 1 March 2025 and the last day of February 2026 (inclusive). School leavers are identified using ENROL."
+   }
+  }
+ }
+]

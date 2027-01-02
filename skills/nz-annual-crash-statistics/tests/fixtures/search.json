@@ -1,0 +1,17 @@
+[
+ {
+  "url_slug": "WWP1J23wQ0YjyNX6",
+  "type": "table",
+  "title": "Transport - Crashes by road type by time of the week 1990–2024",
+  "provider": {
+   "name": "Ministry of Transport"
+  },
+  "dataset": {
+   "name": "Annual Crash Statement 2024",
+   "date_released": "February 10, 2026",
+   "metadata": {
+    "source_webpage": "https://www.transport.govt.nz/statistics-and-insights/safety-annual-statistics/sheet/crash-and-injury-data"
+   }
+  }
+ }
+]

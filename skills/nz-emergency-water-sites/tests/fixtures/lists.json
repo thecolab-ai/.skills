@@ -1,0 +1,398 @@
+{
+ "PCC_Community_Emergency_Water_Distribution/FeatureServer/0": {
+  "layer": {
+   "name": "CommunityEmergencyWater",
+   "serviceItemId": "2885423adcd548d4b2765fcbe4429978",
+   "editingInfo": {
+    "lastEditDate": 1774926920452,
+    "schemaLastEditDate": 1774926920452,
+    "dataLastEditDate": 1773284278132
+   },
+   "fields": [
+    {
+     "name": "OBJECTID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "PCC_Water_Island",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Location_Address",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Distribution_type",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Comments",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "E_Day___1_to_3_Deployable_Capac",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Total_Capacity",
+     "type": "esriFieldTypeInteger"
+    },
+    {
+     "name": "Priority_Activation",
+     "type": "esriFieldTypeString"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "OBJECTID": 1,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "The Anchor Church, 1, Joseph Banks Drive, Whitby, Porirua 5024",
+     "Distribution_type": "25,000 L Tank - 64mm Camlock Hose - Tap Stand - Six Way Type -  64mm Tank Adaptor",
+     "Comments": "Rear of church building",
+     "E_Day___1_to_3_Deployable_Capac": 25000,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "High"
+    },
+    "geometry": {
+     "x": 174.90211099311898,
+     "y": -41.10836322525879
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 2,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "The Anchor Church, 1, Joseph Banks Drive, Whitby, Porirua 5024",
+     "Distribution_type": "25,000 L Tank  - Supply Reserve for Bladder Units - 64mm Tank Adaptor",
+     "Comments": "Rear of church building  ** Supply point for bladders",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "Buffer Supply"
+    },
+    "geometry": {
+     "x": 174.90206768755976,
+     "y": -41.10837682835156
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 3,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "Bradeys Reservoir, Pacific View, Whitby, Porirua 5024",
+     "Distribution_type": "720,000 L - Reservoir - 70 mm hydrant coupling connection - Tap Stand - six way",
+     "Comments": "** Supply point for bladders and tanks",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": 0,
+     "Priority_Activation": "Buffer Supply"
+    },
+    "geometry": {
+     "x": 174.9087139995821,
+     "y": -41.12017600020814
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 8,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "6 The Yardarm, Whitby, Porirua 5024",
+     "Distribution_type": "5,000 L Drum Bladder - 64mm Camlock Hose - Tap Stand - Four way type",
+     "Comments": "Reserve land grass area",
+     "E_Day___1_to_3_Deployable_Capac": 5000,
+     "Total_Capacity": 0,
+     "Priority_Activation": "Medium"
+    },
+    "geometry": {
+     "x": 174.89456299943885,
+     "y": -41.111964000290214
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 26,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "Jasmine Underhill Reserve, 51, Aotea Drive,Aotea,Porirua 5024",
+     "Distribution_type": "25,000 L Tank  - Supply Reserve for Bladder Units ",
+     "Comments": "Reserve land location - gate access  to area - supply point for bladders",
+     "E_Day___1_to_3_Deployable_Capac": 25000,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "Buffer Supply"
+    },
+    "geometry": {
+     "x": 174.86530699998968,
+     "y": -41.127211000307874
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 49,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "PCC Nursery, 106 Sievers Grove, Rānui, Porirua City 5024",
+     "Distribution_type": "25,000 L Tank - 64mm Camlock Hose - ** Supply point for bladders and tanks",
+     "Comments": "** Supply point for bladders and tanks",
+     "E_Day___1_to_3_Deployable_Capac": 25000,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "High"
+    },
+    "geometry": {
+     "x": 174.8589304023912,
+     "y": -41.14983384857401
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 59,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "Mobile unit",
+     "Distribution_type": "5,000 L Drum Bladder - 64mm Camlock Hose - Tap Stand - Four way type",
+     "Comments": "Spare unit",
+     "E_Day___1_to_3_Deployable_Capac": 5000,
+     "Total_Capacity": 0,
+     "Priority_Activation": null
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 89,
+     "PCC_Water_Island": "Porirua North",
+     "Location_Address": "Pukarua Bay Library , 6A, Wairaka Rd, Pukarua Bay 5026 ",
+     "Distribution_type": "25,000 L Tank  - Community Supply Point",
+     "Comments": "Tank Located at rear of Building ",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "High"
+    },
+    "geometry": {
+     "x": 174.8875560038806,
+     "y": -41.03326422857952
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 119,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "PCC Nursery, 106 Sievers Grove, Rānui, Porirua 5024",
+     "Distribution_type": "5,000 L Drum Bladder - 64mm Camlock Hose - Tap Stand - Four way type",
+     "Comments": "Three Spare units - stored in Porirua East Equipment Container",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": 5000,
+     "Priority_Activation": "Buffer Supply"
+    },
+    "geometry": {
+     "x": 174.85894217277604,
+     "y": -41.14977570842754
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 122,
+     "PCC_Water_Island": "Plimmerton",
+     "Location_Address": "58-63 The Track",
+     "Distribution_type": "Upper Reservoir, 46 The Track, Plimmerton, Porirua 5026",
+     "Comments": "1,550,000 L Reservoir",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": 0,
+     "Priority_Activation": "Low"
+    },
+    "geometry": {
+     "x": 174.8662559314175,
+     "y": -41.069122186683146
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 124,
+     "PCC_Water_Island": "Porirua West",
+     "Location_Address": "Spicer Botanical Park -  Reserve",
+     "Distribution_type": "Old City Reservoir - 2,000,000 Litre - needs filtration and processing",
+     "Comments": "Requires water transfer from reservoir to lowe level to process water - hoses,pumps,filtration,storage tanks - equipment held in EOC store",
+     "E_Day___1_to_3_Deployable_Capac": null,
+     "Total_Capacity": 0,
+     "Priority_Activation": "Low"
+    },
+    "geometry": {
+     "x": 174.81859860388778,
+     "y": -41.154456354316345
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 129,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": " Aotea College, Okowai Road, Aotea, Porirua 5024",
+     "Distribution_type": "25,000 L Tank - 64mm Camlock Hose ",
+     "Comments": "Playing field area - ** Supply point for bladders and tanks",
+     "E_Day___1_to_3_Deployable_Capac": 25000,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "Medium"
+    },
+    "geometry": {
+     "x": 174.85374159442338,
+     "y": -41.12493832083423
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 131,
+     "PCC_Water_Island": "Porirua West/East/North",
+     "Location_Address": "106 Sievers Grove - Cannons Creek Porirua 5042",
+     "Distribution_type": "Mobile Asset",
+     "Comments": "Mobile Asset  - wide load - contractor transport",
+     "E_Day___1_to_3_Deployable_Capac": null,
+     "Total_Capacity": 25000,
+     "Priority_Activation": "Day 7 onward"
+    },
+    "geometry": {
+     "x": 174.8587004217597,
+     "y": -41.151700822094504
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 136,
+     "PCC_Water_Island": "Porirua West/East/North",
+     "Location_Address": "2B Raiha Street  Elsdon  Porirua 5022",
+     "Distribution_type": "Mobile Asset",
+     "Comments": "Mobile Asset ",
+     "E_Day___1_to_3_Deployable_Capac": 3,
+     "Total_Capacity": 10000,
+     "Priority_Activation": "Day 3 onward"
+    },
+    "geometry": {
+     "x": 174.83032156053287,
+     "y": -41.13482628790683
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 143,
+     "PCC_Water_Island": "Porirua North",
+     "Location_Address": "11 School Road  Plimmerton  Porirua 5026",
+     "Distribution_type": "5,000 L Drum Bladder - 64mm Camlock Hose - Tap Stand - Four way type",
+     "Comments": "Bladder location - Car park area ",
+     "E_Day___1_to_3_Deployable_Capac": 7,
+     "Total_Capacity": 5000,
+     "Priority_Activation": "Medium"
+    },
+    "geometry": {
+     "x": 174.86507943626455,
+     "y": -41.08045904749609
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 146,
+     "PCC_Water_Island": "Porirua West",
+     "Location_Address": "Takapuwahia Urupa, 24 Puaha St, Takapuwahia, Porirua 5022",
+     "Distribution_type": "25000",
+     "Comments": "25,000 L Tank - 64mm Camlock Hose - Tap Stand - Six Way Type ",
+     "E_Day___1_to_3_Deployable_Capac": 0,
+     "Total_Capacity": null,
+     "Priority_Activation": null
+    },
+    "geometry": {
+     "x": 174.83368048962805,
+     "y": -41.12084393804519
+    }
+   },
+   {
+    "attributes": {
+     "OBJECTID": 149,
+     "PCC_Water_Island": "Porirua East",
+     "Location_Address": "Horouta Marae, 5 Whitford Brown Ave, Papakowhai, Porirua 5024",
+     "Distribution_type": "25000",
+     "Comments": "25,000 L Tank - 64mm Camlock Hose - Buffer supply   ",
+     "E_Day___1_to_3_Deployable_Capac": null,
+     "Total_Capacity": 25000,
+     "Priority_Activation": null
+    },
+    "geometry": {
+     "x": 174.86523529558883,
+     "y": -41.12114673618216
+    }
+   }
+  ]
+ },
+ "Emergency_Water_Tank_Location/FeatureServer/0": {
+  "layer": {
+   "name": "Emergency_Water_Tank_Location",
+   "serviceItemId": "c6a47fbc2317457aa1e7290c49173e55",
+   "editingInfo": {
+    "lastEditDate": 1747885813859,
+    "schemaLastEditDate": 1637188000105,
+    "dataLastEditDate": 1747885813859
+   },
+   "fields": [
+    {
+     "name": "FID",
+     "type": "esriFieldTypeOID"
+    },
+    {
+     "name": "ID",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Status",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Location",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Set_up",
+     "type": "esriFieldTypeString"
+    },
+    {
+     "name": "Capacity_L",
+     "type": "esriFieldTypeSmallInteger"
+    }
+   ]
+  },
+  "features": [
+   {
+    "attributes": {
+     "FID": 98,
+     "ID": "EM Tank 01",
+     "Status": "In Use",
+     "Location": "Grenada North Reservoir",
+     "Set_up": "Free Standing",
+     "Capacity_L": 25000
+    },
+    "geometry": {
+     "x": 174.83652403192653,
+     "y": -41.18791405164274
+    }
+   },
+   {
+    "attributes": {
+     "FID": 99,
+     "ID": "EM Tank 02",
+     "Status": "In Use",
+     "Location": "Johnsonville West Reservoir",
+     "Set_up": "Free Standing",
+     "Capacity_L": 25000
+    },
+    "geometry": {
+     "x": 174.78997009817178,
+     "y": -41.22538393442584
+    }
+   },
+   {
+    "attributes": {
+     "FID": 127,
+     "ID": "EM Tank 42",
+     "Status": "In Use",
+     "Location": "Johnsonville School",
+     "Set_up": "  Plumbed In",
+     "Capacity_L": 25000
+    },
+    "geometry": {
+     "x": 174.80577623676862,
+     "y": -41.21956784785483
+    }
+   }
+  ]
+ }
+}

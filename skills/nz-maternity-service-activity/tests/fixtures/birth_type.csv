@@ -1,0 +1,77 @@
+Year,Type,Birth Type,Cat,District,Number,Denominator,Percentage,Upper Int Perc,Lower Int Perc
+2024,assisted breech,assisted birth,dhb,Canterbury,5,6605,0.1,0.2,0
+2024,elective caesarean,caesarean section,dhb,Canterbury,867,6605,13.1,14,12.3
+2024,elective caesarean,caesarean section,dhb,Unknown,8,62,NA,23.4,6.7
+2024,emergency caesarean,caesarean section,dhb,Canterbury,1369,6605,20.7,21.7,19.8
+2024,emergency caesarean,caesarean section,dhb,Unknown,16,62,NA,37.9,16.6
+2024,forceps and vacuum,instrumental vaginal birth,dhb,Canterbury,91,6605,1.4,1.7,1.1
+2024,forceps and vacuum,instrumental vaginal birth,dhb,Unknown,1,62,NA,8.6,0.3
+2024,forceps only,instrumental vaginal birth,dhb,Canterbury,243,6605,3.7,4.2,3.3
+2024,forceps only,instrumental vaginal birth,dhb,Unknown,1,62,NA,8.6,0.3
+2024,other assisted birth,assisted birth,dhb,Canterbury,225,6605,3.4,3.9,3
+2024,other assisted birth,assisted birth,dhb,Unknown,1,62,NA,8.6,0.3
+2024,spontaneous breech,spontaneous vaginal birth,dhb,Canterbury,6,6605,0.1,0.2,0
+2024,spontaneous vertex,spontaneous vaginal birth,dhb,Canterbury,3292,6605,49.8,51,48.6
+2024,spontaneous vertex,spontaneous vaginal birth,dhb,Unknown,29,62,NA,59,34.9
+2024,vacuum only,instrumental vaginal birth,dhb,Canterbury,507,6605,7.7,8.3,7.1
+2024,vacuum only,instrumental vaginal birth,dhb,Unknown,6,62,NA,19.5,4.5
+2024,assisted birth,all birth types,dhb,Canterbury,230,6605,3.5,4,3.1
+2024,assisted birth,all birth types,dhb,Unknown,1,62,NA,8.6,0.3
+2024,caesarean section,all birth types,dhb,Canterbury,2236,6605,33.9,35,32.7
+2024,caesarean section,all birth types,dhb,Unknown,24,62,NA,51.2,27.6
+2024,instrumental vaginal birth,all birth types,dhb,Canterbury,841,6605,12.7,13.6,12
+2024,instrumental vaginal birth,all birth types,dhb,Unknown,8,62,NA,23.4,6.7
+2024,spontaneous vaginal birth,all birth types,dhb,Canterbury,3298,6605,49.9,51.1,48.7
+2024,spontaneous vaginal birth,all birth types,dhb,Unknown,29,62,NA,59,34.9
+2024,unknown,Unknown,dhb,Canterbury,87,6605,NA,1.6,1.1
+2024,unknown,Unknown,dhb,Unknown,58,62,NA,97.5,84.6
+2024,assisted breech,assisted birth,dhb,total,82,57045,0.1,0.2,0.1
+2024,elective caesarean,caesarean section,dhb,total,7808,57045,13.7,14,13.4
+2024,emergency caesarean,caesarean section,dhb,total,11604,57045,20.3,20.7,20
+2024,forceps and vacuum,instrumental vaginal birth,dhb,total,408,57045,0.7,0.8,0.6
+2024,forceps only,instrumental vaginal birth,dhb,total,1683,57045,3,3.1,2.8
+2024,other assisted birth,assisted birth,dhb,total,1652,57045,2.9,3,2.8
+2024,spontaneous breech,spontaneous vaginal birth,dhb,total,111,57045,0.2,0.2,0.2
+2024,spontaneous vertex,spontaneous vaginal birth,dhb,total,30372,57045,53.2,53.7,52.8
+2024,vacuum only,instrumental vaginal birth,dhb,total,3325,57045,5.8,6,5.6
+2024,assisted birth,all birth types,dhb,total,1734,57045,3,3.2,2.9
+2024,caesarean section,all birth types,dhb,total,19412,57045,34,34.4,33.6
+2024,instrumental vaginal birth,all birth types,dhb,total,5416,57045,9.5,9.7,9.3
+2024,spontaneous vaginal birth,all birth types,dhb,total,30483,57045,53.4,53.8,53
+2024,unknown,Unknown,dhb,total,1045,57045,NA,1.9,1.7
+2023,assisted breech,assisted birth,dhb,Canterbury,10,6206,0.2,0.3,0.1
+2023,elective caesarean,caesarean section,dhb,Canterbury,795,6206,12.8,13.7,12
+2023,elective caesarean,caesarean section,dhb,Unknown,2,32,NA,20.1,1.7
+2023,emergency caesarean,caesarean section,dhb,Canterbury,1274,6206,20.5,21.6,19.5
+2023,emergency caesarean,caesarean section,dhb,Unknown,3,32,NA,24.2,3.2
+2023,forceps and vacuum,instrumental vaginal birth,dhb,Canterbury,85,6206,1.4,1.7,1.1
+2023,forceps only,instrumental vaginal birth,dhb,Canterbury,309,6206,5,5.5,4.5
+2023,forceps only,instrumental vaginal birth,dhb,Unknown,2,32,NA,20.1,1.7
+2023,other assisted birth,assisted birth,dhb,Canterbury,155,6206,2.5,2.9,2.1
+2023,spontaneous breech,spontaneous vaginal birth,dhb,Canterbury,9,6206,0.1,0.3,0.1
+2023,spontaneous vertex,spontaneous vaginal birth,dhb,Canterbury,3138,6206,50.6,51.8,49.3
+2023,spontaneous vertex,spontaneous vaginal birth,dhb,Unknown,25,32,NA,89,61.2
+2023,vacuum only,instrumental vaginal birth,dhb,Canterbury,431,6206,6.9,7.6,6.3
+2023,assisted birth,all birth types,dhb,Canterbury,165,6206,2.7,3.1,2.3
+2023,caesarean section,all birth types,dhb,Canterbury,2069,6206,33.3,34.5,32.2
+2023,caesarean section,all birth types,dhb,Unknown,5,32,NA,31.8,6.9
+2023,instrumental vaginal birth,all birth types,dhb,Canterbury,825,6206,13.3,14.2,12.5
+2023,instrumental vaginal birth,all birth types,dhb,Unknown,2,32,NA,20.1,1.7
+2023,spontaneous vaginal birth,all birth types,dhb,Canterbury,3147,6206,50.7,52,49.5
+2023,spontaneous vaginal birth,all birth types,dhb,Unknown,25,32,NA,89,61.2
+2023,unknown,Unknown,dhb,Canterbury,88,6206,NA,1.7,1.2
+2023,unknown,Unknown,dhb,Unknown,87,32,NA,NA,NA
+2023,assisted breech,assisted birth,dhb,total,101,55690,0.2,0.2,0.1
+2023,elective caesarean,caesarean section,dhb,total,7234,55690,13,13.3,12.7
+2023,emergency caesarean,caesarean section,dhb,total,10884,55690,19.5,19.9,19.2
+2023,forceps and vacuum,instrumental vaginal birth,dhb,total,395,55690,0.7,0.8,0.6
+2023,forceps only,instrumental vaginal birth,dhb,total,1720,55690,3.1,3.2,2.9
+2023,other assisted birth,assisted birth,dhb,total,1475,55690,2.6,2.8,2.5
+2023,spontaneous breech,spontaneous vaginal birth,dhb,total,99,55690,0.2,0.2,0.1
+2023,spontaneous vertex,spontaneous vaginal birth,dhb,total,30638,55690,55,55.4,54.6
+2023,vacuum only,instrumental vaginal birth,dhb,total,3144,55690,5.6,5.8,5.5
+2023,assisted birth,all birth types,dhb,total,1576,55690,2.8,3,2.7
+2023,caesarean section,all birth types,dhb,total,18118,55690,32.5,32.9,32.1
+2023,instrumental vaginal birth,all birth types,dhb,total,5259,55690,9.4,9.7,9.2
+2023,spontaneous vaginal birth,all birth types,dhb,total,30737,55690,55.2,55.6,54.8
+2023,unknown,Unknown,dhb,total,1082,55690,NA,2.1,1.8

@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "Sxr5LPq2T28mdo7t",
+  "type": "table",
+  "title": "Homeschooling - Students turnover by ethnic group 1998–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "Homeschooling: Homeschooling Turnover by Time Series 2025",
+   "date_released": "December 2025",
+   "url": "https://figure.nz/table/Sxr5LPq2T28mdo7t/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/schooling/student-numbers/homeschooling",
+    "data_treatment": "Numbers are sourced from the Ministry of Education's Homeschooling database and for the year ending 1 July.\nEthnicity data is collected as a multiple response. However, in these figures, each person is included only once in the total. People are allocated to one of the ethnic groups they have recorded that they affiliate with, according to a prioritisation rule. The order of priority is Māori, Pacific Peoples, Asian, MELAA (Middle Eastern, Latin American, and African), other groups except European/Pākehā, and European/Pākehā.",
+    "limitations_of_data": "",
+    "specified_exclusions": "Students enrolled at Te Kura (The Correspondence School) are not included in the homeschooling numbers.",
+    "definition_of_terms": "Homeschooling: In New Zealand, all children aged between 6 and 16 years of age are required to enrol in and attend a registered school. Home education (or homeschooling) is where parents or legal guardians take responsibility for the education of their children, instead of enrolling them in school."
+   }
+  }
+ },
+ {
+  "url_slug": "6CnDAVHMKH8qLFY3",
+  "type": "table",
+  "title": "Homeschooling - Students by ethnic group 1998–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "Homeschooling: Number of Students by Time series 2025",
+   "date_released": "December 2025",
+   "url": "https://figure.nz/table/6CnDAVHMKH8qLFY3/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/schooling/student-numbers/homeschooling",
+    "data_treatment": "Numbers are sourced from the Ministry of Education's Homeschooling database and are as at 1 July.\nEthnicity data is collected as a multiple response. However, in these figures, each person is included only once in the total. People are allocated to one of the ethnic groups they have recorded that they affiliate with, according to a prioritisation rule. The order of priority is Māori, Pacifc Peoples, Asian, MELAA (Middle Eastern, Latin American, and African), other groups except European/Pākehā, and European/Pākehā.",
+    "limitations_of_data": "",
+    "specified_exclusions": "Students enrolled at Te Kura (The Correspondence School) are not included in the homeschooling numbers.",
+    "definition_of_terms": "Homeschooling: In New Zealand, all children aged between 6 and 16 years of age are required to enrol in and attend a registered school. Home education (or homeschooling) is where parents or legal guardians take responsibility for the education of their children, instead of enrolling them in school."
+   }
+  }
+ },
+ {
+  "url_slug": "0zV4Vmt8SrMesuhB",
+  "type": "table",
+  "title": "Homeschooling - Students by region 1998–2025",
+  "provider": {
+   "name": "Ministry of Education"
+  },
+  "dataset": {
+   "name": "Homeschooling: Number of Students by Time series 2025",
+   "date_released": "December 2025",
+   "url": "https://figure.nz/table/0zV4Vmt8SrMesuhB/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "",
+    "specified_inclusions": "",
+    "source_webpage": "https://www.educationcounts.govt.nz/statistics/schooling/student-numbers/homeschooling",
+    "data_treatment": "Numbers are sourced from the Ministry of Education's Homeschooling database and are as at 1 July.\nEthnicity data is collected as a multiple response. However, in these figures, each person is included only once in the total. People are allocated to one of the ethnic groups they have recorded that they affiliate with, according to a prioritisation rule. The order of priority is Māori, Pacifc Peoples, Asian, MELAA (Middle Eastern, Latin American, and African), other groups except European/Pākehā, and European/Pākehā.",
+    "limitations_of_data": "",
+    "specified_exclusions": "Students enrolled at Te Kura (The Correspondence School) are not included in the homeschooling numbers.",
+    "definition_of_terms": "Homeschooling: In New Zealand, all children aged between 6 and 16 years of age are required to enrol in and attend a registered school. Home education (or homeschooling) is where parents or legal guardians take responsibility for the education of their children, instead of enrolling them in school."
+   }
+  }
+ }
+]

@@ -1,0 +1,1050 @@
+{
+"Datasets": [
+{
+"Identifier": "Ammoniacal Nitrogen.LabData@EV286",
+"Parameter": "Ammoniacal Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV286"
+},
+{
+"Identifier": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Parameter": "Dissolved Reactive Phosphorus",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV286"
+},
+{
+"Identifier": "Nitrate Nitrogen.LabData@EV286",
+"Parameter": "Nitrate Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV286"
+},
+{
+"Identifier": "Ammoniacal Nitrogen.LabData@EV287",
+"Parameter": "Ammoniacal Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV287"
+},
+{
+"Identifier": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Parameter": "Dissolved Reactive Phosphorus",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV287"
+},
+{
+"Identifier": "E-Coli MPN.LabData@EV287",
+"Parameter": "E-Coli MPN",
+"Label": "LabData",
+"Unit": "MPN/100ml",
+"LocationIdentifier": "EV287"
+},
+{
+"Identifier": "Nitrate Nitrogen.LabData@EV287",
+"Parameter": "Nitrate Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "EV287"
+},
+{
+"Identifier": "Ammoniacal Nitrogen.LabData@FA864",
+"Parameter": "Ammoniacal Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "FA864"
+},
+{
+"Identifier": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Parameter": "Dissolved Reactive Phosphorus",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "FA864"
+},
+{
+"Identifier": "Nitrate Nitrogen.LabData@FA864",
+"Parameter": "Nitrate Nitrogen",
+"Label": "LabData",
+"Unit": "g/m^3",
+"LocationIdentifier": "FA864"
+},
+{
+"Identifier": "pH.LabData@FA864",
+"Parameter": "pH",
+"Label": "LabData",
+"Unit": "s.u.",
+"LocationIdentifier": "FA864"
+}
+],
+"TimeRange": {
+"StartTime": "2018-12-13T09:30:00+12:00",
+"EndTime": "2026-11-11T12:20:00+12:00"
+},
+"NumRows": 7,
+"Rows": [
+{
+"Timestamp": "2018-12-13T09:30:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": 0.005,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": 0.042,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": 0.005,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": 1.0,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": 0.025,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-10-13T09:20:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": 0.018,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": 0.041,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": 8.3,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-10-13T09:25:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": 0.02,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": 0.041,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-10-13T09:30:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": 0.084,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": 0.0083,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": 0.068,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-11-11T12:10:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": 0.011,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": 0.0117,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-11-11T12:15:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": 0.113,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": 0.0083,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": 0.084,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+}
+]
+},
+{
+"Timestamp": "2026-11-11T12:20:00+12:00",
+"Points": [
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV286",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "E-Coli MPN.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@EV287",
+"Value": null,
+"GradeCode": null,
+"GradeName": null,
+"ApprovalLevel": null,
+"ApprovalName": null,
+"Qualifiers": null,
+"InterpolationType": null,
+"InterpolationName": null,
+"Notes": null
+},
+{
+"Dataset": "Ammoniacal Nitrogen.LabData@FA864",
+"Value": 0.013,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Dissolved Reactive Phosphorus.LabData@FA864",
+"Value": 0.001,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "Nitrate Nitrogen.LabData@FA864",
+"Value": 0.0127,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+},
+{
+"Dataset": "pH.LabData@FA864",
+"Value": 8.5,
+"GradeCode": 200,
+"GradeName": "Unknown",
+"ApprovalLevel": 2000,
+"ApprovalName": "Reflected",
+"Qualifiers": null,
+"InterpolationType": 7,
+"InterpolationName": "DiscreteValues",
+"Notes": null
+}
+]
+}
+],
+"Disclaimers": [
+"Information displayed on this web site may be provisional and may not have not been checked using the Council's Quality Assurance procedures. The Otago Regional Council, Contact Energy, Manawa Energy, Environment Canterbury, Environment Southland and ESNZ do not make any warranty, expressed or implied or assume legal liability or responsibility whatsoever for the accuracy or completeness of this information nor does it make any representation whatsoever that the information is fit for any particular purpose."
+]
+}

@@ -1,0 +1,266 @@
+[
+ {
+  "url_slug": "eizPCMQqpM4h6lMr",
+  "type": "table",
+  "title": "Migration - Work visa applications, by decision, visa substream and criteria 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: W1 Work Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/eizPCMQqpM4h6lMr/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Approved In Principle:  Employer prepared visa application documents and received approval in principle prior to advertising job position and recruit successful employee candidate. Work visa applications lodged under the Approval in Principle will still be subject to other assessment criteria such as medical, character, background/qualification etc of the applicant.\nCrew: a visa for temporary entry to join a foreign ship.\nImmigration and Protection Tribunal Order: a temporary visa issued pending applicant's appeal decision by the Tribunal.\nJob Search: a visa that allows the applicant to look for a job for less than 12 months while legally residing in New Zealand.\nLong-Term Business Visa/Investor: the Long-Term Business Visa was replaced by the Entrepreneur Work Visa. This visa is for people who want to work in their own business in New Zealand. To apply, you'd need to provide a detailed business plan, have at least NZ $100,000 to invest in your business, and be able to claim 120 points on our points scale. \nRecognised Seasonal Employer (RSE): The scheme allows the horticulture and viticulture industries to recruit workers from overseas for seasonal work when there are not enough New Zealand workers. \nSpecial visa under Section 61: the Minister may grant at absolute discretion, a visa as a special case under section 61 of the Immigration Act. \nWorking Holiday: This visa lets people 18 to 30 years old (or 35 years old for some countries) have their 12-month holiday in New Zealand and work here too.\nWork to Residence: Once you have been in New Zealand for 2 years on a Work to Residence visa, you may be eligible for residence status under the Residence from Work Category."
+   }
+  }
+ },
+ {
+  "url_slug": "mYPS6K0eD05yE4km",
+  "type": "table",
+  "title": "Migration - Student visa applications by institution type 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: S1 Student Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/mYPS6K0eD05yE4km/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Immigration NZ have made some changes to student visa holders substreams in our Population dataset. In particular:\nRenamed the Exchange Student substream to Scholarship.\nReclassified a number of application criteria which were previously grouped under the Other substream:\nScholarship holder, Fee Scholarship, Full scholarship holder, and Fee scholarship only criteria are now classified under the Scholarship substream.\nChild of NZ cit/res and Oct 2000 - Dependent Student criteria are now classified under the Dependent substream.\nThe Distance Education criterion is now classified under the Fee Paying substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Dependent: Child of a migrant attending primary or secondary school in New Zealand while the migrant is working or studying in New Zealand\nFee Paying: With this visa you can study full-time in New Zealand. Student visa conditions require you to attend the place of study endorsed on your visa. You can work up to 20 hours a week. This also includes Distance Education, English language studies, pathway visas, and vocational nautical visas.\nScholarship: This includes exchange students and students on a scholarship.\nImmigration & Protection Tribunal Order (IPT): the Tribunal determines appeals concerning decisions such as residence visas, refugee status, and deportations. A student visa may be issued as a result of an IPT Order\nHumanitarian: A student visa issued for humanitarian reasons eg. asylum seekers.\nSection 61: The Minister may at any time grant any type of visa to a person who is unlawfully in New Zealand (e.g. their visa has expired), as long as a deportation order is not in force."
+   }
+  }
+ },
+ {
+  "url_slug": "3H2ORXUUkxJIEzWe",
+  "type": "table",
+  "title": "Migration - Work visa applications, by decision, visa substream and gender 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: W1 Work Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/3H2ORXUUkxJIEzWe/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Approved In Principle:  Employer prepared visa application documents and received approval in principle prior to advertising job position and recruit successful employee candidate. Work visa applications lodged under the Approval in Principle will still be subject to other assessment criteria such as medical, character, background/qualification etc of the applicant.\nCrew: a visa for temporary entry to join a foreign ship.\nImmigration and Protection Tribunal Order: a temporary visa issued pending applicant's appeal decision by the Tribunal.\nJob Search: a visa that allows the applicant to look for a job for less than 12 months while legally residing in New Zealand.\nLong-Term Business Visa/Investor: the Long-Term Business Visa was replaced by the Entrepreneur Work Visa. This visa is for people who want to work in their own business in New Zealand. To apply, you'd need to provide a detailed business plan, have at least NZ $100,000 to invest in your business, and be able to claim 120 points on our points scale. \nRecognised Seasonal Employer (RSE): The scheme allows the horticulture and viticulture industries to recruit workers from overseas for seasonal work when there are not enough New Zealand workers. \nSpecial visa under Section 61: the Minister may grant at absolute discretion, a visa as a special case under section 61 of the Immigration Act. \nWorking Holiday: This visa lets people 18 to 30 years old (or 35 years old for some countries) have their 12-month holiday in New Zealand and work here too.\nWork to Residence: Once you have been in New Zealand for 2 years on a Work to Residence visa, you may be eligible for residence status under the Residence from Work Category."
+   }
+  }
+ },
+ {
+  "url_slug": "Nf1vCCxCQRi31kNp",
+  "type": "table",
+  "title": "Migration - Student visa applications by decision and visa substream 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: S1 Student Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/Nf1vCCxCQRi31kNp/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Immigration NZ have made some changes to student visa holders substreams in our Population dataset. In particular:\nRenamed the Exchange Student substream to Scholarship.\nReclassified a number of application criteria which were previously grouped under the Other substream:\nScholarship holder, Fee Scholarship, Full scholarship holder, and Fee scholarship only criteria are now classified under the Scholarship substream.\nChild of NZ cit/res and Oct 2000 - Dependent Student criteria are now classified under the Dependent substream.\nThe Distance Education criterion is now classified under the Fee Paying substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Dependent: Child of a migrant attending primary or secondary school in New Zealand while the migrant is working or studying in New Zealand\nFee Paying: With this visa you can study full-time in New Zealand. Student visa conditions require you to attend the place of study endorsed on your visa. You can work up to 20 hours a week. This also includes Distance Education, English language studies, pathway visas, and vocational nautical visas.\nScholarship: This includes exchange students and students on a scholarship.\nImmigration & Protection Tribunal Order (IPT): the Tribunal determines appeals concerning decisions such as residence visas, refugee status, and deportations. A student visa may be issued as a result of an IPT Order\nHumanitarian: A student visa issued for humanitarian reasons eg. asylum seekers.\nSection 61: The Minister may at any time grant any type of visa to a person who is unlawfully in New Zealand (e.g. their visa has expired), as long as a deportation order is not in force."
+   }
+  }
+ },
+ {
+  "url_slug": "Mr5ttCwFkw4kyUdw",
+  "type": "table",
+  "title": "Migration - Residence visa applications, by decision, application stream and nationality 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: R1 Residence Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/Mr5ttCwFkw4kyUdw/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe Resident Global Impact Visa application criterion is now named Global Impact.\nThe substream for the 2021 Resident Visa has been changed from 2021 Resident Visa to Skilled.\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.\nThe substreams Humanitarian and Humanitarian/International have been merged with the International/Humanitarian substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.\nImmigration New Zealand (INZ) has started the transition process to an enhanced visa processing system in 2022. Due to this system change, there was a significant adjustment in the Residence 2021 accepted numbers for March 2022.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "2021 Resident Visa: If you are a work visa holder in New Zealand or a critical purpose visitor visa holder you were eligible for residence under the new 2021 Resident Visa. Some critical purpose visa holders arriving in New Zealand between 30 September 2021 and 31 July 2022 on long term were also eligible for this new visa. This stream ended on 31 July 2022.\nStraight to Residence: To be eligible for this residence visa you must be working for an accredited employer or hold a job offer from one. Your role must be on Tier 1 of the Green List. You must meet the requirements set out on the list for your role."
+   }
+  }
+ },
+ {
+  "url_slug": "17TvcVe3y4byMvUB",
+  "type": "table",
+  "title": "Migration - Residence visa applications, by decision, application stream, and application substream 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: R1 Residence Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/17TvcVe3y4byMvUB/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe Resident Global Impact Visa application criterion is now named Global Impact.\nThe substream for the 2021 Resident Visa has been changed from 2021 Resident Visa to Skilled.\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.\nThe substreams Humanitarian and Humanitarian/International have been merged with the International/Humanitarian substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.\nImmigration New Zealand (INZ) has started the transition process to an enhanced visa processing system in 2022. Due to this system change, there was a significant adjustment in the Residence 2021 accepted numbers for March 2022.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "2021 Resident Visa: If you are a work visa holder in New Zealand or a critical purpose visitor visa holder you were eligible for residence under the new 2021 Resident Visa. Some critical purpose visa holders arriving in New Zealand between 30 September 2021 and 31 July 2022 on long term were also eligible for this new visa. This stream ended on 31 July 2022.\nStraight to Residence: To be eligible for this residence visa you must be working for an accredited employer or hold a job offer from one. Your role must be on Tier 1 of the Green List. You must meet the requirements set out on the list for your role."
+   }
+  }
+ },
+ {
+  "url_slug": "AbXsa5O2L8PtY53s",
+  "type": "table",
+  "title": "Migration - Student visa applications by nationality 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: S1 Student Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/AbXsa5O2L8PtY53s/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Immigration NZ have made some changes to student visa holders substreams in our Population dataset. In particular:\nRenamed the Exchange Student substream to Scholarship.\nReclassified a number of application criteria which were previously grouped under the Other substream:\nScholarship holder, Fee Scholarship, Full scholarship holder, and Fee scholarship only criteria are now classified under the Scholarship substream.\nChild of NZ cit/res and Oct 2000 - Dependent Student criteria are now classified under the Dependent substream.\nThe Distance Education criterion is now classified under the Fee Paying substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Dependent: Child of a migrant attending primary or secondary school in New Zealand while the migrant is working or studying in New Zealand\nFee Paying: With this visa you can study full-time in New Zealand. Student visa conditions require you to attend the place of study endorsed on your visa. You can work up to 20 hours a week. This also includes Distance Education, English language studies, pathway visas, and vocational nautical visas.\nScholarship: This includes exchange students and students on a scholarship.\nImmigration & Protection Tribunal Order (IPT): the Tribunal determines appeals concerning decisions such as residence visas, refugee status, and deportations. A student visa may be issued as a result of an IPT Order\nHumanitarian: A student visa issued for humanitarian reasons eg. asylum seekers.\nSection 61: The Minister may at any time grant any type of visa to a person who is unlawfully in New Zealand (e.g. their visa has expired), as long as a deportation order is not in force."
+   }
+  }
+ },
+ {
+  "url_slug": "WfunPSdC9w0jOeKq",
+  "type": "table",
+  "title": "Migration - Work visa applications, by decision and visa substream 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: W1 Work Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/WfunPSdC9w0jOeKq/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Approved In Principle:  Employer prepared visa application documents and received approval in principle prior to advertising job position and recruit successful employee candidate. Work visa applications lodged under the Approval in Principle will still be subject to other assessment criteria such as medical, character, background/qualification etc of the applicant.\nCrew: a visa for temporary entry to join a foreign ship.\nImmigration and Protection Tribunal Order: a temporary visa issued pending applicant's appeal decision by the Tribunal.\nJob Search: a visa that allows the applicant to look for a job for less than 12 months while legally residing in New Zealand.\nLong-Term Business Visa/Investor: the Long-Term Business Visa was replaced by the Entrepreneur Work Visa. This visa is for people who want to work in their own business in New Zealand. To apply, you'd need to provide a detailed business plan, have at least NZ $100,000 to invest in your business, and be able to claim 120 points on our points scale. \nRecognised Seasonal Employer (RSE): The scheme allows the horticulture and viticulture industries to recruit workers from overseas for seasonal work when there are not enough New Zealand workers. \nSpecial visa under Section 61: the Minister may grant at absolute discretion, a visa as a special case under section 61 of the Immigration Act. \nWorking Holiday: This visa lets people 18 to 30 years old (or 35 years old for some countries) have their 12-month holiday in New Zealand and work here too.\nWork to Residence: Once you have been in New Zealand for 2 years on a Work to Residence visa, you may be eligible for residence status under the Residence from Work Category."
+   }
+  }
+ },
+ {
+  "url_slug": "S1Zd9JdW5H1XF6K8",
+  "type": "table",
+  "title": "Migration - Work visa applications, by decision and nationality 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: W1 Work Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/S1Zd9JdW5H1XF6K8/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Approved In Principle:  Employer prepared visa application documents and received approval in principle prior to advertising job position and recruit successful employee candidate. Work visa applications lodged under the Approval in Principle will still be subject to other assessment criteria such as medical, character, background/qualification etc of the applicant.\nCrew: a visa for temporary entry to join a foreign ship.\nImmigration and Protection Tribunal Order: a temporary visa issued pending applicant's appeal decision by the Tribunal.\nJob Search: a visa that allows the applicant to look for a job for less than 12 months while legally residing in New Zealand.\nLong-Term Business Visa/Investor: the Long-Term Business Visa was replaced by the Entrepreneur Work Visa. This visa is for people who want to work in their own business in New Zealand. To apply, you'd need to provide a detailed business plan, have at least NZ $100,000 to invest in your business, and be able to claim 120 points on our points scale. \nRecognised Seasonal Employer (RSE): The scheme allows the horticulture and viticulture industries to recruit workers from overseas for seasonal work when there are not enough New Zealand workers. \nSpecial visa under Section 61: the Minister may grant at absolute discretion, a visa as a special case under section 61 of the Immigration Act. \nWorking Holiday: This visa lets people 18 to 30 years old (or 35 years old for some countries) have their 12-month holiday in New Zealand and work here too.\nWork to Residence: Once you have been in New Zealand for 2 years on a Work to Residence visa, you may be eligible for residence status under the Residence from Work Category."
+   }
+  }
+ },
+ {
+  "url_slug": "0skldhncwjEiLuU9",
+  "type": "table",
+  "title": "Migration - Work visa applications, by decision, visa substream and nationality 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: W1 Work Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/0skldhncwjEiLuU9/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Approved In Principle:  Employer prepared visa application documents and received approval in principle prior to advertising job position and recruit successful employee candidate. Work visa applications lodged under the Approval in Principle will still be subject to other assessment criteria such as medical, character, background/qualification etc of the applicant.\nCrew: a visa for temporary entry to join a foreign ship.\nImmigration and Protection Tribunal Order: a temporary visa issued pending applicant's appeal decision by the Tribunal.\nJob Search: a visa that allows the applicant to look for a job for less than 12 months while legally residing in New Zealand.\nLong-Term Business Visa/Investor: the Long-Term Business Visa was replaced by the Entrepreneur Work Visa. This visa is for people who want to work in their own business in New Zealand. To apply, you'd need to provide a detailed business plan, have at least NZ $100,000 to invest in your business, and be able to claim 120 points on our points scale. \nRecognised Seasonal Employer (RSE): The scheme allows the horticulture and viticulture industries to recruit workers from overseas for seasonal work when there are not enough New Zealand workers. \nSpecial visa under Section 61: the Minister may grant at absolute discretion, a visa as a special case under section 61 of the Immigration Act. \nWorking Holiday: This visa lets people 18 to 30 years old (or 35 years old for some countries) have their 12-month holiday in New Zealand and work here too.\nWork to Residence: Once you have been in New Zealand for 2 years on a Work to Residence visa, you may be eligible for residence status under the Residence from Work Category."
+   }
+  }
+ },
+ {
+  "url_slug": "Cr10C2Ut2VlAJWdS",
+  "type": "table",
+  "title": "Migration - Residence visa applications, by decision, and nationality 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: R1 Residence Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/Cr10C2Ut2VlAJWdS/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "As part of Immigration NZ continuing work to unify the data available in the Migration Data Explorer, they have renamed some application criteria that appear in the Population dataset. In particular:\nThe Resident Global Impact Visa application criterion is now named Global Impact.\nThe substream for the 2021 Resident Visa has been changed from 2021 Resident Visa to Skilled.\nThe substream for the Global Impact Visa has been renamed from Entrepreneur Category to Entrepreneur. This groups it alongside other application criteria that allow residence for entrepreneurs, such as the Entrepreneur Category and Entrepreneur Plus Category criteria.\nThe substreams Humanitarian and Humanitarian/International have been merged with the International/Humanitarian substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.\nImmigration New Zealand (INZ) has started the transition process to an enhanced visa processing system in 2022. Due to this system change, there was a significant adjustment in the Residence 2021 accepted numbers for March 2022.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "2021 Resident Visa: If you are a work visa holder in New Zealand or a critical purpose visitor visa holder you were eligible for residence under the new 2021 Resident Visa. Some critical purpose visa holders arriving in New Zealand between 30 September 2021 and 31 July 2022 on long term were also eligible for this new visa. This stream ended on 31 July 2022.\nStraight to Residence: To be eligible for this residence visa you must be working for an accredited employer or hold a job offer from one. Your role must be on Tier 1 of the Green List. You must meet the requirements set out on the list for your role."
+   }
+  }
+ },
+ {
+  "url_slug": "5KbjuLDYasVXr29e",
+  "type": "table",
+  "title": "Migration - Student visa applications by nationality and visa substream 2016–2025",
+  "provider": {
+   "name": "Immigration New Zealand"
+  },
+  "dataset": {
+   "name": "Migration Data Explorer: S1 Student Visa Decisions 2025",
+   "date_released": "January 2026",
+   "url": "https://figure.nz/table/5KbjuLDYasVXr29e/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "Immigration NZ have made some changes to student visa holders substreams in our Population dataset. In particular:\nRenamed the Exchange Student substream to Scholarship.\nReclassified a number of application criteria which were previously grouped under the Other substream:\nScholarship holder, Fee Scholarship, Full scholarship holder, and Fee scholarship only criteria are now classified under the Scholarship substream.\nChild of NZ cit/res and Oct 2000 - Dependent Student criteria are now classified under the Dependent substream.\nThe Distance Education criterion is now classified under the Fee Paying substream.",
+    "specified_inclusions": "",
+    "source_webpage": "https://mbienz.shinyapps.io/migration_data_explorer/",
+    "data_treatment": "Immigration NZ meet their legal obligation to protect personal information by randomly rounding totals in the tool base three. This is best practice from Stats NZ. It does mean figures can be different to their previously published data.",
+    "limitations_of_data": "",
+    "specified_exclusions": "",
+    "definition_of_terms": "Dependent: Child of a migrant attending primary or secondary school in New Zealand while the migrant is working or studying in New Zealand\nFee Paying: With this visa you can study full-time in New Zealand. Student visa conditions require you to attend the place of study endorsed on your visa. You can work up to 20 hours a week. This also includes Distance Education, English language studies, pathway visas, and vocational nautical visas.\nScholarship: This includes exchange students and students on a scholarship.\nImmigration & Protection Tribunal Order (IPT): the Tribunal determines appeals concerning decisions such as residence visas, refugee status, and deportations. A student visa may be issued as a result of an IPT Order\nHumanitarian: A student visa issued for humanitarian reasons eg. asylum seekers.\nSection 61: The Minister may at any time grant any type of visa to a person who is unlawfully in New Zealand (e.g. their visa has expired), as long as a deportation order is not in force."
+   }
+  }
+ }
+]

@@ -1,0 +1,32 @@
+[
+ {
+  "url_slug": "CEjIc6u8kRue3lQY",
+  "type": "table",
+  "title": "Gambling - Gaming Machines, venues and total gaming machine proceeds by territorial authority Q1 2015–Q1 2026",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "GMP Quarterly Dashboard March 2026",
+   "date_released": "June 03, 2026",
+   "metadata": {
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/gaming-machine-profits-gmp-dashboard"
+   }
+  }
+ },
+ {
+  "url_slug": "UnuOKtM8nED19Qfk",
+  "type": "table",
+  "title": "Gambling - Gaming Machines, venues and total gaming machine proceeds in Auckland by local board area Q1 2015–Q1 2026",
+  "provider": {
+   "name": "Department of Internal Affairs"
+  },
+  "dataset": {
+   "name": "GMP Quarterly Dashboard March 2026",
+   "date_released": "June 03, 2026",
+   "metadata": {
+    "source_webpage": "https://catalogue.data.govt.nz/dataset/gaming-machine-profits-gmp-dashboard"
+   }
+  }
+ }
+]

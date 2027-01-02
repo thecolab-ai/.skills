@@ -1,0 +1,68 @@
+[
+ {
+  "url_slug": "I9IF2CVTRFWHvqE8",
+  "type": "table",
+  "title": "Justice - People convicted of family violence offences, by demographics 2016–2025",
+  "provider": {
+   "name": "Ministry of Justice"
+  },
+  "dataset": {
+   "name": "Justice Statistics: Family violence offences 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/I9IF2CVTRFWHvqE8/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "From 3 December 2018, three additional offences have been introduced: 'assault on a family member', 'coercion into marriage/civil union', and 'strangulation/suffocation'.\nFrom 29 April 2016, the Ministry of Justice sources courts data from the new Enterprise Data Warehouse (EDW), rather than the justice sector data warehouse (ISIS) used over recent years. Changes in data processing may cause small differences if compared current output with similar results produced before 29 April 2016.",
+    "specified_inclusions": "",
+    "source_webpage": "https://www.justice.govt.nz/justice-sector-policy/research-data/justice-statistics/data-tables/",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "This dataset provides information on finalised charges for family violence offences each year (such as those that have been convicted and sentenced, withdrawn or with a not guilty outcome). Charges that are still active in court are not included.\nThese statistics do not include family violence offending which is charged under different offence types, including more serious offences such as homicide.",
+    "definition_of_terms": "In the Family Violence Act 2018, family violence offences include any offence involving family violence (as defined in section 9 of the Act: physical, sexual or psychological abuse by a person who is or has been in a family relationship) or any offence against the Family Violence Act (such as breaching a protection order or failing to attend a non-violence programme).\n\nThis dataset includes information on finalised charges flagged as family violence in the Ministry of Justice Case Management System OR involving these specific offence types:\n- assault on a family member (section 194A Crimes Act 1961)\n- common assault (domestic) (section 9 Summary Offences Act 1981 or section 196 Crimes Act 1961)\n- sexual offences against a spouse (section 128(4)/128B or section 129 Crimes Act 1961)\n- incest (section 130 or section 131 Crimes Act 1961)\n- coercion to marry (section 207A Crimes Act 1961)\n- all offences included in the Domestic Violence Act 1995 (such as breach of protection order)\n- all offences included the in the Family Violence Act 2018 (such as breach of protection order).\n\nBreach of protection order: contravening a protection order under s49(1)a Domestic Violence Act 1995. A Protection Order protects a person (and any children who regularly live with them) from a violent person who they are, or have been, in a relationship with.\nCommon assault (domestic): offences under s196 Crimes Act 1961 and s9 Summary Offences Act 1981. This is an assault against a person with whom the person is in a domestic relationship. \nMale assaults female: offences under s194 Crimes Act 1961. This is an assault by a male on a female (and is usually used for people in a domestic relationship). \n\nThis is the most comprehensive family violence offences data published by the Ministry of Justice as it includes all finalised charges flagged as family violence, regardless of the offence type (for example, finalised charges for wilful damage and homicide that are flagged as family violence are included). This differs to data published elsewhere as 'family violence-related' offences."
+   }
+  }
+ },
+ {
+  "url_slug": "H1VoRYQpm4kKVU7S",
+  "type": "table",
+  "title": "Crime - Adults convicted in court by offence, gender, age and sentence type 1989–2025",
+  "provider": {
+   "name": "Stats NZ"
+  },
+  "dataset": {
+   "name": "Criminal Conviction and Sentencing Statistics: Adults convicted in court by sentence type 2025 calendar year",
+   "date_released": "March 17, 2026",
+   "url": "https://figure.nz/table/H1VoRYQpm4kKVU7S/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "From July 2025 the revision to categorise offences in the reporting of criminal justice data (ANZSOC v2.0.0) was implemented.\nUntil 1 July 2019, the definition of adults included 17-year-olds. The age threshold is currently 18.",
+    "specified_inclusions": "The criminal conviction and sentencing tables contain information on adult offenders who were required to attend the District or High Court.",
+    "source_webpage": "https://explore.data.stats.govt.nz/vis?tm=Adults%20convicted%20in%20court&pg=0&snb=6&df[ds]=ds-nsiws-disseminate&df[id]=JUS_CAL_001&df[ag]=STATSNZ&df[vs]=1.0&dq=T.00.T.T.T.16%2B23%2B29%2B100%2B200%2BT.&ly[rw]=YEAR_JUS_CAL_001&ly[cl]=SENTENCE_JUS_CAL_001&to[TIME]=false",
+    "data_treatment": "The Convicted Offenders table contain the number of people aged 18 and over convicted in criminal courts during a calendar year. This data only shows the most serious offence per person per year. Where a person has more than one offence in a year, the data shown (e.g. offence group, outcome, sentence) relates to the most serious offence. \nMultiple sentences may be imposed for the same charge. However, for the convicted offenders table, only the most serious sentence for each offender in that year is shown in the tables.\nThe most serious sentence for each charge is determined by its seriousness ranking. For example, imprisonment sentences are the highest rank, followed by home detention and other community sentences (e.g. community detention, intensive supervision, community work and supervision).",
+    "limitations_of_data": "Data from the previous two years should be considered provisional as appeals can influence charge outcomes and sentences. Any comparison between previous versions of the criminal conviction and sentencing tables can show differences caused by these appeal changes.",
+    "specified_exclusions": "",
+    "definition_of_terms": "Most serious offence: An offender's most serious offence is the one with the most severe sentence. Offence categories are available here: http://www.stats.govt.nz/tools_and_services/nzdotstat/tables-by-subject/criminal-conviction-and-sentencing-tables-calendar-year/info-about-the-data/offence-categories.aspx\r\n\r\nImprisonment sentences: include life imprisonment, preventive detention, imprisonment.\r\nCommunity sentences: include home detention (from 2007), community detention (from 2007), intensive supervision (from 2007), community work, and supervision (from 2007).  \r\nMonetary penalties: fines or reparation. \r\nOther: includes obsolete sentences. It also includes orders for committal to a secure facility, order to come up for sentence if called upon, disqualification from driving, alcohol interlock order and zero alcohol licence (from 2012), order for forfeiture (from 2004), instrument forfeiture (from 2010), confiscation of motor vehicle, and Final Protection Order (from 2010).\r\nNo sentence recorded: includes court costs and instances where an offender has been convicted and discharged without any penalty being imposed.\r\nThe Total category includes all of the above sentence types."
+   }
+  }
+ },
+ {
+  "url_slug": "9A5Viu8uUcPZkJX8",
+  "type": "table",
+  "title": "Justice - People convicted of driving under the influence offences, by gender, ethnic and age group 2016–2025",
+  "provider": {
+   "name": "Ministry of Justice"
+  },
+  "dataset": {
+   "name": "Justice Statistics: Driving under the influence 2025",
+   "date_released": "September 16, 2025",
+   "url": "https://figure.nz/table/9A5Viu8uUcPZkJX8/download-source-dataset",
+   "metadata": {
+    "data_collection_changes": "From 29 April 2016, the Ministry of Justice sources courts data from the new Enterprise Data Warehouse (EDW), rather than the justice sector data warehouse (ISIS) used over recent years. Changes in data processing may cause small differences if compared current output with similar results produced before 29 April 2016.\nPrior to March 2017 these statistics were published as 'drink driving' offences, which excluded offences for 'driving causing death'.",
+    "specified_inclusions": "The number of people charged and convicted of driving under the influence in this dataset will differ from that available in the 'Adults prosecuted in court - most serious offence' and 'Adults convicted in court by sentence type - most serious offence' tables on Stats NZ in the NZ.Stat tool. This dataset counts the total number of people charged and the total number of people convicted for a driving under the influence offence in a year, whereas the NZ.Stat tables show a person's most serious offence in a year (which may be for an offence other than driving under the influence). Additionally, this data counts all people, whereas the NZ.Stat tables display data separately for children and young people and for adults.",
+    "source_webpage": "https://www.justice.govt.nz/justice-sector-policy/research-data/justice-statistics/data-tables/",
+    "data_treatment": "",
+    "limitations_of_data": "",
+    "specified_exclusions": "This data counts people charged in court. It does not include instances (since 1 December 2014) where a person received an infringement notice for driving under the influence of alcohol.",
+    "definition_of_terms": "'Driving under the influence' offences include driving under the influence of alcohol and/or drugs."
+   }
+  }
+ }
+]

@@ -1,0 +1,166 @@
+{
+ "regions": {
+  "18": {
+   "lbl": "Auckland",
+   "reo": "Tāmaki Makaurau",
+   "w": 1
+  },
+  "21": {
+   "lbl": "Gisborne",
+   "reo": "Te Tairāwhiti",
+   "w": 5
+  },
+  "23": {
+   "lbl": "Manawatū-Whanganui",
+   "reo": null,
+   "w": 8
+  },
+  "24": {
+   "lbl": "Nelson Marlborough",
+   "reo": null,
+   "w": 11
+  },
+  "29": {
+   "lbl": "Wellington",
+   "reo": "Te Whanga-nui-a-Tara",
+   "w": 9
+  },
+  "30": {
+   "lbl": "West Coast",
+   "reo": "Te Tai Poutini",
+   "w": 12
+  }
+ },
+ "items": [
+  {
+   "nid": 100,
+   "title": "Ngā Taura Tūhono – Whanganui Stop Smoking Service",
+   "locality": null,
+   "body": "<p><span>Free stop smoking support across the Whanganui Region to help you find the best way to become smokefree and support you along the way. Face-to-face appointments are available at clinics, your workplace or at home visits. The service includes nicotine patches, lozenges and gum and carbon monoxide tests.</span></p>",
+   "summary": "",
+   "website": "https://www.wrhn.org.nz/stopsmoking",
+   "phone": "0800 40 50 11",
+   "kw": "ng? taura t?hono - whanganui stop smoking servicemanawat?-whanganui",
+   "email": "sss@wrhn.org.nz",
+   "branches": [],
+   "term": "23",
+   "features": []
+  },
+  {
+   "nid": 105,
+   "title": "Stop Smoking Service Nelson Marlborough",
+   "locality": null,
+   "body": "<p>Free services include one-on-one support with your own quit coach, home visits, workplace support and community clinics, NRT, information about other quit products and services, and a&nbsp;complementary approach to Quitline's 24/7 support.</p>",
+   "summary": "",
+   "website": "https://www.nmdhb.govt.nz/public-health-service/health-and-wellbeing/smokefree/",
+   "phone": "0800 NO SMOKE (0800 667 665)",
+   "kw": "stop smoking service nelson marlboroughnelson marlborough",
+   "email": "nm-nphs-smokefree@tewhatuora.govt.nz",
+   "branches": [],
+   "term": "24",
+   "features": []
+  },
+  {
+   "nid": 106,
+   "title": "Te Piki Oranga",
+   "locality": null,
+   "body": "<p>Te Piki Oranga has specialised Pūkenga Manaaki quit coaches who will work with you on your journey of becoming, being and staying smoke free. They offer personalised plans, face-to-face coaching, nicotine replacement therapy and information about vaping.</p>",
+   "summary": "",
+   "website": "https://www.tpo.org.nz/te-ha",
+   "phone": "0800 672 642",
+   "kw": "te piki oranganelson marlborough",
+   "email": "referrals.whakatu@tpo.org.nz",
+   "branches": [
+    {
+     "id": "268",
+     "title": "Nelson"
+    },
+    {
+     "id": "269",
+     "title": "Blenheim"
+    }
+   ],
+   "term": "24",
+   "features": []
+  },
+  {
+   "nid": 107,
+   "title": "Oranga Hā - Tai Poutini: Stop Smoking West Coast (mobile service)",
+   "locality": null,
+   "body": "<p><span lang=\"EN-NZ\">Oranga Hā provides stop smoking services across the West Coast and will tailor a<strong> </strong>s</span><span lang=\"MI-NZ\">top smoking programme that works for you. This could include face-to-face appointments, texting, videoing, emails, or attending group sessions. You can also access free NRT, such as patches, gum and lozenges.  </span></p>",
+   "summary": "",
+   "website": "https://orangaha.nz/",
+   "phone": "0800 456 121",
+   "kw": "oranga ha? - tai poutini: stop smoking west coast (mobile service)west coastte tai poutini",
+   "email": "WC-NPHS-StopSmokingGreymouth@TeWhatuOra.govt.nz",
+   "branches": [
+    {
+     "id": "264",
+     "title": "West Coast"
+    },
+    {
+     "id": "265",
+     "title": "Westport"
+    }
+   ],
+   "term": "30",
+   "features": []
+  },
+  {
+   "nid": 203,
+   "title": "Quitline",
+   "locality": null,
+   "body": "<p>Quitline gives you free, ongoing support until you are a non-smoker. They offer phone, online and text support and can provide nicotine patches, gum and lozenges.</p>",
+   "summary": "",
+   "website": "https://quit.org.nz/",
+   "phone": " 0800 778 778",
+   "kw": "quitlinewellingtonte whanga-nui-a-tara",
+   "email": "referral@quit.org.nz",
+   "branches": [],
+   "term": "29",
+   "features": []
+  },
+  {
+   "nid": 34,
+   "title": "Te Ohu Auahi Mutunga (TOAM)",
+   "locality": null,
+   "body": "<p>TOAM is a free stop smoking service, bringing together a collection of community-based organisations across the MidCentral region.</p><p>Alongside whānau, we provide practical support, encouragement and the tools to build confidence, make positive changes and move towards a smokefree future.</p>",
+   "summary": "",
+   "website": "https://www.tewakahuia.co.nz/toam-te-ohu-auahi-mutunga",
+   "phone": "0800 40 50 11",
+   "kw": "te ohu auahi mutunga (toam)manawat?-whanganui",
+   "email": "toam@tewakahuia.org.nz",
+   "branches": [],
+   "term": "23",
+   "features": []
+  },
+  {
+   "nid": 71,
+   "title": "Counties Manukau Living Smokefree Service",
+   "locality": null,
+   "body": "<p><span>Living Smokefree provides face-to-face or phone support for anybody who smokes and lives in the Counties Manukau region.&nbsp;You can work with whānau or one-on-one either at home or at a local drop-in clinic. Group programmes are also available.&nbsp; All our smokefree practitioners provide ongoing support and access to funded Nicotine Replacement Therapy (NRT) and can advise about other non-funded NRT and prescription medication as well as vapes.&nbsp;</span></p>",
+   "summary": "Living Smokefree provides face-to-face or phone support for anybody who smokes and lives in the Counties Manukau region.",
+   "website": "https://www.countiesmanukau.health.nz/our-services/a-z/new-i-frame-page-4/",
+   "phone": "0800 569 568 ",
+   "kw": "counties manukau living smokefree serviceaucklandt?maki makaurau",
+   "email": "CM-NPHS-Smokefree@TeWhatuOra.govt.nz",
+   "branches": [],
+   "term": "18",
+   "features": []
+  },
+  {
+   "nid": 86,
+   "title": "Turanga Health Stop Smoking Service",
+   "locality": null,
+   "body": "<p>Turanga Health’s quit smoking (smoking cessation) programme&nbsp;is a <span lang=\"mi\" translate=\"no\">kanohi-ki-te-kanohi</span> (face-to-face) service to&nbsp;support whānau through their&nbsp;quit smoking&nbsp;journey.</p>",
+   "summary": "",
+   "website": "http://www.turangahealth.co.nz/smoking-cessation.html",
+   "phone": "​(06) 869 0457",
+   "kw": "turanga health stop smoking servicegisbornete tair?whiti",
+   "email": "admin@turangahealth.co.nz",
+   "branches": [],
+   "term": "21",
+   "features": []
+  }
+ ]
+}
