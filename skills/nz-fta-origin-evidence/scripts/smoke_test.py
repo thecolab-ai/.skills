@@ -75,6 +75,34 @@ def check_rules():
         assert call("rules", "eu", "0810")[0] == 6
 
 
+def check_eu_code_shapes():
+    expected = {
+        "2303.10": ("23.02.10-2303.10", "Example milling rule"),
+        "3303": ("3303", "Example perfume rule"),
+        "3304.99": ("3304-33.07", "Example cosmetics rule"),
+        "3302.90": ("3302.90", "Example heading rule"),
+    }
+    with patch.object(rules_table, "MINIMUM", 10), offline(REPLIES):
+        actual = {}
+        for lookup in expected:
+            code, data = call("rules", "eu", lookup)
+            assert code == 0, data
+            actual[lookup] = [(r["hs"], r["rules"]) for r in data["results"]]
+        assert actual == {lookup: [(hs, [{"goods": None, "rule": rule}])]
+                          for lookup, (hs, rule) in expected.items()}, actual
+
+
+def check_malformed_eu_code():
+    cell = rules_table.cell
+
+    def malformed(*args):
+        return [text.replace("3304 -33.07", "3304 33.07") for text in cell(*args)]
+
+    with patch.object(rules_table, "MINIMUM", 10), patch.object(rules_table, "cell", side_effect=malformed), offline(REPLIES):
+        code, data = call("rules", "eu", "3304.99")
+        assert code == 6 and "unexpected code text" in data["error"]["message"], data
+
+
 def check_failures():
     failures("agreements")
     failures("rules", "eu", "0810")
@@ -90,6 +118,8 @@ def check_offline():
             assert call("evidence", "india", "--about", "origin")[0] == 6
     check_guidance()
     check_rules()
+    check_eu_code_shapes()
+    check_malformed_eu_code()
     check_failures()
 
 

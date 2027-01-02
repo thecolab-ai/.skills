@@ -14,7 +14,6 @@ MUSEUMS = {
     "Te Papa": ("2749cf1e-60d9-4b03-9c71-3763632b8f78", "afae4f45-b85e-4a0e-9d93-f30f044e8140"),
     "Auckland Museum": ("0436dd49-160f-4a02-9df1-cdcfe3aab497", "32e82a64-c9b4-4b2f-9fbd-d446309b973f"),
 }
-KINGDOMS = ("Plantae", "Animalia", "Fungi")
 
 
 def base(*museums):
@@ -83,7 +82,7 @@ def answer(args, params, extra):
 
 
 def named(text):
-    keys, read = gbif.taxon(text, KINGDOMS)
+    keys, read = gbif.taxon(text)
     return [("taxonKey", k) for k in keys], read
 
 

@@ -3,6 +3,7 @@
 import io
 import json
 import zipfile
+from unittest.mock import patch
 
 import cli
 import common
@@ -74,6 +75,25 @@ def check_fixtures() -> None:
     tauranga = good(["council", "Tauranga"], new)
     assert tauranga["results"] == [] and "2024" in tauranga["meta"]["not_in_data"][0]["reason"]
 
+    # Inject a doubled summary row into an otherwise normal 2019 workbook.
+    book = cli.workbook.read(middle[BOOKS[2019]], tuple(cli.EDITIONS[2019][2]))
+    _, columns = cli.header_of(book["TA Summary"], "TA Summary")
+    example = [""] * (max(columns.values()) + 1)
+    for name, value in {
+        "authority": "Tauranga City Council", "electoral system": "STV",
+        "positions": "10", "candidates": "20", "contested wards": "3",
+        "electors - total": "189690", "total electors (contested wards only)": "189690",
+        "total voters": "78240", "overall turnout %": "0.412",
+    }.items():
+        example[columns[name]] = value
+    book["TA Summary"].append(example)
+    with patch.object(cli.workbook, "read", return_value=book):
+        mayor, total = good(["council", "Tauranga", "--year", "2019"], middle)["results"]
+    assert mayor["voters"] == 39120 and mayor["electors_in_contested_areas"] == 94845
+    assert all(total[field] is None for field in cli.VOTE_FIGURES), total
+    assert "mayoral" in total["source_problem"] and total["candidates"] == 20
+    assert hamilton["results"][1]["voters"] and hamilton["results"][1]["source_problem"] is None
+
     # Mistakes in the files: misspelt councils are understood, impossible figures are not passed on.
     assert good(["council", "South Wairarapa", "--type", "mayor", "--year", "2019"], middle)["results"][0]["voters"]
     assert good(["council", "Palmerston North", "--type", "mayor"], new)["results"]
@@ -83,7 +103,7 @@ def check_fixtures() -> None:
     assert "does not fit" in whole["community board"]["source_problem"]
     kaikoura = {item["contest"]: item for item in good(["council", "Kaikoura", "--year", "2013", "--type", "ward"], old)["results"]
                 + good(["council", "Kaikoura", "--year", "2013"], old)["results"]}
-    assert kaikoura["council ward"]["voters"] is None and "council total" in kaikoura["council ward"]["source_problem"]
+    assert kaikoura["council ward"]["voters"] is None and "do not fit" in kaikoura["council ward"]["source_problem"]
     assert kaikoura["council total"]["voters"] == 1600 and kaikoura["council total"]["areas_contested"] == 1
     assert good(["council", "Wairoa", "--year", "2013", "--type", "ward"], old)["results"][0]["voters"] == 3246  # a sound at-large row stays
     assert good(["council", "Whanganui", "--year", "2013", "--type", "mayor"], old)["results"][0]["council"] == "Whanganui District Council"

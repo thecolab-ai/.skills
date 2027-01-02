@@ -112,16 +112,18 @@ def number_parts(text: str) -> set[tuple[int, int]]:
     return {(int(a), int(b)) for a, b in re.findall(r"(?<![\d.])(\d{2})\.(\d{1,3})(?!\d)", text)}
 
 
-def answer(records: list[dict[str, Any]], skipped: list[str], total: int, read: int, limit: int | None, query: str, warnings: list[str], note: str) -> support.Answer:
-    if read + len(skipped) < total:
-        warnings.append(f"INCOMPLETE: the site reports {total} responses and {read} were read.")
+def register_warnings(total: int, read: int, skipped: list[str]) -> list[str]:
+    return [f"INCOMPLETE: the site reports {total} responses and {read} were read."] if read + len(skipped) < total else []
+
+
+def answer(records: list[dict[str, Any]], skipped: list[str], limit: int | None, warnings: list[str], note: str) -> support.Answer:
     undated = [r["title"] for r in records if r["response_date"] is None]
     if undated:
         warnings.append(f"{len(undated)} response(s) have no readable date: {'; '.join(undated[:3])}")
     shown, counts = support.page(records, limit)
     counts["complete"] = counts["complete"] and not any(text.startswith("INCOMPLETE") for text in warnings)
     dates = [r["response_date"] for r in records if r["response_date"]]
-    extra = {"source_url": f"{PAGE}?{urllib.parse.urlencode({'q': query})}" if query else PAGE, "latest_data": max(dates) if dates else None, **counts,
+    extra = {"source_url": PAGE, "latest_data": max(dates) if dates else None, **counts,
              "note": f"{note} {REGISTER_NOTE}".strip()}
     return shown, support.finish(extra, warnings, skipped), COLUMNS
 
@@ -146,19 +148,22 @@ def cmd_search(args):
     query = " ".join(args.words).strip()
     if not fold(query):
         raise SkillError(2, "give at least one word to search for")
-    records, skipped, topics, total = register(query)
-    read = len(records)
-    strict = [entry for entry in records if in_title(query, entry["title"])]
-    loose = [entry for entry in records if entry not in strict]
-    chosen = [{**entry, "match": "all words in title"} for entry in strict]
-    note = "Only titles are searched, so a response can cover the subject without being found."
+    records, skipped, topics, total = register("")
+    if not total:
+        raise changed("the register is empty")
+    strict = [entry for entry in records if in_title(query, entry["title"], entry["reference"] or "")]
+    chosen = [{**entry, "match": "all words in title" if in_title(query, entry["title"]) else "response reference"}
+              for entry in strict]
+    note = "The full register is searched by title and response reference."
+    warnings = register_warnings(total, len(records), skipped)
     if args.loose:
-        chosen += [{**entry, "match": "loose"} for entry in loose]
-    elif loose:
-        note += f" The site also returned {len(loose)} looser match(es) without all the words, some of them unrelated; --loose lists them."
-    shown, meta, columns = answer(narrow(chosen, topics, args, skipped), skipped, total, read, args.limit, query, [], note)
-    if not args.loose:
-        meta["loose_matches_left_out"] = len(loose)
+        loose, omitted, _, loose_total = register(query)
+        urls = {entry["document_url"] for entry in strict}
+        chosen += [{**entry, "match": "loose"} for entry in loose if entry["document_url"] not in urls]
+        skipped.extend(omitted)
+        if len(loose) + len(omitted) < loose_total:
+            warnings.append(f"INCOMPLETE: the site reports {loose_total} loose matches and {len(loose)} were read.")
+    shown, meta, columns = answer(narrow(chosen, topics, args, skipped), skipped, args.limit, warnings, note)
     return shown, meta, ("match", *columns) if args.loose else columns
 
 
@@ -169,9 +174,9 @@ def stem(word: str) -> str:
     return re.sub(r"(?:ies|ing|ed|es|s|y)$", "", word) if len(word) > 4 else word
 
 
-def in_title(query: str, title: str) -> bool:
+def in_title(query: str, title: str, reference: str = "") -> bool:
     if number_parts(query):
-        if not number_parts(query) <= number_parts(title):
+        if not number_parts(query) <= (number_parts(title) | number_parts(reference)):
             return False
         query = re.sub(r"(?<![\d.])\d{2}\.\d{1,3}(?!\d)", " ", query)
     have = fold(title).split()
@@ -182,8 +187,8 @@ def cmd_recent(args):
     records, skipped, topics, total = register("")
     if not total:
         raise changed("the register is empty")
-    read = len(records)
-    return answer(narrow(records, topics, args, skipped), skipped, total, read, args.limit, "", [], "")
+    warnings = register_warnings(total, len(records), skipped)
+    return answer(narrow(records, topics, args, skipped), skipped, args.limit, warnings, "")
 
 
 def cmd_get(args):
@@ -193,10 +198,11 @@ def cmd_get(args):
     records, skipped, _topics, total = register("")
     if not total:
         raise changed("the register is empty")
+    warnings = register_warnings(total, len(records), skipped)
     hits = [r for r in records if wanted & number_parts(r["reference"] or "")]
     if any(not r["reference"] for r in records):
         skipped = skipped + [f"no response reference for {r['title']}" for r in records if not r["reference"]]
-    shown = answer(hits, skipped, total, len(records), None, "", [], "" if hits else f"No response with reference {args.reference} found among the references read.")
+    shown = answer(hits, skipped, None, warnings, "" if hits else f"No response with reference {args.reference} found among the references read.")
     shown[1].setdefault("latest_data", None)
     if not hits:
         shown[1]["latest_data"] = max((r["response_date"] for r in records if r["response_date"]), default=None)
@@ -211,7 +217,7 @@ def cmd_categories(args):
         rows += [{"category": topic, "within": name, "responses": sum(r["sub_category"] == topic for r in records)} for topic in topics[name]]
     rows.append({"category": "(none given)", "within": None, "responses": sum(r["category"] is None for r in records)})
     dates = [r["response_date"] for r in records if r["response_date"]]
-    warnings = [f"INCOMPLETE: the site reports {total} responses and {len(records)} were read."] if len(records) + len(skipped) < total else []
+    warnings = register_warnings(total, len(records), skipped)
     extra = {"latest_data": max(dates, default=None), "responses_on_register": total, "total": len(rows), "returned": len(rows), "complete": not warnings, "note": REGISTER_NOTE}
     return rows, support.finish(extra, warnings, skipped), ("category", "within", "responses")
 

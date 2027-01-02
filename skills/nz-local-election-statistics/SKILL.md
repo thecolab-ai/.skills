@@ -49,11 +49,12 @@ constituency) or `board` (community and local boards). `place` finds a ward or b
 - `turnout_percent` is the published turnout: `voters` as a share of `electors_in_contested_areas`. `electors` is
   everyone on the roll. Name the contest with the figure: mayor, council and board turnout differ.
 - `contested` false means that no vote was held there, so voters and turnout are null. That is not 0%.
-- Null means that the file does not give it. Do not fill it in.
+- Null can mean that the file omits a figure or that a source check found a problem. Leave those figures blank.
 - Say `source_problem` when it is there. Some published figures cannot be right (a turnout of 517%, or a ward
   with another council's votes), and they are left out.
-- Do not add wards up: some councils elect by wards and at large together, so voters are counted twice. Use the
-  council total.
+- Some councils elect by wards and at large together, so adding ward figures can count voters twice.
+  Council totals that exceed comparable mayoral figures are flagged and their vote figures are blank.
+  If quoting the mayoral figures, identify them as mayoral turnout.
 - `national` has the publisher's own totals per kind of election, from 2019 on. There is no single total.
 - A council with no figures is in `not_in_data` with the reason, if the publisher gives one. Tauranga City voted in
   2024, not 2025, and that election is not in these files.

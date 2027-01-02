@@ -40,12 +40,10 @@ python3 skills/nz-comcom-oia/scripts/cli.py categories
 
 ## Reading the answer
 
-- **Only titles are searched**, by the site and here. Try other words ("lender", "credit", "loan")
-  before saying nothing has been released.
-- `search` returns titles that have all the words, newest first. The site's own search is fuzzy: "lenders"
-  also brings back "letters". Those extra hits are left out and counted in
-  `meta.loose_matches_left_out`; `--loose` lists them, marked `loose`.
-- A complete empty search means no matching title was found. **It does not mean no such information exists**: the register is
+- `search` scans the full register for titles containing all the words and matches response references such as
+  `26.041`. Try related words ("lender", "credit", "loan") for broader coverage. Search covers register entries only.
+- `--loose` also asks the site for fuzzy matches and marks those additional results `loose`.
+- A complete empty search means no matching title or reference was found. **It does not mean no such information exists**: the register is
   a selection, and responses about open investigations are generally not published.
 - `reference` is as printed. One response can answer several requests, and `get` finds it by any of them.
 - `category` is null for about 26 older responses, so a category filter misses them.

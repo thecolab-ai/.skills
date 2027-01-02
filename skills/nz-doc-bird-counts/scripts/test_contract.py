@@ -39,6 +39,26 @@ def rows_of(change):
     return edit
 
 
+def common_name_pages():
+    def reply(path, params):
+        if path == "species/match":
+            return {"matchType": "NONE"}
+        assert path == "species/search"
+        offset = dict(params)["offset"]
+        if offset == 0:
+            rows = [{"speciesKey": 1, "species": "Example alpha", "vernacularNames": [
+                {"vernacularName": "example bird", "language": "eng"}]}] * 100
+        else:
+            assert offset == 100
+            rows = [{"speciesKey": 2, "species": "Example beta", "vernacularNames": [
+                {"vernacularName": "example bird", "language": "eng"}]}]
+        return {"count": 101, "results": rows, "endOfRecords": offset == 100}
+
+    with patch.object(gbif, "get", side_effect=reply):
+        keys, read_as = gbif.taxon("example bird")
+    assert keys == [1, 2] and read_as["names"] == ["Example alpha", "Example beta"], keys
+
+
 def fixtures():
     out = read(TUI)
     row, info = out["results"][0], out["meta"]
@@ -139,6 +159,7 @@ def printed():
 
 
 def main():
+    common_name_pages()
     result = run_contract_test(SKILL)
     for check in (fixtures, zero_is_not_missing, lists_and_pages, genuinely_empty, odd_records, private_parts_left_out, failures, printed):
         check()

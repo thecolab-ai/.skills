@@ -160,6 +160,23 @@ def header_of(rows: list[list[str]], sheet: str) -> tuple[int, dict[str, int]]:
     raise SourceError(f"the sheet {sheet!r} has no header row")
 
 
+def check_council_totals(contests: list[dict]) -> None:
+    """Check council totals against the mayoral contest in the same authority and year."""
+    mayors = {item["council"]: item for item in contests if item["contest"] == MAYOR}
+    for item in contests:
+        if item["contest"] != TOTAL or item["council"] not in mayors:
+            continue
+        mayor = mayors[item["council"]]
+        comparisons = [(item["electors"], mayor["electors"]),
+                       (item["electors_in_contested_areas"], mayor["electors"])]
+        if mayor["contested"] and not mayor["source_problem"]:
+            comparisons.append((item["voters"], mayor["voters"]))
+        # Some wards run unopposed. The total can cover fewer electors and voters.
+        if any(total is not None and benchmark and total > 1.02 * benchmark for total, benchmark in comparisons):
+            item.update(dict.fromkeys(VOTE_FIGURES), source_problem="the council total exceeds the comparable mayoral "
+                        "figures, so the council vote figures are left out")
+
+
 def check_wards(contests: list[dict]) -> None:
     """Blank the votes of council ward rows that hold another council's figures, as some at-large rows of 2013 do."""
     mayors = {item["council"]: item["electors"] for item in contests if item["contest"] == MAYOR}
@@ -179,7 +196,7 @@ def check_wards(contests: list[dict]) -> None:
                 wrong = wrong or any(differ(item[name], total.get(name)) for name in ("electors", "electors_in_contested_areas", "voters"))
         if wrong:
             item.update(dict.fromkeys(VOTE_FIGURES), source_problem="the file's votes and electors for this ward do not fit this "
-                        "council, so they are left out. Use the council total")
+                        "council, so they are left out")
 
 
 def edition(year: int) -> dict:
@@ -222,6 +239,7 @@ def edition(year: int) -> dict:
                 item["place"] = body or row[place] or None
                 item["subdivision"] = (row[place] if body else row[header["subdivision"]] if "subdivision" in header else "") or None
             contests.append(item)
+    check_council_totals(contests)
     check_wards(contests)
     if sum(item["contest"] == MAYOR for item in contests) < 60:
         raise SourceError(f"the {year} workbook has too few mayoral elections to be complete")

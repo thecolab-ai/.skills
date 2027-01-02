@@ -38,6 +38,26 @@ def rows_of(change):
     return edit
 
 
+def common_name_pages():
+    def reply(path, params):
+        if path == "species/match":
+            return {"matchType": "NONE"}
+        assert path == "species/search"
+        offset = dict(params)["offset"]
+        if offset == 0:
+            rows = [{"speciesKey": 1, "species": "Example alpha", "vernacularNames": [
+                {"vernacularName": "example bird", "language": "eng"}]}] * 100
+        else:
+            assert offset == 100
+            rows = [{"speciesKey": 2, "species": "Example beta", "vernacularNames": [
+                {"vernacularName": "example bird", "language": "eng"}]}]
+        return {"count": 101, "results": rows, "endOfRecords": offset == 100}
+
+    with patch.object(gbif, "get", side_effect=reply):
+        keys, read_as = gbif.taxon("example bird")
+    assert keys == [1, 2] and read_as["names"] == ["Example alpha", "Example beta"], keys
+
+
 def fixtures():
     out = read(PLANT)
     assert [(m["museum"], m["matching"], m["returned"], m["next_offset"]) for m in out["meta"]["museums"]] == [("Te Papa", 29, 2, 2), ("Auckland Museum", 96, 2, 2)]
@@ -60,6 +80,42 @@ def numbers_names_and_types():
     assert types["meta"]["type_status"] == "Holotype" and all("Holotype" in r["type_status"] for r in types["results"])
     listed = read(["collections"])
     assert len(listed["results"]) == 7 and listed["results"][0]["specimens_on_gbif"] == 278541
+
+
+def scientific_names(query):
+    replies = {
+        "Examplegenus": {"matchType": "HIGHERRANK", "canonicalName": "Examplegenus", "scientificName": "Examplegenus",
+                         "usageKey": 10, "rank": "GENUS"},
+        "Examplegenus unknown": {"matchType": "HIGHERRANK", "canonicalName": "Examplegenus",
+                                 "scientificName": "Examplegenus", "usageKey": 10, "rank": "GENUS"},
+        "Examplehomonym": {"matchType": "NONE", "note": "Multiple equal matches for Examplehomonym"},
+    }
+
+    def reply(path, params):
+        if path == "species/match":
+            return replies[dict(params)["name"]]
+        assert path == "species/search"
+        return {"count": 1, "results": [{"speciesKey": 11, "species": "Example unrelated",
+                                         "vernacularNames": [{"vernacularName": dict(params)["q"]}]}]}
+
+    with patch.object(gbif, "get", side_effect=reply):
+        return gbif.taxon(query)
+
+
+def higher_rank_name():
+    keys, name = scientific_names("Examplegenus")
+    assert keys == [10] and name["read_as"] == "scientific name", (keys, name)
+    keys, _ = scientific_names("Examplegenus unknown")
+    assert keys != [10]
+
+
+def ambiguous_name():
+    try:
+        scientific_names("Examplehomonym")
+    except gbif.InputError as exc:
+        assert "ambiguous" in str(exc)
+    else:
+        raise AssertionError("an ambiguous scientific name fell through to a common name")
 
 
 def no_people_or_places():
@@ -137,6 +193,9 @@ def printed():
 
 
 def main():
+    common_name_pages()
+    higher_rank_name()
+    ambiguous_name()
     result = run_contract_test(SKILL)
     for check in (fixtures, numbers_names_and_types, no_people_or_places, genuinely_empty, one_odd_record, one_museum_down, failures, printed):
         check()

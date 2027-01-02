@@ -9,7 +9,8 @@ from harness import FIXTURES, check, offline, text
 LIVE_PROBES = ((("search", "chatbots"), 1), (("recent", "--category", "Grocery"), 5))
 REGISTER = (FIXTURES / "register.html").read_bytes()
 NONE = (FIXTURES / "none.html").read_bytes()
-FULL = {"page=1": REGISTER}
+FULL = {"q=&size=500&sort=recent&page=1": REGISTER}
+LOOSE = {**FULL, **{f"q={query}&size=500&sort=recent&page=1": REGISTER for query in ("lenders", "complaints")}}
 
 
 def changed(old: str, new: str, count: int = 0) -> dict:
@@ -18,14 +19,28 @@ def changed(old: str, new: str, count: int = 0) -> dict:
     return {"page=1": re.sub(old, new, page, count=count, flags=re.S).encode()}
 
 
+def full_register_search():
+    pages = {
+        "q=26.041&size=500&sort=recent&page=1": NONE,
+        "q=&size=500&sort=recent&page=1": REGISTER.replace(
+            b"OIA26.041 \xe2\x80\x93 Complaints against Woolworths", b"Complaints against a grocery retailer"
+        ),
+    }
+    assert b"Complaints against a grocery retailer" in pages["q=&size=500&sort=recent&page=1"]
+    code, data = offline(pages, "search", "26.041")
+    check("search uses the full register and the reference field",
+          code == 0 and [r["reference"] for r in data["results"]] == ["OIA 26.041"], data)
+
+
 def run() -> None:
+    full_register_search()
     code, data = offline(changed("Complaints of chatbots", "Attachments to OIA 21.105"), "get", "21.105")
     check("a reference mentioned in the title is not the response reference", code == 0 and not data["results"])
     code, data = offline(changed("23 Sep 2026", "soon", 1), "recent", "--from", "2026-01-01")
     check("date filter flags omitted unknown dates", code == 0 and not data["meta"]["complete"])
     check("a number must not override other search terms", not cli.in_title("26.039 dairy", "OIA26.039 chatbots"))
     check("truncated results are refused", offline({"page=1": REGISTER.split(b"</body>")[0]}, "recent")[0] == 6)
-    check("plain search distinguishes loose results", "loose |" in text(FULL, "search", "lenders", "--loose"))
+    check("plain search distinguishes loose results", "loose |" in text(LOOSE, "search", "lenders", "--loose"))
     from pathlib import Path
     guide = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
     check("licence link and exception", "https://www.comcom.govt.nz/using-our-website/copyright/" in guide and "third-party" in guide)
@@ -33,18 +48,18 @@ def run() -> None:
     first = data["results"][0]
     check("a title match", code == 0 and len(data["results"]) == 1 and first["reference"] == "OIA 26.039" and first["response_date"] == "2026-09-23", data)
     check("document link and file", first["document_url"].startswith("https://www.comcom.govt.nz/assets/") and first["file"] == "1.2 MB, pdf", first)
-    check("loose matches are counted, not mixed in", data["meta"]["loose_matches_left_out"] == 10 and data["meta"]["complete"], data["meta"])
+    check("full-register title search is complete", data["meta"]["complete"], data["meta"])
     code, data = offline(FULL, "search", "lenders")
     check("lenders does not bring back letters", {r["reference"] for r in data["results"]} == {"OIA 23.157", "18.145"}, data)
-    code, data = offline(FULL, "search", "complaints", "--loose")
+    code, data = offline(LOOSE, "search", "complaints", "--loose")
     kinds = [r["match"] for r in data["results"]]
     check("loose matches come last and are marked", kinds == sorted(kinds) and "loose" in kinds, kinds)
     check("complaints finds complained", any("complained about" in r["title"] for r in data["results"] if r["match"] != "loose"), data)
     code, data = offline(FULL, "search", "supermarket", "banana")
-    check("no title with all the words", code == 0 and data["results"] == [] and "looser" in data["meta"]["note"], data)
-    code, data = offline({"page=1": NONE}, "search", "zzqxv")
-    check("the site's own no results is a true empty answer", code == 0 and data["results"] == [] and data["meta"]["total"] == 0 and data["meta"]["complete"], data)
-    check("empty answer in words", "No matching records." in text({"page=1": NONE}, "search", "zzqxv"))
+    check("no title with all the words", code == 0 and data["results"] == [] and data["meta"]["complete"], data)
+    code, data = offline(FULL, "search", "zzqxv")
+    check("a complete full-register scan can show no matching title", code == 0 and data["results"] == [] and data["meta"]["total"] == 0 and data["meta"]["complete"], data)
+    check("empty answer in words", "No matching records." in text(FULL, "search", "zzqxv"))
 
     code, data = offline(FULL, "recent", "--limit", "3")
     check("newest first, and cut lists say so", data["results"][0]["response_date"] == "2026-09-23" and data["meta"]["total"] == 11 and not data["meta"]["complete"], data)

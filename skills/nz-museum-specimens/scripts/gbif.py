@@ -1,4 +1,4 @@
-"""Read-only access to GBIF's public API. The GBIF skills by this author each carry the same copy."""
+"""Read-only access to GBIF's public API."""
 from __future__ import annotations
 
 import argparse
@@ -99,35 +99,43 @@ def choose(text, names, label, more=""):
     return found
 
 
-def taxon(text, kingdoms=(), only=None, more=""):
-    """GBIF's keys for a scientific or common name. ``only`` holds the species keys that count."""
-    match = {}
-    for kingdom in ("", *kingdoms):
-        match = get("species/match", [("name", text), ("strict", "true"), *([("kingdom", kingdom)] if kingdom else [])])
-        if match.get("matchType") != "NONE" or "Multiple" not in (match.get("note") or ""):
-            break
-    if match.get("matchType") == "EXACT":
+def common_name_rows(text):
+    params = [("q", text), ("qField", "VERNACULAR"), ("datasetKey", BACKBONE), ("rank", "SPECIES")]
+    offset, expected = 0, None
+    while True:
+        rows, total, _ = page("species/search", params, 100, offset)
+        if expected is not None and total != expected:
+            raise ValueError("GBIF changed its common-name result count during the lookup")
+        expected = total
+        yield from rows
+        offset += len(rows)
+        if offset >= total:
+            return
+
+
+def taxon(text):
+    """GBIF's keys for a scientific or exact common name."""
+    match = get("species/match", [("name", text), ("strict", "true")])
+    kind = match.get("matchType")
+    if kind == "NONE" and "multiple" in (match.get("note") or "").casefold():
+        raise InputError(f"GBIF reports an ambiguous scientific name for {text!r}. Give a more specific name.")
+    if kind == "EXACT" or (kind == "HIGHERRANK" and plain(match.get("canonicalName") or "") == plain(text)):
         key = match.get("acceptedUsageKey") or match["usageKey"]
-        accepted = match.get("species") if match.get("acceptedUsageKey") else None
+        accepted = match.get("species" if kind == "EXACT" else match["rank"].lower()) if match.get("acceptedUsageKey") else None
         return [key], {"asked": text, "read_as": "scientific name", "names": [match["scientificName"]],
                        **({"accepted_name": accepted} if accepted else {})}
-    rows, _, _ = page("species/search", [("q", text), ("qField", "VERNACULAR"), ("datasetKey", BACKBONE), ("rank", "SPECIES")], 100)
-    want, exact, loose = plain(text), {}, {}
-    for row in rows:
+    want, found = plain(text), {}
+    for row in common_name_rows(text):
         key = row.get("speciesKey")
-        if not key or (only is not None and str(key) not in only):
+        if not key:
             continue
         names = {plain(v["vernacularName"]) for v in row.get("vernacularNames", []) if v.get("language") in ("eng", "mri", None)}
         if want in names:
-            exact[key] = row["species"]
-        elif only is not None and any(f" {want} " in f" {n} " for n in names):
-            loose[key] = row["species"]
-    found = exact or loose
+            found[key] = row["species"]
     if found:
-        return list(found), {"asked": text, "read_as": "common name" if exact else "part of a common name", "names": sorted(set(found.values()))}
+        return list(found), {"asked": text, "read_as": "common name", "names": sorted(set(found.values()))}
     near = get("species/match", [("name", text)])
-    if near.get("matchType") == "FUZZY":
-        more = f" Did you mean {near['scientificName']}?" + more
+    more = f" Did you mean {near['scientificName']}?" if near.get("matchType") == "FUZZY" else ""
     raise InputError(f"GBIF does not know {text!r} as a scientific name, or as an exact common name.{more}")
 
 

@@ -354,7 +354,10 @@ def search(args) -> tuple[list[dict], dict]:
     mineral = None
     if args.mineral:
         names = {m for r in rows for m in r["minerals"]}
-        mineral = {m for m in names if plain(m) == plain(args.mineral)} or matching(args.mineral, names, "mineral")
+        wanted = plain(args.mineral)
+        mineral = {m for m in names if plain(m) == wanted or
+                   (wanted == "coal" and m.casefold().startswith("coal - "))}
+        mineral = mineral or matching(args.mineral, names, "mineral")
         filters["mineral"] = sorted(mineral)
         fuel = "petroleum" if any(word in PETROLEUM for word in plain(args.mineral).split()) else "minerals"
         tests["mineral"] = lambda r: bool(mineral & set(r["minerals"])) if r["minerals"] or r["commodity"] != fuel else None

@@ -167,6 +167,18 @@ class Fixtures(Case):
         self.assertNotIn("partial", meta)  # a coal licence with no mineral named is not a possible gas permit
         self.assertIn("3715301", self.ids("permits", "--mineral", "gold", "--region", "waikato")[1]["not_available"][0])
 
+    def test_coal_includes_qualified_register_values(self):
+        def add_coal(layers):
+            records = layers[PERMITS]["records"]
+            records.extend([
+                dict(records[0], Permit_Number="99991", Operation_Name="Example Opencast", Minerals="Coal - Opencast"),
+                dict(records[0], Permit_Number="99992", Operation_Name="Example Underground", Minerals="Coal - Underground"),
+            ])
+
+        ids, meta = self.ids("permits", "--mineral", "coal", change=add_coal)
+        self.assertEqual(set(ids), {"52661", "99991", "99992"})
+        self.assertEqual(meta["filters"]["mineral"], ["Coal", "Coal - Opencast", "Coal - Underground"])
+
     def test_place(self):
         ids, _ = self.ids("permits", "--near", "-37.39,175.84", "--km", "5")
         self.assertEqual(set(ids), {"41808", "60541", "61021", "61170", "61229"})

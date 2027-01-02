@@ -1,6 +1,6 @@
 # Source notes
 
-The register is a server-rendered search page. Parameters used: `q` (words), `size` (500, which
+The register is a server-rendered search page. Parameters used: `q` (blank to load the full register, words for `--loose`), `size` (500, which
 returned all 439 responses in one page on 30 December 2026), `sort=recent` and `page`. The site also takes
 `filters[category]` and `filters[sub_category]`; the skill filters the full list itself instead, and
 the counts agree (10 consumer credit, 6 grocery).

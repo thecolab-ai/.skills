@@ -40,6 +40,8 @@ CSVs have no council totals. All values that both hold for 2019, 2022 and 2025 w
   the right council. A row with an unknown council is skipped, counted and named.
 - 2013: ten "at large" council ward rows hold another council's electors or votes, such as Kaikoura with 18,086
   voters. A row that does not fit the mayoral roll or the council total loses its vote figures.
+- Council totals for Hutt City and Tauranga in 2019 and Kāpiti Coast and Tauranga in 2016 exceed comparable
+  mayoral figures. The CLI flags these rows and leaves the vote figures blank.
 - 2019: the national regional council turnout is printed as 517.2%, and the community board one uses all electors.
 - 2013: Kaipara and Canterbury Regional Council had commissioners and no such election.
 

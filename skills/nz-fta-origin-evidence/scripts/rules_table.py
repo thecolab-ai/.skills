@@ -9,8 +9,9 @@ from datetime import datetime
 import pdf_text
 from runner import SourceError
 
-CODE = re.compile(r"(\d\d\.\d\d|\d{4}\.\d\d)")
-RANGE = re.compile(r"(\d\d\.\d\d|\d{4}\.\d\d)(?:\s*-\s*(\d\d\.\d\d|\d{4}\.\d\d)?)?")
+CODE = r"(?:\d{2}\.\d{2}\.\d{2}|\d{4}\.\d{2}|\d{2}\.\d{2}|\d{4})(?![\d.])"
+RANGE = re.compile(rf"(?P<first>{CODE})(?:\s*†?\s*-\s*(?P<last>{CODE}))?(?=$|\s|†|\[\d\])")
+DASH = re.compile(r"[\u2010-\u2015\u2212]")
 HEAD = re.compile(r"(?i)(section [IVXL]+|chapter \d{1,2})\b\s*(.*)", re.S)
 MINIMUM = 60  # a table with fewer rules has not been read whole
 NOTE = re.compile(r"(?i)(section|chapter|heading|subheading)\s+note\b")
@@ -112,9 +113,8 @@ def read(data):
                 text = f"{a}\n{b}".strip()
             if not text or re.search(r"(?i)column 1|HS Classification", a or text) or a.startswith("HS "):
                 continue
-            a = re.sub(r"[\u2010-\u2015\u2212]", "-", a) if CODE.match(a) else a
             head = HEAD.match(text)
-            if head and (edge is None or not CODE.match(a)):
+            if head:
                 if head[1].lower().startswith("section"):
                     section, chapter = " ".join(text.split()), ""
                     notes = []
@@ -137,20 +137,22 @@ def read(data):
                     notes = [*notes[:-1], notes[-1] + " " + text]
                 last = "note"
             else:
-                code = RANGE.match(a)
+                code = RANGE.match(DASH.sub("-", a))
                 if code:
-                    rest = a[code.end():].strip(" †")
-                    tail = re.match(r"-?\s*(\d\d\.\d\d|\d{4}\.\d\d)?\s*(.*)", rest, re.S)
-                    end = code[2] or tail[1]
-                    low, high = bounds(code[1], end)
+                    first, end = code["first"], code["last"]
+                    rest = re.sub(r"^(?:\s|†|\[\d\])*", "", a[code.end():])
+                    if re.match(r"-?\s*\d{2}[.\d]", DASH.sub("-", rest)):
+                        raise SourceError(f"unexpected code text {a!r} on PDF page {number}")
+                    low, high = bounds(first, end)
                     if low > high:
                         raise SourceError(f"reversed code range {a!r} on PDF page {number}")
-                    rules.append({"hs": code[1] + (f"-{end}" if end else ""), "low": low, "high": high,
+                    rules.append({"hs": first + (f"-{end}" if end else ""), "low": low, "high": high,
                                   "parts": [], "page": number, "section": section, "chapter": chapter,
                                   "notes": notes, "footnotes": list(heading_marks)})
-                    goods = tail[2].strip(" †") if tail else ""
-                    if b or goods:
-                        rules[-1]["parts"].append({"goods": goods or None, "rule": b})
+                    if b or rest:
+                        rules[-1]["parts"].append({"goods": rest or None, "rule": b})
+                elif re.match(r"\d{2}[.\d]", a):
+                    raise SourceError(f"unexpected code text {a!r} on PDF page {number}")
                 elif not rules:
                     raise SourceError(f"a table row without a code on PDF page {number}: {a[:60]!r}")
                 elif a:
