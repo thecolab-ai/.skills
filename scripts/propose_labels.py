@@ -75,7 +75,7 @@ SCOPES = {
     "canterbury,manawatu-whanganui": "nz-boil-water-notices",
     "wellington,marlborough,nelson": "nz-sounds-air",
     "canterbury,west-coast,nelson,wellington,marlborough,manawatu-whanganui": "nz-originair",
-    "nz": "nz-adoption-court-statistics nz-legal-aid-statistics nz-solar-estimate nz-tide-constituents nz-road-safety-reports nz-social-housing-build-pipeline rental-bond-nz mbie-jobs-online-nz linz-tide-gauges-nz akahu-personal nzx milk-price-forecast-nz nz-arcgis nz-traffic-counts property-rates-nz nz-traffic-delay nz-waitomo-fuel nz-airport-visitor-arrivals nz-cinemas nz-research-development nz-services-trade nz-visitor-arrivals nz-data-catalogue nz-ogc-records nz-local-government-data",
+    "nz": "nz-adoption-court-statistics nz-legal-aid-statistics nz-solar-estimate nz-tide-constituents nz-road-safety-reports nz-social-housing-build-pipeline rental-bond-nz mbie-jobs-online-nz linz-tide-gauges-nz akahu-personal nzx milk-price-forecast-nz nz-arcgis nz-traffic-counts nz-traffic-delay nz-waitomo-fuel nz-airport-visitor-arrivals nz-cinemas nz-research-development nz-services-trade nz-visitor-arrivals nz-data-catalogue nz-ogc-records nz-local-government-data",
     "au": "au-southern-oscillation au-organ-donation au-food-recalls au-gas-storage au-services-trade au-smartraveller au-statewide-appliance-spares au-westpac-products au-lotto-results au-cocos-ferry anu-jobs",
     "nsw,vic,qld,sa,act": "au-auction-results",
     "nsw,vic,qld,sa,wa": "au-council-grants",
@@ -100,10 +100,13 @@ SCOPES = {
     "canberra": "act-parking-fines act-school-zones act-water-quality act-water-samples act-public-facilities act-air-quality act-bin-collections act-myway-fares act-parking-fees act-park-and-ride act-transport-alerts act-public-transport-stops act-planned-closures act-sports-fields act-waiting-times",
     "nt": "darwin-river-dam",
     "qld": "qld-gold-coast-townsville-flights",
-    "tasman": "abel-tasman-wilsons nz-abel-tasman-water-taxi golden-bay-bus",
-    "southland": "fiordland-doubtful-sound fiordland-southern-discoveries stewart-island-ferry",
-    "southland,otago": "fiordland-tracknet",
-    "auckland": "auckland-dam-levels akl-ontrack akl-housing-capacity at-transport port-of-auckland nz-ridereport nz-onehunga-stationery-packs gns-auckland-geology",
+    "tasman": "abel-tasman-wilsons nz-abel-tasman-water-taxi",
+    "southland": "fiordland-doubtful-sound stewart-island-ferry",
+    "southland,otago": "fiordland-tracknet fiordland-southern-discoveries milford-sound-mitre-peak",
+    "auckland": "auckland-dam-levels akl-ontrack akl-housing-capacity at-transport nz-ridereport nz-onehunga-stationery-packs gns-auckland-geology",
+    "auckland,bay-of-plenty,marlborough,southland": "port-of-auckland",
+    "auckland,canterbury,taranaki,otago,wellington": "property-rates-nz",
+    "northland,auckland,waikato,bay-of-plenty,wellington,canterbury,west-coast,otago": "nz-haka-house",
     "auckland,otago,bay-of-plenty": "akl-rainfall",
     "auckland,wellington": "akl-transport-performance nz-unity-books",
     "auckland,northland": "auckland-northland-cinemas auckland-northland-clm-prices",
@@ -143,7 +146,7 @@ SCOPES = {
     "manawatu-whanganui": "nz-horizons-observed-flooding",
     "ruapehu": "nz-turoa-snow-report nz-whakapapa-report nz-tukino-snow-report nz-tongariro-shuttles",
     "chatham-islands": "nz-chatham-water-samples",
-    "nelson,tasman": "nelson-tasman-bus-fares nelson-tasman-road-closures nelson-tasman-gp-enrolments nelson-tasman-cycle-trails",
+    "nelson,tasman": "golden-bay-bus nelson-tasman-bus-fares nelson-tasman-road-closures nelson-tasman-gp-enrolments nelson-tasman-cycle-trails",
     "nelson,marlborough": "nelson-marlborough-airport-parking",
     "nelson,waikato,bay-of-plenty,manawatu-whanganui,hawkes-bay,otago": "nz-council-grants",
     "west-coast,tasman,nelson,wellington": "nz-golden-bay-air",
@@ -244,7 +247,8 @@ def geography(name, description, owner, hosts):
     if len(evidence) > 1:
         country = "nz,au"
     hint = {code for code in ("nz", "au") if f"-{code}-" in topic}
-    uncertain = bool(matches or len(evidence) != 1 or hint - evidence)
+    limited = re.search(r"\b\d+ (?:locations|councils|cities|ports|regions)\b", description, re.I)
+    uncertain = bool(matches or len(evidence) != 1 or hint - evidence or limited)
     return country, "none" if country == "global" else "national", None, uncertain
 
 

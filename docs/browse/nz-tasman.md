@@ -7,11 +7,11 @@
 ## Only this region
 
 - [abel-tasman-wilsons](../../skills/abel-tasman-wilsons/SKILL.md) — Look up Wilsons Abel Tasman water taxi times, one-way fares and beach pick-up restrictions in New Zealand by season and stop, from Kaiteretere… [Wilsons Abel Tasman](https://www.abeltasman.co.nz/sailing-timetables/)
-- [golden-bay-bus](../../skills/golden-bay-bus/SKILL.md) — Read Go Bus Golden Bay scheduled stops, departure times, service days and posted NZD bus fares for Nelson, Motueka, Tākaka and Wainui in New… [Go Bus Golden Bay](https://gobusgoldenbay.co.nz/timetables/)
 - [nz-abel-tasman-water-taxi](../../skills/nz-abel-tasman-water-taxi/SKILL.md) — Look up New Zealand Abel Tasman AquaTaxi summer and winter timetable rows for Marahau, Kaiteriteri and individual bays, including Torrent Bay… [Marahau Water Taxis Ltd (Abel Tasman AquaTaxi)](https://aquataxi.co.nz/trips/water-taxi/)
 
 ## Several regions
 
+- [golden-bay-bus](../../skills/golden-bay-bus/SKILL.md) — Read Go Bus Golden Bay scheduled stops, departure times, service days and posted NZD bus fares for Nelson, Motueka, Tākaka and Wainui in New… [Go Bus Golden Bay](https://gobusgoldenbay.co.nz/timetables/)
 - [gtfs-nz](../../skills/gtfs-nz/SKILL.md) — Look up scheduled bus, train and ferry times, stops, routes and route maps for NZ public transport, including holiday timetables. [NZ public transport agencies](https://gtfs.at.govt.nz/gtfs.zip)
 - [gwrc-hilltop-nz](../../skills/gwrc-hilltop-nz/SKILL.md) — River levels and flows, rainfall, soil moisture and groundwater from council gauges in Northland, Gisborne, Hawke's Bay, Taranaki, Manawatū-… [New Zealand regional and unitary councils](https://hilltop.gw.govt.nz/data.hts)
 - [nelson-tasman-bus-fares](../../skills/nelson-tasman-bus-fares/SKILL.md) — Look up Nelson and Tasman eBus fares in New Zealand on routes 1 to 6. [eBus Nelson Tasman](https://ebus.nz/using-ebus/fares-and-zones/)

@@ -1,4 +1,5 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -42,7 +43,10 @@ class CatalogueContractTests(unittest.TestCase):
         pages = ROOT / "docs/browse"
         for page in pages.glob("*.md"):
             self.assertLess(page.stat().st_size, 100_000, page)
-        qld = (pages / "au-qld.md").read_text().split("## Several regions")[0]
+        qld = "\n".join(page.read_text().split("## Several regions")[0]
+                        for page in pages.glob("au-qld*.md"))
+        self.assertCountEqual(re.findall(r"^- \[([a-z0-9-]+)\]", qld, re.M),
+                              [r["name"] for r in self.records if r["region"] == "qld"])
         self.assertIn("[au-lng-shipments]", qld)
         self.assertIn("[brisbane-bin-days]", qld)
         self.assertNotIn("[au-drakes]", qld)

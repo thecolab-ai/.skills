@@ -13,6 +13,7 @@
 
 ## Several regions
 
+- [golden-bay-bus](../../skills/golden-bay-bus/SKILL.md) — Read Go Bus Golden Bay scheduled stops, departure times, service days and posted NZD bus fares for Nelson, Motueka, Tākaka and Wainui in New… [Go Bus Golden Bay](https://gobusgoldenbay.co.nz/timetables/)
 - [gtfs-nz](../../skills/gtfs-nz/SKILL.md) — Look up scheduled bus, train and ferry times, stops, routes and route maps for NZ public transport, including holiday timetables. [NZ public transport agencies](https://gtfs.at.govt.nz/gtfs.zip)
 - [gwrc-hilltop-nz](../../skills/gwrc-hilltop-nz/SKILL.md) — River levels and flows, rainfall, soil moisture and groundwater from council gauges in Northland, Gisborne, Hawke's Bay, Taranaki, Manawatū-… [New Zealand regional and unitary councils](https://hilltop.gw.govt.nz/data.hts)
 - [nelson-marlborough-airport-parking](../../skills/nelson-marlborough-airport-parking/SKILL.md) — Look up airport parking prices for Nelson and Marlborough (Blenheim, Woodbourne), New Zealand. [Nelson Airport and Marlborough Airport Limited](https://www.nelsonairport.co.nz/parking-and-transport/parking/)

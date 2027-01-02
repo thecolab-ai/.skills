@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.country: "nz"
-  thecolab.region: "national"
+  thecolab.region: "northland,auckland,waikato,bay-of-plenty,wellington,canterbury,west-coast,otago"
   thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Haka House"
   thecolab.source_type: "commercial"

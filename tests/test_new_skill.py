@@ -57,6 +57,7 @@ class NewSkillScaffoldTests(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(validated.returncode, 1, validated.stdout + validated.stderr)
+                self.assertNotIn("commercial packs require", validated.stdout)
                 self.assertIn("thecolab.health=untested is a scaffold gate", validated.stdout)
                 self.assertIn(
                     "replace the unimplemented scaffold source fixture",

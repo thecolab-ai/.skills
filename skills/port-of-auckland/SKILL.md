@@ -5,8 +5,7 @@ license: MIT
 compatibility: "Requires Python 3.10+ with Pacific/Auckland timezone data and network access for live data; stdlib only"
 metadata:
   thecolab.country: "nz"
-  thecolab.region: "auckland"
-  thecolab.place: "auckland"
+  thecolab.region: "auckland,bay-of-plenty,marlborough,southland"
   thecolab.category: "transport"
   thecolab.source_owner: "Port of Auckland Ltd; Port of Tauranga Limited; Port Marlborough New Zealand Limited; South Port New Zealand Limited"
   thecolab.source_type: "official"

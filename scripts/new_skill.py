@@ -99,7 +99,7 @@ def scaffold_skill(
     region: str,
     place: str | None,
     category: str,
-    source_type: str,
+    source_type: str | None,
     pack: str | None,
     source_licence: str | None = None,
 ) -> None:
@@ -158,7 +158,7 @@ def scaffold_skill(
         "REGION": region,
         "PLACE": f'  thecolab.place: "{place}"\n' if place else "",
         "CATEGORY": category,
-        "SOURCE_TYPE": source_type,
+        "SOURCE_TYPE": source_type or ("commercial" if defaults["PACK"].endswith("-commercial-web") else "official"),
         "LAST_VERIFIED": date.today().isoformat(),
         **defaults,
     }
@@ -214,7 +214,6 @@ def main():
     parser.add_argument(
         "--source-type",
         choices=("official", "commercial", "community", "internal", "mixed"),
-        default="official",
     )
     parser.add_argument(
         "--pack",

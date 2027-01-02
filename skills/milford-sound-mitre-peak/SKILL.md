@@ -5,8 +5,7 @@ license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.country: "nz"
-  thecolab.region: "southland"
-  thecolab.place: "milford-sound"
+  thecolab.region: "southland,otago"
   thecolab.category: "travel-and-tourism"
   thecolab.source_owner: "Mitre Peak Cruises"
   thecolab.source_type: "commercial"
